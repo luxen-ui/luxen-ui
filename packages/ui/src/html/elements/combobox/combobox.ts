@@ -107,6 +107,10 @@ interface ComboboxEventMap {
  *   `:root` to change every clear button at once.
  * @cssproperty [--border-radius] - Control + panel radius.
  * @cssproperty [--background] - Panel background.
+ * @cssproperty [--description-color=var(--l-color-text-secondary)] - Color of a rich option's
+ *   `.l-select-item-description`. Set it on the element or any ancestor.
+ * @cssproperty [--description-font-size=var(--l-text-xs)] - Font size of a rich option's
+ *   `.l-select-item-description`.
  *
  * @cssClass .l-select-item-media - Rich option: leading image or icon.
  * @cssClass .l-select-item-text - Rich option: column holding the title and the description.

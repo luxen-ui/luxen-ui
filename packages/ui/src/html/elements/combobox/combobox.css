@@ -118,9 +118,12 @@
   white-space: nowrap;
 }
 
+/* Public knobs with the same defaults as the l-select / native select
+   description (shared/styles/select-item.css): secondary text color, xs
+   step of the type scale (12px by default). */
 .option .l-select-item-description {
-  font-size: 0.85em;
-  color: var(--l-color-text-tertiary);
+  font-size: var(--description-font-size, var(--l-text-xs));
+  color: var(--description-color, var(--l-color-text-secondary));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -92,7 +92,12 @@
      overflowing on one line. */
   white-space: normal;
   text-wrap: pretty;
-  color: var(--l-color-text-tertiary);
-  font-size: 0.75rem;
+  /* Public knobs, readable on any ancestor (the <select>, l-select, a form…).
+     The secondary text color, not the tertiary: the line carries content, and
+     the tertiary gray drops under 4.5:1 in dark mode and on the hovered row.
+     The size is the xs step of the type scale (12px by default). Same
+     defaults as the l-combobox description (combobox.css). */
+  color: var(--description-color, var(--l-color-text-secondary));
+  font-size: var(--description-font-size, var(--l-text-xs));
   line-height: 1.3;
 }
