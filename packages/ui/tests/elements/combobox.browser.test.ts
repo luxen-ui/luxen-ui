@@ -78,22 +78,75 @@ describe('Typing filters the options', () => {
     expect((await options.element()).textContent?.trim()).toBe('France');
   });
 
-  it('emits a single `input` per keystroke, carrying the typed value', async () => {
-    const el = await mount(FIXTURE);
-    const received: Array<string | undefined> = [];
-    el.addEventListener('input', (e) => received.push((e as Event & { value?: string }).value));
-    await userEvent.click(combobox());
-    await userEvent.keyboard('fr');
-    await settle(el);
-    expect(received).toEqual(['f', 'fr']);
-  });
-
   it('shows a no-results message when nothing matches', async () => {
     const el = await mount(FIXTURE);
     await userEvent.click(combobox());
     await userEvent.keyboard('zzz');
     await settle(el);
     expect(page.getByRole('option').elements()).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Following the typed text from the page
+// ---------------------------------------------------------------------------
+
+describe('A host page can follow what the user types', () => {
+  // What a listener on the element sees: one entry per `input`, then `change`.
+  function record(el: Combobox) {
+    const seen: Array<{ type: string; value?: string; isComposing?: boolean }> = [];
+    for (const type of ['input', 'change']) {
+      el.addEventListener(type, (e) => {
+        const { value, isComposing } = e as Event & { value?: string; isComposing?: boolean };
+        seen.push(type === 'input' ? { type, value, isComposing } : { type, value });
+      });
+    }
+    return seen;
+  }
+
+  const CLEARABLE = FIXTURE.replace('<l-combobox', '<l-combobox with-clear');
+
+  it('hears a single `input` per keystroke, carrying the typed text', async () => {
+    const el = await mount(FIXTURE);
+    const seen = record(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(seen).toEqual([
+      { type: 'input', value: 'f', isComposing: false },
+      { type: 'input', value: 'fr', isComposing: false },
+    ]);
+  });
+
+  it('hears the text go back to empty when the clear button is clicked', async () => {
+    const el = await mount(CLEARABLE);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('zz');
+    await settle(el);
+    const seen = record(el);
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await settle(el);
+    expect(seen).toEqual([
+      { type: 'input', value: '', isComposing: false },
+      { type: 'change', value: '' },
+    ]);
+  });
+
+  it('hears the text go back to empty when Escape clears a chosen option', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await settle(el);
+    expect(el.value).toBe('fr');
+    const seen = record(el);
+    await userEvent.keyboard('{Escape}');
+    await settle(el);
+    expect(seen).toEqual([
+      { type: 'input', value: '', isComposing: false },
+      { type: 'change', value: '' },
+    ]);
   });
 });
 

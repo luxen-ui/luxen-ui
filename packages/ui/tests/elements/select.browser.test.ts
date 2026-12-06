@@ -87,16 +87,6 @@ describe('A user can open, search, and select', () => {
     expect(page.getByRole('option', { name: 'France' }).elements()).toHaveLength(1);
   });
 
-  it('emits a single `input` per keystroke, carrying the typed query', async () => {
-    const el = await mount(FIXTURE);
-    const received: Array<string | undefined> = [];
-    el.addEventListener('input', (e) => received.push((e as Event & { value?: string }).value));
-    await userEvent.click(trigger());
-    await userEvent.keyboard('fr');
-    await settle(el);
-    expect(received).toEqual(['f', 'fr']);
-  });
-
   it('commits a clicked option, closes, and returns focus to the trigger', async () => {
     const el = await mount(FIXTURE);
     const changed = waitForEvent(el, 'change');
@@ -117,6 +107,24 @@ describe('A user can open, search, and select', () => {
     await userEvent.keyboard('zzz');
     await settle(el);
     expect(el.shadowRoot!.querySelector('[part="empty"]')).not.toBeNull();
+  });
+});
+
+describe('A host page can follow what the user searches', () => {
+  it('hears a single `input` per keystroke, carrying the typed query', async () => {
+    const el = await mount(FIXTURE);
+    const seen: Array<{ value?: string; isComposing?: boolean }> = [];
+    el.addEventListener('input', (e) => {
+      const { value, isComposing } = e as Event & { value?: string; isComposing?: boolean };
+      seen.push({ value, isComposing });
+    });
+    await userEvent.click(trigger());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(seen).toEqual([
+      { value: 'f', isComposing: false },
+      { value: 'fr', isComposing: false },
+    ]);
   });
 });
 
