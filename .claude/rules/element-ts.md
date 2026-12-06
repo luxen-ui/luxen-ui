@@ -91,9 +91,20 @@ Conventions:
   before the class shadows it and the manifest extracts nothing), and carries an
   `// oxlint-disable-next-line typescript/no-unsafe-declaration-merging` on the
   class.
-- **Native passthrough stays native.** `l-select`'s `change`/`input` and
-  `l-disclosure`'s `toggle` are the platform's own events — do not wrap or
-  rename them.
+- **Native passthrough stays native.** When the consumer's own native element
+  is the control — the `change`/`input` of a native `select.l-select`,
+  `l-disclosure`'s `toggle` — those are the platform's own events: do not wrap
+  or rename them.
+- **One typed event per name on the host.** When an element emits a typed
+  event under a native name (`input`, `change`) and also renders a native
+  control that fires that event, its handler calls `e.stopPropagation()` on the
+  native one before dispatching the typed one (`l-combobox`'s and `<l-select>`'s
+  `input`, `l-input-stepper`'s `change`). This matters most in a shadow root:
+  native `input` is `composed`, so it reaches the host retargeted, without the
+  typed payload. Two limits to keep in mind and to document: capture-phase
+  listeners on the host or its ancestors run before the handler and still see
+  the native event; and the typed event is `composed: false`, so nothing reaches
+  a listener outside an enclosing shadow root.
 - Keep the `@event` JSDoc tag in sync (the word `Cancelable`/`Not cancelable` is
   parsed into metadata; describe the payload as `Properties: …`, and note
   `Bubbles.` when non-default).

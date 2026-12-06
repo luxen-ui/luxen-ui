@@ -52,13 +52,19 @@ export class ComboboxChangeEvent extends Event {
   }
 }
 
-/** Fired as the user types (filter query changes). Bubbles; not composed. */
+/**
+ * Fired as the user types, and when they clear the text (filter query changes).
+ * Bubbles; not composed.
+ */
 export class ComboboxInputEvent extends Event {
   /** The current query text. */
   readonly value: string;
-  constructor(value: string) {
+  /** Whether the text is still being composed (IME), like `InputEvent.isComposing`. */
+  readonly isComposing: boolean;
+  constructor(value: string, isComposing = false) {
     super('input', { bubbles: true, composed: false, cancelable: false });
     this.value = value;
+    this.isComposing = isComposing;
   }
 }
 
@@ -85,7 +91,7 @@ interface ComboboxEventMap {
  * ```
  *
  * @event change - Fired when an option is selected. Bubbles. Not cancelable. Properties: `value: string`.
- * @event input - Fired as the user types. Bubbles. Not cancelable. Properties: `value: string` (the query).
+ * @event input - Fired as the user types, and when they clear the text. Bubbles. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
  * @event show - Fired before the list opens. Cancelable.
  * @event hide - Fired before the list closes. Cancelable.
  *
@@ -373,12 +379,17 @@ export class Combobox extends LuxenFormAssociatedElement {
   }
 
   private _clear() {
+    const hadText = Boolean(this._inputEl?.value);
     this.value = '';
     this._query = '';
     this._nav.reset();
     if (this._inputEl) this._inputEl.value = '';
     this._syncFormValue('');
     this._updateValidity();
+    // Emptying the text is an edit by the user, like the clear button of a
+    // native search field: a host following the query through `input` must see
+    // it go back to ''. `input` comes before `change`, as on the platform.
+    if (hadText) this.dispatchEvent(new ComboboxInputEvent(''));
     this.dispatchEvent(new ComboboxChangeEvent(''));
     this._inputEl?.focus();
   }
@@ -414,13 +425,17 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   private _onInput = (e: Event) => {
     // Swallow the inner <input>'s native `input`: it is composed, so it would
-    // reach host listeners (retargeted, without `value`) right after our own
-    // ComboboxInputEvent. The host emits a single, typed `input`.
+    // reach bubble-phase listeners on the host and its ancestors (retargeted,
+    // without `value`) right after our own ComboboxInputEvent. They get a
+    // single, typed `input`. Capture-phase listeners run before this handler
+    // and still see the native event first.
     e.stopPropagation();
     this._query = (e.target as HTMLInputElement).value;
     this._nav.reset();
     if (!this._open) this.show();
-    this.dispatchEvent(new ComboboxInputEvent(this._query));
+    this.dispatchEvent(
+      new ComboboxInputEvent(this._query, e instanceof InputEvent && e.isComposing),
+    );
   };
 
   private _onControlPointerDown = (e: PointerEvent) => {

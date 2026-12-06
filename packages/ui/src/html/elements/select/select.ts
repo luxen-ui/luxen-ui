@@ -62,9 +62,12 @@ export class SelectChangeEvent extends Event {
 export class SelectInputEvent extends Event {
   /** The current query text. */
   readonly value: string;
-  constructor(value: string) {
+  /** Whether the text is still being composed (IME), like `InputEvent.isComposing`. */
+  readonly isComposing: boolean;
+  constructor(value: string, isComposing = false) {
     super('input', { bubbles: true, composed: false, cancelable: false });
     this.value = value;
+    this.isComposing = isComposing;
   }
 }
 
@@ -92,7 +95,7 @@ interface SelectEventMap {
  * ```
  *
  * @event change - Fired when the selection changes. Bubbles. Not cancelable. Properties: `value: string | string[]`.
- * @event input - Fired as the user types in the search box. Bubbles. Not cancelable. Properties: `value: string` (the query).
+ * @event input - Fired as the user types in the search box. Bubbles. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
  * @event show - Fired before the listbox opens. Cancelable.
  * @event hide - Fired before the listbox closes. Cancelable.
  *
@@ -450,12 +453,14 @@ export class Select extends LuxenFormAssociatedElement {
 
   private _onSearchInput = (e: Event) => {
     // Swallow the search field's native `input`: it is composed, so it would
-    // reach host listeners (retargeted, without `value`) right after our own
-    // SelectInputEvent. The host emits a single, typed `input`.
+    // reach bubble-phase listeners on the host and its ancestors (retargeted,
+    // without `value`) right after our own SelectInputEvent. They get a single,
+    // typed `input`. Capture-phase listeners run before this handler and still
+    // see the native event first.
     e.stopPropagation();
     this._query = (e.target as HTMLInputElement).value;
     this._nav.reset();
-    this.dispatchEvent(new SelectInputEvent(this._query));
+    this.dispatchEvent(new SelectInputEvent(this._query, e instanceof InputEvent && e.isComposing));
   };
 
   // --- Render ---
