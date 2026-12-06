@@ -87,6 +87,16 @@ describe('A user can open, search, and select', () => {
     expect(page.getByRole('option', { name: 'France' }).elements()).toHaveLength(1);
   });
 
+  it('emits a single `input` per keystroke, carrying the typed query', async () => {
+    const el = await mount(FIXTURE);
+    const received: Array<string | undefined> = [];
+    el.addEventListener('input', (e) => received.push((e as Event & { value?: string }).value));
+    await userEvent.click(trigger());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(received).toEqual(['f', 'fr']);
+  });
+
   it('commits a clicked option, closes, and returns focus to the trigger', async () => {
     const el = await mount(FIXTURE);
     const changed = waitForEvent(el, 'change');
