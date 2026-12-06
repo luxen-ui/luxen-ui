@@ -110,6 +110,24 @@ describe('A user can open, search, and select', () => {
   });
 });
 
+describe('A host page can follow what the user searches', () => {
+  it('hears a single `input` per keystroke, carrying the typed query', async () => {
+    const el = await mount(FIXTURE);
+    const seen: Array<{ value?: string; isComposing?: boolean }> = [];
+    el.addEventListener('input', (e) => {
+      const { value, isComposing } = e as Event & { value?: string; isComposing?: boolean };
+      seen.push({ value, isComposing });
+    });
+    await userEvent.click(trigger());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(seen).toEqual([
+      { value: 'f', isComposing: false },
+      { value: 'fr', isComposing: false },
+    ]);
+  });
+});
+
 describe('Searching highlights the match inside rich options', () => {
   const RICH = `
     <l-select searchable label="Country">
