@@ -413,6 +413,10 @@ export class Combobox extends LuxenFormAssociatedElement {
   };
 
   private _onInput = (e: Event) => {
+    // Swallow the inner <input>'s native `input`: it is composed, so it would
+    // reach host listeners (retargeted, without `value`) right after our own
+    // ComboboxInputEvent. The host emits a single, typed `input`.
+    e.stopPropagation();
     this._query = (e.target as HTMLInputElement).value;
     this._nav.reset();
     if (!this._open) this.show();

@@ -78,6 +78,16 @@ describe('Typing filters the options', () => {
     expect((await options.element()).textContent?.trim()).toBe('France');
   });
 
+  it('emits a single `input` per keystroke, carrying the typed value', async () => {
+    const el = await mount(FIXTURE);
+    const received: Array<string | undefined> = [];
+    el.addEventListener('input', (e) => received.push((e as Event & { value?: string }).value));
+    await userEvent.click(combobox());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(received).toEqual(['f', 'fr']);
+  });
+
   it('shows a no-results message when nothing matches', async () => {
     const el = await mount(FIXTURE);
     await userEvent.click(combobox());
