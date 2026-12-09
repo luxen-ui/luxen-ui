@@ -328,6 +328,114 @@ describe('With allow-custom, leaving the field keeps what the user typed', () =>
     expect(combobox().element()).toHaveProperty('value', 'France');
   });
 
+  it('commits nothing the user did not type when an option is relabelled while open', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="fr"'));
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await settle(el);
+    el.querySelector<HTMLOptionElement>('option[value="fr"]')!.label = 'Francais';
+    await settle(el);
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('fr');
+    expect(combobox().element()).toHaveProperty('value', 'Francais');
+  });
+
+  it('selects the option whatever the case, accents or surrounding spaces', async () => {
+    const el = await mount(
+      CUSTOM.replace('<option value="es">Spain</option>', '<option value="es">España</option>'),
+    );
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard(' espana ');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual(['es']);
+    expect(el.value).toBe('es');
+    expect(combobox().element()).toHaveProperty('value', 'España');
+  });
+
+  it('commits nothing for the label of a disabled option', async () => {
+    const el = await mount(
+      CUSTOM.replace('<option value="de">', '<option value="de" disabled>').replace(
+        'allow-custom',
+        'allow-custom value="fr"',
+      ),
+    );
+    const seen = changes(el);
+    await userEvent.fill(combobox(), 'Germany');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('fr');
+    expect(combobox().element()).toHaveProperty('value', 'France');
+  });
+
+  it('fires no change when the typed text resolves to the current value', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="fr"'));
+    const seen = changes(el);
+    await userEvent.fill(combobox(), 'fr');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('fr');
+    expect(combobox().element()).toHaveProperty('value', 'France');
+  });
+
+  it('fires no change when Enter commits the current value again', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="Narnia"'));
+    const seen = changes(el);
+    await userEvent.fill(combobox(), 'Narnia');
+    await settle(el);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('Narnia');
+  });
+
+  it('keeps the list open and commits nothing on a press inside the panel', async () => {
+    const el = await mount(CUSTOM);
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('zz');
+    await settle(el);
+    await userEvent.click(
+      page.elementLocator(el.shadowRoot!.querySelector<HTMLElement>('[part="empty"]')!),
+    );
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('');
+    expect(deepActiveElement()).toBe(combobox().element());
+    expect(combobox().element().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('shows every option again when reopened after a custom value', async () => {
+    const el = await mount(CUSTOM);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('Narnia');
+    await clickOutside();
+    await settle(el);
+    await userEvent.click(
+      page.elementLocator(el.shadowRoot!.querySelector<HTMLElement>('.chevron')!),
+    );
+    await settle(el);
+    expect(page.getByRole('option').elements()).toHaveLength(4);
+  });
+
+  it('fires only the clearing change when the clear button discards typed text', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom with-clear'));
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('Narnia');
+    await settle(el);
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await settle(el);
+    expect(seen).toEqual(['']);
+    expect(el.value).toBe('');
+    expect(deepActiveElement()).toBe(combobox().element());
+  });
+
   it('without allow-custom, puts the selected label back and fires no change', async () => {
     const el = await mount(around(FIXTURE.replace('<l-combobox', '<l-combobox value="fr"')));
     const seen = changes(el);

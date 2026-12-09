@@ -185,7 +185,8 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   /**
    * Accept a typed value that matches no option. Enter or leaving the field
-   * commits the text; text equal to an option's label selects that option.
+   * commits the text; text naming an option (case, accents and surrounding
+   * spaces aside) selects that option.
    */
   @property({ type: Boolean, reflect: true, attribute: 'allow-custom' })
   accessor allowCustom = false;
@@ -207,6 +208,13 @@ export class Combobox extends LuxenFormAssociatedElement {
   @state() private accessor _open = false;
   @state() private accessor _query = '';
   @state() private accessor _items: ComboboxItem[] = [];
+
+  /**
+   * The user edited the text since it last showed the value. Blur commits only
+   * then: comparing the text with the value's label is not enough, as the label
+   * can change under an untouched input (options rewritten or reloaded).
+   */
+  private _edited = false;
 
   private get _controlEl() {
     return this.shadowRoot?.querySelector<HTMLElement>('.control') ?? null;
@@ -298,6 +306,7 @@ export class Combobox extends LuxenFormAssociatedElement {
   private _resetDisplay() {
     const input = this._inputEl;
     if (input) input.value = this._labelForValue(this.value);
+    this._edited = false;
   }
 
   // --- Validity ---
@@ -341,6 +350,9 @@ export class Combobox extends LuxenFormAssociatedElement {
     if (!this._open) return;
     if (!this.dispatchEvent(new Event('hide', { cancelable: true }))) return;
     this._open = false;
+    // The input goes back to the value's label: a query left behind would
+    // filter the next opening by text that is no longer there.
+    this._query = '';
     this._nav.reset();
     const panel = this._panelEl;
     if (panel?.matches?.(':popover-open')) panel.hidePopover?.();
@@ -356,6 +368,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     this.value = item.value;
     this._query = '';
     this.hasInteracted = true;
+    this._edited = false;
     const input = this._inputEl;
     if (input) input.value = item.label;
     this._syncFormValue(this.value);
@@ -377,17 +390,39 @@ export class Combobox extends LuxenFormAssociatedElement {
   }
 
   /**
-   * Commit typed text (`allow-custom`): the enabled option whose label it is
-   * exactly, else the text itself as a custom value. Shared by Enter and blur so
-   * both resolve the same text to the same value.
+   * The option the text names: the same label, else the same label once case,
+   * accents and surrounding spaces are set aside — what the filter shows as a
+   * match must not become a custom value.
+   */
+  private _optionForText(text: string): ComboboxItem | undefined {
+    const wanted = text.trim();
+    const folded = normalize(wanted);
+    return (
+      this._items.find((i) => i.label === wanted) ??
+      this._items.find((i) => normalize(i.label) === folded)
+    );
+  }
+
+  /**
+   * Commit typed text (`allow-custom`): the option it names, else the text
+   * itself as a custom value. Shared by Enter and blur so both resolve the same
+   * text to the same value. The text of a disabled option commits nothing, and
+   * no `change` fires when the value stays the same.
    */
   private _commitText(text: string, refocus = true) {
-    const match = this._items.find((i) => !i.disabled && i.label === text);
+    const match = this._optionForText(text);
+    if (match?.disabled || (match ? match.value : text) === this.value) {
+      this.hide();
+      this._resetDisplay();
+      return;
+    }
     if (match) {
       this._commit(match, refocus);
       return;
     }
     this.value = text;
+    this._query = '';
+    this._edited = false;
     this._syncFormValue(this.value);
     this._updateValidity();
     this.dispatchEvent(new ComboboxChangeEvent(this.value));
@@ -396,13 +431,13 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   /**
    * On blur, `allow-custom` keeps what the user typed, as Enter would, instead
-   * of reverting it. Nothing is committed when the text still shows the current
-   * value (no `change` for nothing), nor when it is empty: emptying the text is
-   * not taken as clearing the selection — the clear button and Escape do that.
+   * of reverting it. Nothing is committed unless the user edited the text, nor
+   * when it is blank: emptying the text is not taken as clearing the selection
+   * — the clear button and Escape do that.
    */
   private _commitTextOnBlur() {
     const text = this._inputEl?.value ?? '';
-    if (!text || text === this._labelForValue(this.value)) return;
+    if (!this._edited || !text.trim()) return;
     this._commitText(text, false);
   }
 
@@ -459,6 +494,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     // and still see the native event first.
     e.stopPropagation();
     this._query = (e.target as HTMLInputElement).value;
+    this._edited = true;
     this._nav.reset();
     if (!this._open) this.show();
     this.dispatchEvent(
@@ -468,7 +504,12 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   private _onControlPointerDown = (e: PointerEvent) => {
     // Toggle on clicking the control chrome (not while typing).
-    if ((e.target as HTMLElement).closest('.clear-button')) return;
+    if ((e.target as HTMLElement).closest('.clear-button')) {
+      // Keep focus in the input. Where a click does not focus a button (Safari),
+      // the input would blur first, and blur commits the text being cleared.
+      e.preventDefault();
+      return;
+    }
     // A click on the chrome (chevron, padding, prefix) focuses the input, like a
     // native select. Otherwise focus stays on the page, the input never sees a
     // focusout, and an outside click or Tab can no longer close the list.
@@ -484,6 +525,13 @@ export class Combobox extends LuxenFormAssociatedElement {
       return;
     }
     this.show();
+  };
+
+  // A press anywhere in the panel (an option, the padding, the no-results
+  // message) keeps focus in the input: otherwise the input blurs, the list
+  // closes, and blur commits the half-typed text with `allow-custom`.
+  private _onPanelPointerDown = (e: PointerEvent) => {
+    e.preventDefault();
   };
 
   private _onFocusOut = (e: FocusEvent) => {
@@ -571,6 +619,7 @@ export class Combobox extends LuxenFormAssociatedElement {
           class="panel"
           part="panel"
           popover="manual"
+          @pointerdown=${this._onPanelPointerDown}
         >
           <ul
             class="listbox"
@@ -592,7 +641,6 @@ export class Combobox extends LuxenFormAssociatedElement {
                   aria-selected=${i === activeIndex ? 'true' : 'false'}
                   aria-disabled=${item.disabled ? 'true' : nothing}
                   data-current=${item.value === this.value ? '' : nothing}
-                  @pointerdown=${(e: Event) => e.preventDefault()}
                   @click=${() => this._commit(item)}
                 >
                   ${
