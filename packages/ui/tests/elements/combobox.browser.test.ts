@@ -223,6 +223,123 @@ describe('Clicking outside closes the list', () => {
   });
 });
 
+describe('With allow-custom, leaving the field keeps what the user typed', () => {
+  const around = (combo: string) =>
+    `<form><p id="outside" style="block-size: 4rem">Elsewhere</p>${combo}<button type="button">After</button></form>`;
+  const CUSTOM = around(FIXTURE.replace('<l-combobox', '<l-combobox allow-custom'));
+  const clickOutside = () =>
+    userEvent.click(page.elementLocator(document.getElementById('outside')!));
+
+  // Every `change` the host hears, by value.
+  function changes(el: Combobox) {
+    const seen: string[] = [];
+    el.addEventListener('change', (e) => seen.push(e.value));
+    return seen;
+  }
+
+  it('commits typed text that matches no option when the user clicks elsewhere', async () => {
+    const el = await mount(CUSTOM);
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('Narnia');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual(['Narnia']);
+    expect(el.value).toBe('Narnia');
+    expect(combobox().element()).toHaveProperty('value', 'Narnia');
+    expect(new FormData(host.querySelector('form')!).get('country')).toBe('Narnia');
+    expect(combobox().element().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('commits typed text when the user tabs away with no option highlighted', async () => {
+    const el = await mount(CUSTOM);
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('Narnia');
+    await userEvent.tab();
+    await settle(el);
+    expect(seen).toEqual(['Narnia']);
+    expect(el.value).toBe('Narnia');
+    expect(deepActiveElement()).toBe(page.getByRole('button', { name: 'After' }).element());
+  });
+
+  it('replaces the previous selection with the typed text', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="fr"'));
+    await userEvent.fill(combobox(), 'Narnia');
+    await clickOutside();
+    await settle(el);
+    expect(el.value).toBe('Narnia');
+    expect(combobox().element()).toHaveProperty('value', 'Narnia');
+  });
+
+  it('commits the option whose label the text matches exactly', async () => {
+    const el = await mount(CUSTOM);
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('France');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual(['fr']);
+    expect(el.value).toBe('fr');
+    expect(combobox().element()).toHaveProperty('value', 'France');
+  });
+
+  it('resolves an exact label with Enter the same way', async () => {
+    const el = await mount(CUSTOM);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('France');
+    await settle(el);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('fr');
+  });
+
+  it('fires no change when the text still shows the current value', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="fr"'));
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await settle(el);
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('fr');
+  });
+
+  it('fires a single change when Enter already committed the text', async () => {
+    const el = await mount(CUSTOM);
+    const seen = changes(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('Narnia');
+    await settle(el);
+    await userEvent.keyboard('{Enter}');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual(['Narnia']);
+  });
+
+  it('keeps the selection when the user empties the text and leaves', async () => {
+    const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="fr"'));
+    const seen = changes(el);
+    await userEvent.fill(combobox(), '');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('fr');
+    expect(combobox().element()).toHaveProperty('value', 'France');
+  });
+
+  it('without allow-custom, puts the selected label back and fires no change', async () => {
+    const el = await mount(around(FIXTURE.replace('<l-combobox', '<l-combobox value="fr"')));
+    const seen = changes(el);
+    await userEvent.fill(combobox(), 'Narnia');
+    await clickOutside();
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(el.value).toBe('fr');
+    expect(combobox().element()).toHaveProperty('value', 'France');
+  });
+});
+
 describe('A mouse user toggles the list with the chevron', () => {
   const chevron = (el: Combobox) =>
     page.elementLocator(el.shadowRoot!.querySelector<HTMLElement>('.chevron')!);

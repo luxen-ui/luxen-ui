@@ -88,6 +88,8 @@ The clear button and the chevron each take a square as tall as the field, border
 
 Add `allow-custom` to accept a typed value that matches no option.
 
+Enter or leaving the field (a click elsewhere, Tab) commits the typed text as `value` and fires `change`. Text equal to an option's label selects that option. Unchanged text fires no `change`, and empty text keeps the selection: clear it with the clear button or Escape.
+
 <ComponentWrapper :html="comboboxCustom" />
 
 ::: details Code
@@ -210,9 +212,9 @@ option.label = 'Français';
 <KeyboardTable :data="[
   { Key: 'Down / Up', Description: 'Opens the list, then moves the active option' },
   { Key: 'Home / End', Description: 'Jumps to the first / last option' },
-  { Key: 'Enter', Description: 'Selects the active option' },
+  { Key: 'Enter', Description: 'Selects the active option, or commits the typed text with `allow-custom`' },
   { Key: 'Escape', Description: 'Closes the list, or clears the value when already closed' },
-  { Key: 'Tab', Description: 'Selects the active option (if any) and moves focus on' },
+  { Key: 'Tab', Description: 'Selects the active option (if any), or commits the typed text with `allow-custom`, and moves focus on' },
 ]" />
 
 ## API reference
