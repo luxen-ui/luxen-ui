@@ -90,7 +90,7 @@ interface ComboboxEventMap {
  * </l-combobox>
  * ```
  *
- * @event change - Fired when an option is selected. Bubbles. Not cancelable. Properties: `value: string`.
+ * @event change - Fired when an option is selected, or with `allow-custom` when typed text is committed (Enter, or leaving the field). Bubbles. Not cancelable. Properties: `value: string`.
  * @event input - Fired as the user types, and when they clear the text. Bubbles. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
  * @event show - Fired before the list opens. Cancelable.
  * @event hide - Fired before the list closes. Cancelable.
@@ -183,7 +183,10 @@ export class Combobox extends LuxenFormAssociatedElement {
   @property({ type: Boolean, reflect: true, attribute: 'with-clear' })
   accessor withClear = false;
 
-  /** Accept a typed value that matches no option. */
+  /**
+   * Accept a typed value that matches no option. Enter or leaving the field
+   * commits the text; text equal to an option's label selects that option.
+   */
   @property({ type: Boolean, reflect: true, attribute: 'allow-custom' })
   accessor allowCustom = false;
 
@@ -347,7 +350,8 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   // --- Selection ---
 
-  private _commit(item: ComboboxItem) {
+  /** `refocus: false` when focus is already leaving (blur), so it is not pulled back. */
+  private _commit(item: ComboboxItem, refocus = true) {
     if (item.disabled) return;
     this.value = item.value;
     this._query = '';
@@ -358,7 +362,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._updateValidity();
     this.dispatchEvent(new ComboboxChangeEvent(this.value));
     this.hide();
-    input?.focus();
+    if (refocus) input?.focus();
   }
 
   private _commitActiveOrCustom() {
@@ -369,13 +373,37 @@ export class Combobox extends LuxenFormAssociatedElement {
       return;
     }
     const input = this._inputEl;
-    if (this.allowCustom && input) {
-      this.value = input.value;
-      this._syncFormValue(this.value);
-      this._updateValidity();
-      this.dispatchEvent(new ComboboxChangeEvent(this.value));
-      this.hide();
+    if (this.allowCustom && input) this._commitText(input.value);
+  }
+
+  /**
+   * Commit typed text (`allow-custom`): the enabled option whose label it is
+   * exactly, else the text itself as a custom value. Shared by Enter and blur so
+   * both resolve the same text to the same value.
+   */
+  private _commitText(text: string, refocus = true) {
+    const match = this._items.find((i) => !i.disabled && i.label === text);
+    if (match) {
+      this._commit(match, refocus);
+      return;
     }
+    this.value = text;
+    this._syncFormValue(this.value);
+    this._updateValidity();
+    this.dispatchEvent(new ComboboxChangeEvent(this.value));
+    this.hide();
+  }
+
+  /**
+   * On blur, `allow-custom` keeps what the user typed, as Enter would, instead
+   * of reverting it. Nothing is committed when the text still shows the current
+   * value (no `change` for nothing), nor when it is empty: emptying the text is
+   * not taken as clearing the selection — the clear button and Escape do that.
+   */
+  private _commitTextOnBlur() {
+    const text = this._inputEl?.value ?? '';
+    if (!text || text === this._labelForValue(this.value)) return;
+    this._commitText(text, false);
   }
 
   private _clear() {
@@ -462,6 +490,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     const next = e.relatedTarget as Node | null;
     if (next && this.shadowRoot?.contains(next)) return;
     this.hasInteracted = true;
+    if (this.allowCustom) this._commitTextOnBlur();
     this._updateValidity();
     this.hide();
   };
