@@ -15,9 +15,9 @@ jobs:
   check:
     name: 🧹 Check
     runs-on: ubuntu-latest
-    # A healthy run takes ~1.5 min. Cap it so a stalled network step fails fast
-    # instead of running to GitHub's 6 h default.
-    timeout-minutes: 10
+    # Cap it so a stalled network step fails fast instead of running to GitHub's
+    # 6 h default, with room for the component tests in three browsers.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -53,12 +53,18 @@ jobs:
       # Playwright) — a bare `vp dlx playwright` resolves the latest release,
       # whose browser build (e.g. chrome-headless-shell revision) drifts from the
       # one the test runner launches, leaving the expected binary absent.
-      # No `--with-deps`: ubuntu-latest already ships Chromium's shared libs, so
-      # apt only added optional fonts — and an apt mirror DNS outage once hung
-      # this step for 10 min before failing the job.
-      - name: Install the playwright chromium build
+      # The component tests run in chromium, firefox and webkit; test:e2e in
+      # chromium only.
+      - name: Install the playwright browser builds
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: vp dlx playwright@${{ steps.pwv.outputs.version }} install chromium
+        run: vp dlx playwright@${{ steps.pwv.outputs.version }} install chromium firefox webkit
+      # ubuntu-latest ships Chromium's shared libs but not all of Firefox's and
+      # WebKit's. Apt state lives outside the browser cache, so this runs on every
+      # job, warm cache or not. Capped on its own: an apt mirror DNS outage once
+      # hung an apt step for 10 min before failing the job.
+      - name: Install the system libraries of firefox and webkit
+        timeout-minutes: 4
+        run: vp dlx playwright@${{ steps.pwv.outputs.version }} install-deps firefox webkit
       - run: vp run luxen-ui#test
       - run: vp run luxen-ui#test:e2e
 

@@ -169,7 +169,9 @@ describe('Columns align as asked, and figures line up', () => {
     const label = textRect(header.querySelector('button')!);
     const box = header.getBoundingClientRect();
     const padding = Number.parseFloat(style(header).paddingRight);
-    expect(Math.round(box.right - padding - label.right)).toBe(0);
+    // Within half a pixel: Linux font metrics land a fraction below 0, which
+    // Math.round makes -0, and toBe(0) tells -0 from 0.
+    expect(Math.abs(box.right - padding - label.right)).toBeLessThan(0.5);
   });
 });
 

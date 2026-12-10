@@ -242,8 +242,10 @@ describe('A long drawer stays readable on a small screen, from every edge', () =
   it.each(PLACEMENTS)(
     'placement="%s" at 400 % zoom: nothing is pinned and the whole panel scrolls inside the screen (WCAG 1.4.10 / RGAA 10.11)',
     async (placement: string) => {
-      await page.viewport(320, 256);
       await mount(long(placement));
+      // Resize with the element in the page: WebKit does not re-evaluate the
+      // media queries and viewport units of a shadow root attached later.
+      await page.viewport(320, 256);
       await open();
       const panel = nativeDialog().getBoundingClientRect();
       expect(body().clientHeight).toBe(body().scrollHeight);
@@ -260,8 +262,10 @@ describe('A long drawer stays readable on a small screen, from every edge', () =
   it.each(PLACEMENTS)(
     'placement="%s" on a 375px phone: the body scrolls as a named region inside the screen (WCAG 2.1.1 / RGAA 7.3)',
     async (placement: string) => {
-      await page.viewport(375, 667);
       await mount(long(placement));
+      // Resize with the element in the page: WebKit does not re-evaluate the
+      // media queries and viewport units of a shadow root attached later.
+      await page.viewport(375, 667);
       await open();
       const panel = nativeDialog().getBoundingClientRect();
       expect(page.getByRole('region', { name: 'Filters' }).elements()).toEqual([body()]);
@@ -299,8 +303,10 @@ describe('A reader who asked for reduced motion sees no slide', () => {
   });
 
   it('shows the panel and the backdrop at once (WCAG 2.3.3)', async () => {
-    await emulateReducedMotion(true);
     await mount(PLAIN);
+    // Set after mounting: WebKit does not re-evaluate a shadow root's media
+    // queries when the preference changes while none of them is in the page.
+    await emulateReducedMotion(true);
     await open();
     expect(durations()).toEqual(['0s', '0s']);
   });

@@ -88,7 +88,9 @@ describe('Accessibility', () => {
       const shown = waitForEvent(el(), 'after-show');
       await userEvent.keyboard('{ArrowDown}');
       await shown;
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // after-show does not wait for the first item: the menu focuses it on
+      // the next frame.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
 
       expect(item('edit').shadowRoot!.activeElement).not.toBeNull();
     });

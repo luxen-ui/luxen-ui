@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import { userEvent } from './support/user-event.js';
+import { HAS_BASE_SELECT } from './support/features.js';
 
 // The browser config has no setup file, so light-DOM stylesheets are not loaded
 // by default. This suite asserts what is *painted* — where the
@@ -165,7 +166,7 @@ function expectTriggerCentred(value: Element) {
   expect(Math.abs(middle(text) - middle(media))).toBeLessThanOrEqual(0.5);
 }
 
-describe('A native select shows a suffix on rich options', () => {
+describe.runIf(HAS_BASE_SELECT)('A native select shows a suffix on rich options', () => {
   const NATIVE = `
     <select class="l-select" aria-label="Pool" style="inline-size: 100%">
       <button><selectedcontent></selectedcontent></button>

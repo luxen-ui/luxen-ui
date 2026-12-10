@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { HAS_BASE_SELECT } from './support/features.js';
 
 // The system icons (chevrons, check, close, clear, increment, decrement) are `--l-icon-*` tokens: a
 // brand re-skins one on `:root` and every element that draws it follows, the
@@ -100,7 +101,7 @@ describe('A brand re-skins a system icon once, on :root', () => {
       expect(maskOf(summary, '::after')).toContain(SENTINEL['chevron-down']);
     });
 
-    it('paints the native select caret', async () => {
+    it.runIf(HAS_BASE_SELECT)('paints the native select caret', async () => {
       const select = await mount(
         '<select class="l-select"><option>France</option></select>',
         'select',
@@ -228,7 +229,7 @@ describe('A brand re-skins a system icon once, on :root', () => {
 });
 
 describe('An element-level icon property still beats the token', () => {
-  it('lets --caret-icon re-skin one native select', async () => {
+  it.runIf(HAS_BASE_SELECT)('lets --caret-icon re-skin one native select', async () => {
     const select = await mount(
       '<select class="l-select" style=\'--caret-icon: url("data:,own-caret")\'><option>France</option></select>',
       'select',
