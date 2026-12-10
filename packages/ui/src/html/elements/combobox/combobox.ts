@@ -261,7 +261,8 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   private _readItems() {
     const list = this.querySelector('datalist');
-    const opts = list ? Array.from(list.options) : [];
+    // Not `list.options`: Firefox leaves disabled options out of it.
+    const opts = list ? Array.from(list.querySelectorAll('option')) : [];
     this._items = opts.map((o) => {
       const rich = o.childElementCount > 0;
       const label = richOptionLabel(o);

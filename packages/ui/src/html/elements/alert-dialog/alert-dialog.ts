@@ -155,7 +155,10 @@ export class AlertDialog extends Dialog {
       el.focus({ preventScroll: true });
       // `document.activeElement` resolves to the shadow host when focus lands
       // inside an open shadow root, so this also covers delegatesFocus.
-      if (el === document.activeElement || el.contains(document.activeElement)) return;
+      if (el === document.activeElement || el.contains(document.activeElement)) {
+        el.scrollIntoView({ block: 'nearest' });
+        return;
+      }
     }
   }
 
