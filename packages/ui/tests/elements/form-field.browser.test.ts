@@ -7,7 +7,7 @@ import '../../src/css/tokens.css';
 // The field owns its error's visibility through CSS keyed on the reflected
 // `invalid` state, so load the real stylesheet and assert what a user sees.
 import '../../src/css/elements/form-field.css';
-import { userEvent } from './support/user-event';
+import { tabInto, userEvent } from './support/user-event';
 
 // l-form-field wires id/for/aria-describedby/aria-invalid around its control and
 // keeps the .l-error message hidden until the control is invalid after
@@ -127,7 +127,7 @@ describe('l-form-field wires a form-associated custom element control', () => {
     // l-form-field re-reads the control's validity on interaction, so the
     // control must genuinely fail — a custom validity stands in for a real constraint.
     slider.setCustomValidity('Pick a higher value.');
-    await userEvent.tab();
+    await tabInto(host);
     await userEvent.keyboard('{ArrowRight}');
     await settle(field);
 
@@ -192,7 +192,7 @@ describe('l-form-field checks validity without firing invalid at the control', (
     const count = countInvalid(slider);
 
     slider.setCustomValidity('Pick a higher value.');
-    await userEvent.tab();
+    await tabInto(host);
     await userEvent.keyboard('{ArrowRight}');
     await settle(field);
 

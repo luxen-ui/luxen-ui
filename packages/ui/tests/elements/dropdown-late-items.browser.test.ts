@@ -9,7 +9,7 @@ import { page } from 'vite-plus/test/browser/context';
 // the item; keeping it out of this file keeps these tests order-independent.
 import '../../src/html/elements/dropdown/index.js';
 import type { Dropdown } from '../../src/html/elements/dropdown/dropdown.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 let host: HTMLElement;
 afterEach(() => host?.remove());
@@ -72,7 +72,7 @@ describe('Accessibility', () => {
     it('keeps the trigger operable from the keyboard: Tab reaches it (WCAG 2.1.1 / RGAA 7.3)', async () => {
       await mountBeforeItems();
 
-      await userEvent.tab();
+      await tabInto(host);
 
       expect(document.activeElement).toBe(trigger().element());
     });

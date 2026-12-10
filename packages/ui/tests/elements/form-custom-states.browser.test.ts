@@ -3,7 +3,7 @@ import '../../src/html/elements/rating/index.js';
 import '../../src/html/elements/segmented-control/index.js';
 import '../../src/html/elements/slider/index.js';
 import type { LuxenFormAssociatedElement } from '../../src/html/shared/luxen-form-associated-element.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 // The custom states every form element documents in its API reference
 // (`required`, `optional`, `valid`, `invalid`, `user-valid`, `user-invalid`),
@@ -68,7 +68,7 @@ describe('The states follow the element', () => {
   it('adds :state(user-valid) once the user changes the value', async () => {
     const el = await mount(ELEMENTS['l-slider']);
 
-    await userEvent.tab(); // focus the thumb
+    await tabInto(host); // focus the thumb
     await userEvent.keyboard('{ArrowRight}');
     await settle(el);
 

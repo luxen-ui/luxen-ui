@@ -5,4 +5,21 @@
 // browser context, so we can re-export it directly. (Earlier 0.1.x releases only shipped
 // a runtime `createUserEvent()` factory that was missing from the types, which
 // required a dynamic-import workaround here.)
-export { userEvent } from 'vite-plus/test/browser/context';
+import { userEvent } from 'vite-plus/test/browser/context';
+
+export { userEvent };
+
+/**
+ * Presses Tab from a button put at the start of `container`, the way a
+ * keyboard user arrives, then removes the button. Use it for a test's first
+ * key press: a bare first Tab in a file does not always reach the test frame
+ * in Firefox on CI, and the click puts the keyboard focus in it.
+ */
+export async function tabInto(container: HTMLElement): Promise<void> {
+  const before = document.createElement('button');
+  before.textContent = 'Before';
+  container.prepend(before);
+  await userEvent.click(before);
+  await userEvent.tab();
+  before.remove();
+}
