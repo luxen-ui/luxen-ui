@@ -2,7 +2,7 @@
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import { userEvent } from './support/user-event.js';
+import { tabInto } from './support/user-event.js';
 
 // `.l-table` ships no JavaScript: the sort state is a platform state
 // (`aria-sort`). What is under test is what a user sees and can reach
@@ -267,7 +267,7 @@ describe('Sortable headers show their state', () => {
   it('draws the Luxen focus ring on a header button reached by keyboard (WCAG 2.4.7 / RGAA 10.7)', async () => {
     mount(TABLE());
 
-    await userEvent.tab();
+    await tabInto(host);
 
     const button = page.getByRole('button', { name: 'SKU', exact: true }).element();
     expect(document.activeElement).toBe(button);
