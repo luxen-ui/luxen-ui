@@ -1,5 +1,34 @@
 # luxen-ui
 
+## 0.29.0
+
+### Minor Changes
+
+- 461b863: Add `<l-qr-code>`: a QR code drawn as SVG from a URL or any short text, with an optional logo in its center. It is sized and colored in CSS (`--size`, `--color`, `--background-color`), stays dark on light in dark mode, under increased contrast and in forced colors so it keeps scanning, and is named for screen readers through `label`. New `--l-qr-code-color` and `--l-qr-code-background-color` tokens re-color every code at once.
+
+### Patch Changes
+
+- 8fb96f2: `l-dialog`, `l-drawer` and `l-alert-dialog` accessibility fixes:
+  
+  - When the body overflows, keyboard users can now Tab to it and scroll it with the arrow and Page keys, even when it holds no link or field. A screen reader announces it as a region named after the dialog, and its focus ring is the Luxen focus ring, drawn inside the edges so the panel no longer clips it.
+  - The header and footer rows are no longer announced as the page's `banner` and `contentinfo` landmarks.
+  - On a short viewport (a phone in landscape, a window zoomed to 400%), the header and footer are no longer pinned: the whole panel scrolls on nearly the full height, instead of leaving the body a slit a line or two tall. `l-dialog` and `l-drawer` open at the top of their content; `l-alert-dialog` still opens on its cancel action.
+  - A panel that takes focus itself now shows the Luxen focus ring instead of the browser's default one.
+  - The `title` attribute no longer shows as a native browser tooltip when the pointer rests on the panel or the backdrop.
+  
+  If you wrap footer actions in `<menu slot="footer">` without `<li>` items, screen readers announce an empty list: give each button `slot="footer"` instead, as the docs examples now do.
+- aa52be4: `l-dropdown` accessibility fixes:
+  
+  - A menu taller than the room left in the viewport now scrolls instead of running off screen, so every item stays reachable on a short window, on a phone in landscape and at 400% zoom. Submenus are fitted the same way.
+  - A link, button or field in the `header` or `footer` slot is now reachable with `Tab`. The menu stays open while focus is in it, closes its submenus, and closes once `Tab` takes focus out of the panel; before, `Tab` closed the menu under the control and focus was lost. In those slots `Enter`, `Space` and typed letters reach the control instead of being read as menu keys, and so do the arrow keys in a control that uses them, such as a text field or a select.
+  - A screen reader now announces an `<l-dropdown-label>` with each item of its section, as the item's description.
+- 6a6e341: Firefox fixes:
+  
+  - `l-combobox` and `<l-select>` now list disabled options in Firefox. They were missing from the popup, and typing a disabled option's label in an `allow-custom` combobox committed it as custom text.
+  - `l-dropdown` now shows the focus ring on the first (or last) item when a menu opened from a mouse-focused trigger is entered with the arrow keys.
+  - `l-dialog`, `l-drawer` and `l-alert-dialog` scroll an `autofocus` control at the end of a long, scrolling panel into view in Firefox, instead of leaving it off screen.
+  - The `l-dialog` panel is no longer an extra Tab stop in Firefox.
+
 ## 0.28.3
 
 ### Patch Changes
