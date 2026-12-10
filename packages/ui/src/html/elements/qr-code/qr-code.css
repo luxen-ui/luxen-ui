@@ -68,6 +68,10 @@ svg {
   /* An icon logo takes the color of the modules, not of the page text — which
      is light in a dark theme, on a background that stays light. */
   color: var(--color);
+  /* Same reason as the svg: forced colors would turn an icon logo into the
+     system text color, white in a dark contrast theme, on the white square
+     cleared for it. */
+  forced-color-adjust: none;
 }
 
 /* No `display` here: it would override the icon's own, which centres its glyph.
