@@ -50,7 +50,7 @@ const defaultIcon = svg`<svg class="icon" viewBox="0 0 24 24" fill="currentColor
  * @cssproperty --text-color - Initials/icon color over `--color`. Defaults to an auto-derived readable color; set it to enforce a specific brand color (overrides the automatic choice).
  * @cssproperty --appearance - Set to `circle` for a fully circular avatar (default is a rounded square).
  *
- * @csspart base - The avatar container that paints `--color`; style it (e.g. `color`) to override the auto-derived text color.
+ * @csspart avatar - The avatar container that paints `--color`; style it (e.g. `color`) to override the auto-derived text color.
  *
  * @cssClass .l-avatar-group - Flex wrapper that overlaps a row of stacked avatars.
  */
@@ -127,7 +127,7 @@ export class Avatar extends LuxenElement {
     return staticHtml`
       <${this._tag}
         class="base"
-        part="base"
+        part="avatar"
         type=${this.interactive ? 'button' : nothing}
         aria-label=${this.interactive && this.name ? this.name : nothing}
       >

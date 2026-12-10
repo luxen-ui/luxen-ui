@@ -10,7 +10,7 @@ const styles = unsafeCSS(rawStyles);
  * @summary A spinner component for indicating loading state.
  * @customElement l-spinner
  *
- * @csspart base - The SVG container element.
+ * @csspart spinner - The SVG container element.
  *
  * @cssproperty --size - The size of the spinner (width and height). Defaults to `1em`.
  * @cssproperty --indicator-color - The color of the spinner.
@@ -24,7 +24,7 @@ export class Spinner extends LuxenElement {
   override render() {
     return html`
       <svg
-        part="base"
+        part="spinner"
         role="progressbar"
         aria-label=${this._localize.term('loading')}
         viewBox="0 0 24 24"

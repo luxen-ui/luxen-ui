@@ -137,7 +137,7 @@ This demo is controlled from Vue state: the yellow `…` trigger is rendered onl
 
 ### Project roadmap
 
-A roadmap of phases and tasks, where collapsing folds away phase details for a high-level overview. Demonstrates the `prefix` slot (per-row icon), the default slot (title), and the `content` slot (block-level description below the row — visible for leaves, hidden when a branch is collapsed). The `::part(base)` and `::part(label)` are overridden to top-align rows and let descriptions wrap.
+A roadmap of phases and tasks, where collapsing folds away phase details for a high-level overview. Demonstrates the `prefix` slot (per-row icon), the default slot (title), and the `content` slot (block-level description below the row — visible for leaves, hidden when a branch is collapsed). The `::part(row)` and `::part(label)` are overridden to top-align rows and let descriptions wrap.
 
 <TreeRoadmapDemo />
 
@@ -190,7 +190,7 @@ screen.getByRole('treeitem', { selected: true, expanded: true }); // ✅ name + 
 
 ```css
 /* Style by ARIA state or the reflected boolean attribute — both work. */
-l-tree-item[aria-selected='true']::part(base) {
+l-tree-item[aria-selected='true']::part(row) {
   background: var(--l-color-bg-fill-brand-subtle);
 }
 ```

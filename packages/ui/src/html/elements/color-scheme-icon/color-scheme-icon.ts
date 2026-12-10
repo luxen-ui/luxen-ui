@@ -45,7 +45,7 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
  * @cssproperty [--size=1em] - Width and height of the glyph.
  * @cssproperty [--color=currentColor] - Glyph color.
  *
- * @csspart base - The root `<svg>`, for overriding the morph's timing or tilt.
+ * @csspart color-scheme-icon - The root `<svg>`, for overriding the morph's timing or tilt.
  *
  * @customElement l-color-scheme-icon
  */
@@ -109,7 +109,7 @@ export class ColorSchemeIcon extends LuxenElement {
   override render() {
     return html`
       <svg
-        part="base"
+        part="color-scheme-icon"
         viewBox="0 0 24 24"
         aria-hidden="true"
       >

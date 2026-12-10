@@ -64,7 +64,7 @@ declare global {
  * @slot collapse-icon - Icon shown when the item is expanded.
  * @slot content - Block content that belongs to the item but not to its header row (e.g. comment body, action bar). Hidden when a branch is collapsed.
  *
- * @csspart base - The item row.
+ * @csspart row - The item row.
  * @csspart expand-button - The chevron toggle area.
  * @csspart checkbox - The native checkbox input.
  * @csspart label - The label container.
@@ -317,7 +317,7 @@ export class TreeItem extends LuxenElement {
     return html`
       <div
         class="item"
-        part="base"
+        part="row"
       >
         <span
           class="expand"

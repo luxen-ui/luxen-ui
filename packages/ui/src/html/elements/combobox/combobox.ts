@@ -95,7 +95,7 @@ interface ComboboxEventMap {
  * @event show - Fired before the list opens. Cancelable.
  * @event hide - Fired before the list closes. Cancelable.
  *
- * @csspart base - The host wrapper.
+ * @csspart combobox - The host wrapper.
  * @csspart control - The input control row (input + clear + chevron).
  * @csspart input - The text input.
  * @csspart panel - The floating popover panel.
@@ -568,7 +568,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     return html`
       <div
         class="base"
-        part="base"
+        part="combobox"
         @focusout=${this._onFocusOut}
       >
         <div

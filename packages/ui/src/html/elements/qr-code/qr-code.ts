@@ -38,7 +38,7 @@ interface Drawing {
  * @cssproperty [--corner-color=var(--color)] - Color of the three squares in the corners, the finder patterns a scanner locates the code with. Keep it as dark as `--color`.
  * @cssproperty [--background-color=var(--l-qr-code-background-color)] - Color behind the modules, quiet zone included. Keep it light and flat.
  *
- * @csspart base - The `<svg>` holding the code.
+ * @csspart qr-code - The `<svg>` holding the code.
  * @csspart logo - The centered box around the slotted logo.
  */
 export class QrCode extends LuxenElement {
@@ -143,7 +143,7 @@ export class QrCode extends LuxenElement {
     // there is one, and everything inside stays out of the accessibility tree.
     return html`
       <svg
-        part="base"
+        part="qr-code"
         viewBox="0 0 ${drawing.size} ${drawing.size}"
         shape-rendering="crispEdges"
         aria-hidden="true"

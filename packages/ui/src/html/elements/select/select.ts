@@ -99,7 +99,7 @@ interface SelectEventMap {
  * @event show - Fired before the listbox opens. Cancelable.
  * @event hide - Fired before the listbox closes. Cancelable.
  *
- * @csspart base - The host wrapper.
+ * @csspart select - The host wrapper.
  * @csspart trigger - The button that opens the listbox.
  * @csspart value - The selection display inside the trigger.
  * @csspart chevron - The trigger chevron.
@@ -570,7 +570,7 @@ export class Select extends LuxenFormAssociatedElement {
     return html`
       <div
         class="base"
-        part="base"
+        part="select"
       >
         ${this._renderTrigger(invalid)}
         ${
