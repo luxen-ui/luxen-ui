@@ -18,6 +18,36 @@ jobs:
     # Cap it so a stalled network step fails fast instead of running to GitHub's
     # 6 h default, with room for the component tests in three browsers.
     timeout-minutes: 20
+    # 🎭 Playwright's official image ships chromium, firefox and webkit with
+    #    their system libraries, so the job neither downloads browsers nor
+    #    installs apt packages: apt on the runner failed it twice (a stalled
+    #    mirror, an empty sources list).
+    #
+    # 🌐 Browsers in v1.65.2, with their release dates:
+    #    🟦 Chromium  159.0.8154.6  2026-11-12  Chrome 159 beta (Chrome for
+    #                                           Testing, build 1255); stable
+    #                                           Chrome 159 on 2026-12-08
+    #    🦊 Firefox   159.0         2026-10-27  stable (build 1572)
+    #    🧭 WebKit    27.2          2026-10-26  as in Safari 27.2 (build 2388)
+    #    To read them for another version, run from packages/ui:
+    #      vp exec playwright install --dry-run
+    #    Not the release notes: they list the x.y.0 browsers, and a patch
+    #    release can change them (1.65.0 had Chromium 158).
+    #
+    # 🔄 Upgrade: the tag must match the Playwright version in pnpm-lock.yaml.
+    #    Change it, and the list above, in the same commit as each Playwright
+    #    bump. Playwright ships a minor release with new browser builds about
+    #    once a month: bump with it, so the tests run on current engines.
+    #
+    # ⚠️ A forgotten tag fails loudly: when the browser builds differ,
+    #    Playwright stops with "Please update docker image as well" and names
+    #    the tag it needs.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      # --user 1001: the runner user, who owns the mounted workspace.
+      # --ipc=host and --init: Playwright's Docker advice, so Chromium does not
+      # run out of shared memory and no zombie processes pile up.
+      options: --user 1001 --ipc=host --init
     steps:
       - uses: actions/checkout@v4
 
@@ -27,44 +57,10 @@ jobs:
           cache: true
 
       - run: vp install
-
-      # Resolve the installed Playwright version to key the browser cache on.
-      # Run from packages/ui — pnpm does not hoist `playwright` to the repo root.
-      - name: Read the resolved playwright version
-        id: pwv
-        working-directory: packages/ui
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      # Cache the downloaded browser binaries (keyed on the Playwright version,
-      # NOT the lockfile hash — the binary only changes when Playwright bumps).
-      # On a warm cache the install step below is skipped entirely.
-      - name: Cache the playwright browser download
-        id: pw-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ steps.pwv.outputs.version }}
-
       - run: vp run --filter 'luxen-ui...' build
       - run: vp check
-      # Install the browser before any browser-backed run: luxen-ui#test now
-      # includes Vitest browser-mode component tests, and test:e2e uses Playwright.
-      # Pin the install to the SAME version as the cache key (the workspace
-      # Playwright) — a bare `vp dlx playwright` resolves the latest release,
-      # whose browser build (e.g. chrome-headless-shell revision) drifts from the
-      # one the test runner launches, leaving the expected binary absent.
       # The component tests run in chromium, firefox and webkit; test:e2e in
       # chromium only.
-      - name: Install the playwright browser builds
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: vp dlx playwright@${{ steps.pwv.outputs.version }} install chromium firefox webkit
-      # ubuntu-latest ships Chromium's shared libs but not all of Firefox's and
-      # WebKit's. Apt state lives outside the browser cache, so this runs on every
-      # job, warm cache or not. Capped on its own: an apt mirror DNS outage once
-      # hung an apt step for 10 min before failing the job.
-      - name: Install the system libraries of firefox and webkit
-        timeout-minutes: 4
-        run: vp dlx playwright@${{ steps.pwv.outputs.version }} install-deps firefox webkit
       - run: vp run luxen-ui#test
       - run: vp run luxen-ui#test:e2e
 
