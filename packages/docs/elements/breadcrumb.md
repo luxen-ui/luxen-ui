@@ -22,7 +22,11 @@ Built on native markup — a `<nav>` landmark wrapping an ordered list of links 
 
 ### Basic
 
-Add `class="l-breadcrumb"` to a `<nav>` with an `aria-label`, then list one `<li><a>` per crumb inside a single `<ol>`. Mark the current page's link with `aria-current="page"` — it renders as a non-interactive emphasis.
+Build it in three steps:
+
+1. Add `class="l-breadcrumb"` to a `<nav>` with an `aria-label`.
+2. Inside a single `<ol>`, list one `<li><a>` per crumb.
+3. Mark the current page's link with `aria-current="page"`: it renders as a non-interactive emphasis.
 
 <ComponentWrapper :html="breadcrumbExample" />
 
@@ -44,7 +48,10 @@ Drop an `<l-icon>` inside any crumb's `<a>` — for a leading home glyph or to l
 
 ### Custom separator
 
-The divider is a decorative oblique `/`. Recolor it with `--separator-color`, or swap the glyph with any character (e.g. `'›'`) or a `url()` image via `--separator`.
+The divider is a decorative oblique `/`.
+
+- `--separator-color`: its color.
+- `--separator`: another glyph, as any character (`'›'`) or a `url()` image.
 
 <ComponentWrapper :html="breadcrumbSeparator" />
 
@@ -55,7 +62,9 @@ The divider is a decorative oblique `/`. Recolor it with `--separator-color`, or
 
 ### Long trails
 
-The trail never wraps — when it overflows it scrolls horizontally (with touch momentum on mobile). To shorten a deep path instead, keep the first and last crumbs visible and fold the middle ones into an [`l-dropdown`](/elements/dropdown). Label the trigger so its purpose is announced.
+The trail never wraps: when it overflows, it scrolls horizontally, with touch momentum on mobile.
+
+To shorten a deep path instead, keep the first and last crumbs visible and fold the middle ones into an [`l-dropdown`](/elements/dropdown). Label the trigger so its purpose is announced.
 
 <ComponentWrapper :html="breadcrumbOverflow" />
 

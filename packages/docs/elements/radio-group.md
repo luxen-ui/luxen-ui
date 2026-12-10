@@ -45,7 +45,10 @@ A set of native radios, shown as the classic dot or as joined buttons — the fo
 
 :::
 
-The group is a `<fieldset>` captioned by its `<legend>`, and each item is a `<label>` wrapping one `<input type="radio">`. That is the platform's own way to group and name a set of radios, so there is no ARIA to add and no `for`/`id` pair to keep in sync. There is **no JavaScript** either: radios sharing a `name` already give single selection, arrow-key navigation, form submission, reset and validation — this is a stylesheet, not a component.
+The group is a `<fieldset>` captioned by its `<legend>`; each item is a `<label>` wrapping one `<input type="radio">`. That is the platform's own way to group and name a set of radios:
+
+- **No ARIA** to add, and no `for`/`id` pair to keep in sync.
+- **No JavaScript**: radios sharing a `name` already give single selection, arrow-key navigation, form submission, reset and validation. This is a stylesheet, not a component.
 
 That is the difference with [segmented control](./segmented-control.md): use this when the value is submitted with a form, and the segmented control when the choice takes effect immediately.
 

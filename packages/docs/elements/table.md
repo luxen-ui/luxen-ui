@@ -20,7 +20,15 @@ A stylesheet, no JavaScript. The sort state it shows is written in the markup, w
 
 ### Basic
 
-Add `class="l-table"` to a `<table>`. Name it with a `<caption>`, head each column with `<th scope="col">` and each row with the `<th scope="row">` that identifies it. Add `data-align="end"` to the header and cells of a column of figures; digits are tabular across the table, so they line up. The header sticks to the top of its scroll container. Totals go in a `<tfoot>`, set apart by a stronger rule; several `<tbody>` elements group rows.
+Add `class="l-table"` to a `<table>`, then:
+
+- **Name**: a `<caption>`.
+- **Headers**: `<th scope="col">` on each column, and on each row the `<th scope="row">` that identifies it.
+- **Figures**: `data-align="end"` on the header and cells of the column. Digits are tabular across the table, so they line up.
+- **Totals**: a `<tfoot>`, set apart by a stronger rule.
+- **Groups**: several `<tbody>` elements.
+
+The header sticks to the top of its scroll container.
 
 <ComponentWrapper :html="basic" />
 
@@ -42,7 +50,11 @@ Add `data-size="sm"` or `data-size="lg"`. Rows follow the control size scale, so
 
 ### Sortable columns
 
-Put a `<button>` in each sortable header, and `aria-sort="ascending"` or `"descending"` on the sorted one. The stylesheet shows the state written in the markup; it does not reorder rows. When the server sorts, use a link to the sorted URL instead of the button (`<a href="?sort=-sku">`). Disable the button of a column the current query cannot sort by. Any other action in a header is an `.l-button` and keeps its own look.
+Put a `<button>` in each sortable header, and `aria-sort="ascending"` or `"descending"` on the sorted one. The stylesheet shows the state written in the markup; it does not reorder rows.
+
+- **Server sort**: a link to the sorted URL instead of the button (`<a href="?sort=-sku">`).
+- **Unsortable column**: disable the button of a column the current query cannot sort by.
+- **Other actions** in a header: an `.l-button`, which keeps its own look.
 
 <ComponentWrapper :html="sortable" />
 

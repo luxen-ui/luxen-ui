@@ -47,7 +47,11 @@ Inputs let users enter and edit text, numbers, dates, and other single-line valu
 
 ### States
 
-Native `disabled` and `readonly`. Invalid is styled via `:user-invalid` (after interaction) or by setting `aria-invalid="true"` — inside `l-form-field` this is managed for you. To disable a group of fields at once, wrap them in `<fieldset disabled>` — see [Form field](./form-field.md#disabled-group).
+Each state follows the native control:
+
+- **Disabled, read-only**: native `disabled` and `readonly`.
+- **Invalid**: styled via `:user-invalid` (after interaction) or `aria-invalid="true"`. Inside `l-form-field` this is managed for you.
+- **Disabled group**: wrap the fields in `<fieldset disabled>`, see [Form field › Disabled group](./form-field.md#disabled-group).
 
 <ComponentWrapper :html="statesExample" />
 

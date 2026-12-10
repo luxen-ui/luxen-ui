@@ -30,7 +30,12 @@ The default appearance — circular thumbnails with a label below. Videos open i
 <<< @/.vitepress/examples/stories/StoriesRounded.html [HTML]
 :::
 
-The thumbnail ring picks up `--ring-color` (any `background` value — solid, `linear-gradient`, `conic-gradient`, image) and shows a `--ring-offset` gap filled with `--ring-offset-color`. Pair a thicker `--ring-width` with the gap to make fresh stories stand out:
+The thumbnail ring:
+
+- `--ring-color`: any `background` value (solid, `linear-gradient`, `conic-gradient`, image).
+- `--ring-offset`: the gap, filled with `--ring-offset-color`.
+
+Pair a thicker `--ring-width` with the gap to make fresh stories stand out:
 
 <ComponentWrapper vertical :html="storiesGradientRing" />
 

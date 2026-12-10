@@ -75,7 +75,11 @@ Add `with-clear` for a button that resets the value.
 
 ### Taller controls
 
-The clear button and the chevron each take a square as tall as the field, borders excluded: their hit area and the space between them grow with the control. Set `--height` on the element, or `--l-form-control-height` on an ancestor to resize every form control at once. The glyphs keep their size; resize them with `--l-form-control-icon-size` (default `1em`).
+The clear button and the chevron each take a square as tall as the field, borders excluded: their hit area and the space between them grow with the control.
+
+- `--height` on the element: resizes this control.
+- `--l-form-control-height` on an ancestor: resizes every form control at once.
+- `--l-form-control-icon-size` (default `1em`): resizes the glyphs, which otherwise keep their size.
 
 <ComponentWrapper :html="comboboxTall" />
 
@@ -88,7 +92,12 @@ The clear button and the chevron each take a square as tall as the field, border
 
 Add `allow-custom` to accept a typed value that matches no option.
 
-Enter or leaving the field (a click elsewhere, Tab) commits the typed text as `value` and fires `change`. Text that names an option, ignoring case, accents and surrounding spaces, selects that option; a disabled option's label commits nothing. No `change` fires when the value stays the same. Leaving the field with the text emptied keeps the selection: clear it with the clear button or Escape.
+Enter or leaving the field (a click elsewhere, Tab) commits the typed text as `value` and fires `change`:
+
+- **Option name**: text that names an option, ignoring case, accents and surrounding spaces, selects that option.
+- **Disabled option**: its label commits nothing.
+- **Same value**: no `change` fires.
+- **Emptied text**: leaving the field keeps the selection. Clear it with the clear button or Escape.
 
 <ComponentWrapper :html="comboboxCustom" />
 
@@ -114,7 +123,12 @@ As you type, the match is highlighted inside `.l-select-item-title` and `.l-sele
 
 #### Suffix
 
-Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a count or a status icon to the end of the row, before the checkmark. It sits on the title's line, keeps its natural width while the title truncates, and is never matched by the filter or written into the input. Rich options are copied into the popover's shadow root: an [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy. To theme it, set the badge's CSS custom properties on the `<l-combobox>`: they inherit into the popover. Screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
+Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a count or a status icon to the end of the row, before the checkmark.
+
+- **Layout**: it sits on the title's line and keeps its natural width while the title truncates.
+- **Filter**: it is never matched by the filter or written into the input.
+- **Theming**: rich options are copied into the popover's shadow root. An [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy: set the badge's CSS custom properties on the `<l-combobox>`, they inherit into the popover.
+- **Wording**: screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
 
 <ComponentWrapper :html="comboboxRichSuffix" />
 

@@ -42,9 +42,14 @@ Radios let users pick a single option from a set of mutually exclusive choices.
 
 :::
 
-[`l-form-field`](/elements/form-field) auto-styles a bare `<input type="radio">` and wires the accessibility (label, hint, error, `aria-*`); standalone, apply `.l-radio` to the input yourself. Radios that share a `name` form a group — selecting one deselects the others, and arrow keys move between them. Wrap the group in a `<fieldset>` with a `<legend>` for the shared question.
+[`l-form-field`](/elements/form-field) auto-styles a bare `<input type="radio">` and wires the accessibility (label, hint, error, `aria-*`); standalone, apply `.l-radio` to the input yourself.
 
-For two opposite options where neither is a sensible default, prefer a single checkbox or a switch. For more than ~5 options, prefer a [select](/elements/select).
+Radios that share a `name` form a group: selecting one deselects the others, and arrow keys move between them. Wrap the group in a `<fieldset>` with a `<legend>` for the shared question.
+
+Prefer another control for:
+
+- **Two opposite options** where neither is a sensible default: a single checkbox or a switch.
+- **More than ~5 options**: a [select](/elements/select).
 
 ## Options
 

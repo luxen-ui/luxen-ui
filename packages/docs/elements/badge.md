@@ -33,7 +33,14 @@ A badge is a value the user **reads**. When the chip is something the user **ope
 
 ### Appearance
 
-Add `appearance="filled"` (tinted background, no border), `appearance="filled-outlined"` (tinted background with border), or `appearance="accent"` (strong background, contrast text). Default is outlined (border, no background).
+Set `appearance`:
+
+| `appearance`         | Look                             |
+| -------------------- | -------------------------------- |
+| `outlined` (default) | Border, no background            |
+| `filled`             | Tinted background, no border     |
+| `filled-outlined`    | Tinted background with border    |
+| `accent`             | Strong background, contrast text |
 
 <ComponentWrapper :html="badgeAppearance" />
 
@@ -94,9 +101,13 @@ Add `variant="info"`, `variant="success"`, `variant="warning"`, or `variant="dan
 
 ### Categorical color
 
-The variants say how something went. When the color instead says **what kind of thing** this is — a site, a department, an asset class — give the badge your own class and set `--text-color`, `--background-color` and `--border-color` on it.
+The variants say how something went. When the color instead says **what kind of thing** this is — a site, a department, an asset class — give the badge your own class and set these on it:
 
-The border is a 30% tint of the label color, so `--text-color` alone is the whole theme on an outlined badge; `--background-color` adds the fill, and `--border-color` replaces the derivation when your palette carries its own line token. All three win over `variant` and `appearance`, so a tinted badge keeps its tint through an appearance change. Every CSS custom property inherits, so setting them on a wrapper themes each badge inside.
+- `--text-color`: the label color. The border is a 30% tint of it, so on an outlined badge it is the whole theme.
+- `--background-color`: adds the fill.
+- `--border-color`: replaces the derived border, when your palette carries its own line token.
+
+All three win over `variant` and `appearance`, so a tinted badge keeps its tint through an appearance change. Every CSS custom property inherits, so setting them on a wrapper themes each badge inside.
 
 Keep `variant` for the four interface states. A business family belongs in your own class, where it cannot collide with a variant the library adds later.
 

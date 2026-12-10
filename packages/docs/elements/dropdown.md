@@ -60,7 +60,11 @@ Set `type="checkbox"` for toggleable items. A click or <kbd>Space</kbd> keeps th
 
 ### Radio items
 
-Set `type="radio"` for a single choice — a sort order, a density, a theme. Checking a radio item unchecks the other radio items of its group, and selecting the checked item again leaves it checked. A group is the radio items between the same separators (`<l-divider>`, `<hr>`) or section labels, so one menu can hold several groups. As with checkbox items, a click or <kbd>Space</kbd> keeps the dropdown open and <kbd>Enter</kbd> closes it.
+Set `type="radio"` for a single choice: a sort order, a density, a theme.
+
+- **Group**: the radio items between the same separators (`<l-divider>`, `<hr>`) or section labels, so one menu can hold several groups.
+- **Checking** a radio item unchecks the other radio items of its group. Selecting the checked item again leaves it checked.
+- **Closing**: as with checkbox items, a click or <kbd>Space</kbd> keeps the dropdown open and <kbd>Enter</kbd> closes it.
 
 <ComponentWrapper :html="dropdownRadio" />
 
@@ -93,7 +97,11 @@ Add `<l-dropdown-label>` to caption a group of items. It is non-interactive — 
 
 ### Submenus
 
-Nest `<l-dropdown-item slot="submenu">` elements inside an item to create a submenu — at any depth. A parent item shows a chevron, opens on hover, click, <kbd>Enter</kbd> or <kbd>ArrowRight</kbd>, and closes with <kbd>ArrowLeft</kbd> or <kbd>Escape</kbd>. Selecting a nested item fires the same `select` event on the dropdown and closes the whole menu (checkbox and radio items keep it open). Use `<hr slot="submenu">` for separators inside a submenu.
+Nest `<l-dropdown-item slot="submenu">` elements inside an item to create a submenu, at any depth. Use `<hr slot="submenu">` for separators inside a submenu.
+
+- **Opening**: a parent item shows a chevron and opens on hover, click, <kbd>Enter</kbd> or <kbd>ArrowRight</kbd>.
+- **Closing**: <kbd>ArrowLeft</kbd> or <kbd>Escape</kbd>.
+- **Selecting** a nested item fires the same `select` event on the dropdown and closes the whole menu (checkbox and radio items keep it open).
 
 <ComponentWrapper :html="dropdownSubmenu" />
 
