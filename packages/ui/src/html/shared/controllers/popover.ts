@@ -245,6 +245,9 @@ export interface PopoverControllerConfig {
  */
 export type RepositionResult = 'repositioned' | 'no-anchor' | 'stale';
 
+/** Gap kept between a `fitViewport` floating element and the viewport edge, in pixels. */
+const VIEWPORT_MARGIN = 8;
+
 export interface PositionOptions {
   placement: Placement;
   distance: number;
@@ -253,6 +256,13 @@ export interface PositionOptions {
   fullWidth?: boolean;
   /** Floor the floating element's width at the trigger's width (`'trigger'`). */
   minWidth?: 'trigger';
+  /**
+   * Cap the floating element's height at the room left in the viewport on the
+   * side it opens on, so content taller than that scrolls inside it instead of
+   * running off screen — the element is `position: fixed`, the page cannot
+   * scroll it back into view. The floating element needs `overflow: auto`.
+   */
+  fitViewport?: boolean;
 }
 
 type TriggerHandlers = {
@@ -358,6 +368,17 @@ export class PopoverController implements ReactiveController {
         : []),
       flip(),
       shift(),
+      // After flip/shift, so the room measured is the one on the final side.
+      ...(options.fitViewport
+        ? [
+            size({
+              padding: VIEWPORT_MARGIN,
+              apply({ availableHeight, elements }) {
+                elements.floating.style.maxHeight = `${Math.max(0, availableHeight)}px`;
+              },
+            }),
+          ]
+        : []),
       ...(arrowEl ? [arrow({ element: arrowEl, padding: 8 })] : []),
     ];
 
@@ -376,6 +397,7 @@ export class PopoverController implements ReactiveController {
 
     // The `size` middleware (above) sets minWidth when syncing; clear it otherwise.
     if (options.minWidth !== 'trigger') floating.style.minWidth = '';
+    if (!options.fitViewport) floating.style.maxHeight = '';
 
     if (placement !== this._currentPlacement) {
       this._currentPlacement = placement;

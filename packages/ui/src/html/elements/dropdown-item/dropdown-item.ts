@@ -90,6 +90,13 @@ export class DropdownItem extends LuxenElement {
   @state()
   private accessor _hasSubmenu = false;
 
+  /**
+   * @internal The section label (`l-dropdown-label`) this item sits under, set
+   * by the menu level that holds both. See `describeBySectionLabels`.
+   */
+  @state()
+  accessor _sectionLabel: Element | null = null;
+
   /** @internal Whether the item carries a checked state: a `checkbox` or `radio` item. */
   get _checkable(): boolean {
     return this.type === 'checkbox' || this.type === 'radio';
@@ -195,6 +202,16 @@ export class DropdownItem extends LuxenElement {
     if (changed.has('submenuOpen')) {
       void this._handleSubmenuOpenChange();
     }
+    if (changed.has('_sectionLabel')) {
+      // The row is in this shadow root and the label in the light DOM above it:
+      // no id can link them, but an element reference may point from a shadow
+      // tree to a tree that contains it. Where the property is missing, the
+      // item is simply left without a description.
+      const row = this.shadowRoot!.querySelector<HTMLElement>('.item');
+      if (row && 'ariaDescribedByElements' in row) {
+        row.ariaDescribedByElements = this._sectionLabel ? [this._sectionLabel] : null;
+      }
+    }
   }
 
   private async _handleSubmenuOpenChange() {
@@ -207,6 +224,7 @@ export class DropdownItem extends LuxenElement {
       distance: 0,
       // Pull the panel up by its own padding so its first item lines up with this item.
       skidding: -parseFloat(getComputedStyle(panel).paddingTop || '0'),
+      fitViewport: true,
     };
 
     if (this.submenuOpen) {
@@ -240,6 +258,7 @@ export class DropdownItem extends LuxenElement {
       .filter((el) => el.tagName === tagName('dropdown-item').toUpperCase()) as DropdownItem[];
     this._hasSubmenu = items.length > 0;
     settleRadioGroups(items);
+    describeBySectionLabels(slot.assignedElements());
   };
 
   override render() {
@@ -311,5 +330,26 @@ export function settleRadioGroups(items: DropdownItem[]) {
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i];
     if (item.type === 'radio' && item.checked) item._uncheckRadioPeers();
+  }
+}
+
+/**
+ * Ties every item of one menu level to the section label above it, so the label
+ * a sighted user reads over a group is announced with each of its items. A
+ * label covers the items that follow it, up to the next separator or label.
+ *
+ * It is exposed as the item's description, not as a named `role="group"`: the
+ * items of a level are flat siblings in one slot, and no element can wrap a
+ * subset of them.
+ */
+export function describeBySectionLabels(elements: Element[]) {
+  const item = tagName('dropdown-item');
+  const label = tagName('dropdown-label');
+  const separators = new Set(['hr', tagName('divider')]);
+  let current: Element | null = null;
+  for (const el of elements) {
+    if (el.localName === label) current = el;
+    else if (separators.has(el.localName)) current = null;
+    else if (el.localName === item) (el as DropdownItem)._sectionLabel = current;
   }
 }

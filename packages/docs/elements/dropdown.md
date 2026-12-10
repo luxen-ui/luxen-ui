@@ -82,7 +82,7 @@ Set `variant="destructive"` to mark a delete-style action in red.
 
 ### Section labels
 
-Add `<l-dropdown-label>` to caption a group of items. It is non-interactive — keyboard navigation and typeahead skip it. Use `<l-divider>` between sections.
+Add `<l-dropdown-label>` to caption a group of items. It is non-interactive — keyboard navigation and typeahead skip it — and a screen reader announces it with each item of its section. Use `<l-divider>` between sections.
 
 <ComponentWrapper :html="dropdownSections" />
 
@@ -169,37 +169,113 @@ The row reflects and changes the page's [color scheme](/overview/color-scheme); 
 
 ### Criteria
 
+Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) and [menu](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) patterns, with one difference: the arrow keys skip disabled items.
+
 <AccessibilityTable :data="[
-  { Check: 'Menu roles exposed', Description: 'The trigger is a menu button (`aria-haspopup=&quot;menu&quot;`); the panel has `role=&quot;menu&quot;`; items have `role=&quot;menuitem&quot;`, `role=&quot;menuitemcheckbox&quot;` or `role=&quot;menuitemradio&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Every menu panel named', Description: 'The root menu is named after its trigger, every submenu after its parent item', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Focus moves into the menu on open', Description: '`Tab` closes the menu', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Focus returns to the trigger on close', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Open state exposed', Description: '`aria-expanded` on the trigger reflects the open state', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Checked state exposed', Description: 'Checkbox and radio items carry `aria-checked`; checking a radio item unchecks the others of its group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Submenu state exposed', Description: 'Items with a submenu carry `aria-haspopup=&quot;menu&quot;` and `aria-controls`, and reflect `aria-expanded`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Disabled items stay discoverable', Description: 'They carry `aria-disabled` and remain in the DOM', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Focus ring on keyboard focus', Description: 'The focused item shows a ring distinct from the hover state', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Reduced motion respected', Description: 'Animations follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Menu roles exposed', Description: 'The trigger gets `aria-haspopup=&quot;menu&quot;`; the panel has `role=&quot;menu&quot;`; items have `role=&quot;menuitem&quot;`, `role=&quot;menuitemcheckbox&quot;` or `role=&quot;menuitemradio&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },
+  { Check: 'Every menu panel named', Description: 'The root menu takes the trigger’s `aria-label`, else its text; a submenu is labelled by its parent item', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'name' },
+  { Check: 'Open state exposed', Description: '`aria-expanded` on the trigger follows the menu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Submenu state exposed', Description: 'An item with a submenu carries `aria-haspopup=&quot;menu&quot;` and `aria-controls`, and its `aria-expanded` follows the submenu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Checked state exposed', Description: 'Checkbox and radio items carry `aria-checked`; checking a radio item unchecks the others of its group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Disabled state exposed', Description: 'A disabled item carries `aria-disabled=&quot;true&quot;`', Note: 'The arrow keys and typeahead skip it, where the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) keeps a disabled menu item focusable', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Section label announced with its items', Description: 'Each item under an `<l-dropdown-label>` is described by it, up to the next separator or label', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)', Details: 'label' },
+  { Check: 'Focus moves into the menu on keyboard open', Description: '`Enter`, `Space` and `ArrowDown` focus the first item, `ArrowUp` the last', Note: 'Opened with a pointer, the menu leaves focus on the trigger; `ArrowDown` then enters it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus returns to the trigger on close', Description: 'After `Escape` or a selection that closes the menu', Note: '`Tab` lets focus move on instead, and the menu closes once focus has left it, per the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'One Tab stop for the menu', Description: 'Roving tabindex: one item at a time takes `tabindex=&quot;0&quot;`, submenu items included', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.13)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The focused item draws an outline inside its row via `:focus-visible`, on top of the hover tint', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Submenus open from the keyboard', Description: '`Enter`, `Space` or `ArrowRight` open one and focus its first item; `ArrowLeft` goes back to the parent item', Note: 'Hover and click open it too', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Header and footer controls reachable', Description: '`Tab` moves from the items to a link, button or field in the `header` or `footer` slot, and the menu stays open while focus is in it', Note: 'There, `Enter`, `Space` and typed letters go to the control; `ArrowDown` and `ArrowUp` step back into the items, except in a control that uses them, such as a text field or a select', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: '`Escape` always closes the menu', Description: 'One level at a time: a submenu first, then the menu', Note: 'Also when focus stayed on the trigger, or when the page cancels the `keydown`', WCAG: '[WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)' },
+  { Check: 'Typing jumps to a matching item', Description: 'Characters typed within 500ms are matched against the start of each item’s text, at the current level' },
+  { Check: 'Hover-opened submenus stay open', Description: 'A submenu opens after 100ms of hover and closes on `Escape`, on `ArrowLeft` or when another row is hovered, never on a timer', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
+  { Check: 'Menu taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; it scrolls, and the focused item is brought into view', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
+  { Check: '24px minimum target', Description: 'A row is at least `--l-menu-item-min-height` tall, 36px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Text contrast passes', Description: 'Item text, destructive items and section labels reach 4.5:1 on the panel background', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Reduced motion respected', Description: 'The open and close animations last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Check marks visible in forced-colors mode', Description: 'The check mark and the submenu chevron are painted in `CanvasText`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
 ]" :rules="[
-  { Check: 'Use a `<button>` as the trigger', Description: 'Put it in the `trigger` slot' },
-  { Check: 'Give every item visible text', Note: 'It becomes the item’s accessible name' },
-  { Check: 'Use `type=&quot;radio&quot;` for a single choice', Description: 'Instead of checkbox items', Note: 'Assistive tech then announces mutually exclusive options' },
-  { Check: 'Set `type=&quot;checkbox&quot;` on checkbox items', Note: 'The element then handles `aria-checked` itself' },
-]" />
+  { Check: 'Use a `<button>` as the trigger', Description: 'Put it in the `trigger` slot; `<l-avatar interactive>` works too, as it renders a button', Note: 'The element adds `aria-haspopup` and `aria-expanded`, but no role and no `Enter` or `Space` handling: a `<div>` trigger cannot be opened from the keyboard', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Label icon-only triggers', Description: 'Set an `aria-label` on the trigger, in the page’s language', Note: 'It names the button and the menu it opens', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Code: 'trigger-label' },
+  { Check: 'Disable the trigger with the dropdown', Description: 'Put `disabled` on the `<button>` as well as on `<l-dropdown>`', Note: 'On the dropdown alone it only ignores the click: the button still takes focus and announces a menu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Give every item visible text', Description: 'Also next to an icon in the `prefix` slot', Note: 'It is the item’s accessible name, and what typing a letter matches', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Name destructive actions in words', Description: 'Write the action in the item text, such as “Delete project”', Note: '`variant=&quot;destructive&quot;` only changes the color; nothing is exposed to assistive tech', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Mark checkable items with `type`', Description: '`type=&quot;checkbox&quot;` for an on/off item, `type=&quot;radio&quot;` for one choice among several', Note: 'The element then sets the role and `aria-checked`; a check icon slotted by hand says nothing to a screen reader', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Separate two radio groups', Description: 'Put an `<l-divider>`, an `<hr>` or an `<l-dropdown-label>` between them', Note: 'Radio items with nothing between them form one group, where a single item can be checked', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+]">
+
+<template #roles>
+
+Each `<l-dropdown-item>` host carries `role="none"`, so the menu owns its `menuitem` rows directly, as the [`menu` role](https://www.w3.org/TR/wai-aria-1.2/#menu) requires. An `<l-divider>` or `<hr>` between items is a `separator`, which is how the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#wai-ariaroles,states,andproperties) divides a menu into groups.
+
+The trigger keeps its own role: the element adds attributes to it, never a role.
+
+</template>
+
+<template #name>
+
+The [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#wai-ariaroles,states,andproperties) names a menu with `aria-labelledby` pointing at the button that opens it, or with `aria-label`. The menu lives in the shadow root and an id cannot cross that boundary, so the element copies the trigger’s name into an `aria-label` instead.
+
+The copy is made when the trigger is slotted. A trigger whose text changes afterwards keeps the earlier menu name.
+
+</template>
+
+<template #label>
+
+The label is in the page and each item row in a shadow root, so no id can link them. The element sets [`ariaDescribedByElements`](https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaDescribedByElements) instead, which [may point from a shadow root to the tree that contains it](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The property is Baseline since April 2025; a browser without it leaves the label unannounced.
+
+The label is a description of each item, not the name of a `group`: the items of a menu are flat siblings, and no element wraps one section.
+
+</template>
+
+<template #zoom>
+
+The panel is `position: fixed`, so the page cannot scroll a part of it back into view. A 1280 × 1024 window zoomed to 400% is 320 × 256 CSS pixels, the size [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow) refers to: seven rows already fill it.
+
+Only the height is fitted. An item’s text does not wrap, so a very long label can still be wider than a narrow screen.
+
+</template>
+
+<template #hover>
+
+[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus) lists sub-menus shown on hover among the content it covers, and asks three things of them:
+
+- dismissible without moving the pointer: `Escape` closes the menu, wherever focus is;
+- hoverable: the pointer can move from the parent item onto the submenu, and the 100ms delay lets it cross a neighbouring row on the way;
+- persistent: no timer closes the submenu.
+
+</template>
+
+<template #trigger-label>
+
+```html
+<button
+  slot="trigger"
+  class="l-button"
+  aria-label="More actions"
+>
+  <l-icon name="lucide:ellipsis"></l-icon>
+</button>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Enter', Description: 'Opens menu and focuses first item; selects the focused item (checking a checkbox or radio item) and closes the menu; or opens the focused item\'s submenu' },
-  { Key: 'Space', Description: 'Opens menu and focuses first item; selects the focused item, keeping the menu open for a checkbox or radio item; or opens the focused item\'s submenu' },
-  { Key: 'ArrowDown', Description: 'Opens menu and focuses first item; or moves focus to the next item of the current level (wraps)' },
-  { Key: 'ArrowUp', Description: 'Opens menu and focuses last item; or moves focus to the previous item of the current level (wraps)' },
-  { Key: 'ArrowRight', Description: 'Opens the focused item\'s submenu and focuses its first item' },
+  { Key: 'Enter', Description: 'On the trigger, opens the menu and focuses the first item. On an item, selects it and closes the menu, or opens its submenu' },
+  { Key: 'Space', Description: 'On the trigger, opens the menu and focuses the first item. On an item, selects it and closes the menu, or opens its submenu; a checkbox or radio item is checked and the menu stays open' },
+  { Key: 'ArrowDown', Description: 'On the trigger, opens the menu and focuses the first item. In the menu, moves focus to the next item of the current level (wraps)' },
+  { Key: 'ArrowUp', Description: 'On the trigger, opens the menu and focuses the last item. In the menu, moves focus to the previous item of the current level (wraps)' },
+  { Key: 'ArrowRight', Description: 'Opens the focused item’s submenu and focuses its first item' },
   { Key: 'ArrowLeft', Description: 'Closes the current submenu and returns focus to its parent item' },
   { Key: 'Home', Description: 'Moves focus to the first item of the current level' },
   { Key: 'End', Description: 'Moves focus to the last item of the current level' },
-  { Key: 'Escape', Description: 'Closes the current submenu; at the root level, closes the menu and returns focus to the trigger' },
-  { Key: 'Tab', Description: 'Closes menu and moves focus to the next focusable element' },
+  { Key: 'Any printable character', Description: 'Moves focus to the first item of the current level whose text starts with the characters typed' },
+  { Key: 'Escape', Description: 'Closes the current submenu and returns focus to its parent item; at the root level, closes the menu and returns focus to the trigger' },
+  { Key: 'Tab', Description: 'Moves focus to the next focusable element: a control in the footer, else out of the menu, which then closes with its submenus' },
+  { Key: 'Shift + Tab', Description: 'Moves focus to the previous focusable element: a control in the header, else the trigger, and the menu then closes with its submenus' },
 ]" />
 
 ## API reference

@@ -4,7 +4,11 @@ import { property } from 'lit/decorators.js';
 import type { Placement } from '@floating-ui/dom';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { tagName } from '../../registry.js';
-import { settleRadioGroups, type DropdownItem } from '../dropdown-item/dropdown-item.js';
+import {
+  describeBySectionLabels,
+  settleRadioGroups,
+  type DropdownItem,
+} from '../dropdown-item/dropdown-item.js';
 import { ShowEvent, AfterShowEvent, HideEvent, AfterHideEvent } from '../../events/index.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import menuPanelStyles from '../../shared/styles/menu-panel.styles.js';
@@ -14,6 +18,53 @@ const styles = unsafeCSS(rawStyles);
 
 /** Keys that decide nothing on their own — pressing one must not drop a pending hover. */
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta']);
+
+/** `<input>` types that do nothing with the vertical arrow keys. */
+const ARROWLESS_INPUT_TYPES = new Set([
+  'button',
+  'submit',
+  'reset',
+  'checkbox',
+  'image',
+  'file',
+  'color',
+  'hidden',
+]);
+
+/** Roles whose keyboard pattern uses the vertical arrow keys. */
+const VERTICAL_ARROW_ROLES = new Set([
+  'combobox',
+  'grid',
+  'listbox',
+  'radio',
+  'radiogroup',
+  'scrollbar',
+  'slider',
+  'spinbutton',
+  'textbox',
+  'tree',
+]);
+
+/**
+ * Whether the vertical arrow keys belong to the control the key was pressed in:
+ * a text field moves its caret with them, a `<select>` or a radio group changes
+ * its value. Looks along the event path up to `boundary`, so a control inside a
+ * shadow root counts too.
+ */
+function ownsVerticalArrows(e: KeyboardEvent, boundary: Element): boolean {
+  for (const node of e.composedPath()) {
+    if (node === boundary) break;
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.isContentEditable) return true;
+    if (node.localName === 'textarea' || node.localName === 'select') return true;
+    if (node.localName === 'input') {
+      return !ARROWLESS_INPUT_TYPES.has((node as HTMLInputElement).type);
+    }
+    const role = node.getAttribute('role');
+    if (role && VERTICAL_ARROW_ROLES.has(role)) return true;
+  }
+  return false;
+}
 
 /** Fired when a dropdown item is selected. Bubbles; not composed. */
 export class DropdownSelectEvent extends Event {
@@ -192,6 +243,7 @@ export class Dropdown extends LuxenElement {
       placement: this.placement,
       distance: this.distance,
       minWidth: this.minWidth,
+      fitViewport: true,
     };
 
     if (this.open) {
@@ -289,17 +341,23 @@ export class Dropdown extends LuxenElement {
 
   // --- Focus management ---
 
-  private _setActiveItem(item: DropdownItem, focusOptions?: FocusOptions) {
+  /**
+   * Makes `item`'s row the menu's one Tab stop: a single roving tabindex for the
+   * whole tree, submenu items included. Returns the row.
+   */
+  private _setTabStop(item: DropdownItem): HTMLElement | null {
     const itemEl = item.shadowRoot!.querySelector<HTMLElement>('.item');
-    if (!itemEl) return;
-
-    // Reset all items, submenu items included — one roving tabindex tree-wide
+    if (!itemEl) return null;
     for (const i of this._getAllItemsDeep()) {
-      const el = i.shadowRoot!.querySelector<HTMLElement>('.item');
-      el?.setAttribute('tabindex', '-1');
+      i.shadowRoot!.querySelector<HTMLElement>('.item')?.setAttribute('tabindex', '-1');
     }
-
     itemEl.setAttribute('tabindex', '0');
+    return itemEl;
+  }
+
+  private _setActiveItem(item: DropdownItem, focusOptions?: FocusOptions) {
+    const itemEl = this._setTabStop(item);
+    if (!itemEl) return;
     itemEl.focus(focusOptions);
 
     // APG: moving focus within a level collapses any sibling's open submenu, so
@@ -425,6 +483,33 @@ export class Dropdown extends LuxenElement {
 
   private _onPanelKeyDown = (e: KeyboardEvent) => {
     if (!MODIFIER_KEYS.has(e.key)) this._cancelHoverIntent();
+    if (e.key === 'Tab') this._noteTab();
+    // Focus is on a control of the `header` or `footer` slot (a link, a
+    // button, a field): the menu keys are not ours there. Enter and Space must
+    // reach the control, and a typed letter must not be read as typeahead.
+    // Escape still closes, and the vertical arrows step back into the items —
+    // unless the control uses them itself (a caret to move, a value to step) or
+    // has already handled the key.
+    if (!this._itemFromEvent(e)) {
+      if (e.defaultPrevented) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.hide();
+        this._triggerEl?.focus();
+      } else if (
+        (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
+        ownsVerticalArrows(e, e.currentTarget as Element)
+      ) {
+        return;
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this._focusFirstItem();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this._focusLastItem();
+      }
+      return;
+    }
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
@@ -472,12 +557,8 @@ export class Dropdown extends LuxenElement {
         }
         break;
       }
-      case 'Tab':
-        // APG: Tab closes the menu (and any open submenus, via the hide path)
-        // and lets focus move to the next tab-sequence element naturally — so
-        // no preventDefault and no focus return to the trigger.
-        this.hide();
-        break;
+      // Tab is not handled here: focus moves on naturally, and the menu closes
+      // once it has left the panel — see `_onPanelFocusOut`.
       case 'Enter':
       case ' ':
         e.preventDefault();
@@ -537,9 +618,65 @@ export class Dropdown extends LuxenElement {
     this._cancelHoverIntent({ forget: true });
   };
 
-  private _onMenuSlotChange = () => {
+  private _onMenuSlotChange = (e: Event) => {
     settleRadioGroups(this._getAllItems());
+    describeBySectionLabels((e.target as HTMLSlotElement).assignedElements());
   };
+
+  // --- Leaving the menu with Tab ---
+
+  private _tabbing = false;
+
+  /**
+   * Tab moves focus as the default action of its keydown, right after our
+   * handlers return. The flag covers that window only, so a `focusout` with no
+   * destination reads as "Tab went past the last element of the page" and not
+   * as the window losing focus.
+   */
+  private _noteTab() {
+    this._tabbing = true;
+    setTimeout(() => (this._tabbing = false));
+  }
+
+  /**
+   * APG: Tab closes the menu and its submenus, and focus moves on. Closing on
+   * the keydown itself would hide the panel under a control of the `header` or
+   * `footer` slot that Tab is about to reach, and drop the focus to `<body>`.
+   * So the menu closes when Tab has actually taken the focus out of it: those
+   * controls stay reachable, and the menu still never stays open behind it.
+   *
+   * Only a focus move made by Tab counts. A pointer press elsewhere (the
+   * trigger included) is light-dismiss's to close, through `_onToggle` and the
+   * trigger's own click; closing here as well would emit a second `hide`, or
+   * let that click reopen the menu.
+   */
+  private _onPanelFocusOut = (e: FocusEvent) => {
+    if (!this.open || !this._tabbing) return;
+    const to = e.relatedTarget;
+    if (!(to instanceof Node) || !this.contains(to) || this._triggerEl?.contains(to)) {
+      this.hide();
+      return;
+    }
+    // Tab moved from an item to a control of the `header` or `footer` slot: the
+    // item tree is left behind, its submenus with it.
+    const from = this._itemFromEvent(e);
+    if (from && !(to instanceof Element && to.closest(tagName('dropdown-item')))) {
+      this._leaveItemTree(from);
+    }
+  };
+
+  /**
+   * Closes every submenu and moves the menu's one Tab stop to the root item
+   * that holds `from`, so Shift+Tab comes back to a row that is still shown.
+   */
+  private _leaveItemTree(from: DropdownItem) {
+    let root = from;
+    for (let parent = this._parentItemOf(root); parent; parent = this._parentItemOf(root)) {
+      root = parent;
+    }
+    this._closeAllSubmenus();
+    this._setTabStop(root);
+  }
 
   private _selectCurrentItem(opts: { close?: boolean } = {}) {
     const current = this._getCurrentItem();
@@ -614,6 +751,7 @@ export class Dropdown extends LuxenElement {
         popover="auto"
         part="panel"
         @keydown=${this._onPanelKeyDown}
+        @focusout=${this._onPanelFocusOut}
         @click=${this._onItemClick}
         @pointerover=${this._onPanelPointerOver}
         @pointerout=${this._onPanelPointerOut}

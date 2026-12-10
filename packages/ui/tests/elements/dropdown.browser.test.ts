@@ -183,6 +183,35 @@ describe('Opening and closing the menu', () => {
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('closes on a trigger click while focus is on one of its items', async () => {
+    await mount(FIXTURE);
+    await openViaKey('{ArrowDown}');
+    const seen: string[] = [];
+    for (const type of ['show', 'hide']) el().addEventListener(type, () => seen.push(type));
+    const hidden = waitForEvent(el(), 'after-hide');
+    await userEvent.click(menuTrigger());
+    await hidden;
+    await settle();
+    expect(seen).toEqual(['hide']);
+    expect(el().open).toBe(false);
+    expect(isOpen()).toBe(false);
+  });
+
+  it('emits hide once per click outside while focus is in the menu, canceled or not', async () => {
+    await mount(OUTSIDE_FIXTURE);
+    await openViaKey('{ArrowDown}');
+    const seen: string[] = [];
+    el().addEventListener('hide', (e) => {
+      seen.push('hide');
+      e.preventDefault();
+    });
+    await userEvent.click(page.getByRole('button', { name: 'Elsewhere' }));
+    await settle();
+    expect(seen).toEqual(['hide']);
+    expect(el().open).toBe(true);
+    expect(isOpen()).toBe(true);
+  });
+
   it('emits hide before after-hide when a click outside dismisses the menu', async () => {
     await mount(OUTSIDE_FIXTURE);
     const ready = waitForEvent(el(), 'after-show');
@@ -1190,6 +1219,27 @@ describe('Accessibility', () => {
       expect(page.getByRole('menu', { name: 'Menu' }).elements()).toHaveLength(1);
     });
 
+    it('describes each item by the section label above it, up to the next separator (WCAG 1.3.1)', async () => {
+      await mount(`
+        <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+          <button slot="trigger">Menu</button>
+          <l-dropdown-item id="plain">Rename</l-dropdown-item>
+          <l-dropdown-label id="layout">Layout</l-dropdown-label>
+          <l-dropdown-item id="compact" type="radio">Compact</l-dropdown-item>
+          <l-dropdown-item id="comfortable" type="radio">Comfortable</l-dropdown-item>
+          <hr />
+          <l-dropdown-item id="delete">Delete</l-dropdown-item>
+        </l-dropdown>
+      `);
+      const describedBy = (id: string) =>
+        item(id).shadowRoot!.querySelector<HTMLElement>('.item')!.ariaDescribedByElements ?? [];
+      const layout = host.querySelector('#layout')!;
+      expect(describedBy('compact')).toEqual([layout]);
+      expect(describedBy('comfortable')).toEqual([layout]);
+      expect(describedBy('plain')).toEqual([]);
+      expect(describedBy('delete')).toEqual([]);
+    });
+
     it('reflects expanded state on the trigger button (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(FIXTURE);
       // Closed: expanded=false
@@ -1343,6 +1393,137 @@ describe('Accessibility', () => {
       await hidden;
       await settle();
       expect(deepActiveElement()).toBe(trigger());
+    });
+
+    describe('Controls in the header and footer slots', () => {
+      // Real durations on purpose: closing on the Tab keydown only loses the
+      // focus while the hide animation is still running.
+      const FOOTER_FIXTURE = `
+        <l-dropdown>
+          <button slot="trigger">Menu</button>
+          <l-dropdown-item id="apple">Apple</l-dropdown-item>
+          <l-dropdown-item id="banana">Banana</l-dropdown-item>
+          <div slot="footer"><input id="note" aria-label="Note" /></div>
+        </l-dropdown>
+        <input id="after" aria-label="After" />
+      `;
+      const note = () => host.querySelector<HTMLInputElement>('#note')!;
+
+      it('Tab from an item reaches a field in the footer and the menu stays open (WCAG 2.1.1 / RGAA 7.3)', async () => {
+        await mount(FOOTER_FIXTURE);
+        await openViaKey('{ArrowDown}');
+        await userEvent.tab();
+        await settle();
+        expect(deepActiveElement()).toBe(note());
+        expect(isOpen()).toBe(true);
+      });
+
+      it('typing in that field types there instead of jumping to an item (WCAG 2.1.1 / RGAA 7.3)', async () => {
+        await mount(FOOTER_FIXTURE);
+        await openViaKey('{ArrowDown}');
+        await userEvent.tab();
+        await userEvent.keyboard('b');
+        await settle();
+        expect(note().value).toBe('b');
+        expect(deepActiveElement()).toBe(note());
+      });
+
+      it('Tab out of the footer closes the menu and focus lands on the next field (WCAG 2.4.3 / RGAA 12.8)', async () => {
+        await mount(FOOTER_FIXTURE);
+        await openViaKey('{ArrowDown}');
+        await userEvent.tab();
+        const hidden = waitForEvent(el(), 'after-hide');
+        await userEvent.tab();
+        await hidden;
+        await settle();
+        expect(isOpen()).toBe(false);
+        expect(deepActiveElement()).toBe(host.querySelector('#after'));
+      });
+
+      it('the arrow keys move the caret in a footer text area instead of leaving it (WCAG 2.1.1 / RGAA 7.3)', async () => {
+        await mount(`
+          <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+            <button slot="trigger">Menu</button>
+            <l-dropdown-item id="apple">Apple</l-dropdown-item>
+            <div slot="footer"><textarea id="note" aria-label="Note"></textarea></div>
+          </l-dropdown>
+        `);
+        const area = host.querySelector<HTMLTextAreaElement>('#note')!;
+        await openViaKey('{ArrowDown}');
+        await userEvent.tab();
+        await userEvent.keyboard('ab{Enter}cd{ArrowUp}X');
+        await settle();
+        expect(area.value).toBe('abX\ncd');
+        expect(deepActiveElement()).toBe(area);
+      });
+
+      it('Tab from a submenu item to a footer field closes the submenu (APG menu pattern)', async () => {
+        await mount(`
+          <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+            <button slot="trigger">Menu</button>
+            <l-dropdown-item id="share">
+              Share
+              <l-dropdown-item slot="submenu" id="mail">Mail</l-dropdown-item>
+              <l-dropdown-item slot="submenu" id="link">Link</l-dropdown-item>
+            </l-dropdown-item>
+            <l-dropdown-item id="banana">Banana</l-dropdown-item>
+            <div slot="footer"><input id="note" aria-label="Note" /></div>
+          </l-dropdown>
+        `);
+        const share = item('share');
+        const shareRow = share.shadowRoot!.querySelector<HTMLElement>('.item')!;
+        await openViaKey('{ArrowDown}');
+        await userEvent.keyboard('{ArrowRight}');
+        await settle();
+        expect(share.submenuOpen).toBe(true);
+        await userEvent.tab();
+        await settle();
+        expect(deepActiveElement()).toBe(note());
+        expect(share.submenuOpen).toBe(false);
+        expect(shareRow.getAttribute('aria-expanded')).toBe('false');
+        // The menu's one Tab stop moves back up to the root level with it.
+        await userEvent.tab({ shift: true });
+        await settle();
+        expect(deepActiveElement()).toBe(shareRow);
+        expect(isOpen()).toBe(true);
+      });
+
+      it('Escape from the footer closes the menu and returns focus to the trigger (WCAG 2.1.2 / RGAA 12.9)', async () => {
+        await mount(FOOTER_FIXTURE);
+        await openViaKey('{ArrowDown}');
+        await userEvent.tab();
+        const hidden = waitForEvent(el(), 'after-hide');
+        await userEvent.keyboard('{Escape}');
+        await hidden;
+        await settle();
+        expect(isOpen()).toBe(false);
+        expect(deepActiveElement()).toBe(trigger());
+      });
+    });
+
+    it('a menu taller than the window scrolls, so its last item is focused on screen (WCAG 1.4.10 / RGAA 10.11)', async () => {
+      // 1280 × 1024 zoomed to 400%.
+      await page.viewport(320, 256);
+      try {
+        const rows = Array.from(
+          { length: 14 },
+          (_, i) => `<l-dropdown-item id="row${i}">Row ${i}</l-dropdown-item>`,
+        ).join('');
+        await mount(`
+          <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+            <button slot="trigger">Menu</button>
+            ${rows}
+          </l-dropdown>
+        `);
+        await openViaKey('{ArrowUp}');
+        const last = item('row13').shadowRoot!.querySelector<HTMLElement>('.item')!;
+        expect(deepActiveElement()).toBe(last);
+        expect(panel().getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+        expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+        expect(last.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+      } finally {
+        await page.viewport(414, 896);
+      }
     });
 
     it('the keyboard-focused item shows a visible focus ring (WCAG 2.4.7 / RGAA 10.7)', async () => {
