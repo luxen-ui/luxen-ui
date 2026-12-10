@@ -34,7 +34,7 @@ declare global {
  *
  * @slot - One or more `l-tree-item` elements.
  *
- * @csspart base - The root tree container.
+ * @csspart tree - The root tree container.
  *
  * @cssproperty --indent-size - Horizontal indent per depth level. Default `1rem`.
  * @cssproperty --indent-guide-width - Thickness of the vertical guide line between a parent and its children. Default `1px`. Set to `0` to hide guides.
@@ -481,7 +481,7 @@ export class Tree extends LuxenElement {
     return html`
       <div
         class="tree"
-        part="base"
+        part="tree"
         @click=${this._onClick}
         @keydown=${this._onKeyDown}
         @focusin=${this._onFocusIn}

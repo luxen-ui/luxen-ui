@@ -86,7 +86,7 @@ describe('l-tag renders a chip', () => {
       const el = await mount(
         `<l-tag size="${size}" removable style="--height: 1rem">Design</l-tag>`,
       );
-      const chip = el.shadowRoot!.querySelector('[part="base"]')!.getBoundingClientRect();
+      const chip = el.shadowRoot!.querySelector('[part="tag"]')!.getBoundingClientRect();
       const segment = removeButton().element().getBoundingClientRect();
       expect(segment.width).toBeGreaterThanOrEqual(24);
       expect(segment.height).toBeGreaterThanOrEqual(24);
@@ -104,7 +104,7 @@ describe('l-tag renders a chip', () => {
       // padding on its left and a bare gap on its right — measured 8px vs 4px at
       // md, and the last glyph visibly touching the divider.
       const el = await mount(`<l-tag size="${size}" removable>LEASE-2025-001</l-tag>`);
-      const base = el.shadowRoot!.querySelector('[part="base"]')!;
+      const base = el.shadowRoot!.querySelector('[part="tag"]')!;
       const content = el.shadowRoot!.querySelector('[part="content"]')!;
       const border = parseFloat(getComputedStyle(base).borderInlineStartWidth);
       const left =
@@ -123,7 +123,7 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag removable style="--border-color: rgb(0, 128, 0)">Design</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="base"]')!;
+    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(0, 128, 0)');
     expect(getComputedStyle(removeButton().element()).borderInlineStartColor).toBe(
       'rgb(0, 128, 0)',
@@ -140,7 +140,7 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag removable style="--background-color: rgb(240, 240, 240)">Design</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="base"]')!;
+    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     const rest = getComputedStyle(base).backgroundColor;
     await userEvent.hover(el);
     expect(getComputedStyle(base).backgroundColor).toBe(rest);
@@ -150,7 +150,7 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag selectable style="--background-color: rgb(240, 240, 240)">A3</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="base"]')!;
+    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     const rest = getComputedStyle(base).backgroundColor;
     await userEvent.hover(el);
     expect(getComputedStyle(base).backgroundColor).not.toBe(rest);
@@ -165,7 +165,7 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag selectable style="--border-color: rgb(0, 128, 0); --selected-text-color: rgb(0, 0, 255)">A3</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="base"]')!;
+    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(0, 128, 0)');
     el.selected = true;
     await settle(el);
@@ -176,7 +176,7 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag selectable selected style="--selected-border-color: rgb(255, 0, 0)">A3</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="base"]')!;
+    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(255, 0, 0)');
     // And it holds under the pointer, like `--border-color` does at rest.
     await userEvent.hover(el);
@@ -190,7 +190,7 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag removable style="--border-color: rgb(0, 128, 0)">Design</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="base"]')!;
+    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     await userEvent.hover(el);
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(0, 128, 0)');
   });

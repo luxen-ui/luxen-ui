@@ -151,7 +151,7 @@ One tag per facet value: a checkbox for a multi-select axis, the count in the `s
 
 Every custom property inherits, so setting them on the group themes each chip inside.
 
-A dense filter drawer usually wants a step between `md` and `lg`: `--height` and `--font-size` (and `--padding-inline` if needed) land anywhere between them, so `::part(base)` stays out of it. The example below sits at 26px / 13px.
+A dense filter drawer usually wants a step between `md` and `lg`: `--height` and `--font-size` (and `--padding-inline` if needed) land anywhere between them, so `::part(tag)` stays out of it. The example below sits at 26px / 13px.
 
 Pair a semantic text token with its matching `-soft` fill — those two are designed to clear 4.5:1 together in both light and dark. A `--selected-text-color` on its own must clear that bar against the tint the chip derives from it.
 
@@ -208,7 +208,7 @@ tag.click(); // ✅ toggles a selectable chip (does not remove a removable one)
 
 ```css
 /* Style by the reflected attribute; ::part() reaches the inner nodes. */
-l-tag[selected]::part(base) {
+l-tag[selected]::part(tag) {
   outline: 1px dashed var(--l-color-border);
 }
 ```

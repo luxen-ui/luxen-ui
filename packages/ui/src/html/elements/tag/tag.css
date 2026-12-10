@@ -5,7 +5,7 @@
        at each use site, so an override also carries to what derives from them —
        the toggle's negative inline margins and the × button's spacing math. The
        trio mirrors `.l-button` (`--height` / `--padding-inline` / `--font-size`)
-       so a chip can be tuned to a dense filter panel without ::part(base). */
+       so a chip can be tuned to a dense filter panel without ::part(tag). */
     --_height: var(--height, 1.5rem);
     --_font-size: var(--font-size, var(--l-text-xs));
     --_padding-inline: var(--padding-inline, 0.5rem);

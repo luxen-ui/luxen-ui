@@ -129,7 +129,7 @@
   margin: 0 auto;
 }
 
-.roadmap-tree l-tree-item::part(base) {
+.roadmap-tree l-tree-item::part(row) {
   padding-block: 0.375rem;
   padding-inline-end: 0;
   background: transparent;

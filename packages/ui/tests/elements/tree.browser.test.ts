@@ -790,7 +790,7 @@ describe('A row action in the default slot keeps its hover/focus decoration', ()
         `</l-tree>`,
     );
     for (const id of ['a', 'b']) {
-      const row = item(id).shadowRoot!.querySelector('[part="base"]')!.getBoundingClientRect();
+      const row = item(id).shadowRoot!.querySelector('[part="row"]')!.getBoundingClientRect();
       const label = item(id).shadowRoot!.querySelector('[part="label"]')!.getBoundingClientRect();
       expect(label.top).toBeGreaterThanOrEqual(row.top);
       expect(label.bottom).toBeLessThanOrEqual(row.bottom);
@@ -803,7 +803,7 @@ describe('A row action in the default slot keeps its hover/focus decoration', ()
     await mount(
       `<l-tree aria-label="F"><l-tree-item id="a">Alpha</l-tree-item><l-tree-item id="b">Bravo</l-tree-item></l-tree>`,
     );
-    const row = item('a').shadowRoot!.querySelector('[part="base"]')!.getBoundingClientRect();
+    const row = item('a').shadowRoot!.querySelector('[part="row"]')!.getBoundingClientRect();
     await userEvent.click(treeitem('Alpha'), {
       position: { x: row.width / 2, y: row.height - 1.5 },
     });

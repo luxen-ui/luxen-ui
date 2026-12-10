@@ -64,7 +64,7 @@ interface SliderEventMap {
  * @event input - Fired continuously while a thumb moves. Bubbles. Not cancelable. Properties: `value: number`, `values: number[]`.
  * @event change - Fired when a thumb is released. Bubbles. Not cancelable. Properties: `value: number`, `values: number[]`.
  *
- * @csspart base - The slider container.
+ * @csspart slider - The slider container.
  * @csspart track - The full-width rail.
  * @csspart indicator - The filled portion of the rail.
  * @csspart thumb - Each draggable thumb.
@@ -384,7 +384,7 @@ export class Slider extends LuxenFormAssociatedElement {
     return html`
       <div
         class="base"
-        part="base"
+        part="slider"
         role="group"
         aria-label=${this.label || nothing}
         aria-disabled=${this.disabled ? 'true' : nothing}

@@ -71,7 +71,7 @@ declare global {
  * @slot prefix - Leading content, e.g. an `<l-icon>` or `<l-avatar>`.
  * @slot suffix - Trailing content, e.g. a result count. Gets the chip's own gutter, so no margin is needed.
  *
- * @csspart base - The chip container.
+ * @csspart tag - The chip container.
  * @csspart content - The label wrapper.
  * @csspart toggle - The toggle button rendered by `selectable` (not with `control="checkbox"`).
  * @csspart checkbox - The native checkbox rendered by `control="checkbox"`.
@@ -227,7 +227,7 @@ export class Tag extends LuxenElement {
       return html`
         <label
           class="base"
-          part="base"
+          part="tag"
           @keydown=${this._onKeyDown}
         >
           <input
@@ -247,7 +247,7 @@ export class Tag extends LuxenElement {
       return html`
         <span
           class="base"
-          part="base"
+          part="tag"
           @keydown=${this._onKeyDown}
         >
           <button
@@ -268,7 +268,7 @@ export class Tag extends LuxenElement {
     return html`
       <span
         class="base"
-        part="base"
+        part="tag"
         @keydown=${this._onKeyDown}
       >
         ${this._label()}${this._removeButton()}
