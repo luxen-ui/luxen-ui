@@ -288,6 +288,9 @@ export class Dialog extends LuxenElement {
     const target = this.querySelector<HTMLElement>('[autofocus]');
     if (target) {
       target.focus({ preventScroll: true });
+      // Firefox has already focused the panel at its top, so `preventScroll`
+      // would leave a target at the end of a scrolling panel out of view.
+      target.scrollIntoView({ block: 'nearest' });
       return;
     }
     // On a short viewport the whole panel scrolls (dialog.css). The browser
@@ -314,6 +317,7 @@ export class Dialog extends LuxenElement {
     return html`
       <dialog
         part="dialog"
+        tabindex="-1"
         title=""
         role=${this._role || nothing}
         closedby=${closedby}

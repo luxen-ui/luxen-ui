@@ -289,7 +289,7 @@ export class Dropdown extends LuxenElement {
 
   // --- Focus management ---
 
-  private _setActiveItem(item: DropdownItem) {
+  private _setActiveItem(item: DropdownItem, focusOptions?: FocusOptions) {
     const itemEl = item.shadowRoot!.querySelector<HTMLElement>('.item');
     if (!itemEl) return;
 
@@ -300,7 +300,7 @@ export class Dropdown extends LuxenElement {
     }
 
     itemEl.setAttribute('tabindex', '0');
-    itemEl.focus();
+    itemEl.focus(focusOptions);
 
     // APG: moving focus within a level collapses any sibling's open submenu, so
     // an unfocused parent never keeps aria-expanded="true". The active item's
@@ -310,12 +310,15 @@ export class Dropdown extends LuxenElement {
     }
   }
 
+  // Only keyboard paths land here (a key on the trigger, Home/End). Firefox
+  // decides :focus-visible for scripted focus from where focus came from, so a
+  // trigger reached by mouse would leave the first item without a ring.
   private _focusFirstItem(items = this._getItems()) {
-    if (items.length) this._setActiveItem(items[0]);
+    if (items.length) this._setActiveItem(items[0], { focusVisible: true });
   }
 
   private _focusLastItem(items = this._getItems()) {
-    if (items.length) this._setActiveItem(items[items.length - 1]);
+    if (items.length) this._setActiveItem(items[items.length - 1], { focusVisible: true });
   }
 
   private _getCurrentItem(): DropdownItem | null {
