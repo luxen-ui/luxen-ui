@@ -29,6 +29,7 @@ const CATEGORIES = {
   button: 'Button',
   popover: 'Popover & menus',
   tooltip: 'Tooltip',
+  'qr-code': 'QR code',
   icon: 'Icons',
 };
 

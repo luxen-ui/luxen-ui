@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 
 // Asserts the `:not(:defined)` box guards in base CSS for the Shadow-DOM
 // elements that draw a box of their own (`l-avatar`, `l-spinner`,
-// `l-color-scheme-icon`), and how every guard handles `hidden` — what a visitor sees before the element script has
+// `l-color-scheme-icon`, `l-qr-code`), and how every guard handles `hidden` — what a visitor sees before the element script has
 // loaded (slow network, SSR, a CDN hiccup). The browser config has no setup
 // file, so the base stylesheet is imported here. No element script is imported
 // on purpose: every element in this suite stays undefined. The upgraded box it
@@ -13,11 +13,13 @@ import hostCss from '../../src/html/shared/styles/host.css?inline';
 import avatarCss from '../../src/html/elements/avatar/avatar.css?inline';
 import spinnerCss from '../../src/html/elements/spinner/spinner.css?inline';
 import colorSchemeIconCss from '../../src/html/elements/color-scheme-icon/color-scheme-icon.css?inline';
+import qrCodeCss from '../../src/html/elements/qr-code/qr-code.css?inline';
 
 const SHADOW_CSS: Record<string, string> = {
   'l-avatar': avatarCss,
   'l-spinner': spinnerCss,
   'l-color-scheme-icon': colorSchemeIconCss,
+  'l-qr-code': qrCodeCss,
 };
 
 /** Every `size` step avatar.css defines, so a new or changed step is covered. */
@@ -80,7 +82,10 @@ function expectUpgradedBox(markup: string, rowStyle = '') {
   const { el, ref, label, refLabel } = mountPair(markup, rowStyle);
   const offset = (a: Element, b: Element) => {
     const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
-    return { left: rb.left - ra.left, top: rb.top - ra.top };
+    // To the hundredth of a pixel: Firefox's float positions differ by ~1e-5px
+    // between two boxes laid out alike, which is no shift.
+    const round = (n: number) => Math.round(n * 100) / 100;
+    return { left: round(rb.left - ra.left), top: round(rb.top - ra.top) };
   };
 
   expect(el.matches(':defined')).toBe(false);
@@ -190,6 +195,28 @@ describe('A spinner or color-scheme icon whose script has not loaded yet', () =>
   }
 });
 
+describe('A QR code whose script has not loaded yet', () => {
+  for (const [title, markup, rowStyle] of [
+    ['the 10rem square', '<l-qr-code value="https://example.com"></l-qr-code>', ''],
+    ['an inline `--size`', '<l-qr-code style="--size: 96px"></l-qr-code>', ''],
+    ['a `--size` from a class', '<l-qr-code class="size-64"></l-qr-code>', ''],
+    ['not an inherited `--size`', '<l-qr-code></l-qr-code>', '--size: 320px'],
+    ['no more than its container', '<l-qr-code></l-qr-code>', 'width: 120px'],
+  ] as const) {
+    it(`reserves ${title}`, () => {
+      expectUpgradedBox(markup, rowStyle);
+    });
+  }
+
+  it('does not show the logo, which the upgraded element lays over the code', () => {
+    const { el } = expectUpgradedBox(
+      '<l-qr-code value="https://example.com"><span>Acme</span></l-qr-code>',
+    );
+
+    expect(el.querySelector('span')!.checkVisibility()).toBe(false);
+  });
+});
+
 /** Every element base CSS reserves room for before upgrade. */
 const GUARDED = {
   'l-dropdown':
@@ -198,6 +225,7 @@ const GUARDED = {
   'l-avatar': '<l-avatar name="Jane Cooper" HIDDEN></l-avatar>',
   'l-spinner': '<l-spinner HIDDEN></l-spinner>',
   'l-color-scheme-icon': '<l-color-scheme-icon HIDDEN></l-color-scheme-icon>',
+  'l-qr-code': '<l-qr-code value="https://example.com" HIDDEN></l-qr-code>',
 };
 
 describe('A hidden element takes no room, before and after upgrade', () => {
@@ -213,7 +241,7 @@ describe('A hidden element takes no room, before and after upgrade', () => {
     });
   }
 
-  for (const tag of ['l-avatar', 'l-spinner', 'l-color-scheme-icon']) {
+  for (const tag of ['l-avatar', 'l-spinner', 'l-color-scheme-icon', 'l-qr-code']) {
     it(`<${tag} hidden> once upgraded`, () => {
       const { ref } = mountPair(`<${tag} hidden></${tag}>`, 'font-size: 20px');
 
@@ -226,7 +254,7 @@ describe('A hidden element takes no room, before and after upgrade', () => {
 describe('A `hidden="until-found"` element keeps its box, before and after upgrade', () => {
   // The browser hides it with `content-visibility`, not `display: none`, so
   // find-in-page can reveal it; its box stays, and must not change on upgrade.
-  for (const tag of ['l-avatar', 'l-spinner', 'l-color-scheme-icon']) {
+  for (const tag of ['l-avatar', 'l-spinner', 'l-color-scheme-icon', 'l-qr-code']) {
     it(`<${tag}>`, () => {
       const { el, ref } = expectUpgradedBox(
         GUARDED[tag as keyof typeof GUARDED].replace('HIDDEN', 'hidden="until-found"'),

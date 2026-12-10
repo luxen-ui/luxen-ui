@@ -1,0 +1,25 @@
+{
+  "$description": "QR code component tokens. A QR code must stay dark on light in every theme: many scanners give up on an inverted code. These colors are therefore single values, intentionally not light/dark pairs.",
+  "$extensions": {
+    "com.luxen-ui": {
+      "tier": "component"
+    }
+  },
+  "qr-code": {
+    "$extensions": {
+      "com.luxen-ui": {
+        "component": "qr-code"
+      }
+    },
+    "color": {
+      "$type": "color",
+      "$value": "{color.black}",
+      "$description": "Color of the QR code modules (the dark squares). The same value in light and dark mode on purpose — a scanner needs dark modules on a light background. Override globally to tint every code with a dark brand color, keeping a symbol contrast of at least 70% against --l-qr-code-background-color; use the per-instance --color custom property on a single `<l-qr-code>`."
+    },
+    "background-color": {
+      "$type": "color",
+      "$value": "{color.white}",
+      "$description": "Background of the QR code, quiet zone included. The same value in light and dark mode on purpose — it must stay lighter than --l-qr-code-color. Override globally with another light flat color, or use the per-instance --background-color custom property on a single `<l-qr-code>`."
+    }
+  }
+}

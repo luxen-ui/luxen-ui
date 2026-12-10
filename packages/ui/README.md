@@ -54,6 +54,7 @@ Visit https://luxen-ui.com to explore the documentation.
 | Popover           | `<l-popover>`           | ⬢ Custom HTML Element (with Shadow DOM) |
 | Progress          | `<progress>`            | ⏣ Native HTML Element                   |
 | Prose editor      | `<l-prose-editor>`      | ⬢ Custom HTML Element (with Shadow DOM) |
+| QR Code           | `<l-qr-code>`           | ⬢ Custom HTML Element (with Shadow DOM) |
 | Radio             | `<input>`               | ⏣ Native HTML Element                   |
 | Radio group       | `<fieldset>`            | ⏣ Native HTML Element                   |
 | Rating            | `<l-rating>`            | ⬢ Custom HTML Element (with Shadow DOM) |

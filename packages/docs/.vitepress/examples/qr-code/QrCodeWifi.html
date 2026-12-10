@@ -1,0 +1,38 @@
+<article
+  class="@container w-full max-w-[35rem] overflow-hidden rounded-[1.125rem] bg-white text-blue-950 shadow-xl"
+>
+  <div class="grid @md:grid-cols-[1fr_11.5rem]">
+    <div class="grid content-between gap-5 bg-blue-100 px-7 py-6">
+      <p
+        class="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-blue-700 uppercase"
+      >
+        <l-icon
+          name="lucide:wifi"
+          class="text-[17px]"
+          aria-hidden="true"
+        ></l-icon>
+        Guest Wi-Fi
+      </p>
+      <p class="text-4xl leading-none font-extrabold tracking-tight @md:text-5xl">
+        Light DOM<br />Guest
+      </p>
+      <dl>
+        <dt class="text-[10.5px] tracking-[0.18em] text-blue-700 uppercase">Password</dt>
+        <dd class="mt-1 font-mono font-semibold @md:text-lg">standards-first-always</dd>
+      </dl>
+    </div>
+    <div
+      class="grid content-center justify-items-center gap-2.5 border-t-2 border-dashed border-blue-300 p-[1.125rem] @md:border-t-0 @md:border-l-2"
+    >
+      <l-qr-code
+        style="
+          --size: 9.25rem;
+          --color: var(--l-color-blue-950);
+          --corner-color: var(--l-color-blue-700);
+        "
+        value="WIFI:T:WPA;S:Light DOM Guest;P:standards-first-always;;"
+      ></l-qr-code>
+      <p class="text-[11px] font-bold tracking-[0.2em] text-blue-700 uppercase">Scan to join</p>
+    </div>
+  </div>
+</article>

@@ -10,6 +10,16 @@ const emulateReducedMotion = defineBrowserCommand<[reduce: boolean]>(async ({ pa
   await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : null });
 });
 
+// Same for `prefers-contrast: more`, the system's "increase contrast" setting.
+const emulateMoreContrast = defineBrowserCommand<[more: boolean]>(async ({ page }, more) => {
+  await page.emulateMedia({ contrast: more ? 'more' : null });
+});
+
+// Same for `forced-colors: active`, Windows' contrast themes.
+const emulateForcedColors = defineBrowserCommand<[active: boolean]>(async ({ page }, active) => {
+  await page.emulateMedia({ forcedColors: active ? 'active' : null });
+});
+
 // Custom-element component tests in a real browser. Required for ARIA set via
 // ElementInternals, getByRole, :state(), showModal/popover, etc. — none of which
 // work under jsdom/happy-dom. Run with: vp test run --config vitest.browser.config.ts
@@ -31,7 +41,7 @@ export default defineConfig({
       // WebKit shares Safari's engine but is not Safari. To run one engine only:
       // `vp test run --config vitest.browser.config.ts --browser=firefox`.
       instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
-      commands: { emulateReducedMotion },
+      commands: { emulateReducedMotion, emulateMoreContrast, emulateForcedColors },
     },
   },
 });

@@ -234,6 +234,16 @@ Panels anchored to a trigger (`l-dropdown`, `l-popover`, the `l-select` / `l-com
 
 </section>
 
+<section class="not-has-[[data-viz]]:hidden">
+
+### QR code
+
+The colors of [`<l-qr-code>`](/elements/qr-code). The same in light and dark mode on purpose: a scanner needs dark modules on a light background.
+
+<DesignTokens category="qr-code" />
+
+</section>
+
 </section>
 
 </div>

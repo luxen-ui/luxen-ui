@@ -1,0 +1,98 @@
+:host {
+  --size: 10rem;
+  --color: var(--l-qr-code-color);
+  --corner-color: var(--color);
+  --background-color: var(--l-qr-code-background-color);
+  /* Modules per side of the drawn code, quiet zone included. Set by the
+     element; 0 while nothing is drawn. */
+  --_modules: 0;
+
+  display: inline-block;
+  position: relative;
+  /* The wanted size, never wider than the container. Not min(var(--size), 100%):
+     in a container sized by its content, that percentage can't resolve and the
+     code counts as the SVG's default 300px width. */
+  inline-size: var(--size);
+  max-inline-size: 100%;
+  /* A code whose modules are too small is not read at all, so this floor wins
+     over --size and over the container: a dense code in a narrow column
+     overflows rather than shrink. 0.396mm is the minimum module size of the
+     GS1 General Specifications (table 5-46) for a phone scanning a product. */
+  min-inline-size: calc(var(--_modules) * 0.396mm);
+  /* Reserves the square before the code is drawn: no layout shift. */
+  aspect-ratio: 1;
+  vertical-align: middle;
+  /* Beside text in a flex row, the text wraps: the code does not get smaller. */
+  flex-shrink: 0;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  /* Forced colors may swap to a light-on-dark palette, and many scanners do
+     not read an inverted code: keep the authored colors. */
+  forced-color-adjust: none;
+}
+
+.background {
+  fill: var(--background-color);
+}
+
+.modules {
+  fill: var(--color);
+}
+
+/* The finder patterns: brand color is safe here only while it stays dark, since
+   a scanner locates the whole code with them. */
+.corners {
+  fill: var(--corner-color);
+}
+
+/* Centered in the square the element cleared of modules. --_logo-inset is the
+   logo's distance from each edge, as a fraction of the host — set by the
+   element, since it depends on the size of the encoded symbol. */
+.logo {
+  position: absolute;
+  /* Centered on the drawing, not on the box: Firefox stretches a flex item past
+     its aspect ratio, and the SVG then centers the square drawing in it. */
+  inset: 0;
+  margin: auto;
+  inline-size: calc((1 - 2 * var(--_logo-inset)) * 100%);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  /* An icon draws its glyph 1em wide: the logo's font size is its width. */
+  container-type: inline-size;
+  /* An icon logo takes the color of the modules, not of the page text — which
+     is light in a dark theme, on a background that stays light. */
+  color: var(--color);
+}
+
+/* No `display` here: it would override the icon's own, which centres its glyph.
+   A grid item is blockified anyway. */
+::slotted(*) {
+  font-size: 100cqi;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+/* The user asked the system for more contrast: plain black on white, whatever
+   --color and --background-color say. Keywords, not tokens, on purpose — a
+   theme must not be able to retarget them. */
+@media (prefers-contrast: more) {
+  .background {
+    fill: white;
+  }
+
+  .modules,
+  .corners {
+    fill: black;
+  }
+
+  .logo {
+    color: black;
+  }
+}

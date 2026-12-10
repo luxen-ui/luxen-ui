@@ -33,6 +33,10 @@
       "style": "./dist/css/tooltip.css",
       "import": "./dist/css/tooltip.css"
     },
+    "./css/qr-code": {
+      "style": "./dist/css/qr-code.css",
+      "import": "./dist/css/qr-code.css"
+    },
     "./css/popover": {
       "style": "./dist/css/popover.css",
       "import": "./dist/css/popover.css"

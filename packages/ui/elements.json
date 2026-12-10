@@ -245,6 +245,14 @@
       "inMockups": true
     },
     {
+      "name": "qr-code",
+      "displayName": "QR Code",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true
+    },
+    {
       "name": "radio",
       "displayName": "Radio",
       "kind": "native",

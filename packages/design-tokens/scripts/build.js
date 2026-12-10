@@ -395,6 +395,7 @@ function categorize(token) {
   if (head === 'button') return 'button';
   if (head === 'popover' || head === 'menu') return 'popover';
   if (head === 'tooltip') return 'tooltip';
+  if (head === 'qr-code') return 'qr-code';
   // System icons (2-aliases/icons.json) — mask images, their own docs section.
   if (head === 'icon') return 'icon';
   // Spacing primitives are exposed in the design-tokens docs as their own
@@ -546,6 +547,16 @@ const sd = new StyleDictionary({
             fileMatch: 'tooltip',
             header:
               '/* Luxen design-tokens — tooltip component token.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. A neutral inverse\n   surface, decoupled from the brand fill so re-theming primary does not\n   recolor tooltips. */\n\n',
+          },
+        },
+        {
+          destination: 'qr-code.css',
+          format: 'css/luxen',
+          options: {
+            subset: 'components',
+            fileMatch: 'qr-code',
+            header:
+              '/* Luxen design-tokens — QR code component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. Single values, not\n   light/dark pairs: a QR code stays dark on light in every theme, because\n   many scanners do not read an inverted code. */\n\n',
           },
         },
         {

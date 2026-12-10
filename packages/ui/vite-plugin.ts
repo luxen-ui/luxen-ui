@@ -45,6 +45,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   'input-stepper': 'InputStepper',
   popover: 'Popover',
   'prose-editor': 'ProseEditor',
+  'qr-code': 'QrCode',
   rating: 'Rating',
   'segmented-control': 'SegmentedControl',
   select: 'Select',

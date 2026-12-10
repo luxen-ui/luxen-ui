@@ -21,6 +21,7 @@ export type ElementBaseName =
   | 'input-stepper'
   | 'popover'
   | 'prose-editor'
+  | 'qr-code'
   | 'skeleton'
   | 'slider'
   | 'spinner'
