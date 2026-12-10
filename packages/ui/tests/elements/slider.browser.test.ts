@@ -29,6 +29,18 @@ async function settle(el: Slider) {
   await new Promise((r) => setTimeout(r, 0));
 }
 
+/**
+ * Tab to the thumb from a button before the slider, as a keyboard user arrives.
+ * A bare first Tab in the file does not always reach the page in Firefox (CI).
+ */
+async function tabToThumb() {
+  const before = document.createElement('button');
+  before.textContent = 'Before';
+  host.prepend(before);
+  await userEvent.click(before);
+  await userEvent.tab();
+}
+
 const SINGLE = `<l-slider label="Volume" min="0" max="100" value="40"></l-slider>`;
 const RANGE = `<l-slider label="Price" range min="0" max="100" min-value="20" max-value="70"></l-slider>`;
 
@@ -83,7 +95,7 @@ describe('Range mode exposes two ordered thumbs', () => {
 describe('A keyboard user can change the value (WCAG 2.1.1 / RGAA 7.3)', () => {
   it('increments on ArrowRight and emits a typed change', async () => {
     const el = await mount(SINGLE);
-    await userEvent.tab(); // focus the thumb
+    await tabToThumb();
     const changed = waitForEvent(el, 'change');
     await userEvent.keyboard('{ArrowRight}');
     const event = (await changed) as Event & { value: number };
@@ -94,7 +106,7 @@ describe('A keyboard user can change the value (WCAG 2.1.1 / RGAA 7.3)', () => {
 
   it('jumps to the maximum on End and the minimum on Home', async () => {
     const el = await mount(SINGLE);
-    await userEvent.tab();
+    await tabToThumb();
     await userEvent.keyboard('{End}');
     await settle(el);
     expect(el.value).toBe(100);
@@ -143,7 +155,7 @@ describe('with-tooltip shows the current value', () => {
   it('renders the value in the tooltip and updates it on change', async () => {
     const el = await mount(`<l-slider label="Volume" value="40" with-tooltip></l-slider>`);
     expect(tooltipText(el)).toBe('40');
-    await userEvent.tab();
+    await tabToThumb();
     await userEvent.keyboard('{ArrowRight}');
     await settle(el);
     expect(tooltipText(el)).toBe('41');

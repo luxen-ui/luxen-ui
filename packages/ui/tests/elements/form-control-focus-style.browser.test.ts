@@ -82,7 +82,21 @@ const CONTROLS: Record<string, Control> = {
 };
 
 /** Lets the 150ms border-color / box-shadow transition finish before a read. */
-const settleTransition = () => new Promise((r) => setTimeout(r, 200));
+/**
+ * Waits for every transition in the mounted control to finish, shadow roots
+ * included. A fixed delay ran out on a loaded CI runner, mid-transition.
+ */
+async function settleTransition() {
+  await new Promise((r) => setTimeout(r, 0));
+  const animations: Animation[] = [];
+  for (const el of [host, ...host.querySelectorAll('*')]) {
+    animations.push(...el.getAnimations());
+    for (const inner of el.shadowRoot?.querySelectorAll('*') ?? []) {
+      animations.push(...inner.getAnimations());
+    }
+  }
+  await Promise.all(animations.map((a) => a.finished.catch(() => {})));
+}
 
 async function mount(markup: string, style = ''): Promise<HTMLElement> {
   host = document.createElement('div');
