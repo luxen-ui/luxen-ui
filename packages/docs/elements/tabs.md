@@ -42,7 +42,11 @@ Add `variant="line"` for a tablist with a sliding underline indicator.
 <<< @/.vitepress/examples/tabs/TabsLine.html [HTML]
 :::
 
-Hovering a tab reveals a subtle pill behind its label, detached from the bottom border. Restyle it with `--hover-color` (and `--hover-inset` for the gap), along with the active underline and the static bottom border via `--indicator-color`, `--indicator-thickness`, `--track-color` and `--track-thickness`.
+Hovering a tab reveals a subtle pill behind its label, detached from the bottom border. Restyle each part:
+
+- `--hover-color`, `--hover-inset`: the hover pill, and its gap.
+- `--indicator-color`, `--indicator-thickness`: the active underline.
+- `--track-color`, `--track-thickness`: the static bottom border.
 
 <ComponentWrapper :html="tabsLineColors" />
 
@@ -75,9 +79,15 @@ Set `value="1"` to activate a specific tab on load (0-based index).
 
 ### Disabled tab
 
-Add `disabled` to a tab button to take it out of play. It is skipped by arrow keys, `Home` and `End`, it cannot be selected by a click or by `value`, and it never shows the hover pill. `aria-disabled="true"` behaves identically — reach for it only when the native attribute is out of reach (a framework binding, a non-`button` element).
+Add `disabled` to a tab button to take it out of play:
 
-`l-tabs` itself takes no `disabled` attribute. To freeze tab switching — while a page loads, say — put `inert` on the tablist `div`: the tabs leave the tab sequence and stop answering clicks, and the active panel stays reachable.
+- arrow keys, `Home` and `End` skip it;
+- a click or `value` cannot select it;
+- it never shows the hover pill.
+
+`aria-disabled="true"` behaves identically. Reach for it only when the native attribute is out of reach (a framework binding, a non-`button` element).
+
+`l-tabs` itself takes no `disabled` attribute. To freeze tab switching, while a page loads for instance, put `inert` on the tablist `div`: the tabs leave the tab sequence and stop answering clicks, and the active panel stays reachable.
 
 <ComponentWrapper :html="tabsDisabled" />
 
@@ -88,9 +98,14 @@ Add `disabled` to a tab button to take it out of play. It is skipped by arrow ke
 
 ### Panels with interactive content
 
-`Tab` moves focus out of the tablist and into the active panel, so the content at the top of the panel is reachable. A panel that _opens_ with something focusable needs no stop of its own: `l-tabs` leaves its `tabindex` off and `Tab` reaches that first control directly, instead of stopping on the panel box first.
+`Tab` moves focus out of the tablist and into the active panel, so the content at the top of the panel is reachable. `l-tabs` gives the panel a stop of its own only when it needs one:
 
-Every other panel keeps `tabindex="0"` — including one that opens with text and holds a button further down. Dropping the stop there would send a keyboard user past everything above that button.
+| Panel _opens_ with                                   | Panel `tabindex` | `Tab` lands on     |
+| ---------------------------------------------------- | ---------------- | ------------------ |
+| Something focusable                                  | not set          | that first control |
+| Anything else, even text above a button further down | `0`              | the panel box      |
+
+Dropping the stop on a panel that opens with text would send a keyboard user past everything above its first control.
 
 <ComponentWrapper :html="tabsPanelFocus" />
 
@@ -99,7 +114,7 @@ Every other panel keeps `tabindex="0"` — including one that opens with text an
 <<< @/.vitepress/examples/tabs/TabsPanelFocus.html [HTML]
 :::
 
-The check runs again whenever a panel's content changes, so a panel filled after mount — a framework rendering into it once its data lands — is treated the same as one present in the initial markup. A `tabindex` you write on a panel yourself is left alone.
+The check runs again whenever a panel's content changes, so a panel filled after mount (a framework rendering into it once its data lands) is treated the same as one present in the initial markup. A `tabindex` you write on a panel yourself is left alone.
 
 ## Accessibility
 

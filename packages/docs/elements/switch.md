@@ -30,7 +30,9 @@ Switches toggle a single setting on or off, taking effect immediately.
 
 :::
 
-A switch is a native `<input type="checkbox">` with `role="switch"` — keep the role so assistive tech announces "on/off" instead of "checked". [`l-form-field`](/elements/form-field) auto-styles a bare switch and wires the accessibility (label, hint, error, `aria-*`); standalone, apply `.l-switch` to the input yourself.
+A switch is a native `<input type="checkbox">` with `role="switch"`. Keep the role: assistive tech then announces "on/off" instead of "checked".
+
+[`l-form-field`](/elements/form-field) auto-styles a bare switch and wires the accessibility (label, hint, error, `aria-*`). Standalone, apply `.l-switch` to the input yourself.
 
 Use a switch for a setting that applies instantly (no Save step). For an option that only takes effect on form submission, prefer a [checkbox](/elements/checkbox).
 

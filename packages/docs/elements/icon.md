@@ -30,7 +30,10 @@ Renders icons from any Iconify icon set. Icons are loaded on demand from the Ico
 
 ### Sizes
 
-Icons scale with `font-size`. Use Tailwind `text-*` classes. To centre an icon in a larger box, make it `flex` (`flex size-6`); a `block` icon is centred vertically only. Never set `inline` or `contents` on an icon inside text: it breaks the line.
+Icons scale with `font-size`: use Tailwind `text-*` classes.
+
+- **Centring**: make the icon `flex` (`flex size-6`) to centre it in a larger box. A `block` icon is centred vertically only.
+- **Inside text**: never set `inline` or `contents` on the icon, it breaks the line.
 
 <ComponentWrapper :html="iconSizes" />
 
@@ -52,7 +55,10 @@ Use any icon from the Iconify library with the `prefix:name` format.
 
 ### Your own icon set
 
-Icons outside the Iconify CDN — a house collection generated from your own SVGs — must be registered first. On npm, use the `addCollection()` **this package re-exports**; on the CDN build, assign `window.IconifyPreload` before the script tag.
+Register icons outside the Iconify CDN, such as a house collection generated from your own SVGs, before using them:
+
+- **npm**: call the `addCollection()` **this package re-exports**.
+- **CDN build**: assign `window.IconifyPreload` before the script tag.
 
 ::: code-group
 

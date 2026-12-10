@@ -89,7 +89,9 @@ Circular buttons inset into a filled capsule track — iOS-style quantity picker
 
 ### Size
 
-Set the `size` attribute: `xs`, `sm`, `md` (default), `lg`, `xl`. All three appearances scale from the same control-height tokens, so their buttons match a button or input of the same size. `pill` then adds its inset around that row, which makes the capsule itself 8px taller than the other two at every size — give it its own line rather than a shared one when you put it in a row of form controls.
+Set the `size` attribute: `xs`, `sm`, `md` (default), `lg`, `xl`. All three appearances scale from the same control-height tokens, so their buttons match a button or input of the same size.
+
+`pill` then adds its inset around that row: its capsule is 8px taller than the other two at every size. In a row of form controls, give it its own line.
 
 <ComponentWrapper :html="stepperSizes" />
 

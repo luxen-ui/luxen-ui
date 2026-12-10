@@ -20,7 +20,16 @@ Drawers display supplementary content in a panel that slides in from a screen ed
 
 ### Placement
 
-Set `placement` to the edge the drawer slides from — `start` (default, inline-start), `end` (inline-end), `top` (block-start), or `bottom` (block-end). Open with `command="--show"` on a trigger button; the buttons below open one drawer per edge.
+Set `placement` to the edge the drawer slides from:
+
+| `placement`       | Edge         |
+| ----------------- | ------------ |
+| `start` (default) | inline-start |
+| `end`             | inline-end   |
+| `top`             | block-start  |
+| `bottom`          | block-end    |
+
+Open with `command="--show"` on a trigger button; the buttons below open one drawer per edge.
 
 <ComponentWrapper :html="drawerPlacement" />
 

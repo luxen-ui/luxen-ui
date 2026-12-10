@@ -58,7 +58,10 @@ At most one `hover`/`focus`/`click` tooltip is visible at a time — opening one
 
 ### Delay
 
-Set `show-delay` to require the pointer to dwell before the tooltip shows — filtering out tooltips for controls the pointer merely passes over (toolbars, table action columns, dense grids). Set `hide-delay` to bridge a brief exit-and-return without flicker. Both are in milliseconds and apply to `hover` only; focus always shows immediately.
+Set a delay in milliseconds. It applies to `hover` only; focus always shows immediately.
+
+- `show-delay`: the pointer must dwell before the tooltip shows. It filters out tooltips for controls the pointer merely passes over (toolbars, table action columns, dense grids).
+- `hide-delay`: bridges a brief exit-and-return without flicker.
 
 <ComponentWrapper :html="tooltipDelay" />
 
@@ -93,7 +96,9 @@ Set `--background-color` to a base color. Text color is auto-derived from its lu
 
 ### Icon toolbar
 
-Give each icon button its own tooltip and a `show-delay` so sweeping across the group doesn't flash a tooltip on every control the pointer passes over — only the one the pointer rests on opens. Keep an `aria-label` on each button: the tooltip supplements the accessible name, it doesn't replace it.
+Give each icon button its own tooltip and a `show-delay`: sweeping across the group then opens only the tooltip of the control the pointer rests on.
+
+Keep an `aria-label` on each button: the tooltip supplements the accessible name, it doesn't replace it.
 
 <ComponentWrapper :html="tooltipButtonGroup" />
 

@@ -9,7 +9,7 @@ import stackedExample from '../.vitepress/examples/form-field/Stacked.html?raw'
 
 # Form Field <Badge type="tip">&lt;l-form-field&gt;</Badge>
 
-Wraps a label, a control, and optional messages — wiring the accessibility plumbing (`id`/`for`, `aria-describedby`, `aria-invalid`, required indicator) and choosing an inline or stacked layout from the control type.
+Wraps a label, a control and optional messages. It wires the accessibility (`id`/`for`, `aria-describedby`, `aria-invalid`, required indicator) and picks an inline or stacked layout from the control type.
 
 <ElementSpec element="form-field" />
 
@@ -35,7 +35,10 @@ Children may appear in any order — the field finds the `<label>`, the control 
 
 ### Layout
 
-Set automatically from the control: toggle controls (checkbox, radio, switch) get an inline layout (control then label); other controls stack (label above).
+Set automatically from the control:
+
+- **Inline** (control, then label): toggle controls (checkbox, radio, switch).
+- **Stacked** (label above): every other control.
 
 <ComponentWrapper :html="formFieldExample" />
 
@@ -63,7 +66,12 @@ Add a `<p class="l-hint">` for always-visible helper text. The field links it to
 
 ### Error
 
-Add a `<p class="l-error">` for the validation message. It stays hidden until the control is invalid after interaction, then the field reveals it, sets `aria-invalid`, adds it to `aria-describedby`, and gives it `role="alert"` so it is announced.
+Add a `<p class="l-error">` for the validation message. It stays hidden until the control is invalid after interaction. Then the field:
+
+- reveals it;
+- sets `aria-invalid`;
+- adds it to `aria-describedby`;
+- gives it `role="alert"`, so it is announced.
 
 ### Disabled
 
@@ -71,7 +79,9 @@ Add native `disabled` to the control. The field greys its label, hint and requir
 
 ### Disabled group
 
-Wrap the fields in `<fieldset disabled>` to disable a whole group at once — the platform's own mechanism, and the usual shape for a radio group, where the `<legend>` is the group's label. Every control inside is disabled and excluded from submission; the legend, option labels and hint grey out with them.
+Wrap the fields in `<fieldset disabled>` to disable a whole group at once. Every control inside is disabled and excluded from submission; the legend, option labels and hint grey out with them.
+
+It is the platform's own mechanism, and the usual shape for a radio group, where the `<legend>` is the group's label.
 
 ```html
 <fieldset disabled>

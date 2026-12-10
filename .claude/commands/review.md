@@ -12,6 +12,8 @@ Audit the **$ARGUMENTS** element. **Only report problems — skip anything corre
 - `packages/ui/AGENTS.md` — element types, reference metadata
 - `.claude/rules/element-css.md`
 - `.claude/rules/element-ts.md` (when the element has TypeScript)
+- `packages/docs/AGENTS.md` → "Writing Guidelines" and "Element doc structure",
+  for the docs page
 
 ## Read the element files
 
@@ -23,6 +25,9 @@ whichever of these exist:
 - **Element folder**: `packages/ui/src/html/elements/$ARGUMENTS/` — the class
   (`$ARGUMENTS.ts`), the shadow styles (`$ARGUMENTS.css`), or the native
   metadata sidecar (`$ARGUMENTS.meta.ts`)
+- **Docs page**: `packages/docs/elements/$ARGUMENTS.md` — check its prose against
+  the Writing Guidelines (lists or tables for enumerations, short sentences, one
+  recommended approach); leave the generated API tables out of it
 
 If the element is not in `elements.json`, stop and report it was not found.
 

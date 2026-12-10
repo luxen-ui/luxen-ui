@@ -58,6 +58,40 @@ You can use `data-variant="primary"`, or alternatively set `--variant: primary`,
 or use the CSS custom property approach, or...
 ```
 
+### Easy to scan
+
+The reader gets the essentials at a glance: short sentences, no crowding, no sentence that only paraphrases the example below it.
+
+- **Several attributes or cases**: a short list, one line each (``- `--color`: the modules.``).
+- **Values with a meaning**: a small table (value, what it does, when to use it).
+- **Notes**: give each bullet a bold two-word lead (**Minimum**, **Margin**), then the fact.
+- **Warning or info box**: title it as an instruction ("Keep the code dark on light"); start each point with the thing to avoid in bold, then the reason in a few words.
+- **Order**: what the reader does or sees first; history and sources last.
+- **Terms**: define a term before using it, and put the link on the term itself.
+
+In an Options subsection, the one-line "how" still comes first; the list or table follows it.
+
+Keep every fact, number, default and link when you restructure. Never invent one to fill a table cell or give a bullet a reason.
+
+Good (`tabs.md`):
+
+```md
+Hovering a tab reveals a subtle pill behind its label. Restyle each part:
+
+- `--hover-color`, `--hover-inset`: the hover pill, and its gap.
+- `--indicator-color`, `--indicator-thickness`: the active underline.
+- `--track-color`, `--track-thickness`: the static bottom border.
+```
+
+Bad:
+
+```md
+Hovering a tab reveals a subtle pill behind its label. Restyle it with `--hover-color`
+(and `--hover-inset` for the gap), along with the active underline and the static
+bottom border via `--indicator-color`, `--indicator-thickness`, `--track-color` and
+`--track-thickness`.
+```
+
 ### Consistent terminology
 
 Pick one term per concept, use it everywhere:
@@ -167,6 +201,7 @@ The homepage "N custom elements" count and the marquee in `LandingTerminal.vue` 
 - [ ] Follows standardized structure: Options → Examples → Accessibility → API reference
 - [ ] Each Options subsection has a one-line "how" description
 - [ ] Concise — no prose Claude already knows
+- [ ] Easy to scan — enumerations as lists or tables, short sentences, no paraphrase of the example
 - [ ] One recommended approach, not multiple alternatives
 - [ ] Consistent terminology (see list above)
 - [ ] Options section covers each feature in isolation with `<ComponentWrapper>`

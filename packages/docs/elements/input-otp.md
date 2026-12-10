@@ -64,7 +64,11 @@ Set the `size` attribute on `<l-input-otp>`: `sm`, `md` (default), `lg`.
 
 ### Custom colors
 
-Override the `--cell-*` properties to retheme. Set `--cell-focus-ring` to a full `box-shadow` value (or `none`) to customize the active state. Target `.l-input-otp-cell` for typography tweaks.
+Retheme the cells:
+
+- `--cell-*`: override them to retheme.
+- `--cell-focus-ring`: the active state, as a full `box-shadow` value (or `none`).
+- `.l-input-otp-cell`: target it for typography tweaks.
 
 <ComponentWrapper vertical :html="otpCustom" />
 
@@ -75,7 +79,10 @@ Override the `--cell-*` properties to retheme. Set `--cell-focus-ring` to a full
 
 ### Not defined
 
-Before JS loads (`:not(:defined)`), the real `<input>` stays visible and usable as a single field styled with the cell tokens — the code can be entered even without JavaScript. Width tracks `--digits`, `--cell-size`, and `--cell-gap` so layout doesn't shift on hydration, and the field uses `--cell-bg-color` so custom themes carry over.
+Before JS loads (`:not(:defined)`), the real `<input>` stays visible and usable as a single field styled with the cell tokens, so the code can be entered even without JavaScript.
+
+- **Width**: tracks `--digits`, `--cell-size` and `--cell-gap`, so layout doesn't shift on hydration.
+- **Background**: `--cell-bg-color`, so custom themes carry over.
 
 <NotDefinedPreview :css="notDefinedCss" direction="column" :height="240" html='<l-input-otp size="sm"><input /></l-input-otp><l-input-otp><input /></l-input-otp><l-input-otp size="lg"><input /></l-input-otp>' />
 

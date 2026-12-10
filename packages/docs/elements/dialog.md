@@ -88,7 +88,10 @@ Omit the `footer` slot and the footer row collapses — no empty space is reserv
 
 ### Without header
 
-Add `without-header` to drop the header row entirely (title and close slot). Useful for confirmation prompts where the body already carries the heading. Keep the `title` attribute: it is no longer displayed, but it still names the dialog for assistive technology, which a heading inside the body cannot do. Rely on `Escape` or a footer action to close.
+Add `without-header` to drop the header row entirely (title and close slot), for confirmation prompts where the body already carries the heading.
+
+- **Keep `title`**: it is no longer displayed, but it still names the dialog for assistive technology, which a heading inside the body cannot do.
+- **Closing**: rely on `Escape` or a footer action.
 
 <ComponentWrapper :html="dialogWithoutHeader" />
 

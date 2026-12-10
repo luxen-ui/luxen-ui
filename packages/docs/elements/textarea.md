@@ -46,7 +46,9 @@ The native `rows` attribute sets the initial height; the textarea never shrinks 
 
 ### Resize
 
-`data-resize` controls the resize handle: `vertical` (default), `none`, `both`, or `auto`. `auto` grows the box with its content and hides the handle — where `field-sizing` is unsupported it keeps the `rows` height.
+Set `data-resize` to `vertical` (default), `none` or `both` for the resize handle, or to `auto` to grow the box with its content.
+
+`auto` hides the handle. Where `field-sizing` is unsupported, it keeps the `rows` height.
 
 <ComponentWrapper :html="resizeExample" />
 
@@ -56,7 +58,11 @@ The native `rows` attribute sets the initial height; the textarea never shrinks 
 
 ### States
 
-Native `disabled` and `readonly`. Invalid is styled via `:user-invalid` (after interaction) or by setting `aria-invalid="true"` — inside `l-form-field` this is managed for you. To disable a group of fields at once, wrap them in `<fieldset disabled>` — see [Form field](./form-field.md#disabled-group).
+Each state follows the native control:
+
+- **Disabled, read-only**: native `disabled` and `readonly`.
+- **Invalid**: styled via `:user-invalid` (after interaction) or `aria-invalid="true"`. Inside `l-form-field` this is managed for you.
+- **Disabled group**: wrap the fields in `<fieldset disabled>`, see [Form field › Disabled group](./form-field.md#disabled-group).
 
 <ComponentWrapper :html="statesExample" />
 

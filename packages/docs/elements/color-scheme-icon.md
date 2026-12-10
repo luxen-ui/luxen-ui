@@ -24,9 +24,7 @@ A sun that morphs into a moon.
 
 :::
 
-The two glyphs are one shape: the disc grows, a mask slides in to carve the crescent, and the rays retract in a ripple. Nothing is added or removed, so the change reads as a single object turning rather than two icons swapping.
-
-Its home is an icon-only button in a header — the button owns the role, the name and the pressed state; the glyph shows which scheme is in effect.
+Its home is an icon-only button in a header: the button owns the role, the name and the pressed state; the glyph shows which scheme is in effect.
 
 <ComponentWrapper :html="basicExample" />
 
@@ -34,9 +32,9 @@ Its home is an icon-only button in a header — the button owns the role, the na
 <<< @/.vitepress/examples/color-scheme-icon/Basic.html [HTML]
 :::
 
-It is **presentational only** — it shows a scheme, it never chooses or stores one. With no `scheme` it follows [`colorScheme.current`](/overview/color-scheme), so it stays in step with every other control on the page without wiring; set `scheme` to pin it.
+It is **presentational only**: it shows a scheme, it never chooses or stores one. With no `scheme` it follows [`colorScheme.current`](/overview/color-scheme), so it stays in step with every other control on the page without wiring; set `scheme` to pin it.
 
-The example above uses inline handlers to stay readable. In an application, the click and the pressed state are what you wire — the glyph needs nothing:
+The example above uses inline handlers to stay readable. In an application, wire the click and the pressed state; the glyph needs nothing:
 
 ```js
 import { colorScheme } from 'luxen-ui/color-scheme';
@@ -51,6 +49,8 @@ colorScheme.subscribe((scheme) => {
 });
 ```
 
+The two glyphs are one shape: the disc grows, a mask slides in to carve the crescent, and the rays retract in a ripple. Nothing is added or removed, so the change reads as a single object turning rather than two icons swapping.
+
 ### Which scheme does the glyph show?
 
 The one **in effect**, not the one a click would move to: dark mode shows the moon. That is what makes it correct inside a `role="switch"` thumb or beside an `aria-pressed` button, where the state is already announced and the glyph should agree with it.
@@ -61,9 +61,10 @@ To advertise the destination instead — a sun meaning "switch to light" — pas
 
 ### Scheme
 
-Leave `scheme` unset and the icon follows the page's [color scheme](/overview/color-scheme) — a stored override, else the OS preference — updating itself when it changes anywhere, including in another tab.
+- **`scheme` unset**: the icon follows the page's [color scheme](/overview/color-scheme) (a stored override, else the OS preference) and updates itself when it changes anywhere, including in another tab.
+- **`scheme` set**: the store is out of the picture. The glyph shows what you tell it and nothing else moves it.
 
-Set `scheme` and the store is out of the picture: the glyph shows what you tell it and nothing else moves it. That is the hook for an app that already owns its light/dark state — a framework store, a class on `<html>` written by the server, a user setting fetched from an API — and also what pins a glyph in a legend or a preview.
+Set `scheme` when your app already owns its light/dark state (a framework store, a class on `<html>` written by the server, a user setting fetched from an API), or to pin a glyph in a legend or a preview.
 
 ```js
 // Your state, your rules. The icon just draws it.

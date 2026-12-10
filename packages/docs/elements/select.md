@@ -26,7 +26,12 @@ onMounted(async () => {
 
 # Select <Badge type="tip">&lt;l-select&gt;</Badge>
 
-Build a select two ways. For a simple single select, style a native `<select>` with `class="l-select"` — zero-JS and the recommended default. For in-popover search, multi-select with chips, or async options, reach for the `<l-select>` custom element.
+Build a select two ways:
+
+| Need                                                      | Use                                                                           |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A simple single select                                    | A native `<select>` with `class="l-select"`: zero-JS, the recommended default |
+| In-popover search, multi-select with chips, async options | The `<l-select>` custom element                                               |
 
 <ElementSpec
   tag="select"
@@ -84,7 +89,11 @@ The description takes the secondary text color at the `--l-text-xs` size (12px b
 
 ### Suffix
 
-Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a count or a status icon to the end of the row. It sits on the title's line and keeps its natural width while the text column gives way, so a long title truncates with an ellipsis. Like the description, the suffix stays in the picker: `<selectedcontent>` mirrors only the media and the title into the trigger. Screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
+Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a count or a status icon to the end of the row.
+
+- **Layout**: it sits on the title's line and keeps its natural width while the text column gives way, so a long title truncates with an ellipsis.
+- **Trigger**: like the description, the suffix stays in the picker. `<selectedcontent>` mirrors only the media and the title into the trigger.
+- **Wording**: screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
 
 Don't add a `label` attribute to native options: a labelled option paints its label instead of its rich children.
 
@@ -151,7 +160,11 @@ Add `with-clear` for a button that resets the value.
 
 ### Taller controls
 
-The clear button and the chevron each take a square as tall as the field, borders excluded: their hit area and the space between them grow with the control. Set `--height` on the element, or `--l-form-control-height` on an ancestor to resize every form control at once. The glyphs keep their size; resize them with `--l-form-control-icon-size` (default `1em`).
+The clear button and the chevron each take a square as tall as the field, borders excluded: their hit area and the space between them grow with the control.
+
+- `--height` on the element: resizes this control.
+- `--l-form-control-height` on an ancestor: resizes every form control at once.
+- `--l-form-control-icon-size` (default `1em`): resizes the glyphs, which otherwise keep their size.
 
 <ComponentWrapper :html="selectTall" />
 
