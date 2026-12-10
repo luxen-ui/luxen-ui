@@ -137,24 +137,66 @@ dialog.addEventListener('confirm', async (event) => {
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Alert dialog role exposed', Description: 'Rendered as a native `<dialog>` with `role=&quot;alertdialog&quot;`, for interruptive modal semantics', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Title names the dialog', Description: 'The `title` property renders as an `<h2>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Alert dialog role exposed', Description: 'Rendered as a native `<dialog>` with `role=&quot;alertdialog&quot;`, for interruptive modal semantics', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'modal' },
+  { Check: 'Title names the dialog', Description: 'The `title` property renders as an `<h2>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'name' },
   { Check: 'Body describes the dialog', Description: 'The body content is wired as the dialog description via `aria-describedby`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Focus trapped while open', Description: 'Focus lands on the cancel action, the least destructive choice', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Focus returns to the trigger on close', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order)' },
+  { Check: 'Focus moves to the cancel action on open', Description: 'The least destructive choice, unless an element has `[autofocus]`', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus kept out of the page behind', Description: 'The native modal `<dialog>` makes the rest of the page inert', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)', Details: 'trap' },
+  { Check: 'Focus returns to the trigger on close', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A scrolling body, and the panel when it takes focus itself, draw a 2px outline inside their edges via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Scrolling content reachable by keyboard', Description: 'When the body overflows, it takes focus as a `region` named after the dialog, and the arrow and Page keys scroll it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'scroll' },
+  { Check: 'Content readable at 400% zoom', Description: 'On a short viewport the header and footer are no longer pinned, and the whole panel scrolls', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
   { Check: 'Reduced motion respected', Description: 'Animations follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Panel edge visible in forced-colors mode', Description: 'The panel gains a `CanvasText` outline, as forced colors drop its shadow and paint it like the page', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
 ]" :rules="[
   { Check: 'Name the dialog', Description: 'Set a meaningful `title`', Note: 'It becomes the dialog heading and accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
   { Check: 'Describe the consequence in the body', Note: 'The body becomes the accessible description', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
   { Check: 'Keep custom actions focusable', Description: 'Slot a `<button>` or an `<a href>`' },
-]" />
+]">
+
+<template #modal>
+
+No `aria-modal` attribute is set, and none is needed: `role="alertdialog"` sits on a native `<dialog>` opened with [`showModal()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal), which the browser already exposes as modal.
+
+</template>
+
+<template #name>
+
+`aria-labelledby` points at the `title` slot, not at the `<h2>`. An id cannot cross the shadow boundary, so the slot is the one target that covers both cases: the default heading rendered from `title`, and a heading the page slots in.
+
+</template>
+
+<template #trap>
+
+Tab can leave the dialog for the browser’s own controls (address bar, tabs). It never reaches the page behind, which [`showModal()` makes inert](https://html.spec.whatwg.org/multipage/interaction.html#modal-dialogs-and-inert-subtrees). No script loops focus from the last control to the first:
+
+- WCAG does not require the loop. [2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap#success-criterion) asks only that focus can be moved away with the keyboard, and its [modal dialog example](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap#examples) now says the focus cycle “might still include user agent controls”.
+- Asked to make `<dialog>` loop, the W3C accessibility group APA [chose to keep this behavior](https://github.com/whatwg/html/issues/8339#issuecomment-1822591131): a keyboard user can open a new tab or change a browser setting without closing the dialog.
+- The [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboard_interaction) still describes the loop, written for scripted dialogs. Changing it is [an open issue](https://github.com/w3c/aria-practices/issues/1772).
+
+</template>
+
+<template #scroll>
+
+A scrolling area that holds no link or field is not keyboard-focusable in every browser. Chrome makes it focusable by itself [since version 132](https://developer.chrome.com/blog/keyboard-focusable-scrollers), but gives it no role and no name. The element applies [MDN’s advice](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow#accessibility) itself: `tabindex="0"`, `role="region"` and a name, added only while the body overflows.
+
+</template>
+
+<template #zoom>
+
+The header and footer stop being pinned under a viewport height of `30em`, 480px at the default font size. A 1280 × 1024 window zoomed to 400% is 320 × 256 CSS pixels, the size [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow) refers to, and a phone held in landscape falls under the threshold too.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
   { Key: 'Escape', Description: 'Dismisses the dialog (fires `cancel`)' },
-  { Key: 'Tab', Description: 'Cycles focus through the actions inside the dialog' },
-  { Key: 'Shift + Tab', Description: 'Cycles focus backward through the actions' },
+  { Key: 'Tab', Description: 'Moves focus to the next action in the dialog, then to the browser’s controls' },
+  { Key: 'Shift + Tab', Description: 'Moves focus to the previous action in the dialog, then to the browser’s controls' },
+  { Key: 'Arrow keys, Page Up, Page Down', Description: 'Scroll the body when it has focus' },
 ]" />
 
 ## API reference

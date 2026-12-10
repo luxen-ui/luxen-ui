@@ -227,6 +227,13 @@ describe('Accessibility', () => {
       expect(dlg.elements().length).toBe(1);
     });
 
+    it('exposes no page landmark for its footer row (WCAG 1.3.1 / RGAA 9.2)', async () => {
+      await mount(FIXTURE);
+      await open();
+      // `contentinfo` describes the page, not the action row of a dialog.
+      expect(page.getByRole('contentinfo').elements()).toHaveLength(0);
+    });
+
     it('describes itself with the body text via aria-describedby', async () => {
       await mount(FIXTURE);
       await open();

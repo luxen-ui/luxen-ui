@@ -1,5 +1,5 @@
 import { html, nothing, type PropertyValues } from 'lit';
-import { property, query } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
 import { ShowEvent, AfterShowEvent, HideEvent, AfterHideEvent } from '../../events/index.js';
@@ -99,6 +99,23 @@ export class Dialog extends LuxenElement {
   @query('dialog')
   dialog!: HTMLDialogElement;
 
+  @query('[part="body"]')
+  private _body!: HTMLElement;
+
+  // Whether the body overflows and scrolls. A scrolling body becomes a named,
+  // focusable region so a keyboard user can scroll text that holds no control
+  // (WCAG 2.1.1), and a screen reader announces it on focus. Chrome and Firefox
+  // already focus such a scroller on their own, but with no role or name, and
+  // Safari does not focus it at all.
+  @state()
+  private _bodyScrolls = false;
+
+  // Watches the body box and each slotted element: the body's height is capped
+  // by the dialog, so content growing inside it changes only the children's
+  // size, not the body's. The first callback after opening also does the
+  // initial measure, since a closed dialog is `display: none`.
+  private _bodyObserver?: ResizeObserver;
+
   // Drives the scroll-lock stylesheet: `centered` reserves the scrollbar
   // gutter (no page shift); `edge` skips it (drawers sit flush to the edge).
   protected _modalKind: 'centered' | 'edge' = 'centered';
@@ -125,11 +142,16 @@ export class Dialog extends LuxenElement {
   connectedCallback() {
     super.connectedCallback();
     this.addEventListener('command', this._commandListener);
+    // Reconnected after a move in the DOM: the observer was dropped on
+    // disconnect, and `firstUpdated()` does not run again.
+    if (this.hasUpdated) this._observeBody();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('command', this._commandListener);
+    this._bodyObserver?.disconnect();
+    this._bodyObserver = undefined;
   }
 
   firstUpdated() {
@@ -139,6 +161,7 @@ export class Dialog extends LuxenElement {
       this._mouseDownTarget = e.target;
     });
     this.dialog.addEventListener('click', (e) => this._onDialogClick(e));
+    this._observeBody();
   }
 
   updated(changed: PropertyValues<this>) {
@@ -243,19 +266,55 @@ export class Dialog extends LuxenElement {
     this.dispatchEvent(name === 'after-show' ? new AfterShowEvent() : new AfterHideEvent());
   }
 
+  private _observeBody() {
+    this._bodyObserver ??= new ResizeObserver(() => this._syncBodyScrolls());
+    this._bodyObserver.disconnect();
+    this._bodyObserver.observe(this._body);
+    const slot = this._body.querySelector('slot')!;
+    for (const el of slot.assignedElements()) this._bodyObserver.observe(el);
+  }
+
+  private _syncBodyScrolls() {
+    // A closed dialog is `display: none`: both heights read 0, so it never
+    // counts as scrolling.
+    this._bodyScrolls = this._body.scrollHeight > this._body.clientHeight;
+  }
+
   // Firefox/Safari don't reliably resolve `[autofocus]` when `<dialog>`
   // is in shadow DOM and the target is in light DOM. Resolve it manually.
   // Subclasses (alert-dialog) override to fall back to a shadow-DOM target.
+  // Runs right after `showModal()`.
   protected _focusInitial() {
     const target = this.querySelector<HTMLElement>('[autofocus]');
-    target?.focus({ preventScroll: true });
+    if (target) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+    // On a short viewport the whole panel scrolls (dialog.css). The browser
+    // has just focused the first control and scrolled to it, and that can be a
+    // footer action at the very end: the reader would start at the bottom.
+    // Start at the top instead, with focus on the panel itself: the arrow and
+    // Page keys scroll it, and Tab still reaches the first control.
+    const panel = this.dialog;
+    if (panel.scrollHeight > panel.clientHeight) {
+      panel.focus({ preventScroll: true });
+      panel.scrollTop = 0;
+    }
   }
 
+  // The header and footer rows are plain <div>s, not <header> / <footer>:
+  // inside a dialog those elements are exposed as the page-level `banner` and
+  // `contentinfo` landmarks.
+  //
+  // The empty `title` on the panel cancels the host's `title` attribute for
+  // everything inside it: without it the browser shows the dialog title as a
+  // native tooltip wherever the pointer rests, panel and backdrop included.
   render() {
     const closedby = this.lightDismiss && supportsClosedBy ? 'any' : nothing;
     return html`
       <dialog
         part="dialog"
+        title=""
         role=${this._role || nothing}
         closedby=${closedby}
         aria-labelledby=${this.withoutHeader ? nothing : 'title-area'}
@@ -266,7 +325,7 @@ export class Dialog extends LuxenElement {
           this.withoutHeader
             ? nothing
             : html`
-                <header part="header">
+                <div part="header">
                   <slot
                     name="title"
                     id="title-area"
@@ -274,14 +333,18 @@ export class Dialog extends LuxenElement {
                     ${this.title ? html`<h2 part="title">${this.title}</h2>` : nothing}
                   </slot>
                   <slot name="close"></slot>
-                </header>
+                </div>
               `
         }
         <div
           part="body"
           id=${this._bodyId || nothing}
+          tabindex=${this._bodyScrolls ? '0' : nothing}
+          role=${this._bodyScrolls ? 'region' : nothing}
+          aria-labelledby=${this._bodyScrolls && !this.withoutHeader ? 'title-area' : nothing}
+          aria-label=${this._bodyScrolls && this.withoutHeader && this.title ? this.title : nothing}
         >
-          <slot></slot>
+          <slot @slotchange=${() => this._observeBody()}></slot>
         </div>
         ${this.renderFooter()}
       </dialog>
@@ -292,12 +355,12 @@ export class Dialog extends LuxenElement {
   // actions in place of the default `footer` slot.
   protected renderFooter() {
     return html`
-      <footer
+      <div
         part="footer"
         ?data-empty=${!this._slots.test('footer')}
       >
         <slot name="footer"></slot>
-      </footer>
+      </div>
     `;
   }
 }

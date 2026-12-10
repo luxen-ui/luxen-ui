@@ -21,22 +21,22 @@
     commandfor="my-dialog"
   ></button>
   <article class="h-[340px]">…</article>
-  <menu slot="footer">
-    <button
-      autofocus
-      type="button"
-      class="l-button"
-      command="--hide"
-      commandfor="my-dialog"
-    >
-      Cancel
-    </button>
-    <button
-      type="button"
-      class="l-button"
-      data-variant="primary"
-    >
-      Confirm
-    </button>
-  </menu>
+  <button
+    slot="footer"
+    autofocus
+    type="button"
+    class="l-button"
+    command="--hide"
+    commandfor="my-dialog"
+  >
+    Cancel
+  </button>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    data-variant="primary"
+  >
+    Confirm
+  </button>
 </l-dialog>

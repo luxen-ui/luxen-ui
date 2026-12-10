@@ -41,6 +41,14 @@ dialog {
     outline: 1px solid CanvasText;
   }
 
+  /* The panel itself takes focus when it holds no control, and when it scrolls
+     as a whole on a short viewport. The ring goes inside: an edge drawer sits
+     flush against the viewport, where an outer ring would be off screen. */
+  &:focus-visible {
+    outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+    outline-offset: calc(var(--l-focus-ring-width) * -1);
+  }
+
   /* EXIT STATE */
   opacity: 0;
 
@@ -106,6 +114,14 @@ dialog {
   grid-row: 2;
   padding-inline: var(--padding);
   overflow-y: auto;
+
+  /* A scrolling body takes focus (dialog.ts). It spans the panel edge to edge,
+     and the modal <dialog> clips its overflow, so an outer ring would lose its
+     sides: the ring goes inside. */
+  &:focus-visible {
+    outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+    outline-offset: calc(var(--l-focus-ring-width) * -1);
+  }
 }
 
 [part='footer'] {
@@ -139,6 +155,27 @@ dialog {
 
 ::slotted(menu[slot='footer']) {
   display: contents;
+}
+
+/* Short viewports: a phone in landscape, or a desktop window zoomed to 400 %
+   (1280 × 1024 becomes 320 × 256). The pinned header and footer would leave the
+   body a slit a line or two tall, so nothing is pinned any more: the body
+   grows to its content and the whole panel scrolls, on nearly the full height.
+   `em` follows the reader's default font size, like the zoom does. */
+@media (max-height: 30em) {
+  dialog {
+    max-block-size: calc(100dvb - 1rem);
+    overflow-y: auto;
+  }
+
+  /* `1fr` is `minmax(auto, 1fr)`: the row no longer shrinks below the body. */
+  dialog[open] {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  [part='body'] {
+    overflow-y: visible;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

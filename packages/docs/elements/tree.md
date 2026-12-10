@@ -148,7 +148,7 @@ A roadmap of phases and tasks, where collapsing folds away phase details for a h
 
 <AccessibilityTable :data="[
   { Check: 'Tree roles exposed', Description: '`tree` on the container, `treeitem` on items, `group` on groups', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'One Tab stop for the tree', Description: 'Roving tabindex: only one item is in the tab order at a time; arrow keys move focus within the tree', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'One Tab stop for the tree', Description: 'Roving tabindex: only one item is in the tab order at a time; arrow keys move focus within the tree', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Check: 'Open state exposed', Description: 'Branches reflect it in `aria-expanded`; leaf nodes omit the attribute', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
   { Check: 'Selection exposed', Description: 'Selected items carry `aria-selected=&quot;true&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
   { Check: 'Multiple selection exposed', Description: 'The container has `aria-multiselectable=&quot;true&quot;` when `selection=&quot;multiple&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },

@@ -66,16 +66,15 @@
           style="--content-min-height: 14rem"
         ></l-prose-editor>
       </div>
-      <menu slot="footer">
-        <button
-          type="button"
-          class="l-button"
-          command="--hide"
-          commandfor="notes-dialog"
-        >
-          Close
-        </button>
-      </menu>
+      <button
+        slot="footer"
+        type="button"
+        class="l-button"
+        command="--hide"
+        commandfor="notes-dialog"
+      >
+        Close
+      </button>
     </l-dialog>
 
     <!-- Non-modal editor: its picker parents to <body> instead of a dialog. -->

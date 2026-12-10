@@ -5,6 +5,8 @@ import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { waitUntil } from './support/timing.js';
+import { deepActiveElement } from './support/a11y.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // These tests drive l-dialog the way a real user would — interacting via
 // trusted CDP events, querying via accessible roles — and assert what a user,
@@ -47,6 +49,21 @@ async function settle() {
   }
 }
 
+// Enough text to overflow the body and make it scroll, with no control in it.
+const LONG_TEXT = Array.from(
+  { length: 30 },
+  (_, i) => `<p>Clause ${i + 1}. You are responsible for safeguarding your password.</p>`,
+).join('');
+
+/** Opens the mounted dialog and waits until it has measured its body. */
+async function openDialog() {
+  const afterShowP = waitForEvent(dialog(), 'after-show');
+  dialog().open = true;
+  await settle();
+  await afterShowP;
+  await settle();
+}
+
 const dialog = () => host.querySelector<Dialog>('l-dialog')!;
 const nativeDialog = () => dialog().shadowRoot!.querySelector('dialog')!;
 
@@ -63,13 +80,19 @@ const FIXTURE = `
 // ---------------------------------------------------------------------------
 
 describe('Opening and closing the dialog', () => {
-  it('open=true shows the native dialog and the title heading', async () => {
+  it('open=true shows the native dialog as a modal, with the title heading', async () => {
     await mount(FIXTURE);
     const afterShowP = waitForEvent(dialog(), 'after-show');
     dialog().open = true;
     await settle();
     await afterShowP;
     expect(nativeDialog().open).toBe(true);
+    // Modal, not merely open: that is what makes the browser trap focus and
+    // make the page behind inert.
+    expect(nativeDialog().matches(':modal')).toBe(true);
+    // An empty `title` on the panel cancels the native tooltip that the host's
+    // `title` attribute would otherwise show over the whole dialog.
+    expect(nativeDialog().getAttribute('title')).toBe('');
     // Title heading is present in shadow DOM
     expect(page.getByRole('heading', { name: 'Hello' }).elements().length).toBeGreaterThan(0);
   });
@@ -341,6 +364,80 @@ describe('A consumer can lift the panel off a light backdrop with --shadow', () 
 // Accessibility
 // ---------------------------------------------------------------------------
 
+describe('A reader who asked for reduced motion sees no animation', () => {
+  // No inline duration here: the stylesheet has to cancel its own 200ms fade.
+  const PLAIN = `<l-dialog id="dlg" title="Hello"><p>Body text</p></l-dialog>`;
+  const durations = () => [
+    getComputedStyle(nativeDialog()).transitionDuration,
+    getComputedStyle(nativeDialog(), '::backdrop').transitionDuration,
+  ];
+
+  afterEach(() => emulateReducedMotion(false));
+
+  it('fades the panel and the backdrop by default', async () => {
+    await mount(PLAIN);
+    await openDialog();
+    expect(durations()).toEqual(['0.2s', '0.2s']);
+  });
+
+  it('opens and closes the panel and the backdrop at once (WCAG 2.3.3)', async () => {
+    await emulateReducedMotion(true);
+    await mount(PLAIN);
+    await openDialog();
+    expect(durations()).toEqual(['0s', '0s']);
+    const afterHideP = waitForEvent(dialog(), 'after-hide');
+    dialog().open = false;
+    await settle();
+    await afterHideP;
+    expect(durations()).toEqual(['0s', '0s']);
+  });
+});
+
+describe('A reader zoomed to 400 % can read a long dialog', () => {
+  // 1280 × 1024 zoomed to 400 % leaves a 320 × 256 viewport.
+  const TERMS = `<l-dialog id="dlg" title="Terms" style="--show-duration: 0ms; --hide-duration: 0ms">
+    ${LONG_TEXT}
+    <button slot="footer">Accept</button>
+  </l-dialog>`;
+  const body = () => dialog().shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
+
+  afterEach(() => page.viewport(414, 896));
+
+  it('shows the body in full and scrolls the whole panel, with no pinned header or footer (WCAG 1.4.10 / RGAA 10.11)', async () => {
+    await page.viewport(320, 256);
+    await mount(TERMS);
+    await openDialog();
+    // Nothing is clipped inside the body: it is as tall as its content.
+    expect(body().clientHeight).toBe(body().scrollHeight);
+    expect(nativeDialog().scrollHeight).toBeGreaterThan(nativeDialog().clientHeight);
+    expect(nativeDialog().getBoundingClientRect().height).toBeLessThanOrEqual(256);
+    // The body does not scroll, so it is not a focusable region here.
+    expect(page.getByRole('region').elements()).toHaveLength(0);
+  });
+
+  it('opens at the top of the content and scrolls with Page Down (WCAG 2.1.1 / RGAA 7.3)', async () => {
+    await page.viewport(320, 256);
+    await mount(TERMS);
+    await openDialog();
+    expect(nativeDialog().scrollTop).toBe(0);
+    // Focus is on the panel, not on the Accept button at the very end.
+    expect(deepActiveElement()).toBe(nativeDialog());
+    await userEvent.keyboard('{PageDown}');
+    await waitUntil(() => nativeDialog().scrollTop > 0);
+    expect(nativeDialog().scrollTop).toBeGreaterThan(0);
+    // Tab still reaches the first control.
+    await userEvent.tab();
+    expect(deepActiveElement()).toBe(host.querySelector('button[slot="footer"]'));
+  });
+
+  it('keeps the header and footer pinned on a tall viewport', async () => {
+    await mount(TERMS);
+    await openDialog();
+    expect(body().scrollHeight).toBeGreaterThan(body().clientHeight);
+    expect(nativeDialog().scrollHeight).toBe(nativeDialog().clientHeight);
+  });
+});
+
 describe('Accessibility', () => {
   describe('Roles and accessible names (WCAG 4.1.2 / RGAA 7.1)', () => {
     it('names the dialog from the title property (WCAG 4.1.2 / RGAA 7.1)', async () => {
@@ -383,6 +480,36 @@ describe('Accessibility', () => {
       );
     });
 
+    it('exposes a scrolling body as a region named after the dialog (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(
+        `<l-dialog id="dlg" title="Terms" style="--show-duration: 0ms; --hide-duration: 0ms">${LONG_TEXT}</l-dialog>`,
+      );
+      await openDialog();
+      expect(page.getByRole('region', { name: 'Terms' }).elements()).toHaveLength(1);
+    });
+
+    it('names the scrolling region from title when without-header is set (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(
+        `<l-dialog id="dlg" title="Terms" without-header style="--show-duration: 0ms; --hide-duration: 0ms">${LONG_TEXT}</l-dialog>`,
+      );
+      await openDialog();
+      expect(page.getByRole('region', { name: 'Terms' }).elements()).toHaveLength(1);
+    });
+
+    it('adds no region when the body fits without scrolling (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FIXTURE);
+      await openDialog();
+      expect(page.getByRole('region').elements()).toHaveLength(0);
+    });
+
+    it('exposes no page landmark for its header and footer rows (WCAG 1.3.1 / RGAA 9.2)', async () => {
+      await mount(FIXTURE);
+      await openDialog();
+      // `banner` and `contentinfo` describe the page, not a row of a dialog.
+      expect(page.getByRole('banner').elements()).toHaveLength(0);
+      expect(page.getByRole('contentinfo').elements()).toHaveLength(0);
+    });
+
     it('renders the title as a heading (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(FIXTURE);
       const afterShowP = waitForEvent(dialog(), 'after-show');
@@ -412,6 +539,29 @@ describe('Accessibility', () => {
       await settle();
       await afterHideP;
       expect(dialog().open).toBe(false);
+    });
+
+    it('Tab reaches a scrolling body that holds no control, and Page Down scrolls it (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(
+        `<l-dialog id="dlg" title="Terms" style="--show-duration: 0ms; --hide-duration: 0ms">
+          <button slot="close" aria-label="Close">×</button>
+          ${LONG_TEXT}
+          <button slot="footer">Accept</button>
+        </l-dialog>`,
+      );
+      await openDialog();
+      const body = dialog().shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
+      // Focus starts on the close button, the first control: one Tab moves on
+      // to the body.
+      expect(deepActiveElement()).toBe(host.querySelector('button[slot="close"]'));
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(body);
+      // Chromium focuses any scroller by itself, Safari does not: the
+      // `tabindex` is what makes the body a focus stop in every browser.
+      expect(body.getAttribute('tabindex')).toBe('0');
+      await userEvent.keyboard('{PageDown}');
+      await waitUntil(() => body.scrollTop > 0);
+      expect(body.scrollTop).toBeGreaterThan(0);
     });
 
     it('Escape is not a trap: a vetoed hide keeps dialog open, removing the veto lets Escape close (WCAG 2.1.2 / RGAA 12.9)', async () => {
@@ -489,11 +639,8 @@ describe('Accessibility', () => {
       expect(document.activeElement).toBe(triggerBtn);
     });
 
-    // NOTE: The Tab-cycle test (focus trapped inside modal) was dropped after two
-    // attempts. After userEvent.tab() in Playwright/Chromium headless, document.activeElement
-    // does not resolve to a node contained by l-dialog — the exact element is
-    // unobservable through document.activeElement across test runs. The WCAG 2.4.3 / RGAA 12.8
-    // focus-trap is enforced by the native <dialog> modal model and is covered implicitly
-    // by the Escape tests (which require focus to be inside the modal for keyboard to work).
+    // The focus trap and the inert page behind are the browser's doing, once the
+    // dialog is modal: they are not re-tested here. What is ours is opening with
+    // showModal(), asserted in "Opening and closing the dialog".
   });
 });
