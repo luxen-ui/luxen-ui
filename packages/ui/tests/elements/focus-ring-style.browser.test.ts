@@ -23,6 +23,7 @@ import '../../src/html/elements/carousel-item/index.js';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/combobox/index.js';
 import '../../src/html/elements/input-otp/index.js';
+import '../../src/html/elements/dialog/index.js';
 import { deepActiveElement } from './support/a11y.js';
 
 let host: HTMLElement;
@@ -259,5 +260,75 @@ describe('The active cell of l-input-otp', () => {
     await settleTransition();
     const cs = getComputedStyle(host.querySelector<HTMLElement>('.l-input-otp-cell[data-active]')!);
     expect([cs.outlineStyle, cs.outlineWidth, cs.outlineOffset]).toEqual(['solid', '2px', '-2px']);
+  });
+});
+
+describe('The scrolling body of a dialog', () => {
+  // The modal <dialog> clips its overflow and the body spans it edge to edge,
+  // so an outer ring would lose its sides.
+  it('draws its ring inside, where the dialog cannot clip it', async () => {
+    host = document.createElement('div');
+    const text = Array.from({ length: 30 }, (_, i) => `<p>Clause ${i + 1}.</p>`).join('');
+    host.innerHTML = `<l-dialog title="Terms" style="--show-duration: 0ms">${text}<button slot="footer">Accept</button></l-dialog>`;
+    document.body.append(host);
+    const el = host.querySelector<HTMLElement & { open: boolean }>('l-dialog')!;
+    await customElements.whenDefined('l-dialog');
+    el.open = true;
+    await settle();
+    const body = el.shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
+    const focused = await tabTo((active) => active === body, 3);
+    expect(focused).toBe(body);
+    const cs = getComputedStyle(body);
+    expect([cs.outlineStyle, cs.outlineWidth, cs.outlineOffset, cs.outlineColor]).toEqual([
+      'solid',
+      '2px',
+      '-2px',
+      'rgb(217, 70, 31)',
+    ]);
+    el.open = false;
+  });
+
+  it('draws no ring when a click, not the keyboard, focuses it', async () => {
+    host = document.createElement('div');
+    const text = Array.from({ length: 30 }, (_, i) => `<p>Clause ${i + 1}.</p>`).join('');
+    host.innerHTML = `<button type="button" id="opener">Open</button><l-dialog title="Terms" style="--show-duration: 0ms">${text}<button slot="footer">Accept</button></l-dialog>`;
+    document.body.append(host);
+    const el = host.querySelector<HTMLElement & { open: boolean }>('l-dialog')!;
+    await customElements.whenDefined('l-dialog');
+    host.querySelector('#opener')!.addEventListener('click', () => (el.open = true));
+    // Opened with the mouse, then a click in the text: focus lands on the body.
+    await userEvent.click(host.querySelector('#opener'));
+    await settle();
+    await userEvent.click(host.querySelector('button[slot="footer"]'));
+    await userEvent.click(host.querySelector('l-dialog p'));
+    const body = el.shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
+    expect(deepActiveElement()).toBe(body);
+    expect(getComputedStyle(body).outlineStyle).toBe('none');
+    el.open = false;
+  });
+
+  it('rings the panel itself, inside, when the dialog holds no control', async () => {
+    host = document.createElement('div');
+    host.innerHTML = `<button type="button">Before</button><l-dialog title="Note" style="--show-duration: 0ms"><p>Saved.</p></l-dialog>`;
+    document.body.append(host);
+    const el = host.querySelector<HTMLElement & { open: boolean }>('l-dialog')!;
+    await customElements.whenDefined('l-dialog');
+    // Reach the trigger by keyboard, so the focus the dialog takes on open is
+    // a keyboard focus too (`:focus-visible` matches).
+    await userEvent.click(host.querySelector('button')!);
+    await userEvent.tab({ shift: true });
+    await userEvent.tab();
+    el.open = true;
+    await settle();
+    const panel = el.shadowRoot!.querySelector('dialog')!;
+    expect(deepActiveElement()).toBe(panel);
+    const cs = getComputedStyle(panel);
+    expect([cs.outlineStyle, cs.outlineWidth, cs.outlineOffset, cs.outlineColor]).toEqual([
+      'solid',
+      '2px',
+      '-2px',
+      'rgb(217, 70, 31)',
+    ]);
+    el.open = false;
   });
 });

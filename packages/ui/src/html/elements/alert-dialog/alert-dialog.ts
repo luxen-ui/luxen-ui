@@ -195,7 +195,7 @@ export class AlertDialog extends Dialog {
     const confirmVariant = this.tone === 'danger' ? 'destructive' : 'primary';
     const spinnerTag = staticTag('spinner');
     return html`
-      <footer
+      <div
         part="footer"
         @click=${this._onFooterClick}
       >
@@ -227,7 +227,7 @@ export class AlertDialog extends Dialog {
             ${this.confirmText}
           </button>
         </slot>
-      </footer>
+      </div>
     `;
   }
 }

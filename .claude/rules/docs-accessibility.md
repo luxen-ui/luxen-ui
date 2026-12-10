@@ -85,7 +85,7 @@ gives for free.
 ## A row
 
 ```js
-{ Check: 'Label every tab', Description: '…', Note: '…', WCAG: '…', Code: 'label' }
+{ Check: 'Label every tab', Description: '…', Note: '…', WCAG: '…', Details: 'why', Code: 'label' }
 ```
 
 | Field         | Required | Content                                                |
@@ -94,6 +94,7 @@ gives for free.
 | `Description` | no       | One short sentence: the how. Omit rather than restate. |
 | `Note`        | no       | One more sentence: the why, or the edge case.          |
 | `WCAG`        | no       | `[WCAG 1.4.3](url), [RGAA 3.2](url)`                   |
+| `Details`     | no       | Name of a slot holding folded background. See below.   |
 | `Code`        | no       | Name of a snippet slot. `:rules` rows only. See below. |
 
 A plain string still renders as an unnamed `:rules` row. Don't write new ones.
@@ -152,7 +153,7 @@ adapt the object ("dialog", "menu", "field"…):
 | Role (set by the element)   | Tab roles exposed                     |
 | Motion / Reduced motion     | Reduced motion respected              |
 | Focus state / Focus visible | Focus ring on keyboard focus          |
-| Focus management (modal)    | Focus trapped while open              |
+| Focus management (modal)    | Focus kept out of the page behind     |
 | Focus restoration           | Focus returns to the trigger on close |
 | Focus management (roving)   | One Tab stop for the group            |
 | Expanded state              | Open state exposed                    |
@@ -169,6 +170,34 @@ adapt the object ("dialog", "menu", "field"…):
 | "Use a native `<button>`…"        | Use a native `<button>`              |
 | "Never rely on `placeholder`…"    | Don’t use the placeholder as a label |
 | "Do not rely on color alone…"     | Add visible text                     |
+
+### Order of the rows
+
+Rows on the same subject sit next to each other, so the list reads in blocks
+and no row has to be hunted for. In **Built in**, in this order:
+
+1. What it is: role, name, description, states.
+2. Focus: where it goes on open, the trap, where it returns, the focus ring.
+3. Keyboard: what the keys reach and do.
+4. Display: zoom and reflow, contrast, reduced motion, forced colors.
+
+A new row goes into its block, not at the end of the list.
+
+### An element that extends another
+
+When an element's class extends another element's class (`l-drawer` and
+`l-alert-dialog` extend `l-dialog`), it inherits the parent's guarantees, so its
+page states them too. The check script reads the relation from the source and
+fails when a **Built in** row of the parent's page is missing from the child's
+page, sits in a different order, or cites different references.
+
+- Change the parent's page first, then carry the row to each child, adapting
+  only the element's name ("Title names the dialog" / "Title names the drawer")
+  and, where it differs, the `Description`.
+- A child that overrides a behavior states it under its own title: declare the
+  pair in `REPLACED` in `packages/ui/scripts/check-a11y-tables.mjs`.
+- Rows of its own go anywhere among the inherited ones. **Your part** rows are
+  not compared: a child may not share the parent's slots.
 
 ### `Description` and `Note`
 
@@ -196,6 +225,46 @@ lead and in `Description` / `Note` alike:
 [APG](…#keyboardinteraction)". Link to the most specific anchor.
 
 Only claim that an element follows a pattern when its tests or source show it.
+
+## Details
+
+A row of either group may fold background behind "Show details". It is regular
+Markdown (paragraphs, a list, links, inline code) in a named slot:
+
+```md
+<AccessibilityTable :data="[
+  { Check: 'Scrolling content reachable by keyboard', Description: '…', Details: 'scroll' },
+]">
+
+<template #scroll>
+
+A scrolling area that holds no link or field is not keyboard-focusable in every
+browser. …
+
+</template>
+
+</AccessibilityTable>
+```
+
+Keep the blank lines around the text, or Markdown won't parse it. Inside a slot,
+write quotes as they are (`role="region"`): `&quot;` is for `:data` / `:rules`.
+
+Details are for a reader who wants to understand or audit the row: what the
+browser does on its own, why this mechanism and not the obvious one, where the
+guarantee stops. Add them only when all of these hold:
+
+- the row reads complete without them — the title and `Description` already
+  say what is guaranteed or what to do;
+- they state a fact checked at its source, with the link; a browser version or
+  a behavior recalled from memory does not qualify;
+- they hold no obligation: something the reader must do is a **Your part** row;
+- they are 120 words at most. Longer background belongs in the page.
+
+`Note` stays the one always-visible sentence (the why, the edge case); details
+are what is worth reading once. They are left out of the generated Agent Skill:
+an agent writing markup does not need them.
+
+Most rows need none.
 
 ## Code snippets
 

@@ -139,15 +139,64 @@ End-side filter panel with a footer for actions.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Dialog role exposed', Description: 'A native modal `<dialog>` in the shadow root provides it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Title names the drawer', Description: 'The `title` property renders as an `<h2>` in the drawer header', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Focus trapped while open', Description: 'Focus moves to the first focusable element on open', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Focus returns to the trigger on close', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order)' },
+  { Check: 'Dialog role exposed', Description: 'A native modal `<dialog>` in the shadow root provides it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'modal' },
+  { Check: 'Title names the drawer', Description: 'The `title` property renders as an `<h2>` in the header, or as an `aria-label` with `without-header`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'name' },
+  { Check: 'Focus moves into the drawer on open', Description: 'To the `[autofocus]` element, else to the first focusable one', Note: 'On a short viewport where the whole panel scrolls, focus goes to the panel so reading starts at the top', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus kept out of the page behind', Description: 'The native modal `<dialog>` makes the rest of the page inert', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)', Details: 'trap' },
+  { Check: 'Focus returns to the trigger on close', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A scrolling body, and the panel when it takes focus itself, draw a 2px outline inside their edges via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Scrolling content reachable by keyboard', Description: 'When the body overflows, it takes focus as a `region` named after the drawer, and the arrow and Page keys scroll it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'scroll' },
+  { Check: 'Content readable at 400% zoom', Description: 'On a short viewport the header and footer are no longer pinned, and the whole panel scrolls', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
   { Check: 'Reduced motion respected', Description: 'The slide animation follows `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Panel edge visible in forced-colors mode', Description: 'The panel gains a `CanvasText` outline, as forced colors drop its shadow and paint it like the page', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
 ]" :rules="[
-  { Check: 'Name the drawer', Description: 'Set a meaningful `title`', Note: 'It becomes the drawer heading and accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Provide a labelled close button', Description: 'Put a `class=&quot;l-close&quot;` button in `slot=&quot;close&quot;` with `aria-label=&quot;Close&quot;`', WCAG: '[WCAG 2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels)', Code: 'close' },
+  { Check: 'Name the drawer', Description: 'Set a meaningful `title`, also with `without-header`, or slot a custom heading in `slot=&quot;title&quot;`', Note: 'It becomes the drawer heading and accessible name; a heading inside the body cannot name the drawer', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Provide a labelled close button', Description: 'Put a `class=&quot;l-close&quot;` button in `slot=&quot;close&quot;`, with an `aria-label` in the page’s language', Note: 'With `without-header` there is no close slot: keep a footer button that closes the drawer', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Details: 'close-name', Code: 'close' },
 ]">
+
+<template #modal>
+
+No `aria-modal` attribute is set, and none is needed: a `<dialog>` opened with [`showModal()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal) is already exposed as modal by the browser.
+
+</template>
+
+<template #name>
+
+`aria-labelledby` points at the `title` slot, not at the `<h2>`. An id cannot cross the shadow boundary, so the slot is the one target that covers both cases: the default heading rendered from `title`, and a heading the page slots in.
+
+</template>
+
+<template #trap>
+
+Tab can leave the drawer for the browser’s own controls (address bar, tabs). It never reaches the page behind, which [`showModal()` makes inert](https://html.spec.whatwg.org/multipage/interaction.html#modal-dialogs-and-inert-subtrees). No script loops focus from the last control to the first:
+
+- WCAG does not require the loop. [2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap#success-criterion) asks only that focus can be moved away with the keyboard, and its [modal dialog example](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap#examples) now says the focus cycle “might still include user agent controls”.
+- Asked to make `<dialog>` loop, the W3C accessibility group APA [chose to keep this behavior](https://github.com/whatwg/html/issues/8339#issuecomment-1822591131): a keyboard user can open a new tab or change a browser setting without closing the drawer.
+- The [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboard_interaction) still describes the loop, written for scripted dialogs. Changing it is [an open issue](https://github.com/w3c/aria-practices/issues/1772).
+
+</template>
+
+<template #scroll>
+
+A scrolling area that holds no link or field is not keyboard-focusable in every browser. Chrome makes it focusable by itself [since version 132](https://developer.chrome.com/blog/keyboard-focusable-scrollers), but gives it no role and no name. The element applies [MDN’s advice](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow#accessibility) itself: `tabindex="0"`, `role="region"` and a name, added only while the body overflows.
+
+</template>
+
+<template #zoom>
+
+The header and footer stop being pinned under a viewport height of `30em`, 480px at the default font size. A 1280 × 1024 window zoomed to 400% is 320 × 256 CSS pixels, the size [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow) refers to, and a phone held in landscape falls under the threshold too.
+
+</template>
+
+<template #close-name>
+
+A plain `Close` is enough in a modal drawer: the page behind is inert, so it is the only close button a screen reader can reach.
+
+- [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value) asks for a name that programs can read, not for a unique one. W3C technique [ARIA14](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA14) shows this very case: a `×` button in a `<dialog>`, named with `aria-label="Close"`. The [APG example](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog/) names its buttons the same way.
+- Adding the title (`Close filters`) helps where several close buttons are reachable at once, as with toasts.
+- `aria-labelledby` cannot reach the default heading, which lives in the shadow root.
+
+</template>
 
 <template #close>
 
@@ -169,8 +218,9 @@ End-side filter panel with a footer for actions.
 
 <KeyboardTable :data="[
   { Key: 'Escape', Description: 'Closes the drawer' },
-  { Key: 'Tab', Description: 'Cycles focus through focusable elements inside the drawer' },
-  { Key: 'Shift + Tab', Description: 'Cycles focus backward through focusable elements inside the drawer' },
+  { Key: 'Tab', Description: 'Moves focus to the next focusable element in the drawer, then to the browser’s controls' },
+  { Key: 'Shift + Tab', Description: 'Moves focus to the previous focusable element in the drawer, then to the browser’s controls' },
+  { Key: 'Arrow keys, Page Up, Page Down', Description: 'Scroll the body when it has focus' },
 ]" />
 
 ## API reference

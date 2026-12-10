@@ -9,6 +9,7 @@
 
 <l-dialog
   id="dialog-without-header"
+  title="Delete your account?"
   without-header
 >
   <div class="grid justify-items-center gap-3 pb-2 text-center">
@@ -23,24 +24,24 @@
       history, will be erased.
     </p>
   </div>
-  <menu slot="footer">
-    <button
-      autofocus
-      type="button"
-      class="l-button"
-      command="--hide"
-      commandfor="dialog-without-header"
-    >
-      Cancel
-    </button>
-    <button
-      type="button"
-      class="l-button"
-      data-variant="destructive"
-      command="--hide"
-      commandfor="dialog-without-header"
-    >
-      Delete account
-    </button>
-  </menu>
+  <button
+    slot="footer"
+    autofocus
+    type="button"
+    class="l-button"
+    command="--hide"
+    commandfor="dialog-without-header"
+  >
+    Cancel
+  </button>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    data-variant="destructive"
+    command="--hide"
+    commandfor="dialog-without-header"
+  >
+    Delete account
+  </button>
 </l-dialog>

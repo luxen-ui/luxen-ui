@@ -5,6 +5,7 @@ import type { Drawer } from '../../src/html/elements/drawer/drawer.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { waitUntil } from './support/timing.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // These tests drive l-drawer the way a real user would — interacting via
 // trusted CDP events, querying via accessible roles — and assert what a user,
@@ -208,6 +209,100 @@ describe('Drawer inherits dialog events', () => {
     await afterHideP;
 
     expect(order).toEqual(['show', 'after-show', 'hide', 'after-hide']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Small screens and reduced motion
+// ---------------------------------------------------------------------------
+
+describe('A long drawer stays readable on a small screen, from every edge', () => {
+  const LONG_TEXT = Array.from(
+    { length: 30 },
+    (_, i) => `<p>Filter ${i + 1}. Narrow the list down to what you need.</p>`,
+  ).join('');
+  const long = (placement: string) =>
+    `<l-drawer title="Filters" placement="${placement}" style="--show-duration: 0ms; --hide-duration: 0ms">
+      ${LONG_TEXT}
+      <button slot="footer">Apply</button>
+    </l-drawer>`;
+  const body = () => drawer().shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
+  const open = async () => {
+    const afterShowP = waitForEvent(drawer(), 'after-show');
+    drawer().open = true;
+    await settle();
+    await afterShowP;
+    await settle();
+  };
+  const PLACEMENTS = ['start', 'end', 'top', 'bottom'];
+
+  afterEach(() => page.viewport(414, 896));
+
+  // 1280 × 1024 zoomed to 400 % leaves a 320 × 256 viewport.
+  it.each(PLACEMENTS)(
+    'placement="%s" at 400 % zoom: nothing is pinned and the whole panel scrolls inside the screen (WCAG 1.4.10 / RGAA 10.11)',
+    async (placement: string) => {
+      await page.viewport(320, 256);
+      await mount(long(placement));
+      await open();
+      const panel = nativeDialog().getBoundingClientRect();
+      expect(body().clientHeight).toBe(body().scrollHeight);
+      expect(nativeDialog().scrollHeight).toBeGreaterThan(nativeDialog().clientHeight);
+      expect([panel.left >= 0, panel.top >= 0, panel.right <= 320, panel.bottom <= 256]).toEqual([
+        true,
+        true,
+        true,
+        true,
+      ]);
+    },
+  );
+
+  it.each(PLACEMENTS)(
+    'placement="%s" on a 375px phone: the body scrolls as a named region inside the screen (WCAG 2.1.1 / RGAA 7.3)',
+    async (placement: string) => {
+      await page.viewport(375, 667);
+      await mount(long(placement));
+      await open();
+      const panel = nativeDialog().getBoundingClientRect();
+      expect(page.getByRole('region', { name: 'Filters' }).elements()).toEqual([body()]);
+      expect(nativeDialog().scrollHeight).toBe(nativeDialog().clientHeight);
+      expect([panel.left >= 0, panel.top >= 0, panel.right <= 375, panel.bottom <= 667]).toEqual([
+        true,
+        true,
+        true,
+        true,
+      ]);
+    },
+  );
+});
+
+describe('A reader who asked for reduced motion sees no slide', () => {
+  // No inline duration here: the stylesheet has to cancel its own 300ms slide.
+  const PLAIN = `<l-drawer title="Navigation"><p>Drawer content</p></l-drawer>`;
+  const open = async () => {
+    const afterShowP = waitForEvent(drawer(), 'after-show');
+    drawer().open = true;
+    await settle();
+    await afterShowP;
+  };
+  const durations = () => [
+    getComputedStyle(nativeDialog()).transitionDuration,
+    getComputedStyle(nativeDialog(), '::backdrop').transitionDuration,
+  ];
+
+  afterEach(() => emulateReducedMotion(false));
+
+  it('slides the panel in 300ms by default', async () => {
+    await mount(PLAIN);
+    await open();
+    expect(durations()).toEqual(['0.3s', '0.3s']);
+  });
+
+  it('shows the panel and the backdrop at once (WCAG 2.3.3)', async () => {
+    await emulateReducedMotion(true);
+    await mount(PLAIN);
+    await open();
+    expect(durations()).toEqual(['0s', '0s']);
   });
 });
 

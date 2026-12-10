@@ -219,8 +219,10 @@ function convertAccessibilityTable(content) {
 
     const stripLinks = (s) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 
-    // A row is `{ Check, Description?, Note?, WCAG?, Code? }`; a rule may also
-    // be a plain string. `Note` is the optional "why" sentence, kept for agents.
+    // A row is `{ Check, Description?, Note?, WCAG?, Details?, Code? }`; a rule
+    // may also be a plain string. `Note` is the optional "why" sentence, kept for
+    // agents. `Details` (folded background for a human auditing the row) is
+    // dropped on purpose: it would cost tokens and tells an agent nothing to write.
     const toLine = (row) => {
       if (typeof row === 'string') return `- ${row}`;
       const text = [row.Description, row.Note].filter(Boolean).map(stripLinks).join('. ');
@@ -230,7 +232,7 @@ function convertAccessibilityTable(content) {
           ? `- **${row.Check}** — ${text}`
           : `- **${row.Check}**`;
       const snippet = row.Code && table.slots.get(row.Code);
-      if (!snippet) return line;
+      if (!snippet?.fence) return line;
       // Folded on the docs site; shown in full here — agents learn from examples.
       return [line, ...snippet.fence.split('\n').map((l) => `  ${l}`)].join('\n');
     };

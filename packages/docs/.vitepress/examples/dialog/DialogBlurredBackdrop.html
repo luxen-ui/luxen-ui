@@ -22,23 +22,23 @@
     commandfor="dialog-blurred-backdrop"
   ></button>
   <p>The page behind this dialog is blurred via <code>--backdrop-blur</code>.</p>
-  <menu slot="footer">
-    <button
-      type="button"
-      class="l-button"
-      command="--hide"
-      commandfor="dialog-blurred-backdrop"
-    >
-      Cancel
-    </button>
-    <button
-      type="button"
-      class="l-button"
-      data-variant="primary"
-      command="--hide"
-      commandfor="dialog-blurred-backdrop"
-    >
-      Confirm
-    </button>
-  </menu>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    command="--hide"
+    commandfor="dialog-blurred-backdrop"
+  >
+    Cancel
+  </button>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    data-variant="primary"
+    command="--hide"
+    commandfor="dialog-blurred-backdrop"
+  >
+    Confirm
+  </button>
 </l-dialog>

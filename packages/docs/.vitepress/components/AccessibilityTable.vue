@@ -14,6 +14,9 @@ import { computed, useId } from 'vue';
 //   ```
 //
 //   </template>
+// `Details` names a slot holding Markdown prose, folded behind "Show details":
+// background that helps a reader understand or audit the row (what the browser
+// does on its own, why this mechanism), on either group.
 const props = defineProps({
   data: {
     type: Array,
@@ -164,8 +167,17 @@ const refsLabelId = useId();
               v-html="parseInlineMarkdown(row.Note)"
             />
             <details
+              v-if="row.Details && $slots[row.Details]"
+              class="a11y-fold a11y-details"
+            >
+              <summary>Show details</summary>
+              <div class="a11y-details-body">
+                <slot :name="row.Details" />
+              </div>
+            </details>
+            <details
               v-if="row.Code && $slots[row.Code]"
-              class="a11y-code"
+              class="a11y-fold a11y-code"
             >
               <summary>Show code</summary>
               <slot :name="row.Code" />
@@ -343,12 +355,12 @@ const refsLabelId = useId();
   color: var(--vp-c-text-3);
 }
 
-/* Optional snippet, folded by default so the checklist still scans. */
-.a11y .a11y-code {
+/* Optional details and snippet, folded by default so the checklist still scans. */
+.a11y .a11y-fold {
   margin-top: 6px;
 }
 
-.a11y .a11y-code summary {
+.a11y .a11y-fold summary {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -360,11 +372,11 @@ const refsLabelId = useId();
   list-style: none;
 }
 
-.a11y .a11y-code summary::-webkit-details-marker {
+.a11y .a11y-fold summary::-webkit-details-marker {
   display: none;
 }
 
-.a11y .a11y-code summary::after {
+.a11y .a11y-fold summary::after {
   content: '';
   width: 0.4em;
   height: 0.4em;
@@ -375,11 +387,11 @@ const refsLabelId = useId();
   transition: transform 0.15s;
 }
 
-.a11y .a11y-code[open] summary::after {
+.a11y .a11y-fold[open] summary::after {
   transform: translateY(-3px) rotate(45deg);
 }
 
-.a11y .a11y-code summary:focus-visible {
+.a11y .a11y-fold summary:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 2px;
   border-radius: 2px;
@@ -387,13 +399,39 @@ const refsLabelId = useId();
 
 /* The snippet is a regular VitePress code block (Shiki, copy button, lang
    label) passed through a named slot; only its outer spacing changes here. */
-.a11y .a11y-code div[class*='language-'] {
+.a11y .a11y-fold div[class*='language-'] {
   margin: 8px 0 0;
   border-radius: 8px;
 }
 
+/* Details are Markdown prose passed through a named slot: VitePress renders
+   them as plain <p> / <ul>, restyled here to sit under the row as an aside. */
+.a11y .a11y-details-body {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+}
+
+.a11y .a11y-details-body ul {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.a11y .a11y-details-body p + p,
+.a11y .a11y-details-body p + ul,
+.a11y .a11y-details-body ul + p {
+  margin-top: 6px;
+}
+
+.a11y .a11y-details-body li + li {
+  margin-top: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .a11y .a11y-code summary::after {
+  .a11y .a11y-fold summary::after {
     transition: none;
   }
 }

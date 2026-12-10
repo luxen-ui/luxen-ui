@@ -7,18 +7,26 @@
 //
 // It only catches what is mechanical (shape, wording tells, links). Whether a
 // row is in the right group, or true, still needs a reader.
+//
+// It also keeps the page of an element whose class extends another element's
+// class (l-drawer and l-alert-dialog extend l-dialog) in step with its parent's
+// page: every Built in row of the parent must be there, in the same order and
+// with the same references. See `checkInheritance` below.
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACCESSIBILITY_TABLE, readAccessibilityTable } from './a11y-table.mjs';
 
 const docsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../docs');
+const elementsRoot = join(dirname(fileURLToPath(import.meta.url)), '../src/html/elements');
 const DIRS = ['elements', 'foundations', 'forms'];
 
 const MAX_TITLE = 48;
 // Counted after `vp check --fix`, which puts one attribute per line.
 const MAX_SNIPPET_LINES = 8;
+// Details are background, folded under a row: past this they belong on the page.
+const MAX_DETAILS_WORDS = 120;
 
 // Topic labels: they name a subject instead of stating something.
 const LABELS = new Set(
@@ -156,9 +164,24 @@ function checkRow(row, group, slots, problems) {
     }
   }
 
+  if (row.Details) {
+    const slot = slots.get(row.Details);
+    if (!slot?.text) return fail(`no \`<template #${row.Details}>\` slot with Markdown in it`);
+    slot.used = true;
+    if (slot.fence)
+      fail(`details "${row.Details}" hold only a code block — name the slot with \`Code\``);
+    const prose = withoutLinks(slot.text.replace(/```[\s\S]*?```/g, ''));
+    const words = slot.text.replace(REF, '$1').split(/\s+/).filter(Boolean).length;
+    if (words > MAX_DETAILS_WORDS)
+      fail(`details "${row.Details}" are ${words} words, ${MAX_DETAILS_WORDS} at most`);
+    if (NAMED_REFERENCE.test(prose))
+      fail(`details "${row.Details}" name a reference without linking it`);
+    if (row.Details === row.Code) fail('`Details` and `Code` name the same slot');
+  }
+
   if (row.Code) {
     const slot = slots.get(row.Code);
-    if (!slot) return fail(`no \`<template #${row.Code}>\` slot with a fenced block`);
+    if (!slot?.fence) return fail(`no \`<template #${row.Code}>\` slot with a fenced block`);
     slot.used = true;
     const lines = slot.code.trimEnd().split('\n').length;
     if (!slot.lang) fail(`snippet "${row.Code}" has no language on its fence`);
@@ -206,7 +229,94 @@ function checkPage(path) {
       if (!slot.used) problems.push(`slot "#${name}" is not used by any row`);
   }
 
+  checkInheritance(path, problems);
+
   return { path: relative(docsRoot, path), problems, legacy, rows };
+}
+
+// Built in rows a child page states under another title, because the child
+// overrides that behavior: { child: { 'parent title': 'child title' } }. Every
+// other Built in row of the parent must appear on the child page as is, the
+// element's name aside ("Title names the dialog" / "Title names the drawer").
+const REPLACED = {
+  'alert-dialog': {
+    'Focus moves into the dialog on open': 'Focus moves to the cancel action on open',
+  },
+};
+
+// { child: parent }, by element directory name, read from the source: an
+// element whose class extends another element's class.
+function elementParents() {
+  const dirOfClass = new Map();
+  const extensions = [];
+  for (const dir of existsSync(elementsRoot) ? readdirSync(elementsRoot) : []) {
+    const file = join(elementsRoot, dir, `${dir}.ts`);
+    if (!existsSync(file)) continue;
+    const classes = readFileSync(file, 'utf8').matchAll(/^export class (\w+) extends (\w+)/gm);
+    for (const [, name, parent] of classes) {
+      dirOfClass.set(name, dir);
+      extensions.push([dir, parent]);
+    }
+  }
+  return new Map(
+    extensions
+      .filter(([dir, parent]) => dirOfClass.has(parent) && dirOfClass.get(parent) !== dir)
+      .map(([dir, parent]) => [dir, dirOfClass.get(parent)]),
+  );
+}
+
+const PARENTS = elementParents();
+
+function builtInRows(path) {
+  const src = readFileSync(path, 'utf8');
+  return [...src.matchAll(ACCESSIBILITY_TABLE)].flatMap(([, dataSrc, rulesSrc, slotsSrc]) => {
+    try {
+      return readAccessibilityTable(dataSrc, rulesSrc, slotsSrc).data.filter((r) => r?.Check);
+    } catch {
+      return []; // reported by checkPage
+    }
+  });
+}
+
+// A child element inherits its parent's guarantees, so its page must state
+// them too. Pages drift apart silently otherwise: a fix lands on dialog.md and
+// drawer.md keeps the old list.
+function checkInheritance(path, problems) {
+  const child = basename(path, '.md');
+  const parent = PARENTS.get(child);
+  const parentPath = join(docsRoot, 'elements', `${parent}.md`);
+  if (!parent || dirname(path) !== join(docsRoot, 'elements') || !existsSync(parentPath)) return;
+
+  const noun = (name) => name.replaceAll('-', ' ');
+  // "Title names the drawer" and "Title names the dialog" are the same row.
+  const key = (title) =>
+    title.toLowerCase().replaceAll(noun(child), '{element}').replaceAll(noun(parent), '{element}');
+
+  const replaced = REPLACED[child] ?? {};
+  const parentRows = builtInRows(parentPath);
+  const childRows = builtInRows(path);
+  const from = `inherited from ${parent}.md`;
+
+  for (const title of Object.keys(replaced)) {
+    if (!parentRows.some((row) => row.Check === title))
+      problems.push(`REPLACED["${child}"]: ${parent}.md has no Built in row "${title}"`);
+  }
+
+  let last = -1;
+  for (const row of parentRows) {
+    const expected = replaced[row.Check] ?? row.Check;
+    const at = childRows.findIndex((r) => key(r.Check) === key(expected));
+    if (at === -1) {
+      problems.push(
+        `data "${expected}": ${from}, missing here — add the row, or declare its replacement in REPLACED (check-a11y-tables.mjs)`,
+      );
+      continue;
+    }
+    if (at < last) problems.push(`data "${childRows[at].Check}": ${from}, in a different order`);
+    last = Math.max(last, at);
+    if (!(row.Check in replaced) && (childRows[at].WCAG ?? '') !== (row.WCAG ?? ''))
+      problems.push(`data "${childRows[at].Check}": ${from}, with different references`);
+  }
 }
 
 const args = process.argv.slice(2);
