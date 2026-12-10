@@ -1,0 +1,113 @@
+<article
+  class="@container w-full max-w-[26.25rem] overflow-hidden rounded-3xl bg-green-950 text-green-50 shadow-xl"
+>
+  <div
+    class="h-3 bg-[repeating-linear-gradient(-45deg,var(--l-color-yellow-300)_0_14px,var(--l-color-gray-900)_14px_28px)]"
+    aria-hidden="true"
+  ></div>
+  <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 pt-4">
+    <div>
+      <p class="text-lg font-bold tracking-tight text-white">PrintOptim</p>
+      <p class="font-mono text-[11px] tracking-[0.12em] whitespace-nowrap text-green-300 uppercase">
+        Managed print service
+      </p>
+    </div>
+    <p
+      class="flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 font-mono text-[11px] font-semibold tracking-widest text-white uppercase"
+    >
+      <span
+        class="size-2 rounded-full bg-green-500 ring-3 ring-green-500/25"
+        aria-hidden="true"
+      ></span>
+      Monitored
+    </p>
+  </header>
+  <div class="grid items-center gap-5 px-5 py-5 @sm:grid-cols-[10.5rem_1fr]">
+    <div class="relative w-42 justify-self-center rounded-xl bg-white p-1.5">
+      <span
+        class="absolute -top-1.5 -left-1.5 size-3.5 border-t-2 border-l-2 border-yellow-300"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="absolute -top-1.5 -right-1.5 size-3.5 border-t-2 border-r-2 border-yellow-300"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="absolute -bottom-1.5 -left-1.5 size-3.5 border-b-2 border-l-2 border-yellow-300"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="absolute -right-1.5 -bottom-1.5 size-3.5 border-r-2 border-b-2 border-yellow-300"
+        aria-hidden="true"
+      ></span>
+      <l-qr-code
+        class="block"
+        style="
+          --size: 100%;
+          --color: var(--l-color-green-950);
+          --corner-color: var(--l-color-green-700);
+        "
+        value="https://printopt.im/4821"
+        label="QR code to report an incident on printer PO-4821"
+      >
+        <img
+          src="/logos/printoptim.svg"
+          alt=""
+        />
+      </l-qr-code>
+    </div>
+    <div>
+      <p class="font-mono text-[11px] font-semibold tracking-[0.18em] text-yellow-300 uppercase">
+        Incident report
+      </p>
+      <p class="mt-2 text-[1.3rem] leading-tight font-extrabold tracking-tight text-white">
+        Something wrong?<br />Scan. Tell us. Done.
+      </p>
+      <ol class="mt-3 grid gap-1.5 text-[13px] whitespace-nowrap text-green-100">
+        <li class="flex items-center gap-2.5">
+          <l-icon
+            name="lucide:scan-line"
+            class="text-[15px] text-yellow-300"
+            aria-hidden="true"
+          ></l-icon>
+          Scan with your phone
+        </li>
+        <li class="flex items-center gap-2.5">
+          <l-icon
+            name="lucide:message-square-warning"
+            class="text-[15px] text-yellow-300"
+            aria-hidden="true"
+          ></l-icon>
+          Describe the problem
+        </li>
+        <li class="flex items-center gap-2.5">
+          <l-icon
+            name="lucide:wrench"
+            class="text-[15px] text-yellow-300"
+            aria-hidden="true"
+          ></l-icon>
+          A technician is notified
+        </li>
+      </ol>
+    </div>
+  </div>
+  <dl
+    class="grid grid-cols-3 divide-x divide-white/15 border-y border-white/15 bg-white/5 font-mono"
+  >
+    <div class="px-3 py-2.5">
+      <dt class="text-[10px] tracking-[0.14em] text-green-300 uppercase">Asset</dt>
+      <dd class="mt-1 text-[13px] font-semibold text-white">PO-4821</dd>
+    </div>
+    <div class="px-3 py-2.5">
+      <dt class="text-[10px] tracking-[0.14em] text-green-300 uppercase">Location</dt>
+      <dd class="mt-1 text-[13px] font-semibold text-white">Floor 2</dd>
+    </div>
+    <div class="px-3 py-2.5">
+      <dt class="text-[10px] tracking-[0.14em] text-green-300 uppercase">Model</dt>
+      <dd class="mt-1 text-[13px] font-semibold text-white">LX-5840</dd>
+    </div>
+  </dl>
+  <p class="px-5 py-3 text-[12.5px] text-green-100">
+    No camera? Type <b class="whitespace-nowrap text-white">printopt.im/4821</b> in your browser
+  </p>
+</article>

@@ -106,6 +106,7 @@ the platform genuinely can't express the behavior (a modal, a combobox, a toast)
 | User intent                                          | Element                                  |
 | ---------------------------------------------------- | ---------------------------------------- |
 | A user/person image with fallback                    | `<l-avatar>`                             |
+| A link or text to scan with a phone camera           | `<l-qr-code>`                            |
 | A keyboard key                                        | `.l-kbd`                                 |
 | A separator between content                          | `<l-divider>`                            |
 | Hierarchical, expandable data                        | `<l-tree>`                               |

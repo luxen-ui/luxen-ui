@@ -169,12 +169,14 @@
     "embla-carousel-autoplay": "catalog:",
     "emoji-picker-element": "catalog:",
     "iconify-icon": "catalog:",
-    "lit": "catalog:"
+    "lit": "catalog:",
+    "uqr": "catalog:"
   },
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "catalog:",
     "@custom-elements-manifest/to-markdown": "catalog:",
     "@luxen-ui/design-tokens": "workspace:*",
+    "@paulmillr/qr": "catalog:",
     "@playwright/test": "^1.65.2",
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",

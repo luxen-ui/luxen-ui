@@ -4,6 +4,10 @@ declare module 'vitest/browser' {
   interface BrowserCommands {
     /** Defined in `vitest.browser.config.ts`. */
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
+    /** Defined in `vitest.browser.config.ts`. */
+    emulateMoreContrast: (more: boolean) => Promise<void>;
+    /** Defined in `vitest.browser.config.ts`. */
+    emulateForcedColors: (active: boolean) => Promise<void>;
   }
 }
 
@@ -20,4 +24,20 @@ declare module 'vitest/browser' {
  */
 export async function emulateReducedMotion(reduce: boolean): Promise<void> {
   await commands.emulateReducedMotion(reduce);
+}
+
+/**
+ * Makes the browser report `prefers-contrast: more` (or stop doing so), the
+ * system's "increase contrast" setting. Same caveats as `emulateReducedMotion`.
+ */
+export async function emulateMoreContrast(more: boolean): Promise<void> {
+  await commands.emulateMoreContrast(more);
+}
+
+/**
+ * Makes the browser report `forced-colors: active` (or stop doing so), as
+ * Windows' contrast themes do. Same caveats as `emulateReducedMotion`.
+ */
+export async function emulateForcedColors(active: boolean): Promise<void> {
+  await commands.emulateForcedColors(active);
 }

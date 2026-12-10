@@ -84,6 +84,20 @@
     }
   }
 
+  /* The square of qr-code.css `:host`. Its only child is the logo, which the
+     upgraded element lays over the center of the code: until then it would sit
+     in the corner at its natural size. */
+  l-qr-code:not(:defined) {
+    --size: 10rem;
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: min(var(--size), 100%);
+    aspect-ratio: 1;
+    vertical-align: middle;
+    flex-shrink: 0;
+    content-visibility: hidden;
+  }
+
   /* A 1em square by default; their children are never rendered. */
   l-spinner:not(:defined),
   l-color-scheme-icon:not(:defined) {

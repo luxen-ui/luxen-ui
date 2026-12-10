@@ -406,6 +406,7 @@ Every HTML element — the highlighted ones are styled or extended by Luxen, eac
 <a class="luxen-tag" data-type="progressive" href="/elements/input-stepper"><code>&lt;l-input-stepper&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/popover"><code>&lt;l-popover&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/prose-editor"><code>&lt;l-prose-editor&gt;</code></a>
+<a class="luxen-tag" data-type="shadow" href="/elements/qr-code"><code>&lt;l-qr-code&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/rating"><code>&lt;l-rating&gt;</code></a>
 <a class="luxen-tag" data-type="progressive" href="/elements/segmented-control"><code>&lt;l-segmented-control&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/select"><code>&lt;l-select&gt;</code></a>

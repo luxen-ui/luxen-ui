@@ -179,6 +179,9 @@ catalogs:
     '@floating-ui/dom':
       specifier: ^1.8.0
       version: 1.8.0
+    '@paulmillr/qr':
+      specifier: ^0.3.0
+      version: 0.3.0
     '@tailwindcss/vite':
       specifier: ^4.3.4
       version: 4.3.4
@@ -245,6 +248,9 @@ catalogs:
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
+    uqr:
+      specifier: ^0.1.3
+      version: 0.1.3
     vite:
       specifier: npm:@voidzero-dev/vite-plus-core@1.5.0
       version: 1.5.0
@@ -370,6 +376,9 @@ importers:
       lit:
         specifier: 'catalog:'
         version: 3.3.3
+      uqr:
+        specifier: 'catalog:'
+        version: 0.1.3
     devDependencies:
       '@custom-elements-manifest/analyzer':
         specifier: 'catalog:'
@@ -380,6 +389,9 @@ importers:
       '@luxen-ui/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
+      '@paulmillr/qr':
+        specifier: 'catalog:'
+        version: 0.3.0
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
@@ -1666,6 +1678,10 @@ packages:
     engines: {node: '>= 10.0.0'}
     bundledDependencies:
       - napi-wasm
+
+  '@paulmillr/qr@0.3.0':
+    resolution: {integrity: sha512-3s/cagXuoXTA2gWSfSfJNanNgm2ifmqgoX8WLOs5//3qrIJ3WWHFjqFqCxvYGf46Afwv6PctT9eAOXLDGwp96Q==}
+    deprecated: 'Switch to "qr" (new package name) for security updates: npm install qr'
 
   '@playwright/test@1.65.2':
     resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
@@ -7489,6 +7505,8 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
       picomatch: 4.0.7
+
+  '@paulmillr/qr@0.3.0': {}
 
   '@playwright/test@1.65.2':
     dependencies:

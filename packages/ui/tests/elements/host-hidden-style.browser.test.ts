@@ -14,6 +14,7 @@ import '../../src/html/elements/dropdown-label/index.js';
 import '../../src/html/elements/icon/index.js';
 import '../../src/html/elements/popover/index.js';
 import '../../src/html/elements/prose-editor/index.js';
+import '../../src/html/elements/qr-code/index.js';
 import '../../src/html/elements/rating/index.js';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/slider/index.js';
@@ -45,6 +46,7 @@ const SHADOW_ELEMENTS = [
   'icon',
   'popover',
   'prose-editor',
+  'qr-code',
   'rating',
   'select',
   'slider',

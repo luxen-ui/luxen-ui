@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACCESSIBILITY_TABLE, readAccessibilityTable, unescapeEntities } from './a11y-table.mjs';
 import { absolutizeDocsUrls } from './absolutize-docs-urls.mjs';
+import { dropEmptySections } from './drop-empty-sections.mjs';
 
 // eslint-disable-next-line no-underscore-dangle -- ESM idiom for resolving the script's directory
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -160,6 +161,9 @@ async function transformDoc(content, docDir) {
   // 6b. Point root-relative links and docs assets at the published docs
   //     (after 6, so `<<<` file includes are covered too)
   content = absolutizeDocsUrls(content, { origin: DOCS_ORIGIN, publicDir: DOCS_PUBLIC_DIR });
+
+  // 6c. Drop the headings a stripped figure left empty, and the links to them
+  content = dropEmptySections(content);
 
   // 7. Clean up extra blank lines
   content = content.replace(/\n{3,}/g, '\n\n').trim() + '\n';
