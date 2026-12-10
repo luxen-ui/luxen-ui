@@ -179,9 +179,6 @@ catalogs:
     '@floating-ui/dom':
       specifier: ^1.8.0
       version: 1.8.0
-    '@paulmillr/qr':
-      specifier: ^0.3.0
-      version: 0.3.0
     '@tailwindcss/vite':
       specifier: ^4.3.4
       version: 4.3.4
@@ -239,6 +236,9 @@ catalogs:
     postcss-import:
       specifier: ^17.0.1
       version: 17.0.1
+    qr:
+      specifier: ^0.7.2
+      version: 0.7.2
     tailwindcss:
       specifier: ^4.3.4
       version: 4.3.4
@@ -389,9 +389,6 @@ importers:
       '@luxen-ui/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
-      '@paulmillr/qr':
-        specifier: 'catalog:'
-        version: 0.3.0
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
@@ -422,6 +419,9 @@ importers:
       postcss-import:
         specifier: 'catalog:'
         version: 17.0.1(postcss@8.5.32)
+      qr:
+        specifier: 'catalog:'
+        version: 0.7.2
       tinyglobby:
         specifier: 'catalog:'
         version: 0.2.17
@@ -1678,10 +1678,6 @@ packages:
     engines: {node: '>= 10.0.0'}
     bundledDependencies:
       - napi-wasm
-
-  '@paulmillr/qr@0.3.0':
-    resolution: {integrity: sha512-3s/cagXuoXTA2gWSfSfJNanNgm2ifmqgoX8WLOs5//3qrIJ3WWHFjqFqCxvYGf46Afwv6PctT9eAOXLDGwp96Q==}
-    deprecated: 'Switch to "qr" (new package name) for security updates: npm install qr'
 
   '@playwright/test@1.65.2':
     resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
@@ -5015,6 +5011,10 @@ packages:
   punycode@1.4.1:
     resolution: {integrity: sha512-jmYNElW7yvO7TV33CjSmvSiE2yco3bV2czu/OzDKdMNVZQWfxCblURLhf+47syQRBntjfLdd/H0egrzIG+oaFQ==}
 
+  qr@0.7.2:
+    resolution: {integrity: sha512-yovYRuacJBJkG9fWSwcB2bKZhr58c04DpOXguDU+rAAoJZdi6/J3DtlomkKqdd1MutIptIK+kigWmT7LKz8y7A==}
+    engines: {node: '>= 20.19.0'}
+
   qs@6.17.1:
     resolution: {integrity: sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==}
     engines: {node: '>=0.6'}
@@ -7505,8 +7505,6 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
       picomatch: 4.0.7
-
-  '@paulmillr/qr@0.3.0': {}
 
   '@playwright/test@1.65.2':
     dependencies:
@@ -10925,6 +10923,8 @@ snapshots:
       prosemirror-transform: 1.12.5
 
   punycode@1.4.1: {}
+
+  qr@0.7.2: {}
 
   qs@6.17.1:
     dependencies:

@@ -129,6 +129,23 @@ describe('An l-qr-code honours the system contrast settings', () => {
       expect(fill(el, 'background')).toBe(WHITE);
     },
   );
+
+  // An icon logo draws in `currentColor`: forced to the system text color, it
+  // could turn white on the white square cleared for it.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'keeps an icon logo in --color in forced colors',
+    async () => {
+      const LOGO_CODE = `<l-qr-code value="https://example.com" style="--color: rgb(0, 80, 0)"><l-icon name="lucide:wifi"></l-icon></l-qr-code>`;
+      await mount(LOGO_CODE);
+      const first = host;
+
+      await emulateForcedColors(true);
+      const el = await mount(LOGO_CODE);
+      first.remove();
+
+      expect(getComputedStyle(el.querySelector('l-icon')!).color).toBe('rgb(0, 80, 0)');
+    },
+  );
 });
 
 describe('An l-qr-code is sized in CSS', () => {

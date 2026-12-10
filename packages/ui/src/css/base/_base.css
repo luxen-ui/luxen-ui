@@ -91,7 +91,9 @@
     --size: 10rem;
     display: inline-block;
     box-sizing: border-box;
-    inline-size: min(var(--size), 100%);
+    /* The same pair as `:host`, not min(): see qr-code.css. */
+    inline-size: var(--size);
+    max-inline-size: 100%;
     aspect-ratio: 1;
     vertical-align: middle;
     flex-shrink: 0;

@@ -1,4 +1,4 @@
-import decodeQR from '@paulmillr/qr/decode.js';
+import decodeQR from 'qr/decode.js';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/qr-code/index.js';
@@ -209,6 +209,17 @@ describe('l-qr-code draws only what can be scanned', () => {
 
     expect(pathOf(el)).toBe(pathOf(reference));
   });
+
+  it('reads the error correction level in any case', async () => {
+    const el = await mount(
+      `<l-qr-code value="https://example.com" error-correction="h"></l-qr-code>`,
+    );
+    const reference = await mount(
+      `<l-qr-code value="https://example.com" error-correction="H"></l-qr-code>`,
+    );
+
+    expect(pathOf(el)).toBe(pathOf(reference));
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -335,6 +346,43 @@ describe('Accessibility', () => {
 
       expect(page.getByRole('img').elements()).toHaveLength(0);
       expect(el.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('is no image while there is no code to see (WCAG 1.1.1 / RGAA 1.1)', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const el = await mount(`<l-qr-code label="Acme website"></l-qr-code>`);
+
+      expect(page.getByRole('img').elements()).toHaveLength(0);
+
+      el.value = 'x'.repeat(3000);
+      await settle(el);
+
+      expect(page.getByRole('img').elements()).toHaveLength(0);
+
+      el.value = 'https://example.com';
+      await settle(el);
+
+      expect(page.getByRole('img', { name: 'Acme website' }).elements()).toHaveLength(1);
+    });
+
+    it('drops the name it gave once its label is removed, keeping an authored role', async () => {
+      const el = await mount(
+        `<l-qr-code role="img" value="https://example.com" label="Acme website"></l-qr-code>`,
+      );
+
+      el.label = '';
+      await settle(el);
+
+      expect(el.hasAttribute('aria-label')).toBe(false);
+      expect(el.getAttribute('role')).toBe('img');
+    });
+
+    it('leaves an authored aria-label alone', async () => {
+      const el = await mount(
+        `<l-qr-code aria-label="Acme website QR code" value="https://example.com"></l-qr-code>`,
+      );
+
+      expect(el.getAttribute('aria-label')).toBe('Acme website QR code');
     });
 
     itInChromium('keeps the logo out of the accessibility tree: it is decoration', async () => {

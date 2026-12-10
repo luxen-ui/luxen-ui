@@ -202,6 +202,9 @@ describe('A QR code whose script has not loaded yet', () => {
     ['a `--size` from a class', '<l-qr-code class="size-64"></l-qr-code>', ''],
     ['not an inherited `--size`', '<l-qr-code></l-qr-code>', '--size: 320px'],
     ['no more than its container', '<l-qr-code></l-qr-code>', 'width: 120px'],
+    // Each row a flex item, so sized by its content: a percentage of it can't
+    // resolve while that content is measured.
+    ['in a container sized by its content', '<l-qr-code></l-qr-code>', 'display: flex'],
   ] as const) {
     it(`reserves ${title}`, () => {
       expectUpgradedBox(markup, rowStyle);

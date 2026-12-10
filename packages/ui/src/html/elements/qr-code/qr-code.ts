@@ -69,10 +69,14 @@ export class QrCode extends LuxenElement {
   private _drawnKey = '';
   /** True while the host's `role="img"` is ours, so an authored role is never removed. */
   private _ownsRole = false;
+  /** True while the host's `aria-label` is ours, so an authored one is never removed. */
+  private _ownsLabel = false;
 
   willUpdate() {
     const hasLogo = this._slots.test('[default]');
-    const level = hasLogo ? 'H' : LEVELS.has(this.errorCorrection) ? this.errorCorrection : 'M';
+    // An attribute can hold any case: `error-correction="h"` is `H`.
+    const wanted = this.errorCorrection.toUpperCase() as QrCodeErrorCorrection;
+    const level = hasLogo ? 'H' : LEVELS.has(wanted) ? wanted : 'M';
     // A slot change requests an update without changing a property, so the
     // drawing is keyed on everything it depends on rather than on `changed`.
     const key = JSON.stringify([this.value, level, hasLogo, this.logoSize]);
@@ -112,18 +116,23 @@ export class QrCode extends LuxenElement {
     if (this._drawing) this.style.setProperty('--_modules', String(this._drawing.size));
     else this.style.removeProperty('--_modules');
 
-    // A named code is one image; an unnamed one is skipped (see render()).
-    if (this.label) {
+    // A named code is one image; an unnamed one is skipped (see render()), and
+    // so is a code that is not drawn: there is nothing to see.
+    if (this.label && this._drawing) {
       if (!this.hasAttribute('role')) {
         this.setAttribute('role', 'img');
         this._ownsRole = true;
       }
-      this.setAttribute('aria-label', this.label);
-    } else if (this._ownsRole) {
-      this.removeAttribute('role');
-      this.removeAttribute('aria-label');
-      this._ownsRole = false;
+      if (this._ownsLabel || !this.hasAttribute('aria-label')) {
+        this.setAttribute('aria-label', this.label);
+        this._ownsLabel = true;
+      }
+      return;
     }
+    if (this._ownsRole) this.removeAttribute('role');
+    if (this._ownsLabel) this.removeAttribute('aria-label');
+    this._ownsRole = false;
+    this._ownsLabel = false;
   }
 
   render() {

@@ -49,4 +49,56 @@ describe('A skill template drops the headings a stripped figure left empty', () 
 
     expect(dropEmptySections(content)).toBe(content);
   });
+
+  it('keeps a link to a kept heading that shares its text with a dropped one', () => {
+    // VitePress anchors the second "Examples" as `#examples-1`. `## API` goes
+    // too: its only subsection is empty.
+    const content = page(
+      '## Options',
+      'Text.',
+      '### Examples',
+      'Text.',
+      '## API',
+      '### Examples',
+      '',
+      '## End',
+      'See [examples](#examples), not [these](#examples-1).',
+    );
+
+    expect(dropEmptySections(content)).toBe(
+      page(
+        '## Options',
+        'Text.',
+        '### Examples',
+        'Text.',
+        '',
+        '## End',
+        'See [examples](#examples), not these.',
+      ),
+    );
+  });
+
+  it('anchors a heading as VitePress does, inline markup included', () => {
+    expect(
+      dropEmptySections(
+        page('## The `value` & [label](/x)', '', '## Next', 'See [it](#the-value-label).'),
+      ),
+    ).toBe(page('## Next', 'See it.'));
+  });
+
+  it('closes a code block only on a fence of the same kind', () => {
+    const content = page(
+      '## Writing',
+      '',
+      '````md',
+      '```md',
+      '## Draft',
+      '## Final',
+      '```',
+      '````',
+      '',
+    );
+
+    expect(dropEmptySections(content)).toBe(content);
+  });
 });

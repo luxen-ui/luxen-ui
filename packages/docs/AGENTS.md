@@ -81,7 +81,7 @@ outline: deep                ← always include this frontmatter
 
 One-line description.
 
-::: code-group               ← hero snippet (mandatory)
+::: code-group               ← hero snippet (optional, see below)
 ```html [HTML]
 <element class="l-example">Label</element>
 ```
@@ -116,7 +116,7 @@ One-line description.
 ### `sub-element` Slots      ← sub-elements (dropdown-item…) after the main element, same order
 ````
 
-- **Hero snippet** shows the most common usage (1-3 lines of HTML)
+- **Hero snippet** (optional) shows the most common usage (1-3 lines of HTML). Leave it out when the first Options example already shows that usage, or when a figure (an anatomy diagram) follows the description: it would only repeat what comes next.
 - **Options** subsections each have a one-line description explaining the "how" (e.g., "Add `data-variant=\"primary\"`.", "Native `disabled` attribute."), followed by `<ComponentWrapper>` + `::: details Code`
 - **Examples** shows realistic compositions (icon+text, button group, form actions...)
 - **Appearance** (optional) — for elements with multiple visual themes via `data-appearance`. List each appearance as an `####` subheading with a `<ComponentWrapper>` preview and a `::: code-group` CSS import block. See `close-button.md` for reference.
@@ -163,7 +163,7 @@ The homepage "N custom elements" count and the marquee in `LandingTerminal.vue` 
 
 ## Checklist Before Merging Element Docs
 
-- [ ] Has hero code snippet below description
+- [ ] Hero code snippet below description, unless the first example already shows the basic usage
 - [ ] Follows standardized structure: Options → Examples → Accessibility → API reference
 - [ ] Each Options subsection has a one-line "how" description
 - [ ] Concise — no prose Claude already knows
