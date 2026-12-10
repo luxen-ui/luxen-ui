@@ -381,8 +381,10 @@ describe('A reader who asked for reduced motion sees no animation', () => {
   });
 
   it('opens and closes the panel and the backdrop at once (WCAG 2.3.3)', async () => {
-    await emulateReducedMotion(true);
     await mount(PLAIN);
+    // Set after mounting: WebKit does not re-evaluate a shadow root's media
+    // queries when the preference changes while none of them is in the page.
+    await emulateReducedMotion(true);
     await openDialog();
     expect(durations()).toEqual(['0s', '0s']);
     const afterHideP = waitForEvent(dialog(), 'after-hide');
@@ -404,8 +406,10 @@ describe('A reader zoomed to 400 % can read a long dialog', () => {
   afterEach(() => page.viewport(414, 896));
 
   it('shows the body in full and scrolls the whole panel, with no pinned header or footer (WCAG 1.4.10 / RGAA 10.11)', async () => {
-    await page.viewport(320, 256);
     await mount(TERMS);
+    // Resize with the element in the page: WebKit does not re-evaluate the
+    // media queries and viewport units of a shadow root attached later.
+    await page.viewport(320, 256);
     await openDialog();
     // Nothing is clipped inside the body: it is as tall as its content.
     expect(body().clientHeight).toBe(body().scrollHeight);
@@ -416,8 +420,10 @@ describe('A reader zoomed to 400 % can read a long dialog', () => {
   });
 
   it('opens at the top of the content and scrolls with Page Down (WCAG 2.1.1 / RGAA 7.3)', async () => {
-    await page.viewport(320, 256);
     await mount(TERMS);
+    // Resize with the element in the page: WebKit does not re-evaluate the
+    // media queries and viewport units of a shadow root attached later.
+    await page.viewport(320, 256);
     await openDialog();
     expect(nativeDialog().scrollTop).toBe(0);
     // Focus is on the panel, not on the Accept button at the very end.
@@ -551,9 +557,12 @@ describe('Accessibility', () => {
       );
       await openDialog();
       const body = dialog().shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
-      // Focus starts on the close button, the first control: one Tab moves on
-      // to the body.
-      expect(deepActiveElement()).toBe(host.querySelector('button[slot="close"]'));
+      // Chromium's showModal() focuses the close button, the first control.
+      // Firefox and WebKit do not look into slots and focus the panel itself,
+      // whose next Tab stop is that button. From there, one Tab reaches the body.
+      const close = host.querySelector('button[slot="close"]');
+      if (deepActiveElement() === nativeDialog()) await userEvent.tab();
+      expect(deepActiveElement()).toBe(close);
       await userEvent.tab();
       expect(deepActiveElement()).toBe(body);
       // Chromium focuses any scroller by itself, Safari does not: the

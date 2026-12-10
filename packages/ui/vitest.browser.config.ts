@@ -1,6 +1,14 @@
 import { defineConfig } from 'vite-plus';
-import { playwright } from 'vite-plus/test/browser-playwright';
+import { defineBrowserCommand, playwright } from 'vite-plus/test/browser-playwright';
 import { designTokens } from './tests/build-design-tokens';
+
+// Makes the page report `prefers-reduced-motion: reduce` (or stop doing so), as
+// the system setting would: stylesheets and `matchMedia` both follow. Playwright's
+// `emulateMedia` works in every engine, unlike the Chromium-only `cdp()`. Called
+// from the tests through `tests/elements/support/media.ts`.
+const emulateReducedMotion = defineBrowserCommand<[reduce: boolean]>(async ({ page }, reduce) => {
+  await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : null });
+});
 
 // Custom-element component tests in a real browser. Required for ARIA set via
 // ElementInternals, getByRole, :state(), showModal/popover, etc. — none of which
@@ -19,7 +27,11 @@ export default defineConfig({
       enabled: true,
       provider: playwright(),
       headless: true,
-      instances: [{ browser: 'chromium' }],
+      // Every engine a consumer's users run: Blink, Gecko and WebKit. Playwright's
+      // WebKit shares Safari's engine but is not Safari. To run one engine only:
+      // `vp test run --config vitest.browser.config.ts --browser=firefox`.
+      instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
+      commands: { emulateReducedMotion },
     },
   },
 });

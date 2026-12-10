@@ -105,11 +105,14 @@ describe('An icon in running text', () => {
       const root = await mount(
         `<p style="margin: 0">Before
           <l-icon name="luxen-display:dot" style="${display ? `display: ${display}` : ''}"></l-icon>
-          after</p>`,
+          after</p>
+        <p style="margin: 0">Before after</p>`,
       );
-      const line = root.firstElementChild!.getBoundingClientRect();
+      // Compared with the same line without the icon. Firefox on macOS rounds
+      // the baseline to half a pixel, so the icon line can read 0.5px taller.
+      const [line, plain] = Array.from(root.children, (p) => p.getBoundingClientRect());
 
-      expect(line.height).toBe(20);
+      expect(Math.abs(line.height - plain.height)).toBeLessThanOrEqual(0.5);
       expect(svgOf(root.querySelector('l-icon')!).height).toBe(14);
     });
 

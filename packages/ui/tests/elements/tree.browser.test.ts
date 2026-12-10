@@ -59,8 +59,14 @@ const item = (id: string) => host.querySelector<TreeItem>(`#${id}`)!;
 const treeitem = (name: string, opts?: Record<string, unknown>) =>
   page.getByRole('treeitem', { name, ...opts });
 
-/** Whether the accessibility-tree query currently resolves to an element. */
-const present = (locator: ReturnType<typeof page.getByRole>) => locator.elements().length > 0;
+/**
+ * Whether the accessibility-tree query currently resolves to a rendered element.
+ * A collapsed branch's items sit in a `display: none` container, so no engine
+ * exposes them; Vitest's role query still matches them in WebKit, hence the
+ * `checkVisibility()` filter.
+ */
+const present = (locator: ReturnType<typeof page.getByRole>) =>
+  locator.elements().some((el: Element) => el.checkVisibility());
 
 /** Click the shadow-DOM expand-button of an item to toggle it without triggering row selection. */
 async function clickExpandButton(id: string) {
