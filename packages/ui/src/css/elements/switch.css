@@ -21,7 +21,7 @@
 
    Contrast: the thumb is baked with the stable, non-inverting
    `--l-form-control-activated-content-color` (white). The off-track therefore
-   uses `--l-color-text-tertiary` (gray-500 in *both* light and dark), which
+   uses `--l-form-control-track-color-off` (gray-500 in *both* light and dark), which
    keeps the white thumb at ~5:1 against the off state in either mode — a
    lighter neutral fill would drop the off-state thumb below 3:1.
 
