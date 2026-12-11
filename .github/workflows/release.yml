@@ -44,7 +44,7 @@ jobs:
           # GitHub Releases stay disabled during the 0.x phase (lib under construction).
           # Re-enable when going to 1.0 to officialize releases on the GitHub Releases page.
           # Note: neither this flag nor `pnpm publish` creates git tags — the
-          # "Tag release and deploy docs" step below does that explicitly.
+          # "Deploy docs to production and tag release" step below does that explicitly.
           # createGithubReleases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,29 +54,61 @@ jobs:
           # attestation is signed with this job's OIDC token (`id-token: write`).
           PNPM_CONFIG_PROVENANCE: true
 
-      # On a real publish, tag the release commit `v<version>` (luxen-ui's version)
-      # and deploy the docs. The tag marks the released version; the Netlify build
-      # hook is curled in the SAME run on purpose — a separate `on: push: tags`
-      # workflow would never fire for a tag pushed with GITHUB_TOKEN. luxen-ui.com
-      # thus always reflects the last released package, not bare main. The deploy is
-      # a no-op until NETLIFY_BUILD_HOOK_URL is configured; tagging still happens.
-      - name: Tag release and deploy docs to production
-        if: steps.changesets.outputs.published == 'true'
+      # After a release, deploy the docs and tag the release commit `v<version>`
+      # (luxen-ui's version). The Netlify build hook is curled in the SAME run on
+      # purpose — a separate `on: push: tags` workflow would never fire for a tag
+      # pushed with GITHUB_TOKEN. Production docs deploy only from this hook
+      # (`netlify.toml` cancels every other production build), so luxen-ui.com
+      # follows releases, not bare main. The hook builds main as it is when the
+      # build starts: a commit landing right after the release can slip in. The
+      # deploy is a no-op until NETLIFY_BUILD_HOOK_URL is configured; tagging
+      # still happens.
+      #
+      # Not gated on `steps.changesets.outputs.published`: changesets/action only
+      # sets it from events that `changeset publish` writes, and this repo publishes
+      # with `pnpm publish -r`, so it is always false. Instead the step runs when no
+      # changeset is pending (the publish branch of the action ran and succeeded)
+      # and acts only when the current version has no tag on origin yet — that is,
+      # once per release, never on ordinary pushes to main.
+      #
+      # The tag is pushed LAST and is what marks the release as done: if the deploy
+      # or the push fails, re-running the job does both again.
+      - name: Deploy docs to production and tag release
+        if: steps.changesets.outputs.hasChangesets == 'false'
         env:
           NETLIFY_BUILD_HOOK_URL: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
         run: |
           VERSION=$(node -p "require('./packages/ui/package.json').version")
           TAG="v$VERSION"
-          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-            echo "Tag $TAG already exists — skipping tag creation."
-          else
-            git tag "$TAG"
-            git push origin "$TAG"
-            echo "Pushed git tag $TAG."
+
+          # Ask origin, not the local clone: the answer must not depend on which
+          # tags the checkout fetched. Exit code 2 means "no such ref".
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "Tag $TAG already exists — nothing to release."
+            exit 0
+          elif [ "$status" -ne 2 ]; then
+            echo "Could not read tags from origin (git ls-remote exited $status)."
+            exit 1
           fi
+
+          # Tag the commit that set this version, which is HEAD on a normal release
+          # but an earlier commit when a previous run published without tagging.
+          RELEASE_SHA=$(git log -1 --format=%H -S"\"version\": \"$VERSION\"" -- packages/ui/package.json)
+          RELEASE_SHA="${RELEASE_SHA:-$(git rev-parse HEAD)}"
+
           if [ -n "$NETLIFY_BUILD_HOOK_URL" ]; then
-            curl -fsSL -X POST -d '{"trigger_title":"release '"$TAG"'"}' "$NETLIFY_BUILD_HOOK_URL"
+            # `trigger_title` is read from the query string, not from the body.
+            curl -fsSL -X POST -d '{}' --url-query "trigger_title=release $TAG" "$NETLIFY_BUILD_HOOK_URL"
             echo "Triggered Netlify production deploy for $TAG."
           else
             echo "NETLIFY_BUILD_HOOK_URL not set — skipping docs deploy."
           fi
+
+          # Annotated, like v0.1.0, so the tag carries a date and `git describe` sees it.
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            tag -a "$TAG" -m "$TAG" "$RELEASE_SHA"
+          git push origin "refs/tags/$TAG"
+          echo "Pushed git tag $TAG at $RELEASE_SHA."

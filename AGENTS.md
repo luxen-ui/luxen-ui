@@ -140,7 +140,7 @@ A PR with no user-facing impact (docs, CI, tests, internal refactor) takes no ch
 
 1. PRs land on `main` with their changesets queued in `.changeset/`.
 2. The `🚀 Release` workflow opens (or updates) a single rolling **`chore: release`** PR that consumes all queued changesets, bumps versions, and regenerates `packages/ui/CHANGELOG.md`.
-3. Merging that PR triggers the same workflow again — this time it publishes to npm via `pnpm publish -r` and creates a GitHub Release.
+3. Merging that PR triggers the same workflow again — this time it publishes to npm via `pnpm publish -r`, deploys the docs to production and tags the release commit `v<version>`. GitHub Releases stay off during the 0.x phase.
 
 The `pnpm publish -r` command is critical: it resolves `catalog:` and `workspace:` protocols into concrete versions in the published tarball. Never publish via `npm publish` directly (that's how `luxen-ui@0.1.0` shipped broken).
 
