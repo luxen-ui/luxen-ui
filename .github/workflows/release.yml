@@ -9,7 +9,11 @@ concurrency:
 
 jobs:
   release:
-    name: Version PR & npm publish
+    # The job does one of two things, and the check name says which: while
+    # changesets are queued it refreshes the `chore: release` PR; once that PR is
+    # merged (its commit lands on main as `chore: release`) it publishes to npm.
+    # A static name made every refresh read like a release.
+    name: "${{ startsWith(github.event.head_commit.message, 'chore: release') && 'Publish to npm' || 'Update release PR' }}"
     runs-on: ubuntu-latest
     permissions:
       contents: write
