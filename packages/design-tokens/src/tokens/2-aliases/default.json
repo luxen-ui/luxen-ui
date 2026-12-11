@@ -18,8 +18,11 @@
       },
       "tertiary": {
         "$type": "color",
-        "$value": { "light": "{color.gray.500}", "dark": "{color.gray.500}" },
-        "$description": "Low-emphasis content like timestamps or metadata. Not for placeholder text: use --l-color-text-placeholder, which keeps 4.5:1 in dark mode where this one falls to 3.7:1."
+        "$value": {
+          "light": "{color.gray.500}",
+          "dark": "color-mix(in oklab, {color.gray.400} 75%, {color.gray.500})"
+        },
+        "$description": "Low-emphasis text like timestamps, metadata, dropdown group labels, option suffixes and empty-state messages. Keeps 4.5:1 (WCAG 1.4.3) on both surfaces: 4.8:1 on white in light mode; 5.9:1 on the surface and 4.9:1 on the overlay surface (menus, popovers, dialogs) in dark mode. In dark mode that leaves it only a shade below --l-color-text-secondary — the price of keeping the text readable in an overlay. For placeholder text use --l-color-text-placeholder."
       },
       "placeholder": {
         "$type": "color",
