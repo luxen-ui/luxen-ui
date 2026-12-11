@@ -1,9 +1,11 @@
 ---
 title: Changelog
 description: Version history of luxen-ui
-outline: deep
+outline: [2, 3]
 ---
 
 # Changelog
 
-<!--@include: ../../ui/CHANGELOG.md-->
+What changed in each `luxen-ui` release, newest first. Expand an entry for the full details and any migration steps.
+
+<Changelog />
