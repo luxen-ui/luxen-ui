@@ -9,7 +9,7 @@ import { COLOR_TOKEN_SPEC } from './color-token-spec.js';
  * highlight, and inherits into the illustration.
  *
  * Inheriting is not enough on its own: the component tokens that alias a
- * semantic one (`--l-form-control-border-color: var(--l-color-border)`, …)
+ * semantic one (`--l-form-control-border-color: var(--l-color-border-control)`, …)
  * are declared on `:root`, so their `var()` was already resolved there and
  * would keep the old color. Every token that reads this one, directly or
  * through another alias, is re-declared on the wrapper with its own value, so
@@ -209,6 +209,14 @@ const primaryStyle = computed(() => {
         Save
       </button>
     </template>
+
+    <!-- Placeholder: a real empty field showing its hint. -->
+    <input
+      v-else-if="preview === 'placeholder'"
+      class="l-input min-w-0 flex-1"
+      placeholder="Search projects"
+      aria-label="Search projects"
+    />
 
     <!-- Interactive border: a real .l-kbd shortcut. -->
     <kbd v-else-if="preview === 'kbd'"><kbd class="l-kbd">⌘</kbd>+<kbd class="l-kbd">K</kbd></kbd>

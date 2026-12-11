@@ -9,6 +9,8 @@ import '../../src/css/elements/radio.css';
 import '../../src/css/elements/input.css';
 import '../../src/css/elements/textarea.css';
 import '../../src/css/elements/select.css';
+import '../../src/css/elements/prose-editor.css';
+import '../../src/html/elements/prose-editor/index.js';
 
 /** WCAG 1.4.11: what identifies a control keeps 3:1 against adjacent colors. */
 const MIN_BORDER_CONTRAST = 3;
@@ -64,17 +66,31 @@ function contrast(a: Rgb, b: Rgb): number {
 const SCHEMES = ['light', 'dark'] as const;
 type Scheme = (typeof SCHEMES)[number];
 
-/** Mount markup in a pane painted with the page surface, in one color scheme. */
-function mount(scheme: Scheme, html: string): { control: Element; surface: Rgb } {
+// A field sits on the page surface, or on the overlay surface inside a dialog,
+// drawer or popover — the closest call in dark mode, where it is a step lighter.
+const SURFACES = ['--l-color-surface', '--l-color-surface-overlay'] as const;
+type Surface = (typeof SURFACES)[number];
+
+/** Mount markup in a pane painted with one surface, in one color scheme. */
+function mount(scheme: Scheme, surface: Surface, html: string) {
   host = document.createElement('div');
   host.style.colorScheme = scheme;
-  host.style.backgroundColor = 'var(--l-color-surface)';
+  host.style.backgroundColor = `var(${surface})`;
   host.innerHTML = html;
   document.body.append(host);
   return {
     control: host.firstElementChild!,
-    surface: parse(getComputedStyle(host).backgroundColor),
+    background: parse(getComputedStyle(host).backgroundColor),
   };
+}
+
+/** Wait for l-prose-editor to render its frame and editable area. */
+async function settleEditor(el: Element) {
+  const lit = el as Element & { updateComplete: Promise<unknown> };
+  await customElements.whenDefined('l-prose-editor');
+  await lit.updateComplete;
+  await new Promise((r) => setTimeout(r, 0));
+  await lit.updateComplete;
 }
 
 const CONTROLS: Array<[string, string]> = [
@@ -86,19 +102,43 @@ const CONTROLS: Array<[string, string]> = [
 ];
 
 const CASES = SCHEMES.flatMap((scheme) =>
-  CONTROLS.map(([name, html]) => [name, scheme, html] as const),
+  SURFACES.flatMap((surface) =>
+    CONTROLS.map(([name, html]) => [name, scheme, surface, html] as const),
+  ),
+);
+
+const EDITOR_CASES = SCHEMES.flatMap((scheme) =>
+  SURFACES.map((surface) => [scheme, surface] as const),
 );
 
 describe('A form control at rest shows where it is', () => {
-  // The field's fill is the page surface, so the border is the only thing that
-  // marks the control out (WCAG 1.4.11 / RGAA 3.3).
+  // The field's fill is the surface it sits on, so the border is the only thing
+  // that marks the control out (WCAG 1.4.11 / RGAA 3.3).
   it.each(CASES)(
-    'gives %s a border at 3:1 against the surface in %s mode (WCAG 1.4.11 / RGAA 3.3)',
-    (_name: string, scheme: Scheme, html: string) => {
-      const { control, surface } = mount(scheme, html);
+    'gives %s a border at 3:1 in %s mode on %s (WCAG 1.4.11 / RGAA 3.3)',
+    (_name: string, scheme: Scheme, surface: Surface, html: string) => {
+      const { control, background } = mount(scheme, surface, html);
       const border = parse(getComputedStyle(control).borderTopColor);
 
-      expect(contrast(border, surface)).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
+      expect(contrast(border, background)).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
+    },
+  );
+
+  it.each(EDITOR_CASES)(
+    'gives l-prose-editor a frame at 3:1 in %s mode on %s (WCAG 1.4.11 / RGAA 3.3)',
+    async (scheme: Scheme, surface: Surface) => {
+      const { control, background } = mount(
+        scheme,
+        surface,
+        `<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`,
+      );
+      await settleEditor(control);
+      // borderLeftColor: the edge shared with the toolbar is collapsed with a
+      // `border-top: 0` shorthand, which resets that side's color.
+      const frame = control.shadowRoot!.querySelector<HTMLElement>('[part="editor"]')!;
+      const border = parse(getComputedStyle(frame).borderLeftColor);
+
+      expect(contrast(border, background)).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
     },
   );
 });
@@ -107,11 +147,31 @@ describe('A placeholder stays readable', () => {
   it.each(SCHEMES)(
     'keeps placeholder text at 4.5:1 against the field in %s mode (WCAG 1.4.3 / RGAA 3.2)',
     (scheme: Scheme) => {
-      const { control } = mount(scheme, `<input class="l-input" placeholder="Search" />`);
+      const { control } = mount(
+        scheme,
+        '--l-color-surface',
+        `<input class="l-input" placeholder="Search" />`,
+      );
       const placeholder = parse(getComputedStyle(control, '::placeholder').color);
       const field = parse(getComputedStyle(control).backgroundColor);
 
       expect(contrast(placeholder, field)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    },
+  );
+
+  it.each(SCHEMES)(
+    'keeps the l-prose-editor placeholder at 4.5:1 in %s mode (WCAG 1.4.3 / RGAA 3.2)',
+    async (scheme: Scheme) => {
+      const { control, background } = mount(
+        scheme,
+        '--l-color-surface',
+        `<l-prose-editor placeholder="Write something"></l-prose-editor>`,
+      );
+      await settleEditor(control);
+      const empty = control.querySelector('.ProseMirror p.is-editor-empty')!;
+      const placeholder = parse(getComputedStyle(empty, '::before').color);
+
+      expect(contrast(placeholder, background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     },
   );
 });

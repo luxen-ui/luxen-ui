@@ -135,7 +135,7 @@
     content: attr(data-placeholder);
     float: inline-start;
     height: 0;
-    color: var(--placeholder-color, var(--l-color-text-tertiary));
+    color: var(--placeholder-color, var(--l-form-control-placeholder-color));
     pointer-events: none;
   }
 

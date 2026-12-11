@@ -34,7 +34,12 @@ export const COLOR_TOKEN_SPEC = {
   // ─── Text ───
   '--l-color-text-primary': { preview: 'card', highlight: HL, touches: 'Headings and body text' },
   '--l-color-text-secondary': { preview: 'card', highlight: HL, touches: 'Supporting text' },
-  '--l-color-text-tertiary': { preview: 'card', highlight: HL, touches: 'Metadata, placeholders' },
+  '--l-color-text-tertiary': { preview: 'card', highlight: HL, touches: 'Metadata' },
+  '--l-color-text-placeholder': {
+    preview: 'placeholder',
+    highlight: HL,
+    touches: 'Field placeholder',
+  },
   '--l-color-text-neutral': { preview: 'status', highlight: HL, touches: 'Alert icon, badge' },
   '--l-color-text-info': { preview: 'status', highlight: HL, touches: STATUS_TOUCHES },
   '--l-color-text-warning': { preview: 'status', highlight: HL, touches: STATUS_TOUCHES },
@@ -85,7 +90,8 @@ export const COLOR_TOKEN_SPEC = {
   },
 
   // ─── Border ───
-  '--l-color-border': { preview: 'fields', highlight: HL, touches: 'Field and button edge' },
+  '--l-color-border': { preview: 'fields', highlight: HL, touches: 'Button edge' },
+  '--l-color-border-control': { preview: 'fields', highlight: HL, touches: 'Field edge' },
   '--l-color-border-interactive': { preview: 'kbd', highlight: HL, touches: 'Key caps, rings' },
   '--l-color-border-overlay': {
     preview: 'menu',

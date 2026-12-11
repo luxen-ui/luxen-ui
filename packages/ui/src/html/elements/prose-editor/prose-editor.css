@@ -1,6 +1,6 @@
 :host {
   /* Editor frame */
-  --border-color: var(--l-color-border);
+  --border-color: var(--l-form-control-border-color);
   /* Consumed from the light-DOM stylesheet (luxen-ui/css/prose-editor), which
      is the only place that can see .ProseMirror's focus state. */
   --border-color-focus: var(--l-focus-ring-color);
@@ -26,7 +26,7 @@
   /* Editable content (rendered in light DOM, styled via luxen-ui/css/prose-editor) */
   --content-padding: 0.75rem 1rem;
   --content-min-height: 8rem;
-  --placeholder-color: var(--l-color-text-tertiary);
+  --placeholder-color: var(--l-form-control-placeholder-color);
 
   display: block;
   /* Opt into full width like the other text controls (.l-input, .l-textarea):
