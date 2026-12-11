@@ -33,6 +33,11 @@
   --l-color-surface-overlay: light-dark(#ffffff, #141516);
   --l-color-border: light-dark(#d9dadd, #34343a);
   --l-color-border-interactive: light-dark(#e3e4e6, #23252a);
+  /* Field edge: --l-color-border pushed toward the ink until it keeps 3:1 on
+     the surface, the overlay and the field fill (WCAG 1.4.11). */
+  --l-color-border-control: light-dark(#8e8f92, #646469);
+  /* Field placeholder: the theme's tertiary already keeps 4.5:1 on its fields. */
+  --l-color-text-placeholder: var(--l-color-text-tertiary);
   --l-color-divider: light-dark(#ebebed, #23252a);
 
   --l-color-bg-fill-brand: var(--_lavender);
@@ -68,7 +73,6 @@
   --l-focus-ring-color: var(--_lavender);
 
   --l-form-control-background-color: light-dark(#ffffff, #0f1011);
-  --l-form-control-border-color-hover: light-dark(#b9bbc0, #3e3e44);
   --l-form-control-activated-color: var(--_lavender);
   --l-form-control-activated-content-color: #ffffff;
 
