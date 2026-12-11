@@ -22,7 +22,7 @@ Encodes a URL or short text into an image a phone camera reads, drawn as SVG in 
 
 <QrCodeAnatomyFigure>
 
-The code drawn here is version 2: 25 modules per side. QR codes come in 40 sizes, called [versions](https://www.qrcode.com/en/about/version.html), from 21 to 177 modules per side. From version 7 on, two blocks of version information are added, not drawn here. DENSO WAVE [released the QR code in 1994](https://www.qrcode.com/en/history/); its specification is [ISO/IEC 18004](https://www.iso.org/standard/83389.html) (paid).
+The code drawn here is version 2: 25 modules per side. QR codes come in 40 sizes, called [versions](https://www.qrcode.com/en/about/version.html), from 21 to 177 modules per side. From version 7 on, two blocks of version information are added next to the top-right and bottom-left finder patterns, not drawn here. DENSO WAVE [released the QR code in 1994](https://www.qrcode.com/en/history/); its specification is [ISO/IEC 18004](https://www.iso.org/standard/83389.html) (paid).
 
 </QrCodeAnatomyFigure>
 
