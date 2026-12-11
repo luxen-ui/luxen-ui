@@ -102,7 +102,14 @@ alignment.addEventListener('click', (event) => {
 
 Add `data-icon-only` to a button with no visible text to square it, and give it an `aria-label`.
 
-The wrapper is a plain element, not `role="toolbar"`: that role expects arrow-key navigation across the whole bar, which the groups do not implement — each button stays a `Tab` stop.
+Add `focusgroup="toolbar"` to the wrapper: the browser turns the bar into a [toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), with no script. Where [`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/) is supported:
+
+- **One `Tab` stop**: the whole bar, not each button.
+- **Arrow keys**: `←` and `→` move between buttons, across the groups; `Home` and `End` reach the first and the last.
+- **Memory**: coming back with `Tab` focuses the last focused button.
+- **Role**: the wrapper gets `role="toolbar"` from the browser.
+
+Where it is not supported, the attribute is ignored and each button stays a `Tab` stop. Leave `role` off the wrapper: an explicit `role="toolbar"` promises arrow-key navigation even where the browser does not provide it.
 
 For a single choice, reach for [segmented control](./segmented-control.md) when it applies immediately, or [radio group](./radio-group.md) when the value is submitted with a form.
 
