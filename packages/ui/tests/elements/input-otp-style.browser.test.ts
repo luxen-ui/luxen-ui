@@ -65,7 +65,7 @@ describe('An OTP cell takes the look of the other text fields', () => {
     expect(cell().backgroundColor).toBe(
       resolveColor('color-mix(in oklab, var(--l-color-text-primary) 4%, var(--l-color-surface))'),
     );
-    expect(cell().borderTopColor).toBe(resolveColor('var(--l-color-border)'));
+    expect(cell().borderTopColor).toBe(resolveColor('var(--l-form-control-border-color)'));
     expect(cell().borderTopWidth).toBe('1px');
   });
 
