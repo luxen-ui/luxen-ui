@@ -19,7 +19,12 @@
       "tertiary": {
         "$type": "color",
         "$value": { "light": "{color.gray.500}", "dark": "{color.gray.500}" },
-        "$description": "Placeholder text, disabled labels, and low-emphasis content like timestamps or metadata."
+        "$description": "Low-emphasis content like timestamps or metadata. Not for placeholder text: use --l-color-text-placeholder, which keeps 4.5:1 in dark mode where this one falls to 3.7:1."
+      },
+      "placeholder": {
+        "$type": "color",
+        "$value": { "light": "{color.gray.500}", "dark": "{color.gray.400}" },
+        "$description": "Placeholder text in form controls (input, textarea, l-select, l-combobox, l-prose-editor). Keeps 4.5:1 against the field surface in both modes (WCAG 1.4.3): 4.8:1 in light mode, 6.8:1 in dark mode. Read through --l-form-control-placeholder-color."
       },
       "neutral": {
         "$type": "color",
@@ -72,7 +77,15 @@
     "border": {
       "$type": "color",
       "$value": { "light": "{color.gray.300}", "dark": "{color.gray.600}" },
-      "$description": "Default border for form controls, secondary buttons, inputs, selects, and any element that needs a thin neutral outline. Visible enough to delimit the element without competing with surrounding content."
+      "$description": "Default border for secondary buttons, cards, and any element that needs a thin neutral outline. Visible enough to delimit the element without competing with surrounding content. Not for form controls: their border is what shows a field is there, so they use the stronger --l-color-border-control."
+    },
+    "border-control": {
+      "$type": "color",
+      "$value": {
+        "light": "color-mix(in oklab, {color.gray.500} 50%, {color.gray.400})",
+        "dark": "{color.gray.500}"
+      },
+      "$description": "Border of a form control at rest: text fields (input, textarea, select, l-select, l-combobox, l-prose-editor, l-input-otp cells, l-input-stepper) and the box of a checkbox or radio. A field's fill is the page surface, so this border is the only cue that a control is there and keeps 3:1 against it (WCAG 1.4.11): 3.5:1 on white and 3.2:1 on gray 100 in light mode, 3.7:1 on the surface and 3:1 on the overlay surface in dark mode. Read through --l-form-control-border-color."
     },
     "border-interactive": {
       "$type": "color",

@@ -34,19 +34,13 @@
       },
       "placeholder-color": {
         "$type": "color",
-        "$value": {
-          "light": "{color.gray.500}",
-          "dark": "{color.gray.400}"
-        },
-        "$description": "Placeholder text color. Placeholder text keeps 4.5:1 against the field (WCAG 1.4.3): gray 500 in light mode, gray 400 in dark mode, where the tertiary text gray would fall to 3.7:1."
+        "$value": "{color.text.placeholder}",
+        "$description": "Placeholder text color. Defaults to --l-color-text-placeholder, which keeps 4.5:1 against the field (WCAG 1.4.3)."
       },
       "border-color": {
         "$type": "color",
-        "$value": {
-          "light": "color-mix(in oklab, {color.gray.500} 50%, {color.gray.400})",
-          "dark": "{color.gray.500}"
-        },
-        "$description": "Border color of every form control at rest: text fields and the box of a checkbox or radio. The field's fill is the page surface, so this border is what shows a control is there: it keeps 3:1 against the surface (WCAG 1.4.11), unlike the lighter --l-color-border used by dividers and cards. A mix halfway between gray 500 and gray 400 in light mode (3.5:1 on white, 3.2:1 on gray 100), gray 500 in dark mode (3.7:1 on the surface, 3:1 on the overlay surface)."
+        "$value": "{color.border-control}",
+        "$description": "Border color of every form control at rest: text fields and the box of a checkbox or radio. Defaults to --l-color-border-control, which keeps 3:1 against the surface (WCAG 1.4.11)."
       },
       "border-width": {
         "$type": "dimension",
@@ -70,11 +64,8 @@
       },
       "border-color-hover": {
         "$type": "color",
-        "$value": {
-          "light": "{color.gray.500}",
-          "dark": "{color.gray.400}"
-        },
-        "$description": "Border color of a hovered form control (text fields, checkbox, radio). Also tints the hover halo of an unchecked checkbox or radio. One step past the resting border in each mode, so hovering still shows a change."
+        "$value": "color-mix(in oklab, {color.border-control}, {color.text.primary} 30%)",
+        "$description": "Border color of a hovered form control (text fields, checkbox, radio). Also tints the hover halo of an unchecked checkbox or radio. The resting border pushed 30% toward the text color, so it darkens in light mode and brightens in dark mode, and follows a re-themed --l-color-border-control."
       },
       "border-color-invalid": {
         "$type": "color",

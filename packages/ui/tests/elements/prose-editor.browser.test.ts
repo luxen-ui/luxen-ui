@@ -826,7 +826,7 @@ describe('Accessibility', () => {
       // Pin the two colors the assertions compare against (the tokens
       // stylesheet is loaded above; these override its values).
       host.style.setProperty('--l-focus-ring-color', RING);
-      host.style.setProperty('--l-color-border', IDLE);
+      host.style.setProperty('--l-form-control-border-color', IDLE);
       await settleTransition();
       return el;
     }
