@@ -1,0 +1,61 @@
+name: 📋 Pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Validate commit messages follow conventional commits.
+  commitlint:
+    name: Commitlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: '24'
+          cache: true
+
+      - run: vp install
+      - name: Check commit messages
+        run: vp dlx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+
+  # Require a changeset on release PR types (feat, fix). Skipped on fork PRs.
+  changeset:
+    name: Changeset
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: '24'
+          cache: true
+
+      - run: vp install
+      - name: Require a changeset for release PR types only
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          type="${PR_TITLE%%[(:]*}"
+          case "$type" in
+            feat|fix)
+              echo "release type '$type' — checking for a changeset"
+              vp dlx @changesets/cli status --since=origin/main
+              ;;
+            *)
+              echo "non-release PR type '$type' — changeset not required"
+              ;;
+          esac

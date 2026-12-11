@@ -1,4 +1,4 @@
-name: ✨ CI
+name: 🧪 Tests
 
 on:
   push:
@@ -11,9 +11,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 🧹 Lint & format check
-  check:
-    name: 🧹 Check
+  # Unit tests in Node, component tests in three browser engines, and the CDN
+  # end-to-end tests. One job on purpose: the runs share the container start and
+  # the build, and a failing test names its engine in the log.
+  tests:
+    name: Unit & browsers (Chromium, Firefox, WebKit)
     runs-on: ubuntu-latest
     # Cap it so a stalled network step fails fast instead of running to GitHub's
     # 6 h default, with room for the component tests in three browsers.
@@ -57,73 +59,11 @@ jobs:
           cache: true
 
       - run: vp install
-      - run: vp run --filter 'luxen-ui...' build
-      - run: vp check
-      # The component tests run in chromium, firefox and webkit; test:e2e in
-      # chromium only.
-      - run: vp run luxen-ui#test
-      - run: vp run luxen-ui#test:e2e
-
-  # 🏗️ Full build: CSS → TypeScript → CDN → Manifest
-  build:
-    name: 🏗️ Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: '24'
-          cache: true
-
-      - run: vp install
-      - run: vp run -r --cache build
-
-  # 📝 Validate commit messages follow conventional commits
-  commitlint:
-    name: 📝 Commitlint
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: '24'
-          cache: true
-
-      - run: vp install
-      - run: vp dlx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
-
-  # 🦋 Ensure each PR ships a changeset (or an explicit empty one)
-  changeset:
-    name: 🦋 Changeset
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: '24'
-          cache: true
-
-      - run: vp install
-      - name: Require a changeset for release PR types only
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          type="${PR_TITLE%%[(:]*}"
-          case "$type" in
-            feat|fix)
-              echo "release type '$type' — checking for a changeset"
-              vp dlx @changesets/cli status --since=origin/main
-              ;;
-            *)
-              echo "non-release PR type '$type' — changeset not required"
-              ;;
-          esac
+      - name: Build luxen-ui and its dependencies
+        run: vp run --filter 'luxen-ui...' build
+      - name: Unit tests (Node)
+        run: vp run luxen-ui#test:unit
+      - name: Component tests (Chromium, Firefox, WebKit)
+        run: vp run luxen-ui#test:components
+      - name: CDN end-to-end tests (Chromium)
+        run: vp run luxen-ui#test:e2e

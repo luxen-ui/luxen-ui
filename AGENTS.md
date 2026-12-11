@@ -120,7 +120,7 @@ Conventional commits, enforced by commitlint (`commitlint.config.js`):
 
 ## Release Process
 
-Releases are managed with [Changesets](https://github.com/changesets/changesets). A PR with user-facing impact must include a `.changeset/*.md` file. The `🦋 Changeset` CI job enforces it by PR title: it requires a changeset when the title type is `feat` or `fix`, and skips every other type (`docs`, `chore`, `test`, `refactor`…).
+Releases are managed with [Changesets](https://github.com/changesets/changesets). A PR with user-facing impact must include a `.changeset/*.md` file. The `📋 Pull request / Changeset` CI job enforces it by PR title: it requires a changeset when the title type is `feat` or `fix`, and skips every other type (`docs`, `chore`, `test`, `refactor`…).
 
 ### Adding a changeset to a PR
 

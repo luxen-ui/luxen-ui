@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   release:
-    name: 🚀 Release
+    name: Version PR & npm publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
