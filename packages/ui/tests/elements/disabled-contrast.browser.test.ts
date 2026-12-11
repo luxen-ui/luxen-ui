@@ -176,9 +176,9 @@ function paintedPair(el: Element, mark: string, fill: string, surface: Rgba) {
 //
 // `src/css/tokens.css` imports `@luxen-ui/design-tokens/css`, which resolves to
 // that package's `dist/` — a gitignored *build artifact*, not source. CI never
-// reads a stale one: `.github/workflows/ci.yml` runs `vp run --filter
-// 'luxen-ui...' build` (the `...` pulls in dependencies) before `vp run
-// luxen-ui#test`. A bare `vitest run` skips the task graph and consumes whatever
+// reads a stale one: `.github/workflows/tests.yml` runs `vp run --filter
+// 'luxen-ui...' build` (the `...` pulls in dependencies) before the tests. A
+// bare `vitest run` skips the task graph and consumes whatever
 // `dist/` happens to be on disk, which can predate the tokens under test by
 // months.
 //

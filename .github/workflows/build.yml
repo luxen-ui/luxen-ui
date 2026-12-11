@@ -1,0 +1,35 @@
+name: 🏗️ Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Full build of every package (CSS → TypeScript → CDN → metadata, docs
+  # included), then format, lint and type checks on the built tree. Lint lives
+  # here rather than in its own job so the repository is built once per
+  # workflow: the tests build only luxen-ui, from the same warm vp cache.
+  build:
+    name: All packages, format, lint & types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: '24'
+          cache: true
+
+      - run: vp install
+      - name: Build all packages
+        run: vp run -r --cache build
+      # Type checking reads the built design tokens and element types.
+      - name: Check format, lint and types
+        run: vp check

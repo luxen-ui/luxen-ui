@@ -9,8 +9,8 @@ import type { Plugin } from 'vite-plus';
  * The light-DOM stylesheets these tests import (`src/css/tokens.css` and every
  * element skin that reads a `--l-*`) resolve `@luxen-ui/design-tokens/css` to
  * that package's **`dist/`** — a gitignored build artifact, not source. CI never
- * sees a stale one: `.github/workflows/ci.yml` runs `vp run --filter 'luxen-ui...'
- * build` (the `...` pulls in dependencies) before `vp run luxen-ui#test`. A local
+ * sees a stale one: `.github/workflows/tests.yml` runs `vp run --filter 'luxen-ui...'
+ * build` (the `...` pulls in dependencies) before the tests. A local
  * `vitest run` / `pnpm test:components` invokes the runner directly and skips the
  * task graph, so it silently consumes whatever `dist/` happens to be on disk —
  * which is how a token added months ago can still be missing at test time.
