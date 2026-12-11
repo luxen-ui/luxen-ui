@@ -1,5 +1,33 @@
 # luxen-ui
 
+## 0.30.0
+
+### Minor Changes
+
+- 9028490: **Breaking:** the generic `base` CSS part is renamed after what it styles, in ten elements:
+  
+  | Element                 | Before         | After                       |
+  | ----------------------- | -------------- | --------------------------- |
+  | `<l-avatar>`            | `::part(base)` | `::part(avatar)`            |
+  | `<l-color-scheme-icon>` | `::part(base)` | `::part(color-scheme-icon)` |
+  | `<l-combobox>`          | `::part(base)` | `::part(combobox)`          |
+  | `<l-qr-code>`           | `::part(base)` | `::part(qr-code)`           |
+  | `<l-select>`            | `::part(base)` | `::part(select)`            |
+  | `<l-slider>`            | `::part(base)` | `::part(slider)`            |
+  | `<l-spinner>`           | `::part(base)` | `::part(spinner)`           |
+  | `<l-tag>`               | `::part(base)` | `::part(tag)`               |
+  | `<l-tree>`              | `::part(base)` | `::part(tree)`              |
+  | `<l-tree-item>`         | `::part(base)` | `::part(row)`               |
+  
+  **Migration.** Replace each `::part(base)` selector with the new name. The old name is not kept as an alias, so a rule left on `::part(base)` no longer matches anything.
+
+### Patch Changes
+
+- c4f36dc: Form controls now meet the WCAG 1.4.11 non-text contrast minimum. The resting border of inputs, textareas, selects, checkboxes, radios and `l-prose-editor` was too faint to show where a field is (1.5:1 in light mode, 2.4:1 in dark mode): it now keeps 3:1 against the surface in both modes. The placeholder now keeps 4.5:1 in dark mode too.
+  
+  Two semantic tokens carry these colors: `--l-color-border-control` for the field border and `--l-color-text-placeholder` for placeholder text. `--l-color-border` and `--l-color-text-tertiary` no longer reach form controls, so a theme that re-colored them to restyle its fields should set the new tokens instead. The hover border is now derived from `--l-color-border-control` and follows it.
+- d7cb204: Low-emphasis text now meets the WCAG 1.4.3 contrast minimum in dark mode. `--l-color-text-tertiary` measured 3.7:1 on the page and 3.0:1 in menus and popovers; it now keeps 4.5:1 on both (5.9:1 and 4.9:1). This lifts dropdown group labels, option suffixes, the "no results" message of `l-select` and `l-combobox`, divider labels and the current breadcrumb. In dark mode the tertiary text is now only a shade below the secondary text. Light mode is unchanged.
+
 ## 0.29.0
 
 ### Minor Changes
