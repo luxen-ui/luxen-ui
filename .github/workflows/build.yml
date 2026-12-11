@@ -16,7 +16,7 @@ jobs:
   # here rather than in its own job so the repository is built once per
   # workflow: the tests build only luxen-ui, from the same warm vp cache.
   build:
-    name: All packages, format, lint & types
+    name: Format, lint & types
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

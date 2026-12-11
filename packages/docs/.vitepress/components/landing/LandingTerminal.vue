@@ -313,9 +313,7 @@ const railTags = metadata.elements
           </div>
           <div class="status-bar">
             <span class="seg ok">● built</span>
-            <span class="seg"
-              >prefix → <code>{{ typed }}</code></span
-            >
+            <span class="seg">prefix → <code>{{ typed }}</code></span>
             <span class="seg">utf-8</span>
             <span class="seg">html · css · ts</span>
           </div>
@@ -357,8 +355,7 @@ const railTags = metadata.elements
             :key="i"
           >
             <span class="bk">&lt;</span><span class="hi">l-</span
-            ><span class="el-name">{{ t.slice(2) }}</span
-            ><span class="bk">&gt;</span>
+            ><span class="el-name">{{ t.slice(2) }}</span><span class="bk">&gt;</span>
           </code>
         </div>
       </div>

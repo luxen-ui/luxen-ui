@@ -15,7 +15,7 @@ jobs:
   # end-to-end tests. One job on purpose: the runs share the container start and
   # the build, and a failing test names its engine in the log.
   tests:
-    name: Unit & browsers (Chromium, Firefox, WebKit)
+    name: Unit & browsers
     runs-on: ubuntu-latest
     # Cap it so a stalled network step fails fast instead of running to GitHub's
     # 6 h default, with room for the component tests in three browsers.
