@@ -73,8 +73,12 @@ describe('A close button keeps its cross readable (WCAG 1.4.11 / RGAA 3.3)', () 
       (appearance: string) => {
         const button = mount(appearance);
         host.style.colorScheme = scheme;
-        host.style.color = 'var(--l-color-surface)';
-        const surface = getComputedStyle(host).color;
+        // Read the surface on a probe of its own: coloring the host would hand
+        // that color to the button, whose cross follows `currentColor`.
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--l-color-surface)';
+        host.append(probe);
+        const surface = getComputedStyle(probe).color;
         const [cross, fill] = [
           luminance(getComputedStyle(button, '::after').backgroundColor, surface),
           luminance(getComputedStyle(button).backgroundColor, surface),

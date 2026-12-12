@@ -136,7 +136,11 @@ describe('A button keeps its edge in forced colors (WCAG 1.4.11)', () => {
 
       await emulateForcedColors(true);
       // Polled: the emulation reaches the page a moment after the command returns.
-      await expect.poll(() => parse(getComputedStyle(button).borderTopColor)[3]).toBe(1);
+      // Not transparent is what matters: the system color may keep the alpha
+      // of the authored one (0.8 in the Chromium of the CI).
+      await expect
+        .poll(() => parse(getComputedStyle(button).borderTopColor)[3])
+        .toBeGreaterThan(0.5);
     },
   );
 });
