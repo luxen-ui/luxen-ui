@@ -102,7 +102,17 @@ alignment.addEventListener('click', (event) => {
 
 Add `data-icon-only` to a button with no visible text to square it, and give it an `aria-label`.
 
-The wrapper is a plain element, not `role="toolbar"`: that role expects arrow-key navigation across the whole bar, which the groups do not implement — each button stays a `Tab` stop.
+Add `focusgroup="toolbar"` to a `<div>` wrapper. Where [`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/) is supported, the browser turns the bar into a [toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), with no script:
+
+- **One `Tab` stop**: the whole bar, not each button.
+- **Arrow keys**: `←` and `→` move between buttons, across the groups, following the text direction; `Home` and `End` reach the first and the last.
+- **Memory**: coming back with `Tab` focuses the last focused button.
+- **Role**: the `<div>` gets `role="toolbar"`. Another element (`<nav>`, `<section>`) keeps its own role.
+
+Where it is not supported, the attribute is ignored and each button stays a `Tab` stop. Leave `role` off the wrapper: an explicit `role="toolbar"` promises arrow-key navigation even where the browser does not provide it.
+
+- **Vertical bar**: use `focusgroup="toolbar block"`, so `↑` and `↓` move instead.
+- **Name**: a single toolbar on the page needs none. With several, tell them apart with `aria-label` on each wrapper. Where `focusgroup` is not supported, the `<div>` stays a generic element and assistive tech ignores that label.
 
 For a single choice, reach for [segmented control](./segmented-control.md) when it applies immediately, or [radio group](./radio-group.md) when the value is submitted with a form.
 
@@ -129,7 +139,7 @@ Pair an action with an `<l-dropdown>` of related ones. The group rounds the corn
 <AccessibilityTable :data="[
   { Check: 'Buttons exposed as a group', Description: 'The host gets `role=&quot;group&quot;` to expose the buttons as a set', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.3)' },
   { Check: 'Group named from `label`', Description: 'It sets `aria-label` so assistive tech announces the group purpose', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Focus ring never clipped', Description: 'The focused button is raised above its neighbours', Note: 'Each button stays an independent `Tab` stop', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Focus ring never clipped', Description: 'The focused button is raised above its neighbours', Note: 'Each button stays an independent `Tab` stop, unless a `focusgroup` toolbar wraps the group', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: '`orientation` is visual only', Description: 'No ARIA attribute is set', Note: 'ARIA 1.2 does not allow `aria-orientation` on `role=&quot;group&quot;`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
 ]" :rules="[
   { Check: 'Name the group', Description: 'Add a `label` describing its purpose', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
@@ -141,8 +151,12 @@ Pair an action with an `<l-dropdown>` of related ones. The group rounds the corn
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to the next button in the group' },
-  { Key: 'Shift + Tab', Description: 'Moves focus to the previous button' },
+  { Key: 'Tab', Description: 'Moves focus to the next button in the group; in a `focusgroup` toolbar, out of the bar' },
+  { Key: 'Shift + Tab', Description: 'Moves focus to the previous button; in a `focusgroup` toolbar, out of the bar' },
+  { Key: 'ArrowRight', Description: 'In a `focusgroup` toolbar: moves focus to the next button, across the groups' },
+  { Key: 'ArrowLeft', Description: 'In a `focusgroup` toolbar: moves focus to the previous button, across the groups' },
+  { Key: 'Home', Description: 'In a `focusgroup` toolbar: moves focus to the first button' },
+  { Key: 'End', Description: 'In a `focusgroup` toolbar: moves focus to the last button' },
   { Key: 'Enter', Description: 'Activates the focused button' },
   { Key: 'Space', Description: 'Activates the focused button' },
 ]" />
