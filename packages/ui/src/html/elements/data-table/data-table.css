@@ -1,0 +1,452 @@
+/*
+ * <l-data-table> — the layout around the native table (toolbar, scroller,
+ * footer) and the states the element adds to `.l-table`: pinned columns,
+ * sub-row indentation, detail rows, placeholders, the current row and the
+ * column manager. The table itself comes from shared/styles/table-core.css.
+ */
+
+:host {
+  display: block;
+  --indent: 1.25rem;
+}
+
+/* ── Toolbar and footer ───────────────────────────────────────────────── */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--l-spacing-2);
+  padding-block-end: var(--l-spacing-2);
+}
+
+.toolbar slot[name='toolbar'] {
+  display: contents;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--l-spacing-2);
+}
+
+/* ── Scroller ─────────────────────────────────────────────────────────── */
+
+/* The sticky header and pinned columns stick to this box. Without a height
+   or `--max-height`, it only scrolls sideways in practice. */
+.scroller {
+  overflow: auto;
+  block-size: 100%;
+  max-block-size: var(--max-height, none);
+}
+
+table:focus {
+  outline: none;
+}
+
+/* Inside the scroller, which would clip an outside ring. */
+table:focus-visible {
+  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+  outline-offset: calc(var(--l-focus-ring-width) * -1);
+}
+
+/* A row scrolled into view, or a control focused in it, clears the sticky header. */
+.scroller {
+  scroll-padding-block-start: var(--_header-height, 0px);
+}
+
+/* ── Pinned columns ───────────────────────────────────────────────────── */
+
+:is(th, td)[data-pinned] {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--background-color);
+}
+
+thead > tr > th[data-pinned] {
+  z-index: 2;
+}
+
+:is(th, td)[data-pinned-edge='start'] {
+  box-shadow: inset -1px 0 0 var(--l-color-border);
+}
+
+:is(th, td)[data-pinned-edge='end'] {
+  box-shadow: inset 1px 0 0 var(--l-color-border);
+}
+
+:host(:dir(rtl)) :is(th, td)[data-pinned-edge='start'] {
+  box-shadow: inset 1px 0 0 var(--l-color-border);
+}
+
+:host(:dir(rtl)) :is(th, td)[data-pinned-edge='end'] {
+  box-shadow: inset -1px 0 0 var(--l-color-border);
+}
+
+/* ── Current row ──────────────────────────────────────────────────────── */
+
+tbody > tr[aria-current='true'] > :is(th, td) {
+  background-color: var(--l-color-bg-state-selected);
+}
+
+/* Pinned cells keep an opaque surface under the tint. */
+tbody > tr[aria-current='true'] > :is(th, td)[data-pinned] {
+  background-image: linear-gradient(
+    var(--l-color-bg-state-selected),
+    var(--l-color-bg-state-selected)
+  );
+  background-color: var(--background-color);
+}
+
+/* ── Sub-rows and detail rows ─────────────────────────────────────────── */
+
+[data-expander-cell] {
+  padding-inline-start: calc(var(--_padding-inline) + var(--_depth, 0) * var(--indent));
+}
+
+.expander,
+.expander-space {
+  display: inline-block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline-end: var(--l-spacing-1);
+  vertical-align: middle;
+}
+
+.expander {
+  --_chevron-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3.5 10.5 8 6 12.5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  position: relative;
+  margin-block: 0;
+  border: 0;
+  border-radius: var(--l-radius-sm);
+  padding: 0;
+  background: none;
+  color: var(--l-color-text-secondary);
+  cursor: pointer;
+
+  /* 24×24 hit area around the 20px box (WCAG 2.5.8). */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    mask: var(--_chevron-icon) center / 1rem no-repeat;
+    transition: rotate 150ms ease;
+  }
+
+  &[aria-expanded='true']::before {
+    rotate: 90deg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      transition: none;
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+    outline-offset: var(--l-focus-ring-offset);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--l-color-text-primary);
+      background-color: var(--l-color-bg-state-hover);
+    }
+  }
+}
+
+:host(:dir(rtl)) .expander[aria-expanded='false']::before {
+  rotate: 180deg;
+}
+
+.detail-row > td {
+  background-color: var(--l-color-bg-fill-neutral-subtle);
+}
+
+/* ── Empty and loading ────────────────────────────────────────────────── */
+
+td.message {
+  padding-block: var(--l-spacing-6);
+  color: var(--l-color-text-secondary);
+  text-align: center;
+}
+
+.placeholder {
+  display: block;
+  inline-size: 70%;
+  block-size: 0.75em;
+  border-radius: var(--l-radius-sm);
+  background-color: var(--l-color-bg-fill-neutral-soft);
+  animation: placeholder-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .placeholder {
+    animation: none;
+  }
+}
+
+@keyframes placeholder-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Rows already on screen while new data loads. */
+:host([loading]) tbody > tr:not(.placeholder-row) {
+  opacity: 0.6;
+}
+
+/* ── Column manager ───────────────────────────────────────────────────── */
+
+.column-manager {
+  display: grid;
+  gap: var(--l-spacing-2);
+  min-inline-size: 14rem;
+
+  & ul {
+    display: grid;
+    gap: var(--l-spacing-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: var(--l-spacing-1);
+  }
+
+  & label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--l-spacing-2);
+    min-block-size: 1.5rem;
+    font-size: var(--l-text-sm);
+  }
+}
+
+.move {
+  --_arrow-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 12.5v-9M4.5 7 8 3.5 11.5 7' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border: 0;
+  border-radius: var(--l-radius-sm);
+  padding: 0;
+  background: none;
+  color: var(--l-color-text-secondary);
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    background-color: currentColor;
+    mask: var(--_arrow-icon) center / 1rem no-repeat;
+  }
+
+  &[data-direction='down']::before {
+    rotate: 180deg;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+    outline-offset: var(--l-focus-ring-offset);
+  }
+
+  @media (hover: hover) {
+    &:hover:not([aria-disabled='true']) {
+      color: var(--l-color-text-primary);
+      background-color: var(--l-color-bg-state-hover);
+    }
+  }
+}
+
+/* ── Selection ────────────────────────────────────────────────────────── */
+
+:is(th, td).select-cell {
+  inline-size: 1px;
+  padding-inline-end: 0;
+}
+
+.select-cell > input {
+  display: block;
+  margin: 0;
+}
+
+tbody > tr[data-selected] > :is(th, td) {
+  background-color: var(--l-color-bg-state-selected);
+}
+
+tbody > tr[data-selected] > :is(th, td)[data-pinned] {
+  background-image: linear-gradient(
+    var(--l-color-bg-state-selected),
+    var(--l-color-bg-state-selected)
+  );
+  background-color: var(--background-color);
+}
+
+/* ── Search and filter fields ─────────────────────────────────────────── */
+
+.search,
+.field {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--l-form-control-height);
+  margin: 0;
+  border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-radius: var(--l-form-control-border-radius);
+  padding-inline: var(--l-form-control-padding-inline);
+  background-color: var(--l-form-control-background-color);
+  color: var(--l-color-text-primary);
+  font: inherit;
+  font-size: var(--l-text-sm);
+
+  &::placeholder {
+    color: var(--l-form-control-placeholder-color);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--l-form-control-border-color-hover);
+    }
+  }
+
+  &:focus-visible {
+    border-color: var(--l-focus-ring-color);
+    outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
+    outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
+    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+  }
+}
+
+.search {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
+  margin-inline-end: auto;
+}
+
+/* ── Column filters ───────────────────────────────────────────────────── */
+
+/* An `.l-button` beside the sort button: another action, sized to the glyph. */
+thead > tr > th > .filter-button {
+  --_filter-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 3.5h11L9.25 8.5v4L6.75 11V8.5z' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --height: 1.5rem;
+  position: relative;
+  display: inline-flex;
+  inline-size: 1.5rem;
+  min-inline-size: 0;
+  margin-inline-start: var(--l-spacing-1);
+  border-color: transparent;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--l-color-text-tertiary);
+  vertical-align: middle;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    mask: var(--_filter-icon) center / 0.875rem no-repeat;
+  }
+
+  &[data-active] {
+    color: var(--l-color-text-primary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 0.125rem;
+      inset-inline-end: 0.125rem;
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--l-color-text-primary);
+      background-color: var(--l-color-bg-state-hover);
+    }
+  }
+}
+
+.filter-panel {
+  display: grid;
+  gap: var(--l-spacing-2);
+  min-inline-size: 12rem;
+  font-size: var(--l-text-sm);
+  font-weight: var(--l-font-weight-normal);
+  text-align: start;
+  white-space: normal;
+}
+
+.filter-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--l-spacing-2);
+}
+
+.filter-options {
+  display: grid;
+  gap: var(--l-spacing-1);
+  max-block-size: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+
+  & label {
+    display: flex;
+    align-items: center;
+    gap: var(--l-spacing-2);
+    min-block-size: 1.5rem;
+  }
+
+  & .count {
+    margin-inline-start: auto;
+    color: var(--l-color-text-secondary);
+  }
+}
+
+/* ── Pager ────────────────────────────────────────────────────────────── */
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--l-spacing-3);
+  font-size: var(--l-text-sm);
+
+  & > button[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.footer:has(.pager) {
+  justify-content: flex-end;
+}

@@ -94,6 +94,26 @@ export interface LuxenTranslation {
   undo: string;
   redo: string;
 
+  // data-table
+  columns?: string;
+  moveColumnUp?: (column: string) => string;
+  moveColumnDown?: (column: string) => string;
+  resetColumns?: string;
+  expandRow?: string;
+  collapseRow?: string;
+  showMore?: string;
+  noData?: string;
+  sortedAscending?: (column: string) => string;
+  sortedDescending?: (column: string) => string;
+  selectRow?: string;
+  selectAllRows?: string;
+  rowsSelected?: (count: number) => string;
+  filterColumn?: (column: string, active: boolean) => string;
+  pagination?: string;
+  previousPage?: string;
+  nextPage?: string;
+  pageOf?: (page: number, count: number) => string;
+
   // stories-viewer
   stories: string;
   storyProgress: string;
@@ -130,7 +150,7 @@ export function getTranslation(lang: string): LuxenTranslation {
 export function resolveTerm<K extends TermKey>(
   lang: string,
   key: K,
-  ...args: LuxenTranslation[K] extends (...a: infer A) => string ? A : []
+  ...args: NonNullable<LuxenTranslation[K]> extends (...a: infer A) => string ? A : []
 ): string {
   const translation = getTranslation(lang);
   const value = translation[key] ?? en[key];
@@ -209,7 +229,7 @@ export class LocalizeController implements ReactiveController {
   /** Resolve a localized term for the host's active language. */
   term<K extends TermKey>(
     key: K,
-    ...args: LuxenTranslation[K] extends (...a: infer A) => string ? A : []
+    ...args: NonNullable<LuxenTranslation[K]> extends (...a: infer A) => string ? A : []
   ): string {
     return resolveTerm(this.lang(), key, ...args);
   }
