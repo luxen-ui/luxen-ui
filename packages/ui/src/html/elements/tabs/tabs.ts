@@ -1,4 +1,5 @@
 import { property } from 'lit/decorators.js';
+import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { uniqueId } from '../../registry.js';
 
@@ -223,6 +224,17 @@ export class Tabs extends LuxenElement {
    * after a detach/reattach and freeze the panel out of the sync.
    */
   private _ownsPanelTabindex = new WeakMap<Element, boolean>();
+  /**
+   * Arrow keys, Home/End and the single Tab stop: the browser's focusgroup
+   * where supported (the element then selects the tab focus lands on), the
+   * roving tabindex in `_onKeyDown` elsewhere.
+   */
+  private _focusgroup = new FocusgroupController<HTMLButtonElement>(this, {
+    items: () => this._tabs,
+    isActive: (tab) => tab.getAttribute('aria-selected') === 'true',
+    isDisabled: (tab) => this._isDisabled(tab),
+    onNavigate: (tab) => this._selectTab(this._tabs.indexOf(tab)),
+  });
 
   /** Visual variant. */
   @property({ reflect: true })
@@ -284,6 +296,7 @@ export class Tabs extends LuxenElement {
     }
     if (changed.has('orientation') && this._tablistEl) {
       this._tablistEl.setAttribute('aria-orientation', this.orientation);
+      this._applyFocusgroup();
     }
   }
 
@@ -320,7 +333,6 @@ export class Tabs extends LuxenElement {
       tab.setAttribute('role', 'tab');
       tab.setAttribute('id', tabId);
       tab.setAttribute('aria-selected', String(i === activeIndex));
-      tab.setAttribute('tabindex', i === activeIndex ? '0' : '-1');
 
       if (panel) {
         tab.setAttribute('aria-controls', panelId);
@@ -342,6 +354,9 @@ export class Tabs extends LuxenElement {
     // that is actually selected.
     if (Number(this.value) !== activeIndex) this.value = String(activeIndex);
 
+    this._applyFocusgroup();
+    this._focusgroup.syncTabStops();
+
     // Attach listeners
     this._tablistEl.addEventListener('click', this._onClick);
     this._tablistEl.addEventListener('keydown', this._onKeyDown);
@@ -360,13 +375,16 @@ export class Tabs extends LuxenElement {
     // rather than frozen at setup. `childList` does not report attribute
     // mutations, so writing `tabindex` back cannot feed this.
     //
-    // Two scopes, deliberately: our own child list (panels added or removed,
-    // which needs the whole pairing rebuilt) and each panel's subtree (content
-    // changes, which only need the stops retaken). The tablist is left out —
-    // relabelling a tab cannot change any panel's verdict.
+    // Three scopes, deliberately: our own child list (panels added or removed,
+    // which needs the whole pairing rebuilt), the tablist's subtree (tabs added
+    // or removed, likewise — the browser's focusgroup reaches any new button
+    // with the arrow keys, so an unwired one would take focus without being
+    // selectable) and each panel's subtree (content changes, which only need
+    // the stops retaken).
     this._syncPanelTabStops();
     this._mutationObserver = new MutationObserver((records) => this._onMutation(records));
     this._mutationObserver.observe(this, { childList: true });
+    this._mutationObserver.observe(this._tablistEl, { childList: true, subtree: true });
     for (const panel of this._panels) {
       this._mutationObserver.observe(panel, { childList: true, subtree: true });
     }
@@ -376,19 +394,24 @@ export class Tabs extends LuxenElement {
     // Lit renders into this element's light DOM (`createRenderRoot` returns
     // `this`), so its marker comments land in our child list too — compare the
     // element children we wired instead of trusting the record's target.
-    if (records.some((r) => r.target === this) && this._structureChanged()) {
+    const inTablist = (r: MutationRecord) => this._tablistEl?.contains(r.target) ?? false;
+    if (records.some((r) => r.target === this || inTablist(r)) && this._structureChanged()) {
       this._rewire();
       return;
     }
     this._syncPanelTabStops();
   }
 
-  /** Have panels been added, removed or reordered since setup? */
+  /** Have tabs or panels been added, removed or reordered since setup? */
   private _structureChanged(): boolean {
     const children = Array.from(this.children);
     if (children.length !== this._panels.length + 1) return true;
     if (children[0] !== this._tablistEl) return true;
-    return this._panels.some((panel, i) => children[i + 1] !== panel);
+    if (this._panels.some((panel, i) => children[i + 1] !== panel)) return true;
+    const tabs = this._tablistEl.querySelectorAll('button');
+    return (
+      tabs.length !== this._tabs.length || Array.from(tabs).some((t, i) => t !== this._tabs[i])
+    );
   }
 
   /**
@@ -459,6 +482,7 @@ export class Tabs extends LuxenElement {
   private _teardown() {
     this._tablistEl?.removeEventListener('click', this._onClick);
     this._tablistEl?.removeEventListener('keydown', this._onKeyDown);
+    this._focusgroup.detach();
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
     this._mutationObserver?.disconnect();
@@ -488,12 +512,12 @@ export class Tabs extends LuxenElement {
       const isActive = i === index;
 
       tab.setAttribute('aria-selected', String(isActive));
-      tab.setAttribute('tabindex', isActive ? '0' : '-1');
 
       if (panel) {
         panel.hidden = !isActive;
       }
     }
+    this._focusgroup.syncTabStops();
 
     this.value = String(index);
     this._updateIndicator();
@@ -512,12 +536,12 @@ export class Tabs extends LuxenElement {
 
   /**
    * Both spellings count, and they behave identically here. `aria-disabled`
-   * leaves the button focusable in principle, but a roving tabindex hands
-   * `tabindex="0"` to the selected tab only — so a tab that can never be
-   * selected is never in the tab sequence either, and the arrow keys skip it
-   * like a native one. It is the escape hatch for consumers who cannot set the
-   * native attribute (a framework binding, a non-`button` element), not a
-   * "reachable but inert" variant.
+   * leaves the button focusable in principle, but `syncTabStops` gives such a
+   * tab `tabindex="-1"` — so a tab that can never be selected is never in the
+   * tab sequence either, and the arrow keys skip it like a native one, with the
+   * browser's focusgroup as with the roving tabindex. It is the escape hatch for
+   * consumers who cannot set the native attribute (a framework binding, a
+   * non-`button` element), not a "reachable but inert" variant.
    */
   private _isDisabled(tab: HTMLButtonElement): boolean {
     return tab.disabled || tab.getAttribute('aria-disabled') === 'true';
@@ -529,6 +553,15 @@ export class Tabs extends LuxenElement {
       index >= 0 &&
       index < this._tabs.length &&
       !this._isDisabled(this._tabs[index])
+    );
+  }
+
+  /** Hand the tablist to the browser's focusgroup, along the orientation (`block` when vertical). */
+  private _applyFocusgroup() {
+    if (!this._tablistEl) return;
+    this._focusgroup.attach(
+      this._tablistEl,
+      this.orientation === 'vertical' ? 'tablist block' : 'tablist',
     );
   }
 
@@ -610,6 +643,9 @@ export class Tabs extends LuxenElement {
 
     const current = this._tabs.indexOf(target as HTMLButtonElement);
     if (current < 0) return;
+
+    // The browser's focusgroup moves focus itself; the controller selects.
+    if (this._focusgroup.willMove(e)) return;
 
     // Every move lands on an enabled tab: selection follows focus here
     // (automatic activation), so a disabled target would split the two apart.

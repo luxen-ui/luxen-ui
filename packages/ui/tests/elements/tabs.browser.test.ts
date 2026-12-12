@@ -39,6 +39,10 @@ const tab = (name: string, opts?: { selected?: boolean; disabled?: boolean }) =>
 const tablist = () => page.getByRole('tablist');
 const tabpanel = (name: string) => page.getByRole('tabpanel', { name });
 
+/** Name of the focused element: a tab's text, or the `aria-label` of a framing input. */
+const focused = () =>
+  document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim();
+
 const TABS = `
   <l-tabs>
     <div>
@@ -306,6 +310,48 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     expect(tab('Tab 3', { selected: true }).elements()).toHaveLength(1);
     expect(document.activeElement?.textContent?.trim()).toBe('Tab 3');
   });
+
+  it('moves with an arrow key while Shift is held, in every browser', async () => {
+    await mount(THREE_TABS);
+    await userEvent.click(tab('Tab 1'));
+    await settle();
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    await settle();
+    expect(tab('Tab 2', { selected: true }).elements()).toHaveLength(1);
+    expect(document.activeElement?.textContent?.trim()).toBe('Tab 2');
+  });
+
+  it('answers an arrow keydown dispatched by a script', async () => {
+    await mount(THREE_TABS);
+    await userEvent.click(tab('Tab 1'));
+    await settle();
+    // The one exception to "userEvent only": what is tested here IS a
+    // script-dispatched keydown (a consumer's test, a shortcut library),
+    // which the browser's focusgroup ignores and the element must answer.
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await settle();
+    expect(tab('Tab 2', { selected: true }).elements()).toHaveLength(1);
+    expect(document.activeElement?.textContent?.trim()).toBe('Tab 2');
+  });
+
+  it('reaches and selects a tab added after setup', async () => {
+    // A fourth panel is already there: only the tablist changes.
+    await mount(
+      THREE_TABS.replace('<div>Content 3</div>', '<div>Content 3</div><div>Content 4</div>'),
+    );
+    const added = document.createElement('button');
+    added.textContent = 'Tab 4';
+    el().querySelector('[role="tablist"]')!.append(added);
+    await settle();
+    await userEvent.click(tab('Tab 3'));
+    await settle();
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(tab('Tab 4', { selected: true }).elements()).toHaveLength(1);
+    expect(tabpanel('Tab 4').elements()).toHaveLength(1);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -422,22 +468,22 @@ describe('A keyboard user cannot land on a disabled tab', () => {
     await settle();
     await userEvent.keyboard('{ArrowRight}');
     await settle();
-    // The single roving entry point must be the tab that actually has focus.
-    const tabbable = [...el().querySelectorAll<HTMLElement>('[role="tab"]')].filter(
-      (t) => t.getAttribute('tabindex') === '0',
-    );
-    expect(tabbable).toHaveLength(1);
-    expect(tabbable[0]).toBe(document.activeElement);
+    // Focus and selection sit on the same tab, and Tab leaves the tablist from it.
+    expect(focused()).toBe('Tab 3');
+    expect(tab('Tab 3', { selected: true }).elements()).toHaveLength(1);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(tabpanel('Tab 3').query());
   });
 
-  it('never gives a disabled tab the roving tabindex entry point', async () => {
+  it('re-enters the tablist on the selected tab, never on a disabled one', async () => {
     await mount(DISABLED_MIDDLE);
     await userEvent.click(tab('Tab 1'));
     await settle();
     await userEvent.keyboard('{ArrowRight}');
     await settle();
-    const disabledTab = el().querySelectorAll<HTMLElement>('[role="tab"]')[1];
-    expect(disabledTab.getAttribute('tabindex')).toBe('-1');
+    await userEvent.tab();
+    await userEvent.tab({ shift: true });
+    expect(focused()).toBe('Tab 3');
   });
 
   it('skips an aria-disabled tab with the arrow keys, exactly like a native one', async () => {
@@ -544,6 +590,20 @@ describe('A keyboard user navigates a vertical tab list with up/down arrows', ()
     const changed = waitForEvent(el(), 'change');
     await userEvent.keyboard('{ArrowDown}');
     await changed;
+    await settle();
+    expect(tab('Tab 2', { selected: true }).elements()).toHaveLength(1);
+  });
+
+  it('switches to up/down arrows when the orientation changes at runtime', async () => {
+    await mount(THREE_TABS);
+    el().orientation = 'vertical';
+    await settle();
+    await userEvent.click(tab('Tab 1'));
+    await settle();
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(tab('Tab 1', { selected: true }).elements()).toHaveLength(1);
+    await userEvent.keyboard('{ArrowDown}');
     await settle();
     expect(tab('Tab 2', { selected: true }).elements()).toHaveLength(1);
   });
@@ -1065,17 +1125,33 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
-    it('exactly one tab has tabindex="0" — the roving tabindex entry point (WCAG 2.4.3 / RGAA 12.8)', async () => {
-      await mount(THREE_TABS);
-      const allTabs = [...el().querySelectorAll<HTMLElement>('[role="tab"]')];
-      const tabbable = allTabs.filter((t) => t.getAttribute('tabindex') === '0');
-      expect(tabbable).toHaveLength(1);
-      // After moving to Tab 2, the single entry point follows
+    const FRAMED = `<input aria-label="Before" />${THREE_TABS}`;
+    const before = () => page.getByRole('textbox', { name: 'Before' });
+
+    it('the tablist is a single Tab stop, entered on the selected tab (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FRAMED);
+      await userEvent.click(before());
+      await userEvent.tab();
+      expect(focused()).toBe('Tab 1');
+      // The next Tab leaves the tablist for the open panel, not for Tab 2.
+      await userEvent.tab();
+      expect(document.activeElement).toBe(tabpanel('Tab 1').query());
       await userEvent.click(tab('Tab 2'));
       await settle();
-      const tabbable2 = allTabs.filter((t) => t.getAttribute('tabindex') === '0');
-      expect(tabbable2).toHaveLength(1);
-      expect(tabbable2[0].textContent?.trim()).toBe('Tab 2');
+      await userEvent.click(before());
+      await userEvent.tab();
+      expect(focused()).toBe('Tab 2');
+    });
+
+    it('enters on the tab a script selected, not the last focused one (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FRAMED);
+      await userEvent.click(tab('Tab 1'));
+      await settle();
+      el().value = '2';
+      await settle();
+      await userEvent.click(before());
+      await userEvent.tab();
+      expect(focused()).toBe('Tab 3');
     });
 
     it('clicking a tab moves focus to that tab (selection follows focus) (WCAG 2.4.3 / RGAA 12.8)', async () => {

@@ -1,4 +1,5 @@
 import { property } from 'lit/decorators.js';
+import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
 
 export type SegmentedControlSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -57,8 +58,21 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
   private _setupTimer = 0;
   private _buttons: HTMLButtonElement[] = [];
   private _resizeObserver: ResizeObserver | null = null;
+  private _mutationObserver: MutationObserver | null = null;
   /** Segments the consumer authored `aria-disabled` on — never ours to clear. */
   private _authoredDisabled = new WeakSet<HTMLButtonElement>();
+  /**
+   * Arrow keys, Home/End and the single Tab stop: the browser's focusgroup
+   * where supported (the element then selects the segment focus lands on), the
+   * roving tabindex in `_onKeyDown` elsewhere.
+   */
+  private _focusgroup = new FocusgroupController<HTMLButtonElement>(this, {
+    items: () => this._buttons,
+    isActive: (btn) => btn.getAttribute('aria-checked') === 'true',
+    isDisabled: (btn) => this._isDisabled(btn),
+    isGroupDisabled: () => this.disabled,
+    onNavigate: (btn) => this._select(this._buttons.indexOf(btn)),
+  });
 
   /** Value of the selected segment (its `value` attribute, else its index). */
   @property({ reflect: true })
@@ -137,7 +151,9 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
 
   // --- Setup / Teardown ---
 
-  private _setup() {
+  /** @param rewire Segments were added or removed after setup: keep the form's default value. */
+  private _setup(rewire = false) {
+    const previous = this._buttons;
     this._buttons = Array.from(this.querySelectorAll('button'));
     if (this._buttons.length < 2) return;
     this._initialized = true;
@@ -153,12 +169,14 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
       btn.type = 'button';
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', String(i === activeIndex));
-      btn.setAttribute('tabindex', i === activeIndex ? '0' : '-1');
 
       // Record an authored `aria-disabled` before the host-level state is
       // mirrored onto the segments: `_applyDisabledState()` clears that mirror
       // whenever the control is enabled, and must not take this one with it.
-      if (btn.getAttribute('aria-disabled') === 'true') this._authoredDisabled.add(btn);
+      // On a rewire, a known segment's `aria-disabled` may be that mirror.
+      if (btn.getAttribute('aria-disabled') === 'true' && !previous.includes(btn)) {
+        this._authoredDisabled.add(btn);
+      }
 
       // A segment with no visible text is icon-only: square it and require an
       // accessible name (the icon itself is decorative to assistive tech).
@@ -175,6 +193,7 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
 
     this.addEventListener('click', this._onClick);
     this.addEventListener('keydown', this._onKeyDown);
+    this._focusgroup.attach(this, 'radiogroup');
 
     // Reflect a whole-control `disabled` onto the segments (aria + tab order).
     this._applyDisabledState();
@@ -182,7 +201,7 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     // Canonicalize `value` to the active segment now that roles are set, and
     // seed the form value (the value a form reset restores to).
     this._syncValueFromIndex(activeIndex);
-    this._defaultFormValue = this.value;
+    if (!rewire) this._defaultFormValue = this.value;
     this._syncFormValue(this.value);
 
     // Initial pill position. Synchronous first (offset reads force layout),
@@ -192,13 +211,33 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     this._updateIndicator();
     this._resizeObserver = new ResizeObserver(() => this._updateIndicator());
     this._resizeObserver.observe(this);
+
+    // A segment added or removed later is wired here like the first ones:
+    // the browser's focusgroup reaches any new button with the arrow keys, so
+    // one left unwired would take focus without being selectable.
+    this._mutationObserver = new MutationObserver(() => this._onMutation());
+    this._mutationObserver.observe(this, { childList: true, subtree: true });
+  }
+
+  private _onMutation() {
+    const buttons = this.querySelectorAll('button');
+    const changed =
+      buttons.length !== this._buttons.length ||
+      Array.from(buttons).some((btn, i) => btn !== this._buttons[i]);
+    // Fewer than two segments is not a control: keep the current wiring.
+    if (!changed || buttons.length < 2) return;
+    this._teardown();
+    this._setup(true);
   }
 
   private _teardown() {
     this.removeEventListener('click', this._onClick);
     this.removeEventListener('keydown', this._onKeyDown);
+    this._focusgroup.detach();
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
+    this._mutationObserver?.disconnect();
+    this._mutationObserver = null;
     this._initialized = false;
   }
 
@@ -231,11 +270,9 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     const changed = this._buttons[index].getAttribute('aria-checked') !== 'true';
 
     for (let i = 0; i < this._buttons.length; i++) {
-      const isActive = i === index;
-      this._buttons[i].setAttribute('aria-checked', String(isActive));
-      // Disabled control keeps every segment out of the tab order.
-      this._buttons[i].setAttribute('tabindex', isActive && !this.disabled ? '0' : '-1');
+      this._buttons[i].setAttribute('aria-checked', String(i === index));
     }
+    this._focusgroup.syncTabStops();
 
     this._syncValueFromIndex(index);
     this._syncFormValue(this.value);
@@ -266,15 +303,13 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     for (const btn of this._buttons) {
       if (this.disabled) {
         btn.setAttribute('aria-disabled', 'true');
-        btn.setAttribute('tabindex', '-1');
-      } else {
+      } else if (!this._authoredDisabled.has(btn)) {
         // Only clear the mirror this method set: a segment the consumer marked
         // `aria-disabled` stays disabled when the control is re-enabled.
-        if (!this._authoredDisabled.has(btn)) btn.removeAttribute('aria-disabled');
-        // Restore the roving tabindex (only the selected segment is tabbable).
-        btn.setAttribute('tabindex', btn.getAttribute('aria-checked') === 'true' ? '0' : '-1');
+        btn.removeAttribute('aria-disabled');
       }
     }
+    this._focusgroup.syncTabStops();
   }
 
   // --- Indicator ---
@@ -309,6 +344,9 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
 
     const current = this._buttons.indexOf(target as HTMLButtonElement);
     if (current < 0) return;
+
+    // The browser's focusgroup moves focus itself; the controller selects.
+    if (this._focusgroup.willMove(ke)) return;
 
     let next = current;
     switch (ke.key) {
