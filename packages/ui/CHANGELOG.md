@@ -1,5 +1,64 @@
 # luxen-ui
 
+## 0.30.0
+
+### Minor Changes
+
+- a7d4a59: `l-segmented-control` and `l-tabs` now hand their keyboard navigation to the browser's built-in `focusgroup` where it is supported: arrow keys, `Home`, `End` and the single Tab stop behave natively, including in right-to-left layouts. Other browsers keep the previous behavior.
+- 9028490: **Breaking:** the `base` CSS part of ten elements is renamed after what it styles
+  
+  The generic `base` part gets a specific name in each element:
+  
+  | Element                 | Before         | After                       |
+  | ----------------------- | -------------- | --------------------------- |
+  | `<l-avatar>`            | `::part(base)` | `::part(avatar)`            |
+  | `<l-color-scheme-icon>` | `::part(base)` | `::part(color-scheme-icon)` |
+  | `<l-combobox>`          | `::part(base)` | `::part(combobox)`          |
+  | `<l-qr-code>`           | `::part(base)` | `::part(qr-code)`           |
+  | `<l-select>`            | `::part(base)` | `::part(select)`            |
+  | `<l-slider>`            | `::part(base)` | `::part(slider)`            |
+  | `<l-spinner>`           | `::part(base)` | `::part(spinner)`           |
+  | `<l-tag>`               | `::part(base)` | `::part(tag)`               |
+  | `<l-tree>`              | `::part(base)` | `::part(tree)`              |
+  | `<l-tree-item>`         | `::part(base)` | `::part(row)`               |
+  
+  **Migration.** Replace each `::part(base)` selector with the new name. The old name is not kept as an alias, so a rule left on `::part(base)` no longer matches anything.
+
+### Patch Changes
+
+- 6257dc0: Accessibility fixes across 18 elements, from a WCAG 2.2 and RGAA review
+  
+  Accessibility fixes found while reviewing every remaining element against WCAG 2.2 and RGAA 4.1.2:
+  
+  - `l-popover`: focus returns to the trigger when the panel closes with focus inside it; a panel opened by focus can be entered with Tab and closes once focus has left it; the trigger carries `aria-expanded="false"` before the first opening.
+  - `l-tooltip`: the trigger's `aria-describedby` now names the `<l-tooltip>` itself, which gets an `id` when it has none, instead of an id in the shadow root that never resolved. `Escape` hides a tooltip opened by hover, wherever focus is.
+  - `l-toast`: `Escape` dismisses the most recent toast in a top stack too, and the close button is named in the page's language.
+  - `l-sticky-bar`: a hidden bar is no longer rendered, so its controls leave the Tab order and the accessibility tree.
+  - `l-tree`: keys typed in a button or field slotted in an item are left to that control; the tree keeps one reachable Tab stop when a branch is collapsed from outside; the expand chevron has a 24px target; the selected row stays visible in forced-colors mode.
+  - `l-tabs`: `prefers-reduced-motion` now stops the indicator and hover transitions, and the selected tab stays visible in forced-colors mode. `l-segmented-control` gains the same forced-colors fix.
+  - `.l-disclosure`: `prefers-reduced-motion` is respected, and the marker stays visible in forced-colors mode.
+  - `l-select`: `Enter` or `Space` on a chip's remove button removes the chip instead of opening the list; `Space` selects the active option when there is no search box; the search box has an accessible name; Tab from the open list no longer drops focus in Firefox.
+  - `l-rating`: the stars form one radio group, with one Tab stop and arrow keys, even without `name`; the checked radio follows a value cleared or set by script; the hover scale respects `prefers-reduced-motion`.
+  - `l-input-stepper`: the number field shows a focus ring, and the roller no longer slides under `prefers-reduced-motion`.
+  - `l-prose-editor`: the editable area is exposed as multi-line, and only formatting buttons carry `aria-pressed`.
+  - `l-carousel`: the host is a `group`, so its `aria-label` is announced; the dots are plain buttons with `aria-current` instead of an incomplete tabs pattern, and are 24px targets; a slide whose field takes focus is brought on screen; focus moves to the other arrow when the pressed one disables itself.
+  - `l-stories-viewer`: `Space` on a focused button activates that button instead of toggling playback; the play and mute buttons say their state in their name only, without a contradictory `aria-pressed`.
+  - `l-avatar`: the host is an image only while it has a name, so slotted text such as `+5` is read again; an `aria-label` you write is kept.
+  - `l-tag`: each remove button is named after its tag ("Remove Design").
+  - `l-divider`: `label` now names the separator for screen readers.
+  - `l-skeleton`: the animations now stop under `prefers-reduced-motion`.
+  - `.l-close` and the sort glyph of `.l-table`: the icon stays visible in forced-colors mode.
+  
+  If you style or query carousel dots with `[role="tab"]` or `[aria-selected]`, use the `button-dot` part or `[aria-current]` instead.
+- c4f36dc: Form control borders now reach 3:1 contrast in light and dark mode
+  
+  Form controls now meet the WCAG 1.4.11 non-text contrast minimum. The resting border of inputs, textareas, selects, checkboxes, radios and `l-prose-editor` was too faint to show where a field is (1.5:1 in light mode, 2.4:1 in dark mode): it now keeps 3:1 against the surface in both modes. The placeholder now keeps 4.5:1 in dark mode too.
+  
+  Two semantic tokens carry these colors: `--l-color-border-control` for the field border and `--l-color-text-placeholder` for placeholder text. `--l-color-border` and `--l-color-text-tertiary` no longer reach form controls, so a theme that re-colored them to restyle its fields should set the new tokens instead. The hover border is now derived from `--l-color-border-control` and follows it.
+- d7cb204: `--l-color-text-tertiary` now reaches 4.5:1 contrast in dark mode
+  
+  Low-emphasis text now meets the WCAG 1.4.3 contrast minimum in dark mode. `--l-color-text-tertiary` measured 3.7:1 on the page and 3.0:1 in menus and popovers; it now keeps 4.5:1 on both (5.9:1 and 4.9:1). This lifts dropdown group labels, option suffixes, the "no results" message of `l-select` and `l-combobox`, divider labels and the current breadcrumb. In dark mode the tertiary text is now only a shade below the secondary text. Light mode is unchanged.
+
 ## 0.29.0
 
 ### Minor Changes
