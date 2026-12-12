@@ -73,9 +73,12 @@ describe('The selected tab is marked by more than its text color', () => {
 
   it('draws a raised pill behind the selected tab in the enclosed variant (WCAG 1.4.1 / RGAA 3.1)', async () => {
     await mount('enclosed');
+    // Polled: the pill is sized from a measure of the tab once layout settles.
+    await expect
+      .poll(() => Math.round(parseFloat(indicator().width)))
+      .toBe(Math.round(tab('Account').offsetWidth));
     const pill = indicator();
 
-    expect(parseFloat(pill.width)).toBeCloseTo(tab('Account').offsetWidth, 0);
     expect(pill.backgroundColor).not.toBe(getComputedStyle(tablist()).backgroundColor);
     expect(pill.boxShadow).not.toBe('none');
   });
