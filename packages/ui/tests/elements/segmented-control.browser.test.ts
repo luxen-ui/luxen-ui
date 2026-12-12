@@ -35,6 +35,10 @@ async function settle() {
 
 const el = () => host.querySelector<SegmentedControl>('l-segmented-control')!;
 
+/** Name of the focused element: a segment's text, or the `aria-label` of the framing inputs. */
+const focused = () =>
+  document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim();
+
 const radio = (name: string, opts?: { checked?: boolean }) =>
   page.getByRole('radio', { name, ...opts });
 
@@ -215,18 +219,23 @@ describe('When the whole control is disabled', () => {
 
   it('marks every segment aria-disabled and out of the tab order', async () => {
     await mount(`
+      <input aria-label="Before" />
       <l-segmented-control label="View" value="board" disabled>
         <button value="list">List</button>
         <button value="board">Board</button>
       </l-segmented-control>
+      <input aria-label="After" />
     `);
     const radios = [...el().querySelectorAll<HTMLElement>('[role="radio"]')];
     expect(radios.every((r) => r.getAttribute('aria-disabled') === 'true')).toBe(true);
-    expect(radios.every((r) => r.getAttribute('tabindex') === '-1')).toBe(true);
+    await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
+    await userEvent.tab();
+    expect(focused()).toBe('After');
   });
 
-  it('restores the roving tabindex when re-enabled', async () => {
+  it('takes Tab again, on the selected segment, when re-enabled', async () => {
     await mount(`
+      <input aria-label="Before" />
       <l-segmented-control label="View" value="board" disabled>
         <button value="list">List</button>
         <button value="board">Board</button>
@@ -234,9 +243,10 @@ describe('When the whole control is disabled', () => {
     `);
     el().disabled = false;
     await settle();
-    expect(segment('board').getAttribute('tabindex')).toBe('0');
-    expect(segment('list').getAttribute('tabindex')).toBe('-1');
     expect(segment('board').hasAttribute('aria-disabled')).toBe(false);
+    await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
+    await userEvent.tab();
+    expect(focused()).toBe('Board');
   });
 
   it('leaves a segment the consumer disabled out of the re-enabled control', async () => {
@@ -256,6 +266,48 @@ describe('When the whole control is disabled', () => {
 // ---------------------------------------------------------------------------
 // Form participation (form-associated custom element)
 // ---------------------------------------------------------------------------
+
+describe('A segment added after the control is set up', () => {
+  it('is reached and selected with the arrow keys', async () => {
+    await mount(BASIC);
+    const added = document.createElement('button');
+    added.value = 'timeline';
+    added.textContent = 'Timeline';
+    el().append(added);
+    await settle();
+    await userEvent.click(radio('Calendar'));
+    await settle();
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(radio('Timeline', { checked: true }).elements()).toHaveLength(1);
+    expect(el().value).toBe('timeline');
+  });
+
+  it('keeps the default value a form reset restores', async () => {
+    await mount(`<form>${BASIC}</form>`);
+    // Chosen first: the segment added next must not turn it into the default.
+    await userEvent.click(radio('List'));
+    await settle();
+    const added = document.createElement('button');
+    added.textContent = 'Timeline';
+    el().append(added);
+    await settle();
+    host.querySelector('form')!.reset();
+    await settle();
+    expect(radio('Board', { checked: true }).elements()).toHaveLength(1);
+  });
+
+  it('keeps a whole-control disabled state out of the authored one', async () => {
+    await mount(BASIC);
+    el().disabled = true;
+    await settle();
+    el().append(Object.assign(document.createElement('button'), { textContent: 'Timeline' }));
+    await settle();
+    el().disabled = false;
+    await settle();
+    expect(page.getByRole('radio', { disabled: true }).elements()).toHaveLength(0);
+  });
+});
 
 describe('As a form control', () => {
   it('submits the selected value under its name', async () => {
@@ -407,6 +459,31 @@ describe('Accessibility', () => {
       await settle();
       expect(radio('List', { checked: true }).elements()).toHaveLength(1);
     });
+
+    it('moves with an arrow key while Shift is held, in every browser (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(BASIC);
+      await userEvent.click(radio('List'));
+      await settle();
+      await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      await settle();
+      expect(radio('Board', { checked: true }).elements()).toHaveLength(1);
+      expect(focused()).toBe('Board');
+    });
+
+    it('answers an arrow keydown dispatched by a script', async () => {
+      await mount(BASIC);
+      await userEvent.click(radio('List'));
+      await settle();
+      // The one exception to "userEvent only": what is tested here IS a
+      // script-dispatched keydown (a consumer's test, a shortcut library),
+      // which the browser's focusgroup ignores and the element must answer.
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle();
+      expect(radio('Board', { checked: true }).elements()).toHaveLength(1);
+      expect(focused()).toBe('Board');
+    });
   });
 
   describe('In a form', () => {
@@ -434,22 +511,60 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
-    it('keeps a single roving tabindex entry point (WCAG 2.4.3 / RGAA 12.8)', async () => {
-      await mount(BASIC);
-      const radios = [...el().querySelectorAll<HTMLElement>('[role="radio"]')];
-      expect(radios.filter((r) => r.getAttribute('tabindex') === '0')).toHaveLength(1);
-      await userEvent.click(radio('Calendar'));
+    const FRAMED = `<input aria-label="Before" />${BASIC}<input aria-label="After" />`;
+
+    it('is a single Tab stop, entered on the selected segment (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FRAMED);
+      await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
+      await userEvent.tab();
+      expect(focused()).toBe('Board');
+      await userEvent.tab();
+      expect(focused()).toBe('After');
+      await userEvent.tab({ shift: true });
+      expect(focused()).toBe('Board');
+    });
+
+    it('enters on the segment selected by the arrow keys (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FRAMED);
+      await userEvent.click(radio('List'));
       await settle();
-      const tabbable = radios.filter((r) => r.getAttribute('tabindex') === '0');
-      expect(tabbable).toHaveLength(1);
-      expect(tabbable[0].textContent?.trim()).toBe('Calendar');
+      await userEvent.keyboard('{End}');
+      await settle();
+      await userEvent.tab();
+      expect(focused()).toBe('After');
+      await userEvent.tab({ shift: true });
+      expect(focused()).toBe('Calendar');
+    });
+
+    it('enters on the segment a script selected, not the last focused one (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FRAMED);
+      await userEvent.click(radio('List'));
+      await settle();
+      el().value = 'calendar';
+      await settle();
+      await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
+      await userEvent.tab();
+      expect(focused()).toBe('Calendar');
+    });
+
+    it('skips a disabled segment when Tab enters (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(`
+        <input aria-label="Before" />
+        <l-segmented-control label="View">
+          <button value="list" aria-disabled="true">List</button>
+          <button value="board">Board</button>
+        </l-segmented-control>
+      `);
+      await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
+      await userEvent.tab();
+      expect(focused()).toBe('Board');
     });
 
     it('clicking a segment moves focus to it (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(BASIC);
       await userEvent.click(radio('Calendar'));
       await settle();
-      expect(document.activeElement?.textContent?.trim()).toBe('Calendar');
+      expect(focused()).toBe('Calendar');
     });
   });
 });
