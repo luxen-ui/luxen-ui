@@ -136,6 +136,7 @@ export default defineConfig({
           el('Button group', 'l-button-group', 'button-group'),
           el('Close button', 'button', 'close-button'),
           el('Color scheme icon', 'l-color-scheme-icon', 'color-scheme-icon'),
+          el('Data table', 'l-data-table', 'data-table'),
           el('Dialog', 'l-dialog', 'dialog'),
           el('Divider', 'l-divider', 'divider'),
           el('Disclosure', 'details', 'disclosure'),

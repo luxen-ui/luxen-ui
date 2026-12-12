@@ -47,6 +47,27 @@ const fr: LuxenTranslation = {
   undo: 'Annuler',
   redo: 'Rétablir',
 
+  columns: 'Colonnes',
+  moveColumnUp: (column) => `Monter ${column}`,
+  moveColumnDown: (column) => `Descendre ${column}`,
+  resetColumns: 'Réinitialiser les colonnes',
+  expandRow: 'Déplier',
+  collapseRow: 'Replier',
+  showMore: 'Afficher plus',
+  noData: 'Aucune donnée',
+  sortedAscending: (column) => `Trié par ${column}, ordre croissant`,
+  sortedDescending: (column) => `Trié par ${column}, ordre décroissant`,
+
+  selectRow: 'Sélectionner',
+  selectAllRows: 'Sélectionner toutes les lignes',
+  rowsSelected: (count) =>
+    count <= 1 ? `${count} ligne sélectionnée` : `${count} lignes sélectionnées`,
+  filterColumn: (column, active) => `Filtrer ${column}${active ? ' (actif)' : ''}`,
+  pagination: 'Pagination',
+  previousPage: 'Précédent',
+  nextPage: 'Suivant',
+  pageOf: (page, count) => `Page ${page} sur ${count}`,
+
   stories: 'Stories',
   storyProgress: 'Progression de la story',
   previousStory: 'Story précédente',

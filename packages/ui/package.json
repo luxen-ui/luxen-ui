@@ -160,6 +160,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "catalog:",
+    "@tanstack/table-core": "catalog:",
     "@tiptap/core": "catalog:",
     "@tiptap/extension-highlight": "catalog:",
     "@tiptap/extensions": "catalog:",

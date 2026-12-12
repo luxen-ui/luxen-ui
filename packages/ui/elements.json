@@ -104,6 +104,14 @@
       "inMockups": true
     },
     {
+      "name": "data-table",
+      "displayName": "Data table",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": false
+    },
+    {
       "name": "dialog",
       "displayName": "Dialog",
       "kind": "element",
