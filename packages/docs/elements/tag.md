@@ -167,24 +167,39 @@ Pair a semantic text token with its matching `-soft` fill — those two are desi
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Remove button labelled', Description: 'It exposes a localized `Remove` label', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Selection exposed', Description: 'A selectable tag exposes `aria-pressed`, or the checked state of its checkbox with `control=checkbox`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Remove and toggle work by keyboard', Description: 'The remove button is reachable with `Tab` and removes the tag with `Backspace` / `Delete`; a selectable tag toggles with `Enter` or `Space`', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)' },
-  { Check: 'Selection not shown by color alone', Description: 'With `control=checkbox` the checkmark conveys selection alongside the tint', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
-  { Check: 'Text contrast passes', Description: 'The label keeps the minimum ratio over the chip background in every state, including selected and disabled', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Check: '24px minimum target', Description: 'On the remove button; a selectable chip is taller than a display one', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum), [RGAA 13.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.10)' },
+  { Check: 'Remove button named after its tag', Description: 'Its name is the word “Remove” followed by the tag’s label: “Remove Design”', Note: 'The word follows the page’s language when the loaded translation holds it; English otherwise', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Details: 'remove-name' },
+  { Check: 'Selected state exposed', Description: 'A selectable tag is a native `<button>` with `aria-pressed`; with `control=checkbox` it is a native checkbox labelled by the chip', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Disabled tags skipped by Tab', Description: '`disabled` disables the inner button, checkbox and remove button, which a screen reader announces as unavailable', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'One 2px outline around the whole chip for the toggle or the checkbox, and one inside the remove button', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Remove and toggle work by keyboard', Description: 'The remove button is reached with `Tab`, and `Backspace` or `Delete` removes the tag while focus is in it; a selectable tag toggles with `Enter` or `Space`', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Checkmark shows selection on checkbox chips', Description: 'With `control=checkbox` the checked box says the chip is selected, without relying on the tint', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Text contrast passes', Description: 'The 12px label is at least 4.5:1 on the chip, selected and disabled chips included', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: '24px minimum target', Description: 'The remove button is never under 24px wide and tall, whatever `--height` says; a selectable chip is 28px tall', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'Transitions and the press effect of the remove button are dropped under `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Remove icon visible in forced-colors mode', Description: 'The cross, a CSS mask, is repainted in the system button text color', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Give removable tags visible text', Note: 'It gives the remove button its context' },
-  { Check: 'Group related selectable tags', Description: 'Put them under a visible heading, and give the group `role=&quot;group&quot;` with an `aria-label` when the heading is not adjacent' },
-  { Check: 'Use `control=checkbox` for multi-select', Description: 'Keep the default toggle for a single-value axis, and never use radios', Note: 'Radios cannot be released once checked' },
-]" />
+  { Check: 'Give removable tags visible text', Note: 'The remove button takes its name from it: with an icon alone it would be called “Remove” and nothing else', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Move focus when a tag is removed', Description: 'In your `remove` listener, focus the field or the heading the tags belong to', Note: 'The focused remove button leaves the page with its tag, and the keyboard user is sent back to the top', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Group related selectable tags', Description: 'Put them under a visible heading, and give the group `role=&quot;group&quot;` with an `aria-label` when the heading is not adjacent', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.5)' },
+  { Check: 'Use `control=checkbox` for multi-select', Description: 'Its checkmark shows the selection without relying on color; keep the default toggle for a single-value axis, and never use radios', Note: 'Radios cannot be released once checked', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Announce the filtered results', Description: 'When toggling or removing a tag updates a list, write the new count (`12 results`) in a `role=&quot;status&quot;` element', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Check custom color pairs', Description: 'Test your own `--text-color` on your `--background-color` at 4.5:1, and the `--selected-*` pair too', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+]">
+
+<template #remove-name>
+
+A row of tags would otherwise hold as many buttons all called “Remove”. The button points [`aria-labelledby`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-labelledby) at itself, for the word, then at the tag’s label. Only the default slot counts: an icon in `prefix` or a count in `suffix` is left out of the name.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to the tag (when selectable), then to the remove button (when removable)' },
+  { Key: 'Tab', Description: 'Moves focus to the tag (when selectable), then to its remove button (when removable)' },
   { Key: 'Enter / Space', Description: 'Toggles a focused selectable tag, or activates the focused remove button' },
-  { Key: 'Backspace / Delete', Description: 'Removes the tag while it is focused' },
+  { Key: 'Backspace / Delete', Description: 'Removes a removable tag while focus is inside it' },
 ]" />
 
 ### Selectors & testing

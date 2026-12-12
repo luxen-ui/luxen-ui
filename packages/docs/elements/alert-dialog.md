@@ -138,7 +138,7 @@ dialog.addEventListener('confirm', async (event) => {
 
 <AccessibilityTable :data="[
   { Check: 'Alert dialog role exposed', Description: 'Rendered as a native `<dialog>` with `role=&quot;alertdialog&quot;`, for interruptive modal semantics', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'modal' },
-  { Check: 'Title names the dialog', Description: 'The `title` property renders as an `<h2>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'name' },
+  { Check: 'Title names the dialog', Description: 'The `title` property renders as an `<h2>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'name' },
   { Check: 'Body describes the dialog', Description: 'The body content is wired as the dialog description via `aria-describedby`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
   { Check: 'Focus moves to the cancel action on open', Description: 'The least destructive choice, unless an element has `[autofocus]`', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Check: 'Focus kept out of the page behind', Description: 'The native modal `<dialog>` makes the rest of the page inert', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)', Details: 'trap' },
@@ -149,7 +149,7 @@ dialog.addEventListener('confirm', async (event) => {
   { Check: 'Reduced motion respected', Description: 'Animations follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Check: 'Panel edge visible in forced-colors mode', Description: 'The panel gains a `CanvasText` outline, as forced colors drop its shadow and paint it like the page', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
 ]" :rules="[
-  { Check: 'Name the dialog', Description: 'Set a meaningful `title`', Note: 'It becomes the dialog heading and accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Name the dialog', Description: 'Set a meaningful `title`', Note: 'It becomes the dialog heading and accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Describe the consequence in the body', Note: 'The body becomes the accessible description', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
   { Check: 'Keep custom actions focusable', Description: 'Slot a `<button>` or an `<a href>`' },
 ]">

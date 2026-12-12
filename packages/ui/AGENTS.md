@@ -77,8 +77,8 @@ Every step below is needed; the ones marked ⛔ fail the build or CI when skippe
 2. **Source** — per the element type: CSS in `src/css/elements/<name>.css` (light DOM) or co-located in `src/html/elements/<name>/` (shadow), the class plus `index.ts` calling `define()`, or the `<name>.meta.ts` sidecar for a native element. Rules: `.claude/rules/element-css.md`, `.claude/rules/element-ts.md`.
 3. **Metadata** ⛔ — JSDoc on the class or the `.meta.ts`, then `pnpm run metadata` (see above).
 4. **Accessibility fixture** ⛔ — `tests/elements/a11y/fixtures/<name>.ts` with `defineA11yFixture({ name, states })`, one state per variant that changes colors, roles or structure. The suite's completeness guard fails for any `elements.json` entry without a fixture (or not listed in another fixture's `covers`, for sub-items). Run `pnpm test:components a11y`.
-5. **Component tests** — `tests/elements/<name>.browser.test.ts` for anything with behavior. Rules: `.claude/rules/element-tests.md`.
-6. **Docs page** — `packages/docs/elements/<name>.md`, following `packages/docs/AGENTS.md`. Then, in `packages/docs`:
+5. **Component tests** — `tests/elements/<name>.browser.test.ts` for anything with behavior. Rules: `.claude/rules/element-tests.md`. Its `Accessibility` block backs every **Built in** row of the docs page.
+6. **Docs page** — `packages/docs/elements/<name>.md`, following `packages/docs/AGENTS.md`. Its Accessibility section comes from an audit of the element (`.claude/rules/docs-accessibility.md` → "Auditing an element"), not from a neighbouring page; `node scripts/check-a11y-tables.mjs <name>` ⛔ checks its shape and its references. Then, in `packages/docs`:
    - add `@import 'luxen-ui/css/<name>';` to `.vitepress/theme/tailwind.css` for a light-DOM element — without it the page renders the element unstyled, and nothing fails;
    - add the sidebar entry in `.vitepress/config.js` (`el('Name', 'l-name', 'name')`);
    - add the element to the list in `overview/introduction.md`.

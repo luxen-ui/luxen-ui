@@ -69,6 +69,12 @@
   scale: 1.2;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .icon {
+    transition-duration: 0ms;
+  }
+}
+
 /* One ring, around the focused star — the radio the keyboard is on. On the
    label, not the star: the star is drawn by a mask, which would clip its own
    outline away. The global ring color, not --active-color: gold is ~1.6:1 on

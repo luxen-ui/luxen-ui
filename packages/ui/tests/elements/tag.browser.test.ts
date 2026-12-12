@@ -5,6 +5,7 @@ import type { Tag, TagChangeEvent } from '../../src/html/elements/tag/tag.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 
 // Drives l-tag like a person — clicking the × button, pressing Backspace/Delete
 // while it is focused — and asserts what a user (or their screen reader)
@@ -40,7 +41,8 @@ async function settle(el: Tag) {
   await new Promise((r) => setTimeout(r, 0));
 }
 
-const removeButton = () => page.getByRole('button', { name: 'Remove' });
+// Named after its tag ("Remove Design"): match on the word the element adds.
+const removeButton = () => page.getByRole('button', { name: /^Remove\b/ });
 
 // ---------------------------------------------------------------------------
 // Rendering
@@ -449,6 +451,16 @@ describe('Accessibility', () => {
       expect(removeButton().element().getAttribute('aria-label')).toBe('Remove');
     });
 
+    it('names the remove button after its tag, so a row of tags reads apart (WCAG 4.1.2 / RGAA 11.9)', async () => {
+      await mount(`<l-tag removable>Design</l-tag><l-tag removable>Research</l-tag>`);
+      expect(
+        page.getByRole('button', { name: 'Remove Design', exact: true }).elements(),
+      ).toHaveLength(1);
+      expect(
+        page.getByRole('button', { name: 'Remove Research', exact: true }).elements(),
+      ).toHaveLength(1);
+    });
+
     it('a selectable tag is a toggle button named by its label (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(`<l-tag selectable>A3</l-tag>`);
       const toggle = page.getByRole('button', { name: 'A3' }).element();
@@ -550,5 +562,40 @@ describe('Accessibility', () => {
       await userEvent.tab();
       expect(deepActiveElement()).not.toBe(page.getByRole('button', { name: 'A3' }).element());
     });
+  });
+
+  // The tag's stylesheet lives in its shadow root, so it is loaded here too.
+  describe('Display', () => {
+    afterEach(async () => {
+      await emulateReducedMotion(false);
+      await emulateForcedColors(false);
+    });
+
+    it('drops its transitions and the press dip under reduced motion (WCAG 2.3.3)', async () => {
+      const el = await mount(`<l-tag selectable removable>A3</l-tag>`);
+      const remove = removeButton().element();
+      expect(getComputedStyle(remove).transitionDuration).toBe('0.12s');
+
+      await emulateReducedMotion(true);
+      expect(getComputedStyle(remove).transitionDuration).toBe('0s');
+      expect(getComputedStyle(el.shadowRoot!.querySelector('.base')!).transitionDuration).toMatch(
+        /^0s(, 0s)*$/,
+      );
+      expect(getComputedStyle(remove).getPropertyValue('--_press-scale').trim()).toBe('1');
+    });
+
+    // WebKit has no forced colors mode.
+    it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+      'keeps the remove cross visible in forced colors (WCAG 1.4.11 / RGAA 3.3)',
+      async () => {
+        await mount(`<l-tag removable>A3</l-tag>`);
+        await emulateForcedColors(true);
+
+        const remove = removeButton().element();
+        expect(getComputedStyle(remove, '::after').backgroundColor).toBe(
+          getComputedStyle(remove).color,
+        );
+      },
+    );
   });
 });

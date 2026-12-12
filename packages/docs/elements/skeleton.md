@@ -54,11 +54,29 @@ Set `animation` to `pulse` (default) or `wave`.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Reduced motion respected', Description: 'The animation follows `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Placeholder content hidden', Description: 'Elements placed inside a skeleton get `visibility: hidden`, which also takes them out of the accessibility tree and of the Tab order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 10.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.8)' },
+  { Check: 'No flashing', Description: 'The pulse fades once every 1.5s and the wave sweeps once every 2s, far under three flashes a second', WCAG: '[WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold), [RGAA 13.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.7)' },
+  { Check: 'Reduced motion respected', Description: 'Both animations stop under `prefers-reduced-motion`; the placeholder stays, still', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Mark the loading region busy', Description: 'Wrap the placeholders in a container with `aria-busy=&quot;true&quot;` while content loads, and remove it when done', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages)' },
-  { Check: 'Name the loading container', Description: 'Add `aria-label=&quot;Loading&quot;` to it', Note: 'It gives screen readers context', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages)' },
-]" />
+  { Check: 'Announce that content is loading', Description: 'Write what is loading in a `role=&quot;status&quot;` element; add `.l-visually-hidden` to it if the skeletons say enough to sighted users', Note: 'A skeleton is an empty box: a screen reader user gets nothing from it', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Code: 'status' },
+  { Check: 'Mark the loading region busy', Description: 'Set `aria-busy=&quot;true&quot;` on the container while content loads, and remove it when done' },
+  { Check: 'Wrap placeholder text in an element', Description: 'Text put directly inside `<l-skeleton>` stays visible and is read aloud: wrap it in a `<span>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 10.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.8)' },
+  { Check: 'Remove skeletons once content is there', Description: 'Replace them with the content, or with an error message if loading fails', Note: 'A placeholder that pulses forever is moving content the user cannot stop', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+]">
+
+<template #status>
+
+```html
+<p role="status">Loading profile…</p>
+<div aria-busy="true">
+  <l-skeleton shape="circle"></l-skeleton>
+  <l-skeleton shape="text"></l-skeleton>
+</div>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ## API reference
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/input-stepper/index.js';
 import { userEvent } from './support/user-event.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // The browser config has no setup file, so light-DOM stylesheets are not loaded
 // by default — `input-stepper.browser.test.ts` asserts DOM/ARIA and does not
@@ -162,5 +163,17 @@ describe('The fade is tied to the overlay actually being on screen', () => {
     await settle();
     expect(stepper().querySelector('.l-input-stepper-track-display')).toBeNull();
     expect(getComputedStyle(input()).opacity).toBe('1');
+  });
+});
+
+describe('The roller follows the reduced-motion preference', () => {
+  afterEach(() => emulateReducedMotion(false));
+
+  it('slides between numbers by default, and jumps under reduced motion (WCAG 2.3.3)', async () => {
+    await mount(ROLLER());
+    const track = stepper().querySelector('.l-input-stepper-track')!;
+    expect(getComputedStyle(track).transitionDuration).toBe('0.26s');
+    await emulateReducedMotion(true);
+    expect(getComputedStyle(track).transitionDuration).toBe('0s');
   });
 });

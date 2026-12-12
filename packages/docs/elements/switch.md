@@ -95,22 +95,48 @@ In a `dir="rtl"` context the thumb rests at the inline-start (right) and slides 
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'State not conveyed by color alone', Description: 'The thumb position and the `checked` state carry on/off', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
-  { Check: 'Track visible in forced-colors mode', Description: 'The track gains a system-color outline, and the on state switches it to `Highlight`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
-  { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Reduced motion respected', Description: 'The slide and squish animations collapse to 0ms under `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline, 2px off the track, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'State not conveyed by color alone', Description: 'The thumb rests on one side when off and on the other when on, mirrored in a right-to-left page', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Track and thumb contrast pass', Description: 'The track keeps 3:1 or more against the page, and the thumb 3:1 or more on the track, on and off, in light and dark mode', Note: 'A disabled switch fades below that ratio, as the criterion allows', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Reduced motion respected', Description: 'The slide and squish of the thumb take 0ms under `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Track visible in forced-colors mode', Description: 'The track gains a system-color outline, which turns to `Highlight` when on', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Wrap the input in a `<label>`, or link one with `for` / `id`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Add `role=&quot;switch&quot;` to a checkbox input', Description: 'Put it on a native `<input type=&quot;checkbox&quot;>`', Note: 'It exposes the `switch` role with an on/off state, and the skin and inline field layout depend on it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Keep the target at least 24×24px', Note: 'The label is part of the click target', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Check: 'Name the setting, not an action', Description: 'Write the label as the thing being turned on, such as `Email notifications`' },
-]" />
+  { Check: 'Add `role=&quot;switch&quot;` to a checkbox input', Description: 'Put it on a native `<input type=&quot;checkbox&quot;>`', Note: 'Assistive tech then announces a switch that is on or off, instead of a checkbox that is checked', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)', Details: 'role' },
+  { Check: 'Label the field', Description: 'Wrap the input in a `<label>`, or link one with `for` / `id`; `l-form-field` links them for you', Note: 'A click on the label then toggles the switch', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Name the setting, not an action', Description: 'Write the label as the thing being turned on, such as `Email notifications`, and keep it the same on and off', Note: 'A label that changes with the state leaves the user unsure which one is announced', WCAG: '[WCAG 2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)', Details: 'label' },
+  { Check: 'Keep 24px between small targets', Description: 'The track is under 24px at usual text sizes: keep the centers of two of them 24px apart or more, and other targets out of that distance, or raise `--size`', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)', Details: 'spacing' },
+]">
+
+<template #role>
+
+`role="switch"` is one of the roles [ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance) allows on `<input type="checkbox">`. The input keeps everything a checkbox has: the `checked` property, form submission, Space to toggle.
+
+The skin and the inline layout of `l-form-field` are keyed on the attribute too: without it the input is drawn as a checkbox.
+
+</template>
+
+<template #label>
+
+The [APG switch pattern](https://www.w3.org/WAI/ARIA/apg/patterns/switch/#aboutthispattern) states that “it is critical the label on a switch does not change when its state changes”: the state is already announced as on or off.
+
+</template>
+
+<template #spacing>
+
+[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum#success-criterion) accepts a target under 24 by 24 CSS pixels when it has room around it: draw a circle 24px wide on the center of each small target, and no circle may touch another target or another circle. Two boxes whose centers are 24px apart pass; a box next to a link or a button passes when that neighbor stays out of its circle.
+
+The size is `1.25em` of the control’s own font size. A browser gives form controls a smaller font than the page unless a reset (`font: inherit`) says otherwise, so measure the box in your page rather than assume 20px.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to the switch' },
-  { Key: 'Space', Description: 'Toggles the switch on or off' },
+  { Key: 'Space', Description: 'Turns the switch on or off' },
+  { Key: 'Tab', Description: 'Moves focus to the next focusable element' },
+  { Key: 'Shift + Tab', Description: 'Moves focus to the previous focusable element' },
 ]" />
 
 ## API reference

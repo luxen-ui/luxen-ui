@@ -129,27 +129,39 @@ Add `disabled` to a segment's input. Arrow keys skip it, and it drops out of the
 
 ### Criteria
 
+The keys below are the ones the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction) lists. The browser provides them: the stylesheet only has to leave the inputs focusable.
+
 <AccessibilityTable :data="[
-  { Check: 'One Tab stop for the group', Description: 'Arrow keys move and select through the group', Note: 'Browser behaviour, not scripted', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Check: 'Focus ring on keyboard focus', Description: 'In the button appearance the ring is mirrored onto the label and raised above the joined borders', Note: 'The input there is transparent but focusable', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)' },
-  { Check: '24px minimum target', Description: 'In the button appearance a segment is a full `.l-button`, so it clears the 24px minimum at every size', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'In the button appearance the 2px outline is drawn on the label of the focused input, and raised above the joined borders of its neighbors', Note: 'The input there is transparent, and still the element that takes focus', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'One Tab stop for the group', Description: 'In the button appearance the input is transparent, not removed: Tab reaches the group once and the arrow keys move and select', Note: 'Browser behavior, not scripted', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: '24px minimum target', Description: 'A button segment is taller than 24px at every size; the default radio boxes, smaller, keep their centers 24px apart or more, side by side or stacked', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)', Details: 'spacing' },
 ]" :rules="[
-  { Check: 'Group radios in a named `<fieldset>`', Description: 'Name it with a `<legend>` first child, or with `aria-label` when no visible caption fits', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.5)' },
-  { Check: 'Label the field', Description: 'Wrap each input in a `<label>`; no `for` / `id` pair needed', Note: 'The label text becomes the accessible name, and the label the click target', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Don’t hide the input', Description: 'Never use `display: none` or `visibility: hidden` on it', Note: 'Either would remove it from the accessibility tree and the tab order' },
-  { Check: 'Share one `name` across the group' },
-  { Check: 'Use a native `<input type=&quot;radio&quot;>`', Note: 'Native radios expose `radio` and their checked state without any ARIA', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-]" />
+  { Check: 'Use a native `<input type=&quot;radio&quot;>`', Note: 'The browser then exposes the `radio` role and its checked state, with no ARIA to add', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
+  { Check: 'Group radios in a named `<fieldset>`', Description: 'Name it with a `<legend>` first child, or with `aria-label` when no visible caption fits', Note: 'The legend is announced as the question the radios answer', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.5), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)' },
+  { Check: 'Label the field', Description: 'Wrap each input in its `<label>`; no `for` / `id` pair to write', Note: 'The label text becomes the name of the radio, and the label its click target', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Share one `name` across the group', Note: 'The name is what makes the browser treat the radios as one group: one choice, one Tab stop' },
+  { Check: 'Don’t hide the input', Description: 'Never set `display: none` or `visibility: hidden` on it', Note: 'Either removes it from the accessibility tree and from the Tab order, and the keys with it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Mark a required choice with `required`', Description: 'Put `required` on the radios of the group', Note: 'The attribute shows nothing by itself: say it in the legend too', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+]">
+
+<template #spacing>
+
+[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum#success-criterion) accepts a target under 24 by 24 CSS pixels when it has room around it: draw a circle 24px wide on the center of each small target, and no circle may touch another target or another circle. The group’s gap (`--l-spacing-4` side by side, `--l-spacing-3` stacked) keeps the radio boxes that far apart.
+
+Other targets you place next to the group are yours to space.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus into the group, onto the checked segment' },
-  { Key: 'ArrowRight', Description: 'Selects and focuses the next segment; wraps at the end in Chrome and Firefox, stops there in Safari (the browser’s own radio behaviour)' },
-  { Key: 'ArrowLeft', Description: 'Selects and focuses the previous segment; wraps at the start in Chrome and Firefox, stops there in Safari' },
-  { Key: 'ArrowDown', Description: 'Same as ArrowRight' },
-  { Key: 'ArrowUp', Description: 'Same as ArrowLeft' },
-  { Key: 'Space', Description: 'Selects the focused segment when none was selected' },
+  { Key: 'Tab', Description: 'Moves focus into the group: onto the selected radio, or the first one when none is selected' },
+  { Key: 'Shift + Tab', Description: 'Moves focus into the group from the other side, or out of it' },
+  { Key: 'ArrowRight, ArrowDown', Description: 'Selects and focuses the next radio; from the last one, Chrome, Edge and Firefox go back to the first' },
+  { Key: 'ArrowLeft, ArrowUp', Description: 'Selects and focuses the previous radio; from the first one, Chrome, Edge and Firefox go to the last' },
+  { Key: 'Space', Description: 'Selects the focused radio when it is not selected yet' },
 ]" />
 
 ## API reference

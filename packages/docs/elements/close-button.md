@@ -68,17 +68,45 @@ Pick a visual style via `data-appearance`. Each appearance has its own CSS impor
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Focus ring on keyboard focus', Description: 'A visible ring for keyboard users', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Icon contrast passes', Description: 'Icon and background colors meet AA ratios', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Check: '24px minimum target', Description: 'At least 24×24px, larger for touch contexts', WCAG: '[WCAG 2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced), [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Check: 'Icon is decorative', Description: 'The accessible name comes from the button’s `aria-label`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1), [RGAA 1.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.3)' },
-  { Check: 'Disabled buttons not focusable', Description: 'With `disabled`, they also appear inactive' },
-  { Check: 'Visual change on hover', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus)' },
-  { Check: 'Visual feedback on press', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color)' },
+  { Check: 'Decorative icons hidden', Description: 'The cross is a CSS mask painted by `::after`: it holds no text for a screen reader to read', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline in `--l-focus-ring-color`, 2px away from the button, drawn on `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: '24px minimum target', Description: 'The button is 36px wide and tall with `ring` and `square`, 44px with `circle`', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Icon contrast passes', Description: 'The cross takes the primary text color, well above 3:1 on the page and on the `circle` fill, in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Reduced motion respected', Description: 'The `ring` appearance grows its ring at once under `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Icon visible in forced-colors mode', Description: 'The cross is repainted in the system button text color', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)', Details: 'forced' },
 ]" :rules="[
-  { Check: 'Label the close button', Description: 'Add `aria-label=&quot;Close&quot;`, or a context-specific label like `aria-label=&quot;Close dialog&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
-  { Check: 'Use a native `<button>`', Description: 'Never a `<div>` or `<span>`', Note: 'No extra ARIA role is needed', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-]" />
+  { Check: 'Use a native `<button>`', Description: 'Never a `<div>` or a `<span>`', Note: 'It brings the button role, the Tab stop and activation with Enter and Space', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard)' },
+  { Check: 'Label the close button', Description: 'Add an `aria-label` in the page’s language: `aria-label=&quot;Close&quot;`', Note: 'The button has no text of its own, so without it a screen reader says only “button”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Details: 'name', Code: 'label' },
+  { Check: 'Say what each close button closes', Description: 'When several are reachable at once, as with toasts, name the thing: `aria-label=&quot;Close: Draft saved&quot;`', Note: 'A list of buttons all called “Close” does not tell them apart', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Keep `--size` at 24px or more', Note: 'A smaller button is hard to hit for people with a tremor or on a touch screen', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+]">
+
+<template #forced>
+
+[Forced colors](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors) (Windows contrast themes) paint every `background-color` in the page color. The cross is a mask filled by a `background-color`, so it would vanish into the page. The stylesheet fills it with the system color [`ButtonText`](https://developer.mozilla.org/en-US/docs/Web/CSS/system-color) instead, which the browser leaves alone.
+
+</template>
+
+<template #name>
+
+A plain `Close` is enough inside a modal dialog: the page behind is inert, so it is the only close button a screen reader can reach. W3C technique [ARIA14](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA14) shows this very case, a `×` button named with `aria-label="Close"`.
+
+[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value) asks for a name that programs can read, not for a unique one.
+
+</template>
+
+<template #label>
+
+```html
+<button
+  class="l-close"
+  aria-label="Close"
+></button>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 

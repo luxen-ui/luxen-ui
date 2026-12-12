@@ -1,7 +1,9 @@
 import { html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
+import { uniqueId } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './rating.css?inline';
 
@@ -52,6 +54,12 @@ interface RatingEventMap {
 export class Rating extends LuxenFormAssociatedElement {
   static override styles = [hostStyles, styles];
 
+  /**
+   * Group name of the radios when the element has no `name`. Radios without a
+   * name are not a group: each one is a Tab stop and the arrow keys do not move
+   * between them.
+   */
+  private readonly _groupName = uniqueId('rating');
   private currentLabel = '';
   private previewedValue = 0;
 
@@ -154,10 +162,10 @@ export class Rating extends LuxenFormAssociatedElement {
               >
                 <input
                   type="radio"
-                  name=${this.name ?? nothing}
+                  name=${this.name || this._groupName}
                   value="${v}"
                   aria-label="${this.labels?.[i] ?? `${v} ${v === 1 ? 'star' : 'stars'}`}"
-                  ?checked="${this.value === v}"
+                  .checked=${live(this.value === v)}
                   ?disabled="${this.disabled}"
                   @click=${this.onClick}
                   @focusin=${() => this.previewValue(v)}

@@ -61,9 +61,12 @@
       z-index: 1;
     }
 
+    /* Same specificity as the two animation rules above, and after them: a
+       bare `&` loses to `&:not([animation])` and the animation kept running. */
     @media (prefers-reduced-motion: reduce) {
-      &,
-      &::after {
+      &:not([animation]),
+      &[animation],
+      &[animation]::after {
         animation: none;
       }
     }

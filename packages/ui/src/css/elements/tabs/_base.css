@@ -38,16 +38,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    l-tabs > :first-child {
-      --_duration: 0ms;
-    }
-
-    l-tabs > :first-child button {
-      transition-duration: 0ms;
-    }
-  }
-
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    Tab trigger
@@ -93,6 +83,18 @@
       outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
       outline-offset: calc(var(--l-focus-ring-width) * -1);
       border-radius: var(--l-radius-sm);
+    }
+  }
+
+  /* After the tab trigger rule: same specificity, so source order decides —
+     placed before it, the button override below never applied. */
+  @media (prefers-reduced-motion: reduce) {
+    l-tabs > :first-child {
+      --_duration: 0ms;
+    }
+
+    l-tabs > :first-child button {
+      transition-duration: 0ms;
     }
   }
 

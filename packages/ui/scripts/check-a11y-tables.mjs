@@ -12,11 +12,20 @@
 // class (l-drawer and l-alert-dialog extend l-dialog) in step with its parent's
 // page: every Built in row of the parent must be there, in the same order and
 // with the same references. See `checkInheritance` below.
+//
+// References are checked against a11y-criteria.json, the official lists of
+// WCAG 2.2 success criteria and RGAA 4.1.2 criteria: a number that does not
+// exist, a URL that leads to another criterion, or an RGAA criterion paired
+// with a WCAG criterion it does not implement, fails. See `checkReferences`.
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACCESSIBILITY_TABLE, readAccessibilityTable } from './a11y-table.mjs';
+
+const CRITERIA = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'a11y-criteria.json'), 'utf8'),
+);
 
 const docsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../docs');
 const elementsRoot = join(dirname(fileURLToPath(import.meta.url)), '../src/html/elements');
@@ -162,6 +171,7 @@ function checkRow(row, group, slots, problems) {
       else if (!url.startsWith(REF_URL[label.split(' ')[0]]))
         fail(`reference "${label}" has an unexpected URL`);
     }
+    checkReferences(refs, fail);
   }
 
   if (row.Details) {
@@ -188,6 +198,52 @@ function checkRow(row, group, slots, problems) {
     if (lines > MAX_SNIPPET_LINES)
       fail(`snippet "${row.Code}" is ${lines} lines, ${MAX_SNIPPET_LINES} at most`);
   }
+}
+
+// A reference is only worth its link if it is the right one. Numbers cited
+// from memory drift: "RGAA 12.13" does not exist, "RGAA 13.10" is about
+// complex gestures and not target size.
+function checkReferences(refs, fail) {
+  const cited = { WCAG: [], RGAA: [] };
+  for (const [, label, url] of refs) {
+    if (!REF_LABEL.test(label)) continue;
+    const [standard, number] = label.split(' ');
+    const criterion = CRITERIA[standard.toLowerCase()][number];
+    if (!criterion) {
+      fail(`"${label}" does not exist — see scripts/a11y-criteria.json`);
+      continue;
+    }
+    cited[standard].push(number);
+    const target = url.slice(REF_URL[standard].length).replace(/[#?].*$/, '');
+    const expected = standard === 'WCAG' ? criterion.slug : number;
+    if (url.startsWith(REF_URL[standard]) && target !== expected)
+      fail(`"${label}" links to "${target}", its page is "${expected}"`);
+  }
+  // RGAA implements WCAG: each criterion lists the success criteria it covers.
+  // A pair outside that list means one of the two is the wrong reference.
+  if (!cited.WCAG.length) return;
+  for (const number of cited.RGAA) {
+    const covers = CRITERIA.rgaa[number].wcag;
+    if (!covers.some((sc) => cited.WCAG.includes(sc)))
+      fail(
+        `"RGAA ${number}" covers WCAG ${covers.join(', ')}, none of which is cited — "${CRITERIA.rgaa[number].title}"`,
+      );
+  }
+}
+
+// Links to a criterion outside the `WCAG` field (a `Description`, a details
+// slot) are not paired, but still have to lead somewhere.
+const UNDERSTANDING = /https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\/([\w-]+)/g;
+const RGAA_ANCHOR =
+  /https:\/\/accessibilite\.numerique\.gouv\.fr\/methode\/criteres-et-tests\/#([\d.]+)/g;
+const WCAG_SLUGS = new Set(Object.values(CRITERIA.wcag).map((sc) => sc.slug));
+
+function checkCriterionLinks(src, problems) {
+  const links = (pattern) => new Map([...src.matchAll(pattern)].map(([url, id]) => [url, id]));
+  for (const [url, slug] of links(UNDERSTANDING))
+    if (!WCAG_SLUGS.has(slug)) problems.push(`link: ${url} is not a WCAG 2.2 success criterion`);
+  for (const [url, number] of links(RGAA_ANCHOR))
+    if (!CRITERIA.rgaa[number]) problems.push(`link: ${url} is not an RGAA criterion`);
 }
 
 function checkPage(path) {
@@ -229,6 +285,7 @@ function checkPage(path) {
       if (!slot.used) problems.push(`slot "#${name}" is not used by any row`);
   }
 
+  checkCriterionLinks(src, problems);
   checkInheritance(path, problems);
 
   return { path: relative(docsRoot, path), problems, legacy, rows };

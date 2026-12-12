@@ -136,6 +136,18 @@
         mask: var(--_sort-icon) center / contain no-repeat;
       }
 
+      /* Forced colors paint `background-color` in Canvas, which would erase a
+         masked glyph: repaint it in the system color of the control's text. */
+      @media (forced-colors: active) {
+        &::after {
+          background-color: ButtonText;
+        }
+
+        &:any-link::after {
+          background-color: LinkText;
+        }
+      }
+
       &:focus-visible {
         outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
         outline-offset: var(--l-focus-ring-offset);

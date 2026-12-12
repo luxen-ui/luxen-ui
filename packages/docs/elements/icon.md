@@ -109,12 +109,30 @@ Icons are decorative by default (`aria-hidden="true"`). Add `label` for meaningf
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Decorative icons hidden', Description: 'Icons carry `aria-hidden=&quot;true&quot;` by default', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
-  { Check: 'Labelled icons announced', Description: '`label` adds `aria-label` and removes `aria-hidden`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Decorative icons hidden', Description: 'Without `label`, the icon takes no role and its glyph is `aria-hidden=&quot;true&quot;`: nothing is announced', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Icon named from `label`', Description: 'With `label`, the icon is a `role=&quot;img&quot;` whose `aria-label` is the label', Note: 'The name stays when the glyph cannot be loaded', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Icon contrast follows the text', Description: 'The glyph is painted in `currentColor` unless `--color` is set, so a one-color icon has the contrast of the text around it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Label icons that carry meaning alone', Description: 'Add `label` when the icon is the only content conveying meaning, as in an icon-only button' },
-  { Check: 'Omit `label` beside matching text', Description: 'Leave it out when visible text next to the icon already conveys the same meaning' },
-]" />
+  { Check: 'Label icons that carry meaning alone', Description: 'Set `label` when no text beside the icon says the same thing, as for a status icon in a table cell', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Label icon-only buttons', Description: 'Set `label` on the icon, which then names the button, or put an `aria-label` on the button and leave the icon without one', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Code: 'button' },
+  { Check: 'Omit `label` beside matching text', Description: 'Leave it out when the text next to the icon already says the same thing', Note: 'Otherwise a screen reader says it twice', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Keep 3:1 for a meaningful icon you recolor', Description: 'A `--color` of your own, or a multicolor icon set, no longer follows the text: check it against its background', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+]">
+
+<template #button>
+
+```html
+<button class="l-button">
+  <l-icon
+    name="lucide:trash-2"
+    label="Delete"
+  ></l-icon>
+</button>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ## API reference
 

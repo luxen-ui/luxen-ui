@@ -200,6 +200,7 @@ export class Tag extends LuxenElement {
     return html`
       <slot name="prefix"></slot>
       <span
+        id="content"
         class="content"
         part="content"
       >
@@ -209,6 +210,11 @@ export class Tag extends LuxenElement {
     `;
   }
 
+  /**
+   * Named "Remove" plus the tag's label ("Remove Design"): a row of tags would
+   * otherwise hold as many buttons all called "Remove". `aria-labelledby`
+   * points at the button itself, for the localized word, then at the label.
+   */
   private _removeButton() {
     return this.removable
       ? html`<button
@@ -216,7 +222,9 @@ export class Tag extends LuxenElement {
           part="remove"
           type="button"
           ?disabled=${this.disabled}
+          id="remove"
           aria-label=${this._localize.term('remove')}
+          aria-labelledby="remove content"
           @click=${this._requestRemove}
         ></button>`
       : nothing;

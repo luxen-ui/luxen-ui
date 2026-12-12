@@ -199,6 +199,13 @@
       caret-shape: underscore;
     }
 
+    /* The reset above strips the UA outline, and the field has no border of its
+       own to recolor: it draws the same inset ring as the buttons next to it. */
+    input:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: calc(var(--l-focus-ring-width) * -1);
+    }
+
     input:disabled {
       cursor: not-allowed;
       color: var(--l-color-text-disabled);
@@ -234,6 +241,12 @@
 
     .l-input-stepper-track {
       transition: translate 0.26s ease-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .l-input-stepper-track {
+        transition: none;
+      }
     }
 
     .l-input-stepper-track div {

@@ -95,11 +95,19 @@ export class Popover extends LuxenElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    requestAnimationFrame(() => this._addTriggerListeners());
+    this.addEventListener('focusout', this._onPanelFocusOut);
+    // Synchronous, then once more after the current task for a trigger parsed
+    // after us. Not `requestAnimationFrame`: it never fires in a hidden tab.
+    this._addTriggerListeners();
+    setTimeout(() => {
+      if (this.isConnected) this._addTriggerListeners();
+    });
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    this.removeEventListener('focusout', this._onPanelFocusOut);
+    this._clearRestingExpanded();
     // `aria-expanded` is dropped (not set to "false") by the controller's
     // hostDisconnected: with the panel gone the trigger expands nothing.
     this._removeTriggerListeners();
@@ -216,8 +224,44 @@ export class Popover extends LuxenElement {
   private _onFocusIn = () => {
     if (this._hasTrigger('focus')) this.show();
   };
-  private _onFocusOut = () => {
-    if (this._hasTrigger('focus')) this.hide();
+  private _onFocusOut = (e: FocusEvent) => {
+    if (!this._hasTrigger('focus')) return;
+    // Focus going into the panel keeps it open: closing here would hide the
+    // very control that is taking focus.
+    if (this._isInside(e.relatedTarget)) return;
+    this.hide();
+  };
+
+  /** A panel opened by focus closes once focus has left both it and its trigger. */
+  private _onPanelFocusOut = (e: FocusEvent) => {
+    if (!this._hasTrigger('focus') || !this.open) return;
+    const next = e.relatedTarget;
+    // No next element (a click on empty space, the window losing focus): the
+    // browser's light dismiss decides.
+    if (!(next instanceof Node)) return;
+    if (this._isInside(next) || this._trigger?.contains(next)) return;
+    this.hide();
+  };
+
+  private _isInside(target: EventTarget | null) {
+    return target instanceof Node && this.contains(target);
+  }
+
+  /**
+   * Send focus back to the trigger when the panel closes with focus inside it
+   * (Escape, `hide()`). The browser only does so for content inside the native
+   * popover, and slotted content is not: left alone, focus falls to `<body>`.
+   * `beforetoggle` runs while the content is still rendered, so focus never
+   * transits through the page.
+   */
+  private _onBeforeToggle = (e: Event) => {
+    if ((e as ToggleEvent).newState !== 'closed') return;
+    // The active element of our own tree, not `:focus-within`: the pseudo-class
+    // stops matching once the page itself has lost focus.
+    const root = this.getRootNode();
+    const active =
+      root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
+    if (this._isInside(active)) this._trigger?.focus();
   };
   private _onClick = () => {
     if (this._hasTrigger('click')) this.toggle();
@@ -239,6 +283,13 @@ export class Popover extends LuxenElement {
   };
 
   private _addTriggerListeners() {
+    // A trigger that has not opened its panel yet still says it can. Left out
+    // for `manual`, where `for` may name a plain anchor that is not a control.
+    const trigger = this._trigger;
+    if (trigger && !this._hasTrigger('manual') && !trigger.hasAttribute('aria-expanded')) {
+      trigger.setAttribute('aria-expanded', 'false');
+      this._restingTrigger = trigger;
+    }
     this._floating.addTriggerListeners({
       onPointerEnter: this._onPointerEnter,
       onPointerLeave: this._onPointerLeave,
@@ -253,12 +304,27 @@ export class Popover extends LuxenElement {
     this._floating.removeTriggerListeners(forId ? this._triggerFor(forId) : undefined);
   }
 
+  /**
+   * The trigger we gave a resting `aria-expanded="false"` before it ever opened
+   * the panel. The controller only takes back what it marked itself, so a panel
+   * leaving the DOM unopened clears this one (as `hostDisconnected` does).
+   */
+  private _restingTrigger: HTMLElement | null = null;
+
+  private _clearRestingExpanded() {
+    const trigger = this._restingTrigger;
+    this._restingTrigger = null;
+    if (trigger?.getAttribute('aria-expanded') === 'false')
+      trigger.removeAttribute('aria-expanded');
+  }
+
   override render() {
     return html`
       <div
         id=${this._popoverId}
         popover="auto"
         part="body"
+        @beforetoggle=${this._onBeforeToggle}
         @toggle=${this._onToggle}
       >
         ${

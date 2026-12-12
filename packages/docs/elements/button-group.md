@@ -127,21 +127,24 @@ Pair an action with an `<l-dropdown>` of related ones. The group rounds the corn
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Buttons exposed as a group', Description: 'The host gets `role=&quot;group&quot;` to expose the buttons as a set', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.3)' },
-  { Check: 'Group named from `label`', Description: 'It sets `aria-label` so assistive tech announces the group purpose', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Focus ring never clipped', Description: 'The focused button is raised above its neighbours', Note: 'Each button stays an independent `Tab` stop', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: '`orientation` is visual only', Description: 'No ARIA attribute is set', Note: 'ARIA 1.2 does not allow `aria-orientation` on `role=&quot;group&quot;`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Group role exposed', Description: 'The element sets `role=&quot;group&quot;` on itself, so a screen reader announces the buttons as one set', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Group named from `label`', Description: 'The `label` text becomes the group’s `aria-label`, read when focus enters the group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: '`orientation` is visual only', Description: 'No ARIA attribute is set', Note: 'ARIA does not allow `aria-orientation` on `role=&quot;group&quot;`' },
+  { Check: 'Focus ring never clipped', Description: 'The focused button is raised above its neighbours, whose borders overlap it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Every button is a Tab stop', Description: 'The group adds no keyboard handling: Tab goes through the buttons in DOM order and the arrow keys do nothing', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
 ]" :rules="[
-  { Check: 'Name the group', Description: 'Add a `label` describing its purpose', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Label icon-only buttons', Description: 'Give each one its own `aria-label`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Set `aria-pressed` on every toggle button', Description: 'Every button of a toggle group gets it, not only the pressed one', Note: 'The group never sets it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Use native `<button>` children', Description: '`&lt;button class=&quot;l-button&quot;&gt;`, optionally wrapped in `l-dropdown` for split buttons' },
+  { Check: 'Name the group', Description: 'Add a `label` that says what the buttons have in common: `Text formatting`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Use native `<button>` children', Description: '`<button class=&quot;l-button&quot;>`, optionally wrapped in an `l-dropdown` for a split button', Note: 'The group brings no role or key to its children', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard)' },
+  { Check: 'Label icon-only buttons', Description: 'Give each one its own `aria-label`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Set `aria-pressed` on every toggle button', Description: 'Every button of a toggle group gets `true` or `false`, not only the pressed one', Note: 'The group never sets it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Use a segmented control for one choice', Description: 'When exactly one button stays pressed, prefer a [segmented control](./segmented-control) or a [radio group](./radio-group)', Note: '`aria-pressed` buttons do not say that picking one releases the others', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
+  { Check: 'Don’t wrap groups in `role=&quot;toolbar&quot;`', Description: 'A plain element is enough around several groups', Note: 'That role promises one Tab stop and arrow keys, per the [APG toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), which the groups do not implement', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
 ]" />
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to the next button in the group' },
+  { Key: 'Tab', Description: 'Moves focus to the next button in the group, then out of it' },
   { Key: 'Shift + Tab', Description: 'Moves focus to the previous button' },
   { Key: 'Enter', Description: 'Activates the focused button' },
   { Key: 'Space', Description: 'Activates the focused button' },

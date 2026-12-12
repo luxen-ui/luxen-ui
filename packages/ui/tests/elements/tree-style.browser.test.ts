@@ -1,0 +1,128 @@
+import { afterEach, describe, expect, it } from 'vite-plus/test';
+import '../../src/html/elements/tree/index.js';
+import '../../src/html/elements/tree-item/index.js';
+import type { Tree } from '../../src/html/elements/tree/tree.js';
+import type { TreeItem } from '../../src/html/elements/tree-item/tree-item.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
+import { userEvent } from './support/user-event.js';
+
+// The tree's own styles ship in its shadow roots, but they read the design
+// tokens, which `tree.browser.test.ts` does not load. This suite loads them and
+// asserts what is painted: the focus ring, the selected row, the spinner.
+import '../../src/css/tokens.css';
+
+let host: HTMLElement;
+
+afterEach(async () => {
+  host?.remove();
+  await emulateReducedMotion(false);
+  await emulateForcedColors(false);
+});
+
+async function mount(html: string): Promise<void> {
+  host = document.createElement('div');
+  host.innerHTML = html;
+  document.body.append(host);
+  await customElements.whenDefined('l-tree');
+  await customElements.whenDefined('l-tree-item');
+  // Same contract as `tree.browser.test.ts`: the tree syncs on a microtask and
+  // a MutationObserver cycle (the tab stop is set there), then each item updates.
+  const tree = host.querySelector('l-tree') as Tree & { updateComplete: Promise<unknown> };
+  await tree.updateComplete;
+  await new Promise((r) => setTimeout(r, 0));
+  await Promise.all(
+    [...host.querySelectorAll<TreeItem>('l-tree-item')].map(
+      (el) => (el as TreeItem & { updateComplete: Promise<unknown> }).updateComplete,
+    ),
+  );
+  await tree.updateComplete;
+}
+
+const FILES = `
+  <l-tree aria-label="Files">
+    <l-tree-item id="docs" selected>Documents</l-tree-item>
+    <l-tree-item id="downloads">Downloads</l-tree-item>
+  </l-tree>`;
+
+const row = (id: string) =>
+  host.querySelector(`#${id}`)!.shadowRoot!.querySelector<HTMLElement>('[part="row"]')!;
+
+/** What a system color keyword resolves to right now. */
+function systemColor(keyword: string): string {
+  const probe = document.createElement('span');
+  probe.style.color = keyword;
+  host.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+}
+
+describe('A keyboard user sees which item has focus', () => {
+  it('rings the row of the focused item, not its whole branch (WCAG 2.4.7 / RGAA 10.7)', async () => {
+    await mount(FILES);
+    await userEvent.tab();
+    const item = host.querySelector<HTMLElement>('#docs')!;
+
+    expect(document.activeElement).toBe(item);
+    expect(getComputedStyle(row('docs')).outlineStyle).toBe('solid');
+    expect(getComputedStyle(row('docs')).outlineWidth).toBe('2px');
+    expect(getComputedStyle(item).outlineStyle).toBe('none');
+    expect(getComputedStyle(row('downloads')).outlineStyle).toBe('none');
+  });
+});
+
+describe('The expand chevron is a comfortable target', () => {
+  it('answers clicks over a 24px square, wider than its 18px glyph (WCAG 2.5.8)', async () => {
+    await mount(`
+      <l-tree aria-label="Files" selection="multiple">
+        <l-tree-item id="docs">Documents
+          <l-tree-item id="photos">Photos</l-tree-item>
+        </l-tree-item>
+      </l-tree>`);
+    const root = host.querySelector('#docs')!.shadowRoot!;
+    const box = root.querySelector('[part="expand-button"]')!.getBoundingClientRect();
+    expect(box.width).toBe(18);
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+
+    // What a click lands on, 11px from the centre in each direction.
+    const hits = [
+      [cx - 11, cy],
+      [cx + 11, cy],
+      [cx, cy - 11],
+      [cx, cy + 11],
+    ].map(([x, y]) => root.elementFromPoint(x, y)?.closest('[part="expand-button"]') ?? null);
+
+    expect(hits.every((hit) => hit !== null)).toBe(true);
+  });
+});
+
+describe('l-tree honours the system display settings', () => {
+  it('stops the loading spinner under reduced motion (WCAG 2.3.3)', async () => {
+    await mount(`
+      <l-tree aria-label="Files">
+        <l-tree-item id="remote" lazy loading>Remote</l-tree-item>
+      </l-tree>`);
+    const spinner = () =>
+      host.querySelector('#remote')!.shadowRoot!.querySelector<HTMLElement>('.spinner')!;
+    expect(getComputedStyle(spinner()).animationName).not.toBe('none');
+
+    await emulateReducedMotion(true);
+
+    expect(getComputedStyle(spinner()).animationName).toBe('none');
+  });
+
+  // WebKit has no forced colors mode. Mounted once the setting is on: Firefox
+  // does not restyle a shadow root already in the page when it changes.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'keeps the selected row marked in forced colors (WCAG 1.4.11 / RGAA 3.3)',
+    async () => {
+      await emulateForcedColors(true);
+      await mount(FILES);
+
+      expect(getComputedStyle(row('docs')).backgroundColor).toBe(systemColor('Highlight'));
+      expect(getComputedStyle(row('docs')).color).toBe(systemColor('HighlightText'));
+      expect(getComputedStyle(row('downloads')).backgroundColor).not.toBe(systemColor('Highlight'));
+    },
+  );
+});

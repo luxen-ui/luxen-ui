@@ -11,7 +11,7 @@ guide. The same content renders on the docs site and feeds the generated Agent
 Skill (`packages/ui/scripts/prepare-skill-templates.mjs`), so write for both a
 human scanning the page and an agent generating markup.
 
-Reference pages: `tabs.md`, `badge.md` and `dialog.md` in `packages/docs/elements/`.
+Reference pages: `dialog.md`, `dropdown.md` and `badge.md` in `packages/docs/elements/`.
 
 Check your work: `node packages/ui/scripts/check-a11y-tables.mjs <page>`.
 
@@ -147,20 +147,24 @@ or report the reference — never leave them disagreeing.
 The same guarantee is worded the same way on every page. Start from these and
 adapt the object ("dialog", "menu", "field"…):
 
-| Old label                   | Built in title                        |
-| --------------------------- | ------------------------------------- |
-| Role (native element)       | Dialog role exposed                   |
-| Role (set by the element)   | Tab roles exposed                     |
-| Motion / Reduced motion     | Reduced motion respected              |
-| Focus state / Focus visible | Focus ring on keyboard focus          |
-| Focus management (modal)    | Focus kept out of the page behind     |
-| Focus restoration           | Focus returns to the trigger on close |
-| Focus management (roving)   | One Tab stop for the group            |
-| Expanded state              | Open state exposed                    |
-| Color contrast              | Text contrast passes                  |
-| Non-text contrast           | Border contrast passes                |
-| Target size                 | 24px minimum target                   |
-| Decorative icon / elements  | Decorative icons hidden               |
+| Old label                   | Built in title                             |
+| --------------------------- | ------------------------------------------ |
+| Role (native element)       | Dialog role exposed                        |
+| Role (set by the element)   | Tab roles exposed                          |
+| Motion / Reduced motion     | Reduced motion respected                   |
+| Focus state / Focus visible | Focus ring on keyboard focus               |
+| Focus management (modal)    | Focus kept out of the page behind          |
+| Focus restoration           | Focus returns to the trigger on close      |
+| Focus management (roving)   | One Tab stop for the group                 |
+| Expanded state              | Open state exposed                         |
+| Color contrast              | Text contrast passes                       |
+| Non-text contrast           | Border contrast passes                     |
+| Target size                 | 24px minimum target                        |
+| Decorative icon / elements  | Decorative icons hidden                    |
+| Selection shown by a mark   | Selected tab marked by more than color     |
+| Forced colors               | Selected tab visible in forced-colors mode |
+| Close button (built in)     | Close button named                         |
+| Hidden part                 | Hidden bar skipped by Tab                  |
 
 | Old label or rule                 | Your part title                      |
 | --------------------------------- | ------------------------------------ |
@@ -170,6 +174,9 @@ adapt the object ("dialog", "menu", "field"…):
 | "Use a native `<button>`…"        | Use a native `<button>`              |
 | "Never rely on `placeholder`…"    | Don’t use the placeholder as a label |
 | "Do not rely on color alone…"     | Add visible text                     |
+| `label` rendered as `aria-label`  | Show the label on the page           |
+| Long row of tabs or segments      | Fit the tabs in a 320px-wide screen  |
+| Custom colors                     | Check custom color pairs             |
 
 ### Order of the rows
 
@@ -212,10 +219,59 @@ page, sits in a different order, or cites different references.
 
 - Give both a WCAG and an RGAA criterion where both apply.
 - A row with no matching criterion takes none — don't stretch one to fit.
-- Never cite a criterion from memory. Reuse one already on the page, or check
-  it at the source first.
+- Never cite a criterion from memory. Look it up in
+  `packages/ui/scripts/a11y-criteria.json`: every WCAG 2.2 success criterion
+  (number, title, the slug of its Understanding page) and every RGAA 4.1.2
+  criterion (number, title, the success criteria it implements).
+- Read the RGAA title before citing it: the subject must be the row's subject.
+  A shared WCAG criterion is not enough.
 - URL shapes: `https://www.w3.org/WAI/WCAG22/Understanding/<slug>` and
   `https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#<n.n>`.
+
+The check script fails on a number that does not exist, a URL that leads to
+another criterion, and an RGAA criterion cited next to WCAG criteria it does
+not implement. It cannot tell whether the subject matches. The usual pairs:
+
+| The row is about                                   | Cite                    |
+| -------------------------------------------------- | ----------------------- |
+| Role, name or state of a scripted component        | WCAG 4.1.2, RGAA 7.1    |
+| Label of a form field                              | WCAG 1.3.1, RGAA 11.1   |
+| Name of a button                                   | WCAG 4.1.2, RGAA 11.9   |
+| Legend of a group of fields                        | WCAG 1.3.1, RGAA 11.6   |
+| Text alternative of an informative image           | WCAG 1.1.1, RGAA 1.1    |
+| Image or icon hidden from assistive tech           | WCAG 1.1.1, RGAA 1.2    |
+| Keys that operate the component                    | WCAG 2.1.1, RGAA 7.3    |
+| Focus that can leave the component                 | WCAG 2.1.2, RGAA 12.9   |
+| Where focus goes, and in which order               | WCAG 2.4.3, RGAA 12.8   |
+| Focus ring                                         | WCAG 2.4.7, RGAA 10.7   |
+| Content shown on hover or focus                    | WCAG 1.4.13, RGAA 10.13 |
+| Message announced without moving focus             | WCAG 4.1.3, RGAA 7.5    |
+| Text contrast                                      | WCAG 1.4.3, RGAA 3.2    |
+| Contrast of a border, an icon, a state indicator   | WCAG 1.4.11, RGAA 3.3   |
+| Information given by color alone                   | WCAG 1.4.1, RGAA 3.1    |
+| Reflow at 320 × 256 CSS pixels (400% zoom)         | WCAG 1.4.10, RGAA 10.11 |
+| Moving or auto-updating content that can be paused | WCAG 2.2.2, RGAA 13.8   |
+| Error message of a field                           | WCAG 3.3.1, RGAA 11.10  |
+| Purpose of a field (`autocomplete`)                | WCAG 1.3.5, RGAA 11.13  |
+| Content hidden from everyone, assistive tech too   | WCAG 4.1.2, RGAA 10.8   |
+| Hover or focus content reachable by keyboard       | WCAG 2.1.1, RGAA 12.11  |
+| Time limit that can be paused or extended          | WCAG 2.2.1, RGAA 13.1   |
+| Name of a group of controls (radio group)          | WCAG 1.3.1, RGAA 11.6   |
+| Target size                                        | WCAG 2.5.8 (no RGAA)    |
+| Reduced motion                                     | WCAG 2.3.3 (no RGAA)    |
+
+Traps met on real pages:
+
+- `autocomplete="one-time-code"` is not one of the purposes WCAG 1.3.5 lists:
+  it serves WCAG 3.3.8.
+- WCAG 2.4.11 is about a focused control hidden by other content (a sticky
+  header), not about the focus ring: that is WCAG 2.4.7.
+- WCAG 1.4.11 does not ask 3:1 of a decorative line or of a static label’s
+  border, only of what is needed to identify a control or its state.
+- A hover or pressed look is not a criterion. Leave it out.
+
+RGAA 4.1.2 implements WCAG 2.1: a criterion new in WCAG 2.2 (2.4.11, 2.5.7,
+2.5.8, 3.3.7, 3.3.8) has no RGAA counterpart, nor has a level AAA one (2.3.3).
 
 ## Links
 
@@ -317,13 +373,69 @@ Most rows need none.
 (`Shift + Tab`). List every key the matching
 [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) mandates.
 
+## Auditing an element
+
+Writing the section for a new element, or reviewing an existing one, is an
+audit of the element, not a copy of a neighbouring page.
+
+1. **Read the source**: the class, its CSS, the shared controllers it uses, its
+   tests and its axe fixture. A Built in row is true only if you can point at
+   the line that does it.
+2. **Read the specification**: the matching
+   [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) for a scripted
+   widget, the [HTML](https://html.spec.whatwg.org/multipage/) and
+   [HTML-AAM](https://www.w3.org/TR/html-aam-1.0/) definitions for a native
+   element, and the Understanding page of each criterion you cite.
+3. **Walk the list** and keep what applies to the element:
+
+   | Block      | Ask                                                                                                                                                                         |
+   | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | What it is | Role · name · description · states (expanded, selected, checked, pressed, disabled, invalid, busy, current) · value · relations (controls, labelled by, group)              |
+   | Focus      | Where it goes on open · where it is kept · where it returns · focus ring (2.4.7) · focus not hidden by a sticky or floating part (2.4.11)                                   |
+   | Keyboard   | Every key of the pattern (2.1.1) · no trap (2.1.2) · single-key shortcuts (2.1.4) · content on hover or focus (1.4.13)                                                      |
+   | Announces  | Status messages (4.1.3) · errors (3.3.1) · time limits (2.2.1) · moving or auto-updating content (2.2.2)                                                                    |
+   | Pointer    | Target size (2.5.8) · dragging has an alternative (2.5.7) · action on release (2.5.2) · visible label in the name (2.5.3)                                                   |
+   | Display    | Reflow at 320 × 256 CSS pixels (1.4.10) · text spacing (1.4.12) · text contrast (1.4.3) · non-text contrast (1.4.11) · color alone (1.4.1) · reduced motion · forced colors |
+   | Forms      | Label (1.3.1, 3.3.2) · input purpose (1.3.5) · no change of context on input (3.2.2)                                                                                        |
+   | Strings    | Text the element renders itself (a default label, an announcement) follows the page’s language                                                                              |
+
+   Checks that found real defects, worth repeating on every element:
+   - a `prefers-reduced-motion` block placed before a rule of the same
+     specificity never applies: read the computed duration;
+   - an icon drawn as a mask filled by `background-color` disappears in forced
+     colors, and a selection shown by a fill does too;
+   - a toggle button says its state by its name or by `aria-pressed`, never both;
+   - a `<label>` or `<l-form-field>` names the host of a shadow-DOM control, not
+     the focusable element inside it: query the control by role and name;
+   - a control that disables or removes itself while focused drops focus to the
+     page: check where focus is afterwards.
+
+4. **Sort what you found**:
+   - the element does it → a **Built in** row, in its block;
+   - the reader has to do it → a **Your part** row;
+   - the element should do it and does not → a gap. Fix the element, with a
+     test, or leave the row out and report the gap. Never tick a row the
+     element does not guarantee.
+5. **Back each Built in row with a test**, in the `Accessibility` block of the
+   element’s suite (`.claude/rules/element-tests.md`); a row about a computed
+   style goes in a `*-style` suite, which loads the real CSS. What the browser
+   does on its own (a native `<dialog>`, `<details>`, `<select>`) is stated, not
+   tested.
+6. **Reread as someone who is not an accessibility expert**: each title alone,
+   then each description. A term of art is explained in passing the first time
+   (“roving tabindex: one item at a time takes `tabindex="0"`”).
+
 ## Before you finish
 
-- [ ] Titles read as a to-do list on their own
+- [ ] Every Built in row checked against the source, and backed by a test
+- [ ] The APG pattern or the HTML definition read, every key listed
+- [ ] The audit list walked; gaps fixed or reported, none ticked
+- [ ] Titles read as a to-do list on their own, clear to a non-expert
 - [ ] No consumer obligation under **Built in**, no duplicate across groups
 - [ ] Every row is about accessibility; every **Built in** row names a mechanism
 - [ ] Every named pattern or reference is a link
-- [ ] WCAG and RGAA given where both apply, none cited from memory
+- [ ] WCAG and RGAA given where both apply, looked up in `a11y-criteria.json`,
+      and the RGAA title matches the row’s subject
 - [ ] Snippets only where shorter than prose, 8 formatted lines at most
 - [ ] `node packages/ui/scripts/check-a11y-tables.mjs <page>` passes
 - [ ] `cd packages/ui && node scripts/prepare-skill-templates.mjs`, then read

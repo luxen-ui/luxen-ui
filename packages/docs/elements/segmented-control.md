@@ -98,27 +98,67 @@ Several controls can share one filter bar. Give each its own `label` so assistiv
 
 ### Criteria
 
+Follows the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/): the control is one group of radio buttons, and the arrow keys move focus and check the segment in one step.
+
 <AccessibilityTable :data="[
-  { Check: 'Radio group roles exposed', Description: 'The host gets `role=&quot;radiogroup&quot;`; each segment gets `role=&quot;radio&quot;` with `aria-checked`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.3)' },
-  { Check: 'Control named from `label`', Description: 'It sets `aria-label` so assistive tech announces the control purpose', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'One Tab stop for the group', Description: 'Roving `tabindex`: arrows move within it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Arrow keys move the selection', Description: 'Through the segments; `Home` / `End` jump to the ends', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Radio group roles exposed', Description: 'The host gets `role=&quot;radiogroup&quot;`; each `<button>` in it gets `role=&quot;radio&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Group named from `label`', Description: 'The `label` attribute is copied to `aria-label` on the host', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)' },
+  { Check: 'Checked state exposed', Description: 'The selected segment carries `aria-checked=&quot;true&quot;`, the others `aria-checked=&quot;false&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Disabled state exposed', Description: 'With `disabled` on the control, every segment carries `aria-disabled=&quot;true&quot;` and leaves the tab order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'One Tab stop for the group', Description: 'Roving tabindex: only the selected segment takes `tabindex=&quot;0&quot;`; the arrow keys reach the others', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The focused segment draws an outline inside its box via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Arrow keys move the selection', Description: '`ArrowRight` and `ArrowDown` check the next segment, `ArrowLeft` and `ArrowUp` the previous one, wrapping at the ends; `Home` and `End` check the first and last', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Disabled segments skipped', Description: 'Arrow keys, `Home` and `End` pass over a segment with `disabled` or `aria-disabled=&quot;true&quot;`, and a click cannot select it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Segments never submit a form', Description: 'Every segment is forced to `type=&quot;button&quot;`', Note: 'A plain `<button>` in a `<form>` submits it; choosing a segment only changes the value', WCAG: '[WCAG 3.2.2](https://www.w3.org/WAI/WCAG22/Understanding/on-input), [RGAA 7.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.4)' },
+  { Check: 'Selected segment marked by more than color', Description: 'A raised pill sits behind it, on top of the darker label', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Text contrast passes', Description: 'Selected and unselected labels reach 4.5:1 on the track and on the pill', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: '24px minimum target', Description: 'A segment is 26px tall at the smallest `size`, 30px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'The pill moves in 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Selected segment visible in forced-colors mode', Description: 'The pill is painted in `Highlight` and its label in `HighlightText`', Note: 'Forced colors would otherwise repaint the pill in the page background', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Name the control', Description: 'Add a `label` describing its purpose', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Label icon-only segments', Description: 'Give each segment with no visible text its own `aria-label`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Use native `<button>` segments', Description: 'Give each one a `value`' },
-]" />
+  { Check: 'Name the control', Description: 'Add a `label` saying what the segments choose, such as “View”', Note: '`label` is not displayed: when the page shows a label, point `aria-labelledby` at it instead, so both say the same', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)', Code: 'name' },
+  { Check: 'Label icon-only segments', Description: 'Give each segment with no visible text its own `aria-label`', Note: 'The icon says nothing to a screen reader; the element logs a console warning when the name is missing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'icon' },
+  { Check: 'Use native `<button>` segments', Description: 'Give each one a `value`', Note: 'Only `<button>` elements become radio buttons; anything else is left out of the group and of the arrow keys', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Don’t move focus on `change`', Description: 'Update the view in place: no navigation, no dialog, no focus move', Note: 'Each arrow key press changes the selection, so a keyboard user passes through every segment on the way', WCAG: '[WCAG 3.2.2](https://www.w3.org/WAI/WCAG22/Understanding/on-input), [RGAA 7.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.4)' },
+  { Check: 'Fit the segments in a 320px-wide screen', Description: 'Use few segments, with short labels', Note: 'The control stays on one line and neither wraps nor scrolls: segments that do not fit widen the page', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+]">
+
+<template #name>
+
+```html
+<span id="view-label">View</span>
+<l-segmented-control aria-labelledby="view-label"> … </l-segmented-control>
+```
+
+</template>
+
+<template #icon>
+
+```html
+<button
+  value="left"
+  aria-label="Align left"
+>
+  <l-icon name="lucide:align-left"></l-icon>
+</button>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus into the control (to the selected segment)' },
-  { Key: 'ArrowRight', Description: 'Selects and focuses the next segment, wrapping' },
-  { Key: 'ArrowLeft', Description: 'Selects and focuses the previous segment, wrapping' },
-  { Key: 'ArrowDown', Description: 'Same as ArrowRight' },
-  { Key: 'ArrowUp', Description: 'Same as ArrowLeft' },
-  { Key: 'Home', Description: 'Selects and focuses the first segment' },
-  { Key: 'End', Description: 'Selects and focuses the last segment' },
+  { Key: 'Tab', Description: 'Moves focus into the control, onto the selected segment, then out of it' },
+  { Key: 'Shift + Tab', Description: 'Moves focus back into the control, onto the selected segment, then out of it' },
+  { Key: 'ArrowRight', Description: 'Checks and focuses the next enabled segment, wrapping to the first' },
+  { Key: 'ArrowDown', Description: 'Same as `ArrowRight`' },
+  { Key: 'ArrowLeft', Description: 'Checks and focuses the previous enabled segment, wrapping to the last' },
+  { Key: 'ArrowUp', Description: 'Same as `ArrowLeft`' },
+  { Key: 'Home', Description: 'Checks and focuses the first enabled segment' },
+  { Key: 'End', Description: 'Checks and focuses the last enabled segment' },
+  { Key: 'Space', Description: 'Checks the focused segment if it is not checked yet' },
 ]" />
 
 ## API reference

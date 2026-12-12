@@ -35,4 +35,17 @@
       border-radius: var(--l-radius-md);
     }
   }
+
+  /* Forced colors repaint every background with Canvas, which would erase the
+     pill — the one cue of the selected tab. System colors are kept as written,
+     so paint the pill and its label with the selection pair. */
+  @media (forced-colors: active) {
+    l-tabs[variant='enclosed'] > :first-child::before {
+      background: Highlight;
+    }
+
+    l-tabs[variant='enclosed'] > :first-child button[aria-selected='true'] {
+      color: HighlightText;
+    }
+  }
 }

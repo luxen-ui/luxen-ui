@@ -227,6 +227,9 @@ export class Carousel extends LuxenElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // A name on an element with no role is ignored: the group role is what
+    // makes the page's `aria-label` count. An authored role (`region`) wins.
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
     this.createEmbla();
   }
 
@@ -287,8 +290,26 @@ export class Carousel extends LuxenElement {
   protected updateNavigation() {
     const canScroll = this.embla.canScrollPrev() || this.embla.canScrollNext();
 
+    // Read before disabling: a disabled button gives up focus by itself.
+    const focused = this.shadowRoot!.activeElement;
+
     this.previousBtn.toggleAttribute('disabled', !this.embla.canScrollPrev());
     this.nextBtn.toggleAttribute('disabled', !this.embla.canScrollNext());
+
+    // Reaching an end disables the button that was just pressed. Hand its focus
+    // to the opposite button, or a keyboard user is sent back to the top of
+    // the page.
+    // When both ends are reached at once (every slide fits), move it to the
+    // selected dot, or to the carousel itself, rather than to a disabled arrow.
+    const stranded =
+      (focused === this.nextBtn && this.nextBtn.disabled) ||
+      (focused === this.previousBtn && this.previousBtn.disabled);
+    if (stranded) {
+      const opposite = focused === this.nextBtn ? this.previousBtn : this.nextBtn;
+      if (!opposite.disabled) opposite.focus();
+      else this._focusFallback();
+    }
+
     this.scrollButtons.classList.toggle('scroll-buttons--disabled', !canScroll);
 
     this._selectedSnap = this.embla.selectedScrollSnap();
@@ -310,6 +331,33 @@ export class Carousel extends LuxenElement {
       this.embla.reInit(this.options());
     }
   };
+
+  /**
+   * The viewport clips the slides and Embla moves them with a transform: it is
+   * never meant to scroll. A browser scrolls it all the same to reveal a
+   * focused control in a slide out of view, on top of Embla moving to that
+   * slide, and the two offsets add up to push the focused slide out again.
+   * `with-scrollbar` is the one mode where the viewport scrolls on purpose.
+   */
+  private handleViewportScroll = (event: Event) => {
+    if (this.withScrollbar) return;
+    const viewport = event.currentTarget as HTMLElement;
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  };
+
+  /** Somewhere for focus to go when neither arrow can take it. */
+  private _focusFallback() {
+    const dot = this.shadowRoot!.querySelector<HTMLElement>(
+      '[part~="button-dot"][aria-current="true"]',
+    );
+    if (dot) {
+      dot.focus();
+      return;
+    }
+    if (!this.hasAttribute('tabindex')) this.tabIndex = -1;
+    this.focus();
+  }
 
   private handleDotClick = (event: Event) => {
     const button = event.currentTarget as HTMLButtonElement;
@@ -450,10 +498,11 @@ export class Carousel extends LuxenElement {
     const edgeStart = start > 0;
     const edgeEnd = end < total;
 
+    // Plain buttons, each one a tab stop, the current one marked: not tabs,
+    // which would promise arrow-key navigation and a panel per dot.
     return html`<div
       class="dots"
       part="dots"
-      role="tablist"
     >
       ${map(snaps.slice(start, end), (_, i) => {
         const index = start + i;
@@ -464,10 +513,9 @@ export class Carousel extends LuxenElement {
         return html`<button
           part="button-dot"
           type="button"
-          role="tab"
           class="dot dot--${this.dotAppearance} ${isSelected ? 'dot--selected' : ''}"
           aria-label=${this._localize.term('goToSlide', index + 1)}
-          aria-selected=${isSelected ? 'true' : nothing}
+          aria-current=${isSelected ? 'true' : nothing}
           data-index="${index}"
           data-edge=${isEdge ? '' : nothing}
           @click=${this.handleDotClick}
@@ -484,6 +532,7 @@ export class Carousel extends LuxenElement {
         <div
           part="viewport"
           class="viewport"
+          @scroll=${this.handleViewportScroll}
         >
           <slot
             part="container"

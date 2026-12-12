@@ -41,5 +41,13 @@
       /* System icon token — re-skin it on :root, for every element at once. */
       mask: var(--l-icon-close) center / contain no-repeat;
     }
+
+    /* Forced colors paint `background-color` in Canvas, which would erase a
+       masked glyph: repaint it in the system button text color. */
+    @media (forced-colors: active) {
+      &::after {
+        background-color: ButtonText;
+      }
+    }
   }
 }

@@ -14,6 +14,21 @@ export default defineA11yFixture({
         </l-tree-item>
         <l-tree-item>Downloads</l-tree-item>
       </l-tree>`,
+    // The selected row puts its label on a tinted background.
+    selected: `
+      <l-tree aria-label="Files">
+        <l-tree-item selected>Documents</l-tree-item>
+        <l-tree-item>Downloads</l-tree-item>
+      </l-tree>`,
+    // Multiple selection adds a checkbox to every row and a partial state.
+    multiple: `
+      <l-tree aria-label="Files" selection="multiple">
+        <l-tree-item expanded>Documents
+          <l-tree-item selected>Photos</l-tree-item>
+          <l-tree-item>Invoices</l-tree-item>
+        </l-tree-item>
+        <l-tree-item disabled>Downloads</l-tree-item>
+      </l-tree>`,
     expanded: {
       html: `
         <l-tree aria-label="Files">

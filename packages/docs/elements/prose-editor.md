@@ -99,24 +99,66 @@ The editor participates in forms via its `name` attribute. The submitted value i
 
 ### Criteria
 
+The toolbar follows the APG [toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/). The editable area is a multi-line [textbox](https://www.w3.org/TR/wai-aria-1.2/#textbox) driven by [Tiptap](https://tiptap.dev/docs/editor/core-concepts/keyboard-shortcuts), which provides the editing shortcuts.
+
 <AccessibilityTable :data="[
-  { Check: 'Toolbar role exposed', Description: 'The toolbar has `role=&quot;toolbar&quot;` with an accessible label', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Active formats exposed', Description: 'Each toolbar button reflects in `aria-pressed` whether its mark or format is active', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Toolbar buttons labelled', Description: 'Icon-only buttons carry an `aria-label` and a `title` describing the action', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.3)' },
-  { Check: 'Focus shown on toolbar and editor', Description: 'Toolbar buttons show a visible focus ring; the frame border takes the focus color when the editable area is focused', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Empty required editor reported', Description: 'With `required`, an empty editor reports a `valueMissing` validation message to the form', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification)' },
+  { Check: 'Multi-line textbox role exposed', Description: 'The editable area has `role=&quot;textbox&quot;` and `aria-multiline=&quot;true&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Editor named', Description: 'The editable area takes the `aria-label` of the element, else a built-in “Rich text editor” in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Toolbar role exposed', Description: 'The buttons sit in a `role=&quot;toolbar&quot;` named “Formatting”, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Toolbar buttons named', Description: 'Each icon button carries an `aria-label` and the same text as a tooltip, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Active formats exposed', Description: 'A formatting button carries `aria-pressed`, true while its format applies at the cursor', Note: 'Buttons that run an action, such as Undo or Emoji, have no pressed state', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A toolbar button draws a ring via `:focus-visible`; the frame border takes the focus color while the editable area has focus', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Focus moves into the emoji picker', Description: 'Opening it focuses its search field; `Escape` closes it and returns focus to where it was, the editor or the Emoji button', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'One Tab stop for the toolbar', Description: 'Roving tabindex: one button at a time takes `tabindex=&quot;0&quot;`, and the arrow keys, `Home` and `End` move between the buttons', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Tab leaves the editor', Description: '`Tab` moves to the next field instead of inserting a tab; in a list it first indents the item, when it can', WCAG: '[WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)', Details: 'tab' },
+  { Check: 'No single-key shortcut', Description: 'Every formatting shortcut combines `Ctrl` or `Cmd` with a key, and works only while the editor has focus', WCAG: '[WCAG 2.1.4](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts), [RGAA 12.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.10)' },
+  { Check: 'Empty required editor reported', Description: 'With `required`, an empty editor is invalid and the form reports it on the editor', Note: 'The message, “Please fill out this field.”, is in English', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: '24px minimum target', Description: 'A toolbar button is a square of `--toolbar-button-size`, 32px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'Hover and focus colors change without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Label the editor', Description: 'Associate a visible `<label>`, or set `aria-label` on the host element' },
-  { Check: 'Order custom toolbar commands logically', Note: 'Keyboard users then meet commands in a predictable sequence' },
-]" />
+  { Check: 'Name the editor', Description: 'Set `aria-label` on `<l-prose-editor>`, in the markup', Note: 'It is read when the editor is created; a `<label>` around or before the element does not name the editable area', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Code: 'name' },
+  { Check: 'Show the label on the page', Description: 'Put the same text in visible text above the editor', Note: '`aria-label` is read by assistive tech only', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
+  { Check: 'Check the placeholder contrast', Description: 'Set `--placeholder-color` to a color that reaches 4.5:1 on the editor background when the placeholder gives an instruction', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Make slotted toolbar controls reachable', Description: 'A control in `toolbar-start` or `toolbar-end` is not part of the arrow-key navigation: leave it in the Tab order and give it a name', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+]">
+
+<template #tab>
+
+In a text editor `Tab` is expected to indent, which would keep a keyboard user inside it: the case [WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap) describes. Here `Tab` and `Shift + Tab` change the level of a list item only when the item can move; otherwise, and everywhere outside a list, they move focus as on any field. In a code block `Tab` moves focus too.
+
+The editable area comes after the toolbar in the Tab order, whichever `toolbar-placement` is used.
+
+</template>
+
+<template #name>
+
+```html
+<p>Release notes</p>
+<l-prose-editor aria-label="Release notes"></l-prose-editor>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus into the toolbar, then into the editable content' },
+  { Key: 'Tab', Description: 'Moves focus to the toolbar, then to the editable area, then out of the editor. In a list, indents the item first when it can' },
+  { Key: 'Shift + Tab', Description: 'Moves focus backwards. In a list, outdents the item first' },
+  { Key: 'ArrowRight / ArrowLeft', Description: 'In the toolbar, moves focus to the next or previous button (wraps)' },
+  { Key: 'Home / End', Description: 'In the toolbar, moves focus to the first or last button' },
+  { Key: 'Enter / Space', Description: 'In the toolbar, runs the focused button; focus goes back to the editable area, or into the emoji picker' },
   { Key: 'Ctrl/Cmd + B', Description: 'Toggles bold' },
   { Key: 'Ctrl/Cmd + I', Description: 'Toggles italic' },
   { Key: 'Ctrl/Cmd + U', Description: 'Toggles underline' },
+  { Key: 'Ctrl/Cmd + Shift + S', Description: 'Toggles strikethrough' },
+  { Key: 'Ctrl/Cmd + Shift + H', Description: 'Toggles highlight' },
+  { Key: 'Ctrl/Cmd + Alt + 1 / 2 / 3', Description: 'Toggles a heading of level 1, 2 or 3' },
+  { Key: 'Ctrl/Cmd + Shift + 8', Description: 'Toggles a bullet list' },
+  { Key: 'Ctrl/Cmd + Shift + 7', Description: 'Toggles a numbered list' },
+  { Key: 'Ctrl/Cmd + Shift + B', Description: 'Toggles a blockquote' },
+  { Key: 'Ctrl/Cmd + Alt + C', Description: 'Toggles a code block' },
   { Key: 'Ctrl/Cmd + Z', Description: 'Undo' },
   { Key: 'Ctrl/Cmd + Shift + Z', Description: 'Redo' },
   { Key: 'Escape', Description: 'Closes the emoji picker when open and returns focus to where it was before: the editor, or the Emoji button when the picker was opened from the toolbar' },

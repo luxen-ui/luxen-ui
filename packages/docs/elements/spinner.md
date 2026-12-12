@@ -50,13 +50,28 @@ Override `--indicator-color`.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Progressbar role exposed', Description: '`role=&quot;progressbar&quot;` communicates the loading state', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Named `Loading` by default', Description: 'A default `aria-label=&quot;Loading&quot;` provides the accessible name', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Progressbar role exposed', Description: 'The spinner is a `role=&quot;progressbar&quot;` with no value, which a screen reader announces as a task in progress', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Named “Loading” in the page’s language', Description: 'The name follows the closest `lang` attribute, for each translation you load; English otherwise', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Indicator takes the text color', Description: 'The spinner is painted in `currentColor`, so it has the contrast of the text around it, also in forced colors', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Mark the loading region busy', Description: 'When the spinner stands for a specific region, add `aria-busy=&quot;true&quot;` to the container being loaded' },
-  { Check: 'Name spinners that share a page', Description: 'Give each a context-specific `aria-label`, such as `aria-label=&quot;Loading search results&quot;`' },
-  { Check: 'Check the indicator contrast', Description: 'Test the indicator color at 3:1 against its background, including an `--indicator-color` override', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
-]" />
+  { Check: 'Announce what is loading', Description: 'Put the spinner and a text that says what is loading in a `role=&quot;status&quot;` element that is already on the page', Note: 'A spinner that appears is not announced by itself: only a status message is read without moving focus', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Code: 'status' },
+  { Check: 'Hide a spinner that sits next to text', Description: 'Add `aria-hidden=&quot;true&quot;` to the `<l-spinner>` when a visible text already says it is loading, as in a button', Note: 'The text already says it, and the spinner’s own name cannot be changed', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Mark the loading region busy', Description: 'When the spinner stands for a specific region, add `aria-busy=&quot;true&quot;` to the container being loaded, and remove it when done' },
+  { Check: 'Check the indicator contrast', Description: 'Test the indicator at 3:1 against its background when you set `--indicator-color`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+]">
+
+<template #status>
+
+```html
+<p role="status">
+  <l-spinner aria-hidden="true"></l-spinner>
+  Loading search results…
+</p>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ## API reference
 

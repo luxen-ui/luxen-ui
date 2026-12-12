@@ -1,16 +1,24 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/html/elements/popover/index.js';
 import type { Popover } from '../../src/html/elements/popover/popover.js';
+import { deepActiveElement } from './support/a11y.js';
+import { userEvent } from './support/user-event.js';
+import { waitUntil } from './support/timing.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // `l-popover` shares `PopoverController` with `l-tooltip`, so it inherits the
 // same anchoring contract: a panel whose `for` moves while it is open has to
 // follow, and the `aria-expanded` it wrote has to be cleaned off the element
-// that actually received it. These tests cover that contract only — the panel's
-// own click/hover/dismiss behaviour is exercised through the dropdown suite.
+// that actually received it. The first suites cover that contract; the
+// `Accessibility` block drives the panel like a person — click, Tab, Escape —
+// and asserts the state a screen reader hears and where focus ends up.
 
 let host: HTMLElement;
 
-afterEach(() => host?.remove());
+afterEach(async () => {
+  host?.remove();
+  await emulateReducedMotion(false);
+});
 
 async function mount(html: string): Promise<HTMLElement> {
   host = document.createElement('div');
@@ -136,6 +144,15 @@ describe('Retargeting an open panel', () => {
     // aria-expanded="false" would still advertise a disclosure relationship.
     expect(anchor('anchor-a').hasAttribute('aria-expanded')).toBe(false);
   });
+
+  it('drops the resting aria-expanded too when a panel that never opened leaves the DOM', async () => {
+    await mount(FORM);
+    expect(anchor('trigger').getAttribute('aria-expanded')).toBe('false');
+
+    panel('panel').remove();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(anchor('trigger').hasAttribute('aria-expanded')).toBe(false);
+  });
 });
 
 describe('reposition()', () => {
@@ -176,5 +193,218 @@ describe('reposition()', () => {
     anchor('anchor-a').remove();
     await p.reposition();
     expect(p.open).toBe(false);
+  });
+});
+
+// A mini form, the content a popover is made for. Text fields stand in for
+// every control inside the panel and around it: macOS WebKit leaves buttons
+// out of the Tab order unless a system setting is on.
+const FORM = `
+  <div style="padding: 40px">
+    <input id="before" aria-label="Before" />
+    <button id="trigger">Rename</button>
+    <l-popover id="panel" for="trigger" style="--show-duration: 0ms; --hide-duration: 0ms">
+      <input id="name" aria-label="Name" />
+    </l-popover>
+    <input id="after" aria-label="After" />
+  </div>
+`;
+
+// Opened by focus, on a field: help or suggestions that hold a control.
+const ON_FOCUS = `
+  <div style="padding: 40px">
+    <input id="before" aria-label="Before" />
+    <input id="trigger" aria-label="Password" />
+    <l-popover id="panel" for="trigger" trigger="focus" style="--show-duration: 0ms; --hide-duration: 0ms">
+      <input id="name" aria-label="Hint" />
+    </l-popover>
+    <input id="after" aria-label="After" />
+  </div>
+`;
+
+const isOpen = () => panel('panel').open;
+
+async function openByClick() {
+  await userEvent.click(anchor('trigger'));
+  await waitUntil(() => anchor('trigger').getAttribute('aria-expanded') === 'true');
+}
+
+/** Reach the trigger of `ON_FOCUS` the way a keyboard user does. */
+async function focusTriggerByTab() {
+  await userEvent.click(anchor('before'));
+  await userEvent.tab();
+  await waitUntil(() => anchor('trigger').getAttribute('aria-expanded') === 'true');
+}
+
+describe('Accessibility', () => {
+  describe('Roles and accessible names', () => {
+    it('tells the trigger is collapsed before it has ever opened (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FORM);
+      expect(anchor('trigger').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('follows the panel with aria-expanded on the trigger (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FORM);
+
+      await openByClick();
+      expect(anchor('trigger').getAttribute('aria-expanded')).toBe('true');
+
+      await userEvent.click(anchor('trigger'));
+      await waitUntil(() => !isOpen());
+      expect(anchor('trigger').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('leaves a manual anchor alone until the panel opens: it may not be a control', async () => {
+      await mount(RETARGET);
+      expect(anchor('anchor-a').hasAttribute('aria-expanded')).toBe(false);
+    });
+
+    it('sets no aria-controls: an id cannot reach into the shadow root (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FORM);
+      await openByClick();
+      expect(anchor('trigger').hasAttribute('aria-controls')).toBe(false);
+    });
+  });
+
+  describe('Keyboard interaction', () => {
+    it('closes with Escape while focus is inside the panel (WCAG 2.1.2 / RGAA 12.9)', async () => {
+      await mount(FORM);
+      await openByClick();
+      await userEvent.click(anchor('name'));
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !isOpen());
+      expect(isOpen()).toBe(false);
+    });
+
+    it('closes with Escape while focus is outside the panel (WCAG 1.4.13 / RGAA 10.13)', async () => {
+      await mount(FORM);
+      await userEvent.click(anchor('before'));
+      panel('panel').show();
+      await waitUntil(() => anchor('trigger').getAttribute('aria-expanded') === 'true');
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !isOpen());
+      expect(isOpen()).toBe(false);
+    });
+
+    it('moves into a panel opened by focus with Tab, and keeps it open (WCAG 2.1.1 / RGAA 12.11)', async () => {
+      await mount(ON_FOCUS);
+      await focusTriggerByTab();
+
+      await userEvent.tab();
+      await settle();
+      expect(deepActiveElement()).toBe(anchor('name'));
+      expect(isOpen()).toBe(true);
+    });
+
+    it('closes a panel opened by focus once Tab has left it (WCAG 1.4.13 / RGAA 10.13)', async () => {
+      await mount(ON_FOCUS);
+      await focusTriggerByTab();
+
+      await userEvent.tab();
+      await userEvent.tab();
+      await waitUntil(() => !isOpen());
+      expect(deepActiveElement()).toBe(anchor('after'));
+      expect(isOpen()).toBe(false);
+    });
+  });
+
+  describe('Focus management', () => {
+    it('does not move focus into the panel on open (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FORM);
+      await openByClick();
+      expect(panel('panel').contains(deepActiveElement())).toBe(false);
+    });
+
+    it('returns focus to the trigger when Escape closes the panel from inside (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FORM);
+      await openByClick();
+      await userEvent.click(anchor('name'));
+      expect(deepActiveElement()).toBe(anchor('name'));
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !isOpen());
+      await settle();
+      expect(deepActiveElement()).toBe(anchor('trigger'));
+    });
+
+    it('returns focus to the trigger when hide() closes the panel from inside (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FORM);
+      await openByClick();
+      await userEvent.click(anchor('name'));
+
+      panel('panel').hide();
+      await waitUntil(() => deepActiveElement() === anchor('trigger'));
+      expect(deepActiveElement()).toBe(anchor('trigger'));
+    });
+
+    it('leaves focus where the user clicked when a click outside closes the panel', async () => {
+      await mount(FORM);
+      await openByClick();
+      await userEvent.click(anchor('name'));
+
+      await userEvent.click(anchor('before'));
+      await waitUntil(() => !isOpen());
+      await settle();
+      expect(isOpen()).toBe(false);
+      expect(deepActiveElement()).toBe(anchor('before'));
+    });
+  });
+
+  describe('Display', () => {
+    const ANIMATED = `
+      <div style="padding: 40px">
+        <button id="trigger">Rename</button>
+        <l-popover id="panel" for="trigger"><input id="name" aria-label="Name" /></l-popover>
+      </div>
+    `;
+    // The element plays its 150ms hide animation once when it mounts closed.
+    // Opening before it ends cancels it, which the runner reports as an error.
+    const mountAnimated = async () => {
+      await mount(ANIMATED);
+      await new Promise((r) => setTimeout(r, 200));
+    };
+    const showDuration = () => {
+      const body = panel('panel').shadowRoot!.querySelector('[popover]')!;
+      return body.getAnimations()[0]?.effect?.getComputedTiming().duration;
+    };
+
+    it('fades the panel in over 150ms by default', async () => {
+      await mountAnimated();
+      await openByClick();
+      expect(showDuration()).toBe(150);
+    });
+
+    it('opens the panel at once under reduced motion (WCAG 2.3.3)', async () => {
+      await mountAnimated();
+      await emulateReducedMotion(true);
+      await openByClick();
+      expect(showDuration()).toBe(0);
+    });
+
+    it('keeps a panel opened by hover open while the pointer is on it (WCAG 1.4.13 / RGAA 10.13)', async () => {
+      await mount(`
+        <div style="padding: 40px">
+          <button id="trigger">Preview</button>
+          <l-popover id="panel" for="trigger" trigger="hover" style="--show-duration: 0ms; --hide-duration: 0ms">
+            <input id="name" aria-label="Name" />
+          </l-popover>
+          <div id="far" style="position: fixed; right: 4px; bottom: 4px; width: 24px; height: 24px"></div>
+        </div>
+      `);
+      await userEvent.hover(anchor('trigger'));
+      await waitUntil(() => anchor('trigger').getAttribute('aria-expanded') === 'true');
+
+      await userEvent.hover(anchor('name'));
+      // Longer than the 200ms after which a pointer resting between the trigger
+      // and the panel closes it.
+      await new Promise((r) => setTimeout(r, 400));
+      expect(isOpen()).toBe(true);
+
+      await userEvent.hover(anchor('far'));
+      await waitUntil(() => !isOpen());
+      expect(isOpen()).toBe(false);
+    });
   });
 });

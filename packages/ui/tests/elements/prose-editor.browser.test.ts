@@ -434,6 +434,60 @@ describe('Accessibility', () => {
       // ProseMirror renders a div[contenteditable="true"] which maps to "textbox".
       expect(page.getByRole('textbox').elements()).toHaveLength(1);
     });
+
+    it('declares the editable content as multi-line (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      const el = await mount(`<l-prose-editor></l-prose-editor>`);
+      expect(editorArea(el)!.getAttribute('aria-multiline')).toBe('true');
+    });
+
+    it('names the editable content from the host `aria-label`, else "Rich text editor" (WCAG 4.1.2 / RGAA 11.1)', async () => {
+      await mount(`<l-prose-editor aria-label="Description"></l-prose-editor>`);
+      expect(page.getByRole('textbox', { name: 'Description' }).elements()).toHaveLength(1);
+      host.remove();
+      await mount(`<l-prose-editor></l-prose-editor>`);
+      expect(page.getByRole('textbox', { name: 'Rich text editor' }).elements()).toHaveLength(1);
+    });
+
+    it('gives a pressed state to formatting buttons only, not to actions such as Undo (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(
+        `<l-prose-editor toolbar="bold,undo,redo,emoji,horizontal-rule"></l-prose-editor>`,
+      );
+      expect(toolbarButton('Bold').element().getAttribute('aria-pressed')).toBe('false');
+      for (const name of ['Undo', 'Redo', 'Emoji', 'Horizontal rule']) {
+        expect(toolbarButton(name).element().hasAttribute('aria-pressed')).toBe(false);
+      }
+    });
+  });
+
+  describe('Keyboard interaction (editable area)', () => {
+    it('lets Tab leave the editable area instead of inserting a tab (WCAG 2.1.2 / RGAA 12.9)', async () => {
+      const el = await mount(`<l-prose-editor></l-prose-editor><input aria-label="Next field" />`);
+      await _userEvent.click(editorArea(el)!);
+      await _userEvent.keyboard('Hello');
+      await _userEvent.tab();
+      expect(document.activeElement).toBe(host.querySelector('input'));
+      expect(el.getHTML()).toBe('<p>Hello</p>');
+    });
+
+    it('toggles bold with Ctrl or Cmd + B, a shortcut that takes a modifier key (WCAG 2.1.4 / RGAA 12.10)', async () => {
+      const el = await mount(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
+      await _userEvent.click(editorArea(el)!);
+      await _userEvent.keyboard('b');
+      await settleEl(el);
+      expect(el.getHTML()).toBe('<p>b</p>');
+      await _userEvent.keyboard('{ControlOrMeta>}b{/ControlOrMeta}');
+      await settleEl(el);
+      expect(page.getByRole('button', { name: 'Bold', pressed: true }).elements()).toHaveLength(1);
+    });
+
+    it('reports an empty required editor as invalid (WCAG 3.3.1 / RGAA 11.10)', async () => {
+      const el = await mount(`<l-prose-editor required></l-prose-editor>`);
+      expect(el.validity.valueMissing).toBe(true);
+      await _userEvent.click(editorArea(el)!);
+      await _userEvent.keyboard('Hello');
+      await settleEl(el);
+      expect(el.validity.valid).toBe(true);
+    });
   });
 
   describe('Keyboard interaction (APG toolbar pattern)', () => {

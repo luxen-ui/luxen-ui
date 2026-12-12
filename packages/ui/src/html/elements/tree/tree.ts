@@ -89,6 +89,9 @@ export class Tree extends LuxenElement {
     this._mutationObserver = new MutationObserver(() => this._syncAll());
     this._mutationObserver.observe(this, { childList: true, subtree: true });
     this.addEventListener('selection-toggle', this._onItemToggle as EventListener);
+    // A branch can be collapsed from outside (`collapseAll()`, a write to
+    // `expanded`), which no key or click handler here sees.
+    this.addEventListener('collapse', this._onItemCollapse);
 
     // Defer sync to let light DOM upgrade.
     queueMicrotask(() => this._syncAll());
@@ -98,6 +101,7 @@ export class Tree extends LuxenElement {
     super.disconnectedCallback();
     this._mutationObserver?.disconnect();
     this.removeEventListener('selection-toggle', this._onItemToggle as EventListener);
+    this.removeEventListener('collapse', this._onItemCollapse);
   }
 
   override updated(changed: PropertyValues<this>) {
@@ -192,13 +196,42 @@ export class Tree extends LuxenElement {
     return (Array.from(this.children) as TreeItem[]).filter((el) => el.tagName === tag);
   }
 
+  /**
+   * Keep exactly one item in the tab order, and keep it on an item that is
+   * shown. A stop left on an item inside a collapsed branch is unreachable, and
+   * with every other item at `-1` the whole tree would drop out of the tab
+   * sequence (WCAG 2.1.1).
+   */
   private _ensureTabStop() {
-    const items = this._visibleItems();
-    if (items.length === 0) return;
-    const hasTabStop = items.some((i) => i.tabIndex === 0);
-    if (!hasTabStop) {
-      for (const i of items) i.tabIndex = -1;
-      items[0].tabIndex = 0;
+    const visible = this._visibleItems();
+    if (visible.length === 0) return;
+    const stops = this.getAllItems().filter((i) => i.tabIndex === 0);
+    if (stops.length === 1 && visible.includes(stops[0])) return;
+
+    // Prefer a stop that is still shown, else the nearest shown ancestor of the
+    // hidden one (the branch that was collapsed over it), else the first item.
+    const itemTag = tagName('tree-item');
+    let target: TreeItem | null = stops.find((i) => visible.includes(i)) ?? stops[0] ?? null;
+    while (target && !visible.includes(target)) {
+      target = target.parentElement?.closest<TreeItem>(itemTag) ?? null;
+    }
+    target ??= visible[0];
+
+    // Read before the tab stops move: focus sitting in a branch that just
+    // collapsed follows the stop to that branch, as when the user collapses it
+    // (APG tree view), instead of being dropped on the page.
+    const active = document.activeElement;
+    const owner =
+      active instanceof HTMLElement && this.contains(active)
+        ? active.closest<TreeItem>(itemTag)
+        : null;
+    const focusWasHidden = owner !== null && !visible.includes(owner);
+
+    for (const i of stops) i.tabIndex = -1;
+    target.tabIndex = 0;
+    if (focusWasHidden) {
+      target.focus();
+      this._lastFocusedItem = target;
     }
   }
 
@@ -220,6 +253,8 @@ export class Tree extends LuxenElement {
   private _onItemToggle = (event: TreeItemSelectionToggleEvent) => {
     this._selectItem(event.item, event.checked);
   };
+
+  private _onItemCollapse = () => this._ensureTabStop();
 
   private _handleRowActivate(item: TreeItem) {
     if (item.disabled) return;
@@ -407,6 +442,14 @@ export class Tree extends LuxenElement {
   };
 
   private _onKeyDown = (event: KeyboardEvent) => {
+    // Only a key pressed on an item itself drives the tree. A button, a link or
+    // a field slotted in an item keeps its own keys: handling them here would
+    // cancel `Enter` on the button and swallow spaces typed in the field
+    // (WCAG 2.1.1). A control in an item's shadow root (its checkbox) is
+    // retargeted to the item, so it still counts as the item.
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.matches(tagName('tree-item'))) return;
+
     const current = this._lastFocusedItem ?? this._visibleItems()[0];
     if (!current) return;
 

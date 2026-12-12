@@ -24,5 +24,24 @@ export default defineA11yFixture({
         await new Promise((r) => setTimeout(r, 0));
       },
     },
+    // Each variant tints the text and the close button over its own soft fill.
+    variants: {
+      html: `<l-toast placement="top-end" style="--show-duration: 0ms; --hide-duration: 0ms"></l-toast>`,
+      setup: async (host) => {
+        const container = host.querySelector<ToastContainer>('l-toast')!;
+        for (const variant of ['info', 'success', 'warning', 'danger']) {
+          container.toast({
+            heading: variant,
+            text: 'Your changes were saved.',
+            variant,
+            duration: 0,
+          });
+        }
+        await container.updateComplete;
+        await new Promise((r) => setTimeout(r, 0));
+        await container.updateComplete;
+        await new Promise((r) => setTimeout(r, 0));
+      },
+    },
   },
 });

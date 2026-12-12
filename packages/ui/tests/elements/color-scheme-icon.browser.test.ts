@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/color-scheme-icon/index.js';
+import { emulateReducedMotion } from './support/media.js';
 import type { ColorSchemeIcon } from '../../src/html/elements/color-scheme-icon/color-scheme-icon.js';
 
 // l-color-scheme-icon has no interaction of its own — it is a glyph. So these tests
@@ -181,6 +182,43 @@ describe('Accessibility', () => {
 
       expect(icon().getAttribute('aria-hidden')).toBe('true');
       expect(icon().hasAttribute('role')).toBe(false);
+    });
+  });
+
+  // A picture takes no keyboard input: there is no APG pattern to follow, so no
+  // keyboard block — only the guarantee that nothing in it takes focus.
+  describe('Focus management', () => {
+    it('adds no tab stop', async () => {
+      await mount(`<l-color-scheme-icon label="Dark theme"></l-color-scheme-icon>`);
+      expect(icon().tabIndex).toBe(-1);
+      expect(icon().shadowRoot!.querySelectorAll('[tabindex], a, button')).toHaveLength(0);
+    });
+  });
+
+  describe('Display', () => {
+    it('takes the color of the text around it, so it has the same contrast (WCAG 1.4.11 / RGAA 3.3)', async () => {
+      await mount(
+        `<p style="color: rgb(10, 20, 30)">Dark theme <l-color-scheme-icon scheme="dark"></l-color-scheme-icon></p>`,
+      );
+      const disc = icon().shadowRoot!.querySelector('.disc')!;
+      expect(getComputedStyle(disc).fill).toBe('rgb(10, 20, 30)');
+    });
+
+    it('changes glyph without animating when reduced motion is asked (WCAG 2.3.3)', async () => {
+      await mount(`<l-color-scheme-icon scheme="light"></l-color-scheme-icon>`);
+      const parts = () =>
+        ['svg', '.disc', '.biter', '.ray'].map((selector) => {
+          const style = getComputedStyle(icon().shadowRoot!.querySelector(selector)!);
+          return [style.transitionDuration, style.transitionDelay];
+        });
+      expect(parts()[0]).toEqual(['0.5s', '0s']);
+
+      await emulateReducedMotion(true);
+      try {
+        expect(parts()).toEqual(Array.from({ length: 4 }, () => ['0s', '0s']));
+      } finally {
+        await emulateReducedMotion(false);
+      }
     });
   });
 });

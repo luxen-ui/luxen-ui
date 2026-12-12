@@ -81,17 +81,48 @@ Each iframe is its own document: the bar paints in the iframe's top layer and `I
 
 ## Accessibility
 
-The element is a positioning shell — it adds no role of its own. Slotted content keeps its native semantics: a `<button>` stays a button, a `<form>` stays a form, links remain in the focus order.
+### Criteria
+
+The element only positions its content at the edge of the screen. It handles no key of its own.
 
 <AccessibilityTable :data="[
-  { Check: 'Natural focus order kept', Description: 'Slotted content stays in the natural focus order', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order)' },
-  { Check: 'Reduced motion respected', Description: 'The slide animation collapses to instant under `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Slotted content keeps its roles', Description: 'The bar adds no role: a `<button>` stays a button, a `<form>` a form' },
+  { Check: 'Hidden bar skipped by Tab', Description: 'While the bar is hidden it is not rendered: its controls leave the `Tab` order and the accessibility tree', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Controls reached in page order', Description: '`Tab` reaches a revealed bar where `<l-sticky-bar>` sits in the markup, whatever edge it is drawn on', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Reduced motion respected', Description: 'The bar appears and leaves without sliding under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Check your content’s contrast', Description: 'Apply your own contrast tokens', Note: 'The bar inherits text and background from slotted content', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum)' },
-  { Check: 'Don’t trap focus in the bar', Note: 'It is not a dialog', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order)' },
-  { Check: 'Don’t nest live regions or modal-like behavior' },
-  { Check: 'Keep the bar action self-explanatory', Description: 'Duplicate the in-page button label rather than introducing a new verb' },
-]" />
+  { Check: 'Keep focused content clear of the bar', Description: 'Reserve the height of the bar with `scroll-padding-bottom` on `<html>`, or `scroll-padding-top` for a top bar', Note: 'The bar floats above the page: without it, a link that takes focus at the edge of the screen can sit entirely under the bar', WCAG: '[WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)', Details: 'obscured', Code: 'padding' },
+  { Check: 'Place the bar where it should be read', Description: 'Write `<l-sticky-bar>` right after the element it tracks, or first in `<body>` for a consent banner', Note: '`Tab` and a screen reader follow the order of the markup, not the edge the bar is drawn on', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Keep the bar short', Description: 'One line of text and one or two actions', Note: 'At 400% zoom the screen is 256 CSS pixels tall: a tall bar covers most of it and cannot be scrolled away', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
+  { Check: 'Check your content’s contrast', Description: 'Set the background and the text color of the bar’s content yourself', Note: 'The bar is transparent and brings no color of its own', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Name the bar’s action like the one it repeats', Description: 'Give the button in the bar the same words as the in-page button it stands for', Note: 'Two buttons that do the same thing under two names read as two different actions', WCAG: '[WCAG 3.2.4](https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification)' },
+]">
+
+<template #obscured>
+
+[WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum#intent) names sticky footers and headers among the content that typically hides a focused element, and a footer that hides it entirely is [failure F110](https://www.w3.org/WAI/WCAG22/Techniques/failures/F110).
+
+`scroll-padding` is the fix the W3C documents as [technique C43](https://www.w3.org/WAI/WCAG22/Techniques/css/C43): when the browser scrolls a focused element into view, it stops short of the reserved space.
+
+</template>
+
+<template #zoom>
+
+A 1280 × 1024 window zoomed to 400% is 320 × 256 CSS pixels, the size [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow) refers to. Its explanation warns that sticky content “can make reading content difficult if not impossible” at that size, and suggests letting it scroll with the page on small viewports.
+
+</template>
+
+<template #padding>
+
+```css
+html {
+  scroll-padding-bottom: 4.5rem;
+}
+```
+
+</template>
+
+</AccessibilityTable>
 
 ## API reference
 

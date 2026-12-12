@@ -18,6 +18,7 @@ import { userEvent } from './support/user-event.js';
 // stylesheet is loaded rather than mocked.
 import '../../src/css/preset.css';
 import '../../src/css/elements/button.css';
+import '../../src/css/elements/radio.css';
 import '../../src/css/elements/radio-group.css';
 
 let host: HTMLElement;
@@ -243,5 +244,79 @@ describe('A radio group is a form control', () => {
     host.querySelector('form')!.reset();
 
     expect(value()).toBe('yearly');
+  });
+});
+
+describe('Accessibility', () => {
+  describe('Roles and accessible names', () => {
+    it('names the group from its legend (WCAG 1.3.1 / RGAA 11.6)', () => {
+      mount(BASIC);
+      expect(page.getByRole('group', { name: 'View' }).query()).toBe(
+        host.querySelector('fieldset'),
+      );
+    });
+
+    it('names the group from aria-label when it has no legend', () => {
+      mount(`
+        <fieldset class="l-radio-group" data-appearance="button" aria-label="Density">
+          <label class="l-button"><input type="radio" name="density" checked /> Compact</label>
+          <label class="l-button"><input type="radio" name="density" /> Cosy</label>
+        </fieldset>`);
+      expect(page.getByRole('group', { name: 'Density' }).query()).toBe(
+        host.querySelector('fieldset'),
+      );
+    });
+  });
+
+  describe('Focus management', () => {
+    it('draws the ring on the segment whose hidden input has keyboard focus (WCAG 2.4.7 / RGAA 10.7)', async () => {
+      mount(BASIC);
+      await userEvent.click(host.querySelector('#before'));
+      await userEvent.tab();
+
+      const [focused, other] = Array.from(host.querySelectorAll('.l-button'), (label) =>
+        getComputedStyle(label),
+      );
+      expect(focused.outlineStyle).toBe('solid');
+      expect(focused.outlineWidth).toBe('2px');
+      // Raised above the next segment, which overlaps the shared border.
+      expect(Number(focused.zIndex)).toBeGreaterThan(Number(other.zIndex) || 0);
+      expect(other.outlineStyle).toBe('none');
+    });
+  });
+
+  describe('Target size', () => {
+    it('keeps a button segment at 24px or more at the smallest size (WCAG 2.5.8)', () => {
+      mount(`
+        <fieldset class="l-radio-group" data-appearance="button">
+          <legend>View</legend>
+          <label class="l-button" data-size="xs"><input type="radio" name="v" checked /> A</label>
+          <label class="l-button" data-size="xs"><input type="radio" name="v" /> B</label>
+        </fieldset>`);
+      for (const label of host.querySelectorAll('.l-button')) {
+        const box = label.getBoundingClientRect();
+        expect(box.width).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+      }
+    });
+
+    it.each(['horizontal', 'vertical'])(
+      'keeps the centers of two %s radio boxes 24px apart or more (WCAG 2.5.8)',
+      (orientation: string) => {
+        mount(`
+          <fieldset class="l-radio-group" data-orientation="${orientation}">
+            <legend>Plan</legend>
+            <label><input type="radio" class="l-radio" name="p" checked /> A</label>
+            <label><input type="radio" class="l-radio" name="p" /> B</label>
+          </fieldset>`);
+        const [a, b] = Array.from(host.querySelectorAll('input'), (el) =>
+          el.getBoundingClientRect(),
+        );
+        // Under 24px each, so the criterion's spacing exception has to hold.
+        expect(a.height).toBeLessThan(24);
+        const distance = Math.hypot(b.x - a.x, b.y - a.y);
+        expect(distance).toBeGreaterThanOrEqual(24);
+      },
+    );
   });
 });

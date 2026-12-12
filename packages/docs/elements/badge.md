@@ -123,13 +123,23 @@ Keep `variant` for the four interface states. A business family belongs in your 
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Text contrast passes', Description: 'Every appearance and variant meets the minimum text ratio', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Check: 'Border contrast passes', Description: 'Borders meet the non-text minimum against adjacent surfaces', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Text contrast passes', Description: 'The label is at least 4.5:1 in every variant of the `outlined`, `filled` and `filled-outlined` appearances, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" :rules="[
-  { Check: 'Add visible text', Description: 'Color alone must never carry the meaning', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
-  { Check: 'Announce changing badges', Description: 'Wrap a badge whose content changes in a `role=&quot;status&quot;` container', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Code: 'status' },
+  { Check: 'Add visible text', Description: 'Write the status in words: the variant color never carries the meaning alone', Note: 'A color has no text alternative, and not everyone tells red from green', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Give a bare count its context', Description: 'Complete a number with visually hidden text: `3` → `3 unread messages`', Note: 'A screen reader reads the badge where it stands in the page, without the layout that explains it', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)', Code: 'count' },
+  { Check: 'Label an icon that carries meaning', Description: 'Leave icons decorative next to text; an icon that stands alone takes `label` on its `<l-icon>`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Announce changing badges', Description: 'Wrap a badge whose content changes in a `role=&quot;status&quot;` container that is already on the page', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Code: 'status' },
+  { Check: 'Check `accent` badges', Description: '`accent` is under 4.5:1 with `success` and `warning` in light mode and with `info` in dark mode: pick another appearance or set your own colors', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Check: 'Check custom color pairs', Description: 'Test your own `--text-color` / `--background-color` pair for contrast', Note: 'The built-in variants are already checked; a consumer palette is not', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]">
+
+<template #count>
+
+```html
+<l-badge pill> 3<span class="l-visually-hidden"> unread messages</span> </l-badge>
+```
+
+</template>
 
 <template #status>
 

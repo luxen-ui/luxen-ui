@@ -85,27 +85,50 @@ export class Avatar extends LuxenElement {
     }
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    if (!this.interactive && !this.hasAttribute('role')) {
-      this.setAttribute('role', 'img');
-    }
-  }
+  /** True while the host's `role="img"` is ours, so an authored role is never removed. */
+  private _ownsRole = false;
+  /** True while the host's `aria-label` is ours, so an authored one is never replaced. */
+  private _ownsLabel = false;
 
   updated() {
-    // An interactive avatar renders a focusable <button>, and a role="img" node
-    // must stay a leaf in the accessibility tree — so the host carries no role
-    // or label and the inner button holds the accessible name (see render()).
-    if (this.interactive) {
-      if (this.getAttribute('role') === 'img') this.removeAttribute('role');
-      this.removeAttribute('aria-label');
-    } else {
-      if (!this.hasAttribute('role')) this.setAttribute('role', 'img');
-      if (this.name) this.setAttribute('aria-label', this.name);
-    }
+    this._syncHostSemantics();
 
     const isCircle = getComputedStyle(this).getPropertyValue('--appearance').trim() === 'circle';
     this.style.borderRadius = isCircle ? '50%' : '';
+  }
+
+  /**
+   * The host is an image only while it has a name to give: from `name`, or from
+   * an `aria-label` / `aria-labelledby` the page wrote.
+   *
+   * - No name: no role. An unnamed `role="img"` is announced as "image" with
+   *   nothing after it, and it would hide slotted text ("+5") from assistive
+   *   technologies, since the children of an image are not exposed.
+   * - `interactive`: no role either. The avatar renders a focusable `<button>`,
+   *   and an image cannot hold one; the button carries the name (see render()).
+   */
+  private _syncHostSemantics() {
+    const authoredLabel =
+      this.hasAttribute('aria-labelledby') || (!this._ownsLabel && this.hasAttribute('aria-label'));
+    // A framework binding can write `undefined` or `null`: only real text names it.
+    const name = typeof this.name === 'string' ? this.name.trim() : '';
+    const isImage = !this.interactive && (name !== '' || authoredLabel);
+
+    if (isImage && !this.hasAttribute('role')) {
+      this.setAttribute('role', 'img');
+      this._ownsRole = true;
+    } else if (!isImage && this._ownsRole) {
+      this.removeAttribute('role');
+      this._ownsRole = false;
+    }
+
+    if (isImage && !authoredLabel && name) {
+      this.setAttribute('aria-label', name);
+      this._ownsLabel = true;
+    } else if (this._ownsLabel) {
+      this.removeAttribute('aria-label');
+      this._ownsLabel = false;
+    }
   }
 
   private get _tag() {

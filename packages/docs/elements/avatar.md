@@ -126,24 +126,66 @@ Wrap avatars in `.l-avatar-group` for an overlapping stack with a surface-colore
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Image role exposed', Description: 'A default `role=&quot;img&quot;` exposes the avatar as an image', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
-  { Check: 'Avatar named from `name`', Description: '`aria-label` follows `name` automatically', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
-  { Check: 'Focus ring on interactive avatars', Description: 'With `interactive` set, it renders as a `<button>` with a focus ring and hover states', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Badge count hidden from assistive tech', Description: 'It carries `aria-hidden=&quot;true&quot;`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content)' },
-  { Check: 'Fallback when the image fails', Description: 'Initials replace a broken image, then a default icon', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content)' },
+  { Check: 'Avatar named from `name`', Description: 'With `name`, the avatar is a `role=&quot;img&quot;` whose `aria-label` is the name; an `aria-label` written on the element is kept instead', Note: 'The name stays when the picture fails to load and the initials take its place', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)', Details: 'image' },
+  { Check: 'Nameless avatar not announced', Description: 'Without `name`, the avatar takes no role and its default icon is `aria-hidden=&quot;true&quot;`', Note: 'Text slotted in it, such as “+5”, is read as plain text', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Interactive avatar exposed as a named button', Description: 'With `interactive`, the avatar renders a native `<button>` named from `name`, in place of the image role', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The button of an `interactive` avatar draws a 2px outline, 2px away from its edge, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: '24px minimum target', Description: 'Every `size` step is 24px or more, `xs` included', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Text contrast passes', Description: 'Initials and the default icon use the secondary text color on the neutral fill', Note: 'Over a custom `--color` they turn black or white, whichever the browser finds more readable on it', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)', Details: 'contrast' },
 ]" :rules="[
-  { Check: 'Name every avatar', Description: 'Set the `name` attribute', Note: 'It drives both `aria-label` and the initials fallback' },
-  { Check: 'Add `interactive` only for actions', Description: 'Use it when the avatar triggers an action, such as opening a profile menu' },
-]" />
+  { Check: 'Name the avatar', Description: 'Set `name` to the person’s name', Note: 'It is announced in place of the picture, and gives the initials shown when there is no picture', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Hide an avatar that repeats the name beside it', Description: 'Add `aria-hidden=&quot;true&quot;` to an avatar that is not `interactive` when the person’s name is written next to it', Note: 'Otherwise a screen reader says the name twice', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)', Code: 'beside' },
+  { Check: 'Say the badge count in text', Description: 'The badge is `aria-hidden=&quot;true&quot;`: add the count to an `aria-label` on the avatar, or write it in the text nearby', Note: 'On an `interactive` avatar the button takes its name from `name` alone, so use the text nearby', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)', Code: 'badge' },
+  { Check: 'Use `interactive` only for an action', Description: 'It turns the avatar into a button: add it when pressing the avatar does something, such as opening a profile menu, and always with a `name`', Note: 'A button that does nothing, or has no name, misleads keyboard and screen reader users', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Check the contrast of custom colors', Description: 'Keep 4.5:1 between the initials and a `--color` you set, above all when you also set `--text-color`, which switches off the automatic black or white', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+]">
+
+<template #image>
+
+The `<img>` inside the avatar also carries the name as its `alt`, yet the name is read once: an element with [`role="img"`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/img_role) is exposed as a single image, and what it contains is not read separately. That is also why a nameless avatar takes no role: text slotted in an unnamed image is not reliably read.
+
+</template>
+
+<template #contrast>
+
+The choice between black and white is made by the CSS [`contrast-color()`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/contrast-color) function where the browser has it; the browser picks the algorithm, so the result is readable on most colors, not a measured ratio on every one. Elsewhere the stylesheet estimates the luminance of `--color` and switches near the point where black and white contrast equally.
+
+</template>
+
+<template #beside>
+
+```html
+<l-avatar
+  name="Jane Cooper"
+  aria-hidden="true"
+></l-avatar>
+<span>Jane Cooper</span>
+```
+
+</template>
+
+<template #badge>
+
+```html
+<l-avatar
+  name="Jane Cooper"
+  badge="3"
+  aria-label="Jane Cooper, 3 unread messages"
+></l-avatar>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
-When `interactive` is set:
+When `interactive` is set, the avatar is a native button:
 
 <KeyboardTable :data="[
+  { Key: 'Tab', Description: 'Moves focus to the avatar, then to the next focusable element' },
   { Key: 'Enter', Description: 'Activates the avatar button' },
   { Key: 'Space', Description: 'Activates the avatar button' },
-  { Key: 'Tab', Description: 'Moves focus to the next focusable element' },
 ]" />
 
 ## API reference
