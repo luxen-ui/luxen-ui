@@ -5,6 +5,7 @@ import type { Tooltip } from '../../src/html/elements/tooltip/tooltip.js';
 import { deepActiveElement } from './support/a11y.js';
 import { userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // These tests drive l-tooltip the way a person would — hovering triggers with a
 // real (CDP) pointer, tabbing, pressing Escape — and assert what a user or
@@ -13,7 +14,10 @@ import { waitUntil } from './support/timing.js';
 
 let host: HTMLElement;
 
-afterEach(() => host?.remove());
+afterEach(async () => {
+  host?.remove();
+  await emulateReducedMotion(false);
+});
 
 async function mount(html: string): Promise<HTMLElement> {
   host = document.createElement('div');
@@ -455,6 +459,37 @@ describe('Accessibility', () => {
       await waitUntil(() => !cell('lonely').hasAttribute('aria-describedby'));
       expect(cell('lonely').hasAttribute('aria-describedby')).toBe(false);
     });
+
+    it('describes the trigger with an id that resolves in the trigger’s own tree (WCAG 1.3.1 / RGAA 7.1)', async () => {
+      await mount(SINGLE);
+
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => cell('lonely').hasAttribute('aria-describedby'));
+
+      // An id reference stops at a shadow root: it has to name an element of
+      // the trigger's own tree for a screen reader to read anything.
+      const id = cell('lonely').getAttribute('aria-describedby')!;
+      const described = (cell('lonely').getRootNode() as Document).getElementById(id);
+      expect(described).toBe(tip('tip'));
+      expect(described!.textContent).toContain('More information');
+    });
+
+    it('gives a tooltip without an id one of its own to be referenced by (WCAG 1.3.1 / RGAA 7.1)', async () => {
+      await mount(`
+        <div style="padding: 120px 40px 200px">
+          <button id="lonely">Learn more</button>
+          <l-tooltip for="lonely" style="--show-duration: 0ms; --hide-duration: 0ms">More information</l-tooltip>
+        </div>
+      `);
+      const anonymous = host.querySelector<Tooltip>('l-tooltip')!;
+
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => cell('lonely').hasAttribute('aria-describedby'));
+
+      const id = cell('lonely').getAttribute('aria-describedby')!;
+      expect(id).toBeTruthy();
+      expect(document.getElementById(id)).toBe(anonymous);
+    });
   });
 
   describe('Keyboard interaction (APG tooltip)', () => {
@@ -478,6 +513,80 @@ describe('Accessibility', () => {
       expect(deepActiveElement()).toBe(cell('lonely'));
     });
 
+    it('dismisses a tooltip opened by hover with Escape, wherever focus is (WCAG 1.4.13 / RGAA 10.13)', async () => {
+      await mount(SINGLE);
+
+      // Hover only: focus is not on the trigger, so its own listener hears nothing.
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => tip('tip').open);
+      expect(deepActiveElement()).not.toBe(cell('lonely'));
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !tip('tip').open);
+      expect(tip('tip').open).toBe(false);
+    });
+
+    it('leaves a manual tooltip open when Escape is pressed elsewhere in the page', async () => {
+      await mount(`
+        <div style="padding: 120px 40px 200px">
+          <button id="cell-a">Step one</button>
+          <l-tooltip id="tip-a" for="cell-a" trigger="manual" style="--show-duration: 0ms; --hide-duration: 0ms">Coach mark</l-tooltip>
+        </div>
+      `);
+      tip('tip-a').show();
+      await settle();
+      await waitUntil(() => cell('cell-a').hasAttribute('aria-describedby'));
+
+      await userEvent.keyboard('{Escape}');
+      await settle();
+      expect(tip('tip-a').open).toBe(true);
+    });
+
+    it('dismisses only the tooltip with Escape, leaving the dialog it sits in open (WCAG 1.4.13)', async () => {
+      await mount(`
+        <dialog id="modal">
+          <button id="first">First</button>
+          <button id="lonely" style="margin: 80px">Learn more</button>
+          <l-tooltip id="tip" for="lonely" style="--show-duration: 0ms; --hide-duration: 0ms">Opens the guide</l-tooltip>
+        </dialog>
+      `);
+      const modal = host.querySelector<HTMLDialogElement>('#modal')!;
+      modal.showModal();
+      await settle();
+
+      // Hover only: focus stays on the first button, so the Escape reaches the
+      // document listener, not the trigger's own.
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => tip('tip').open);
+      expect(deepActiveElement()).not.toBe(cell('lonely'));
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !tip('tip').open);
+      await settle();
+      expect(modal.open).toBe(true);
+      modal.close();
+    });
+
+    it('gives a copied tooltip its own id, so each trigger names its own text', async () => {
+      await mount(`
+        <div style="padding: 120px 40px 200px">
+          <button id="cell-a">Step one</button>
+          <button id="cell-b">Step two</button>
+          <l-tooltip for="cell-a">First hint</l-tooltip>
+        </div>
+      `);
+      const original = host.querySelector<Tooltip>('l-tooltip')!;
+      const copy = original.cloneNode(true) as HTMLElement;
+      copy.setAttribute('for', 'cell-b');
+      copy.textContent = 'Second hint';
+      original.after(copy);
+      await settle();
+
+      expect(original.id).toBeTruthy();
+      expect(copy.id).toBeTruthy();
+      expect(copy.id).not.toBe(original.id);
+    });
+
     it('hides when focus moves off the trigger (WCAG 1.4.13)', async () => {
       await mount(SINGLE);
 
@@ -487,6 +596,48 @@ describe('Accessibility', () => {
       await userEvent.tab();
       await waitUntil(() => !tip('tip').open);
       expect(tip('tip').open).toBe(false);
+    });
+  });
+
+  describe('Display', () => {
+    const ANIMATED = `
+      <div style="padding: 120px 40px 200px">
+        <button id="lonely">Learn more</button>
+        <l-tooltip id="tip" for="lonely">More information</l-tooltip>
+      </div>
+    `;
+    // The element plays its 150ms hide animation once when it mounts closed.
+    // Opening before it ends cancels it, which the runner reports as an error.
+    const mountAnimated = async () => {
+      await mount(ANIMATED);
+      await new Promise((r) => setTimeout(r, 200));
+    };
+    // Same reason: the next fixture must not appear under a resting pointer,
+    // which would open its tooltip while that first animation still runs.
+    const leave = async () => {
+      await userEvent.hover(host.lastElementChild!);
+      await waitUntil(() => openTips().length === 0);
+    };
+    const showDuration = () => {
+      const body = tip('tip').shadowRoot!.querySelector('[popover]')!;
+      return body.getAnimations()[0]?.effect?.getComputedTiming().duration;
+    };
+
+    it('fades the bubble in over 150ms by default', async () => {
+      await mountAnimated();
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => cell('lonely').hasAttribute('aria-describedby'));
+      expect(showDuration()).toBe(150);
+      await leave();
+    });
+
+    it('shows the bubble at once under reduced motion (WCAG 2.3.3)', async () => {
+      await mountAnimated();
+      await emulateReducedMotion(true);
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => cell('lonely').hasAttribute('aria-describedby'));
+      expect(showDuration()).toBe(0);
+      await leave();
     });
   });
 

@@ -320,6 +320,9 @@ export class LuxenStoriesViewer extends LuxenElement {
         this.next();
         break;
       case ' ':
+        // Space on a focused button or link activates it, as everywhere else:
+        // the shortcut only applies when focus is on nothing that uses the key.
+        if (this._usesSpace(e)) return;
         e.preventDefault();
         if (this._video.paused) this.play();
         else this.pause();
@@ -332,6 +335,16 @@ export class LuxenStoriesViewer extends LuxenElement {
         break;
     }
   };
+
+  /** True when the key was pressed on a control that acts on Space itself, slotted ones included. */
+  private _usesSpace(e: KeyboardEvent) {
+    const target = e.composedPath()[0];
+    return (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.closest('button, a[href], input, select, textarea, summary') !== null)
+    );
+  }
 
   // --- Pointer / touch (long-press to pause, tap-to-advance, swipe to close) ---
 
@@ -726,7 +739,6 @@ export class LuxenStoriesViewer extends LuxenElement {
               part="button-pause"
               class="btn btn-pause"
               aria-label=${this._paused ? 'Play' : 'Pause'}
-              aria-pressed=${this._paused ? 'true' : 'false'}
               @click=${() => (this._paused ? this.play() : this.pause())}
             >
               <${iconTag} name=${this._paused ? 'mdi:play' : 'mdi:pause'}></${iconTag}>
@@ -736,7 +748,6 @@ export class LuxenStoriesViewer extends LuxenElement {
               part="button-mute"
               class="btn btn-mute"
               aria-label=${this.muted ? this._localize.term('unmute') : this._localize.term('mute')}
-              aria-pressed=${this.muted ? 'false' : 'true'}
               @click=${() => {
                 this.muted = !this.muted;
                 this.dispatchEvent(new MuteChangeEvent(this.muted));

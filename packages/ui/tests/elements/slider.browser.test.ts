@@ -4,6 +4,7 @@ import '../../src/html/elements/slider/index.js';
 import type { Slider } from '../../src/html/elements/slider/slider.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // These tests drive l-slider the way a person would — focusing a thumb and
 // pressing arrow keys — and assert what a user (or their screen reader)
@@ -158,5 +159,88 @@ describe('with-tooltip shows the current value', () => {
     expect(
       page.getByRole('slider', { name: 'Storage' }).element().getAttribute('aria-valuetext'),
     ).toBe('60%');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Accessibility (APG slider and multi-thumb slider)
+// ---------------------------------------------------------------------------
+
+describe('Accessibility', () => {
+  describe('Roles and accessible names', () => {
+    it('exposes the orientation and the disabled state on the thumb (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      const el = await mount(
+        `<l-slider label="Volume" orientation="vertical" disabled></l-slider>`,
+      );
+      const thumb = el.shadowRoot!.querySelector('[role="slider"]')!;
+      expect(thumb.getAttribute('aria-orientation')).toBe('vertical');
+      expect(thumb.getAttribute('aria-disabled')).toBe('true');
+      expect(thumb.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('names the group of a range slider from `label` (WCAG 1.3.1 / RGAA 11.6)', async () => {
+      await mount(RANGE);
+      expect(page.getByRole('group', { name: 'Price' }).elements()).toHaveLength(1);
+    });
+
+    it('hides the value tooltip from assistive tech, which reads the value on the thumb', async () => {
+      const el = await mount(`<l-slider label="Volume" value="40" with-tooltip></l-slider>`);
+      expect(el.shadowRoot!.querySelector('.tooltip')!.getAttribute('aria-hidden')).toBe('true');
+      expect(el.shadowRoot!.querySelector('[role="slider"]')!.getAttribute('aria-valuenow')).toBe(
+        '40',
+      );
+    });
+  });
+
+  describe('Keyboard interaction (APG slider)', () => {
+    it('steps with the four arrow keys (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      const el = await mount(SINGLE);
+      await tabInto(host);
+      await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowRight}');
+      expect(el.value).toBe(43);
+      await userEvent.keyboard('{ArrowDown}{ArrowLeft}');
+      expect(el.value).toBe(41);
+    });
+
+    it('moves by a tenth of the range with Page Up and Page Down (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      const el = await mount(SINGLE);
+      await tabInto(host);
+      await userEvent.keyboard('{PageUp}');
+      expect(el.value).toBe(50);
+      await userEvent.keyboard('{PageDown}{PageDown}');
+      expect(el.value).toBe(30);
+    });
+  });
+
+  describe('Display', () => {
+    afterEach(() => emulateReducedMotion(false));
+
+    it('drops the tooltip and thumb transitions under reduced motion (WCAG 2.3.3)', async () => {
+      const el = await mount(`<l-slider label="Volume" value="40" with-tooltip></l-slider>`);
+      const tooltip = el.shadowRoot!.querySelector('.tooltip')!;
+      expect(parseFloat(getComputedStyle(tooltip).transitionDuration)).toBeGreaterThan(0);
+      await emulateReducedMotion(true);
+      expect(parseFloat(getComputedStyle(tooltip).transitionDuration)).toBe(0);
+      const disc = getComputedStyle(el.shadowRoot!.querySelector('.thumb')!, '::before');
+      expect(parseFloat(disc.transitionDuration)).toBe(0);
+    });
+  });
+
+  describe('Pointer', () => {
+    it('sets the value with a single click on the track, no drag needed (WCAG 2.5.7)', async () => {
+      const el = await mount(`<div style="width:200px">${SINGLE}</div>`);
+      const track = el.shadowRoot!.querySelector<HTMLElement>('.track')!;
+      const { width, height } = track.getBoundingClientRect();
+      await userEvent.click(track, { position: { x: width * 0.8, y: height / 2 } });
+      await settle(el);
+      expect(el.value).toBe(80);
+    });
+
+    it('gives each thumb a hit area of 24 by 24 CSS pixels (WCAG 2.5.8)', async () => {
+      const el = await mount(`<l-slider label="Volume" size="xs" value="40"></l-slider>`);
+      const box = el.shadowRoot!.querySelector('.thumb')!.getBoundingClientRect();
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeGreaterThanOrEqual(24);
+    });
   });
 });

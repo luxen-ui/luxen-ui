@@ -66,9 +66,13 @@ Add a `label` attribute. The text renders over the divider line.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Separator role exposed', Description: '`role=&quot;separator&quot;` is added in `connectedCallback`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.1)' },
-  { Check: 'Vertical orientation exposed', Description: '`aria-orientation=&quot;vertical&quot;` is added when `orientation` is vertical', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
-  { Check: 'Line contrast passes', Description: 'The divider color meets the non-text minimum against adjacent surfaces', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Separator role exposed', Description: 'The element sets `role=&quot;separator&quot;` on itself, the role of a native `<hr>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Vertical orientation exposed', Description: '`aria-orientation=&quot;vertical&quot;` is set with `orientation=&quot;vertical&quot;`; a separator is horizontal by default', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Label names the separator', Description: 'The `label` text is drawn by CSS, which a screen reader does not read here, so it is also set as `aria-label`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Label contrast passes', Description: 'The label is at least 4.5:1 on the page surface, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+]" :rules="[
+  { Check: 'Structure sections with headings', Description: 'Give each part of a page a heading or a landmark; the divider only supports them', Note: 'The line is faint by design, and many screen reader users move by headings, not by separators', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.1)' },
+  { Check: 'Hide a divider that only decorates', Description: 'Add `aria-hidden=&quot;true&quot;` when the line separates nothing a screen reader user would miss, as between two toolbar icons', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
 ]" />
 
 ## API reference

@@ -2,6 +2,7 @@
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
+import { emulateForcedColors } from './support/media.js';
 import { tabInto } from './support/user-event.js';
 
 // `.l-table` ships no JavaScript: the sort state is a platform state
@@ -272,5 +273,87 @@ describe('Sortable headers show their state', () => {
     const button = page.getByRole('button', { name: 'SKU', exact: true }).element();
     expect(document.activeElement).toBe(button);
     expect(style(button).outlineStyle).toBe('solid');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Accessibility — what the stylesheet adds to a native table. The table, its
+// headers and `aria-sort` are the page's own markup and the browser's job.
+// ---------------------------------------------------------------------------
+
+/** Relative luminance of an opaque `rgb()` / `oklch()` computed color. */
+function luminance(color: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+describe('Accessibility', () => {
+  const unsorted = () => page.getByRole('button', { name: 'Name', exact: true }).element();
+  const sorted = () => page.getByRole('button', { name: 'SKU', exact: true }).element();
+
+  describe('Display', () => {
+    it.each(['light', 'dark'])(
+      'keeps header and cell text at 4.5:1 on the table — %s (WCAG 1.4.3 / RGAA 3.2)',
+      (scheme: string) => {
+        mount(`<div style="color-scheme: ${scheme}">${TABLE()}</div>`);
+        const surface = style(cell('table')).backgroundColor;
+        expect(contrast(style(unsorted()).color, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(style(cell('td.item')).color, surface)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    it.each(['light', 'dark'])(
+      'keeps the glyph of an unsorted column at 3:1 on the table — %s (WCAG 1.4.11 / RGAA 3.3)',
+      (scheme: string) => {
+        mount(`<div style="color-scheme: ${scheme}">${TABLE()}</div>`);
+        const surface = style(cell('table')).backgroundColor;
+        expect(
+          contrast(style(unsorted(), '::after').backgroundColor, surface),
+        ).toBeGreaterThanOrEqual(3);
+      },
+    );
+
+    it('shows the sort direction by the shape of the glyph, not by its color (WCAG 1.4.1 / RGAA 3.1)', () => {
+      mount(TABLE());
+      const ascending = style(sorted(), '::after').maskImage;
+      expect(ascending).not.toBe(style(unsorted(), '::after').maskImage);
+
+      cell('th[aria-sort]').setAttribute('aria-sort', 'descending');
+      expect(style(sorted(), '::after').maskImage).not.toBe(ascending);
+    });
+
+    // WebKit has no forced colors mode.
+    it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+      'keeps the sort glyph in forced colors, in a system text color (WCAG 1.4.11 / RGAA 3.3)',
+      async () => {
+        mount(
+          TABLE().replace('<button type="button">Name</button>', '<a href="?sort=name">Name</a>'),
+        );
+        await emulateForcedColors(true);
+        try {
+          const link = page.getByRole('link', { name: 'Name', exact: true }).element();
+          // Forced colors paint the table in the page color: a glyph left to
+          // `background-color: currentColor` takes it too, and disappears.
+          const canvas = style(cell('table')).backgroundColor;
+          expect(style(sorted(), '::after').backgroundColor).toBe(style(sorted()).color);
+          expect(style(link, '::after').backgroundColor).not.toBe(canvas);
+        } finally {
+          await emulateForcedColors(false);
+        }
+      },
+    );
   });
 });

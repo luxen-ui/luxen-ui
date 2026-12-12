@@ -100,25 +100,74 @@ A replaced `<input>` can't hold children, so wrap it in `l-input-group`: the gro
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Password toggle named, its state exposed', Description: 'The button added by `password-toggle` keeps one name, `Show password`, and reports shown or hidden with `aria-pressed`', Note: 'The name is translated to the language of the page (`<html lang>`): English, French or Korean', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'toggle' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The border takes the focus color and thickens to 2px, with a soft halo around it; an adornment button draws its own 2px outline', Note: 'In forced-colors mode, where the border color is not ours to set, a 2px outline set off the field replaces it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: 'Border contrast passes', Description: 'The resting border keeps at least 3:1 against the surface: 3.5:1 in light mode, 3.7:1 in dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Placeholder contrast passes', Description: 'Placeholder text keeps at least 4.5:1 against the field in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Check: 'Invalid fields styled', Description: '`:user-invalid` and `aria-invalid=&quot;true&quot;` give the field its error style', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: '24px minimum target', Description: 'The password toggle and the browser’s date, time and clear buttons are squares as tall as the field: 26px at the smallest size', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Field readable at 400% zoom', Description: 'The field takes the width of its container and never more, so it fits a 320px wide screen', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Check: 'Field grows with the text size', Description: 'Its height is set in `rem`, so it follows the font size chosen in the browser', WCAG: '[WCAG 1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text), [RGAA 10.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.4)' },
+  { Check: 'Typed text contrast passes', Description: 'The value keeps 4.5:1 or more on the field, in light and dark mode', Note: 'A disabled field is greyed below that ratio, as the criterion allows', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Invalid border contrast passes', Description: '`:user-invalid` and `aria-invalid=&quot;true&quot;` turn the border to the danger color, at 3:1 or more against the page in light and dark mode', Note: '`:user-invalid` matches only once the user has edited the field or tried to submit', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)', Details: 'user-invalid' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Wrap the input in a `<label>`, or link one with `for` / `id`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Don’t use the placeholder as a label', Note: 'It disappears as soon as the user types' },
-  { Check: 'Link errors to the field', Description: 'Set `aria-invalid` when your own validation fails, and link a visible message with `aria-describedby`', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
-  { Check: 'Set `type` and `autocomplete`', Description: 'Pick the most specific `type`: `email`, `tel`, `url`, `number`, `search`, `date` or `time`', Note: 'The field then communicates its purpose, gets the right keyboard and validation, and benefits from autofill', WCAG: '[WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose), [RGAA 11.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.13)' },
-  { Check: 'Mark required fields with `required`', Description: 'Native `required` communicates a mandatory field to assistive tech', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
-  { Check: 'Don’t put the label in an adornment icon', Note: 'Adornment icons inside `l-input-group` are decorative' },
-  { Check: 'Label icon-only buttons', Description: 'Give every authored adornment button an `aria-label`', Note: 'The injected password toggle handles its own' },
-]" />
+  { Check: 'Label the field', Description: 'Wrap the input in a `<label>`, or link one with `for` / `id`; `l-form-field` links them for you', Note: 'In an `l-input-group` the label targets the inner `<input>`, not the group', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Don’t use the placeholder as a label', Description: 'Use it for an example value, never for the name or an instruction', Note: 'It disappears as soon as the user types, and it is fainter than the value', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'placeholder' },
+  { Check: 'State the expected format', Description: 'Give a format (`DD/MM/YYYY`) or a unit in the label, or in a hint linked with `aria-describedby`', Note: 'A unit shown as an adornment is not announced with the field', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Set `type` and `autocomplete`', Description: 'Pick the most specific `type`, and give a field about the user its `autocomplete` value: `email`, `given-name`, `current-password`…', Note: 'The browser can then fill the field, and assistive tech can tell what it is for', WCAG: '[WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose), [RGAA 11.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.13)', Details: 'purpose' },
+  { Check: 'Mark required fields with `required`', Description: 'The browser then announces the field as required and blocks an empty submit', Note: 'The attribute shows nothing by itself: say it in the label too, as `l-form-field` does with its `*`', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Link errors to the field', Description: 'When your own validation fails, set `aria-invalid=&quot;true&quot;` on the input and link a visible text message with `aria-describedby`; `l-form-field` does both', Note: 'The red border is a color cue only: the text is what identifies the error', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Use `readonly` for a value to read', Description: 'A `disabled` field leaves the Tab order, is not submitted, and its value is greyed', Details: 'readonly' },
+  { Check: 'Don’t put the label in an adornment icon', Description: 'An `<l-icon>` adornment is hidden from screen readers unless it has a `label`' },
+  { Check: 'Label icon-only buttons', Description: 'Give every adornment button you add an `aria-label`', Note: 'The injected password toggle names itself', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+]">
+
+<template #toggle>
+
+The name does not switch to “Hide password”: the [APG button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/#aboutthispattern) states that “it is critical the label on a toggle does not change when its state changes”: `aria-pressed` carries the state. A screen reader says “Show password, toggle button, pressed”.
+
+The button exists only once the element has upgraded. Without JavaScript the field stays a plain password input, with no dead button.
+
+</template>
+
+<template #user-invalid>
+
+[`:user-invalid`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:user-invalid) matches a field that fails its constraints only after the user has interacted with it, or has tried to submit the form. An empty required field is therefore not painted red on page load.
+
+The pseudo-class is a style hook. It sets no attribute, and the error text still has to be on the page: see “Link errors to the field”.
+
+</template>
+
+<template #placeholder>
+
+[MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/placeholder#accessibility_concerns) asks that a placeholder never replace a `<label>`, and notes that it is displayed at a lower contrast than the value. [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum#intent) applies to placeholder text like to any other text.
+
+</template>
+
+<template #purpose>
+
+[WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose#success-criterion) covers the fields that collect information about the user, and only the purposes in [its list](https://www.w3.org/TR/WCAG22/#input-purposes): name, email, phone, address, birthday, credit card, username, password… The `autocomplete` attribute is how HTML states one. A search box or a field about someone else takes none.
+
+</template>
+
+<template #readonly>
+
+Per [MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/readonly#attribute_interactions), a read-only control still works and can take focus, while a disabled one cannot take focus and is not submitted with the form. A read-only control takes no part in constraint validation.
+
+[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum#success-criterion) sets no contrast minimum for the text of an inactive control, which is why the greyed value of a disabled field may be hard to read.
+
+The skin gives `readonly` no look of its own: the field is drawn like an editable one.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to the input' },
-  { Key: 'Esc', Description: 'On `type=search`, clears the field (native)' },
+  { Key: 'Tab', Description: 'Moves focus to the input, then to each adornment button' },
+  { Key: 'Shift + Tab', Description: 'Moves focus back' },
+  { Key: 'Enter, Space', Description: 'On the password toggle: shows or hides the password' },
+  { Key: 'Escape', Description: 'On `type=&quot;search&quot;`: clears the field in Chrome, Edge and Firefox (browser behavior)' },
 ]" />
 
 ## API reference

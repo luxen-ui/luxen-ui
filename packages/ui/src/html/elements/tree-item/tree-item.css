@@ -51,6 +51,16 @@
   background-color: var(--l-color-bg-state-selected);
 }
 
+/* Forced colors repaint every background with Canvas, which would erase the
+   tint — the one cue of the selected row when no checkbox is shown. System
+   colors are kept as written, so paint the row with the selection pair. */
+@media (forced-colors: active) {
+  :host([selected]:not([disabled])) .item {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
 .expand {
   inline-size: var(--chevron-size);
   block-size: var(--chevron-size);
@@ -60,6 +70,17 @@
   color: var(--l-color-text-secondary);
   border-radius: 3px;
   cursor: pointer;
+  position: relative;
+}
+
+/* The chevron toggles the branch where the rest of the row selects it, so it
+   is a target of its own: widen its click area to 24px (WCAG 2.5.8) without
+   growing the glyph. It stays inside the row's own spacing (the padding before
+   it, the gap after it); a larger `--chevron-size` needs no help. */
+.expand::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, (var(--chevron-size) - 24px) / 2);
 }
 
 /* The DEFAULT chevron, the fallback of the expand-icon / collapse-icon slots:
@@ -79,6 +100,11 @@
 @media (forced-colors: active) {
   .expand-glyph {
     background-color: CanvasText;
+  }
+
+  /* On the selected row, follow the label color (see `.item` above). */
+  :host([selected]:not([disabled])) .expand-glyph {
+    background-color: HighlightText;
   }
 }
 

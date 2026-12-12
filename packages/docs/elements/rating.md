@@ -162,21 +162,65 @@ Avatar group + star rating as a trust badge.
 
 ### Criteria
 
+In edit mode the stars are a native radio group, as in the APG [radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/). A read-only rating is an image.
+
 <AccessibilityTable :data="[
-  { Check: 'Radio roles exposed in edit mode', Description: 'Edit mode uses native radio inputs, with their built-in semantics', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Focus ring on keyboard focus', Description: 'The global focus ring is drawn around the focused star (`:focus-visible`)', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'One radio per star in edit mode', Description: 'Each star is a native radio button, and the radios form one group', Note: 'The checked radio follows `value`, also when it is set by script or cleared', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Every star named', Description: 'A radio takes its entry of `labels`, else “1 star”, “2 stars”…', Note: 'The fallback names are in English', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'One Tab stop for the stars', Description: 'The radios share a group, so `Tab` enters and leaves the rating once and the arrow keys move between stars', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The focused star draws the global focus ring around it via `:focus-visible`, not the star color', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Disabled state exposed', Description: '`disabled` disables every radio', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Reduced motion respected', Description: 'A hovered star grows without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Wrap an editable rating in a visible `<label>`, or set `aria-label` on the host element', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Describe read-only ratings', Description: 'Add an `aria-label` such as `aria-label=&quot;3.5 out of 5 stars&quot;`' },
-  { Check: 'Check star color contrast', Description: 'Set `--active-color` to a color with 3:1 against the background', Note: 'The default `gold` reaches only about 1.6:1 on white', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
-]" />
+  { Check: 'Describe read-only ratings', Description: 'Set `role=&quot;img&quot;` and an `aria-label` such as “3.5 out of 5 stars” on the element, or print the score in text next to it', Note: 'On its own a read-only rating is a drawing with no text: a screen reader skips it', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)', Code: 'readonly' },
+  { Check: 'Name the group in edit mode', Description: 'Set `role=&quot;radiogroup&quot;` and an `aria-label` on the element, or wrap it in a `<fieldset>` with a `<legend>`', Note: 'Each star says “3 stars”, not what is being rated', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)', Code: 'group' },
+  { Check: 'Size the stars to 24px or more', Description: 'Set `--icon-size` to at least `24px` in edit mode, or `--spacing` so that 20px stars stand 4px apart', Note: 'The default star is 20px wide with no gap', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Check the star colors', Description: 'Set `--active-color` and `--inactive-color` to colors that reach 3:1 against the background and against each other', Note: 'The defaults, `gold` and `#ddd`, reach about 1.4:1 on white and differ by hue only', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)', Details: 'colors' },
+  { Check: 'Write `labels` in the page’s language', Description: 'One entry per star, such as “Poor” or “Excellent”', Note: 'Without it the stars are named in English', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+]">
+
+<template #readonly>
+
+```html
+<l-rating
+  value="3.5"
+  role="img"
+  aria-label="3.5 out of 5 stars"
+></l-rating>
+```
+
+</template>
+
+<template #group>
+
+```html
+<l-rating
+  edit-mode
+  name="score"
+  role="radiogroup"
+  aria-label="Rate this product"
+></l-rating>
+```
+
+</template>
+
+<template #colors>
+
+[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast) asks 3:1 for the parts of a control needed to see it and its state. An empty star at 1.4:1 on white is close to invisible for a user with low vision.
+
+[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color) adds that color must not be the only cue. Gold and light grey have nearly the same lightness, so a user who does not tell hues apart cannot count the filled stars. A filled and an empty star that differ by 3:1 in contrast [are told apart without relying on hue](https://www.w3.org/WAI/WCAG22/Techniques/general/G183).
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus into and out of the rating group' },
-  { Key: 'ArrowLeft / ArrowRight', Description: 'Moves between radio options (native radio group behavior)' },
-  { Key: 'Space', Description: 'Selects the focused radio option' },
+  { Key: 'Tab', Description: 'Moves focus to the selected star, or to the first one when none is selected; pressed again, leaves the rating' },
+  { Key: 'ArrowRight / ArrowDown', Description: 'Selects the next star (wraps)' },
+  { Key: 'ArrowLeft / ArrowUp', Description: 'Selects the previous star (wraps)' },
+  { Key: 'Space', Description: 'Selects the focused star; on the selected star, clears the rating' },
 ]" />
 
 ## API reference

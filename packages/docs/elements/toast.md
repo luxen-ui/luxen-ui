@@ -120,25 +120,51 @@ toast({
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Toasts announced politely', Description: 'The container uses `role=&quot;log&quot;` with `aria-live=&quot;polite&quot;`', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
-  { Check: 'Status roles exposed', Description: 'Items use `role=&quot;status&quot;`, or `role=&quot;alert&quot;` for the `danger` variant', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Heading and message linked', Description: 'Through `aria-labelledby` / `aria-describedby`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Timer pauses on hover and focus', Note: 'Keyboard users get the same pause as pointer users', WCAG: '[WCAG 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable)' },
-  { Check: 'Decorative elements hidden', Description: 'Icons, accent bar and timer bar carry `aria-hidden=&quot;true&quot;`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
-  { Check: 'Reduced motion respected', Description: 'Animations follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'New toasts announced without moving focus', Description: 'The stack is a live region (`role=&quot;log&quot;`, `aria-live=&quot;polite&quot;`) and each toast a `role=&quot;status&quot;` read as a whole; focus stays where it was', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Details: 'live' },
+  { Check: 'Danger toasts announced at once', Description: 'A toast with `variant=&quot;danger&quot;` has `role=&quot;alert&quot;`, which interrupts what the screen reader is saying', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Toast named from its heading', Description: '`aria-labelledby` points at the heading and `aria-describedby` at the message; without a heading, the message is the name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Close button named', Description: 'Every toast has a `<button>` named `Close`, translated to the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Decorative parts hidden', Description: 'The icon, the accent bar and the countdown bar carry `aria-hidden=&quot;true&quot;`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: '`Escape` dismisses the latest toast', Description: 'From anywhere in the page, one toast per press', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Countdown pauses on hover and focus', Description: 'Also while the browser tab is hidden; it resumes with the time that was left', Note: 'A toast with `duration: 0` has no countdown and stays until it is dismissed', WCAG: '[WCAG 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable), [RGAA 13.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.1)', Details: 'timing' },
+  { Check: 'Swipe has a button alternative', Description: 'A toast can be dragged sideways off the screen; its close button and `Escape` dismiss it without dragging', WCAG: '[WCAG 2.5.1](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures), [WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements), [RGAA 13.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.10)' },
+  { Check: '24px minimum target', Description: 'The close button is 28px wide and tall', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Fits a 320px wide screen', Description: 'Under 480px the stack takes the full width, and a long message wraps', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Check: 'Text contrast passes', Description: 'Heading and message reach 4.5:1 on the toast background, in every variant', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce`, toasts appear, leave and restack without animation', Note: 'The optional countdown bar keeps shrinking: it shows the time left', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Use a dialog when action is required', Description: 'Information that requires user action belongs in a dialog, not a toast' },
-  { Check: 'Repeat toast actions elsewhere on the page' },
-  { Check: 'Set `duration` to `5000` or longer', Note: 'For readability' },
-  { Check: 'Keep messages short', Description: 'Readable within the auto-dismiss duration' },
-  { Check: 'Use `variant=&quot;danger&quot;` for critical alerts', Note: 'It promotes the toast to `role=&quot;alert&quot;`' },
-]" />
+  { Check: 'Put `<l-toast>` in the page from the start', Description: 'Write the element in your markup instead of letting the first `toast()` call create it', Note: 'A screen reader watches a live region that [is already in the page](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role#description); a message that arrives together with its region may not be read', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Keep `variant=&quot;danger&quot;` for errors', Description: 'Use it for a failure the user has to know about now', Note: 'It turns the toast into a `role=&quot;alert&quot;`, which cuts off whatever the screen reader was reading', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Say the kind of message in words', Description: 'Write “Saved”, “Warning” or “Error” in the heading or the text', Note: 'A variant only changes colors, and the icon is hidden from screen readers', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: 'Leave enough time to read', Description: 'Keep `duration` at 5000ms or more and the message short; pass `duration: 0` for a message that must not be missed', Note: 'Hover and focus pause the countdown, but a screen reader or touch user may do neither', WCAG: '[WCAG 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable), [RGAA 13.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.1)' },
+  { Check: 'Repeat toast actions in the page', Description: 'A link passed in `html`, such as “Undo”, must also exist somewhere that does not disappear', Note: '`Tab` reaches a toast only after everything that precedes `<l-toast>` in the markup, often too late; an action the user has to take belongs in a dialog', WCAG: '[WCAG 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable), [RGAA 13.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.1)' },
+]">
+
+<template #live>
+
+A live region is a part of the page a screen reader watches: it reads what is added there, without the user moving to it. `polite` waits for the end of the current sentence.
+
+[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages#techniques) lists the roles used here among its sufficient techniques: [`role="status"`](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22) for the result of an action, [`role="alert"`](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA19) for an error, [`role="log"`](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA23) for a sequence of updates.
+
+</template>
+
+<template #timing>
+
+[WCAG 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable#intent) counts a message that disappears after a few seconds as a time limit, and gives the toast as its example. It lifts the requirement when the same information can be found without the timer.
+
+Pausing is a help, not one of the answers the criterion lists (turning the limit off, adjusting it, extending it). What settles it is on your side: a `duration` of `0`, or the same information kept somewhere in the page.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Escape', Description: 'Dismisses the most recent toast' },
-  { Key: 'Tab', Description: 'Moves focus into the toast (pauses the auto-dismiss timer)' },
+  { Key: 'Escape', Description: 'Dismisses the most recent toast, from anywhere in the page' },
+  { Key: 'Tab', Description: 'Moves focus to the close button of a toast, where `<l-toast>` sits in the page order; the countdown pauses while focus is in the toast' },
+  { Key: 'Enter', Description: 'On a close button, dismisses its toast' },
+  { Key: 'Space', Description: 'On a close button, dismisses its toast' },
 ]" />
 
 ## API reference

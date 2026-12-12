@@ -122,24 +122,64 @@ All 12 placement options with aligned variants (`-start`, `-end`).
 
 ### Criteria
 
+Follows the [APG tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/).
+
 <AccessibilityTable :data="[
-  { Check: 'Tooltip role exposed', Description: 'The popover gets `role=&quot;tooltip&quot;` and a generated `id`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Tooltip describes the trigger', Description: 'While open, the trigger gets `aria-describedby` pointing to the tooltip', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Shows on keyboard focus', Description: 'Shows on `focusin`, hides on `focusout`', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible)' },
-  { Check: 'Shows on hover without flicker', Description: 'Shows on `pointerenter`; a safe polygon hover bridge prevents flickering', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus)' },
-  { Check: '`Escape` dismisses without moving focus', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus)' },
-  { Check: 'Reduced motion respected', Description: 'Animations follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Tooltip role exposed', Description: 'The bubble has `role=&quot;tooltip&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Tooltip text describes the trigger', Description: 'While the tooltip is open, the trigger’s `aria-describedby` names the `<l-tooltip>`, which gets an `id` if it has none', Note: 'A description is read after the name of the control and never replaces it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'describedby' },
+  { Check: 'Focus stays on the trigger', Description: 'The bubble never takes focus and is not a `Tab` stop', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Shows on keyboard focus', Description: 'As soon as the trigger takes keyboard focus (`:focus-visible`), without waiting for `show-delay`; it hides when focus leaves', Note: 'A mouse click also focuses the trigger, but the pointer already drives the tooltip: the click does not show it a second time', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
+  { Check: '`Escape` hides the tooltip', Description: 'Wherever focus is, and without moving it', Note: 'Except with `trigger=&quot;manual&quot;`, where the page opens and closes the tooltip itself', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)' },
+  { Check: 'Tooltip stays while hovered', Description: 'It stays while the pointer is on the trigger, on the bubble or travelling between the two; no timer hides it', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
+  { Check: 'Text contrast passes', Description: 'The text is black or white, chosen from the luminance of `--background-color`', Note: 'A `--text-color` you set yourself replaces that choice', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Reduced motion respected', Description: 'The show and hide fades last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Name the trigger', Description: 'Give it meaningful text or an `aria-label`', Note: 'The tooltip supplements the accessible name, it doesn’t replace it' },
-  { Check: 'Don’t put interactive content in a tooltip', Description: 'Use `<l-popover>` instead' },
-  { Check: 'Keep tooltip content short and text-only' },
-]" />
+  { Check: 'Name the trigger', Description: 'Give it visible text, or an `aria-label` when it holds only an icon', Note: 'The tooltip is a description added to the name: an icon button with a tooltip and no name is announced as “button”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Code: 'name' },
+  { Check: 'Put the tooltip on a focusable control', Description: 'A `<button>`, a link or a form field', Note: 'A `<span>`, an icon or a `disabled` button never takes focus, so a keyboard user never sees its tooltip', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
+  { Check: 'Don’t put links or buttons in a tooltip', Description: 'Use [`<l-popover>`](/elements/popover) for content that holds a control', Note: 'The bubble never takes focus and lets clicks through, so a control inside it cannot be reached', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Don’t hide essential information in a tooltip', Description: 'Write what people need to complete the task in visible text', Note: 'A tooltip needs a pointer that hovers or a keyboard that focuses: a touch screen offers neither reliably' },
+]">
+
+<template #describedby>
+
+The [pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/#wai-ariaroles,states,andproperties) has the trigger reference the tooltip with `aria-describedby`. The bubble is in the element’s shadow root, and an id written in the page cannot name an element inside a shadow root. The reference therefore names the `<l-tooltip>` element, which sits in the page next to the trigger and holds the text.
+
+The attribute is set once the tooltip is open and removed when it closes, which [the `tooltip` role allows](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tooltip_role#description): “before or when the tooltip is displayed”. It replaces an `aria-describedby` already written on the trigger.
+
+</template>
+
+<template #hover>
+
+[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus) asks three things of content shown on hover or focus:
+
+- dismissible without moving the pointer or focus: `Escape` hides the tooltip;
+- hoverable: the pointer can move from the trigger onto the bubble, for instance to read it under a screen magnifier. A corridor between the two keeps it open on the way; a pointer that stops in it for 200ms hides the tooltip;
+- persistent: no timer hides it. It leaves when the pointer and focus have left, on `Escape`, or when another tooltip opens.
+
+</template>
+
+<template #name>
+
+```html
+<button
+  id="bold"
+  class="l-button"
+  aria-label="Bold"
+>
+  <l-icon name="lucide:bold"></l-icon>
+</button>
+<l-tooltip for="bold">Bold</l-tooltip>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Escape', Description: 'Dismisses the tooltip without moving focus' },
-  { Key: 'Tab', Description: 'Moving focus to the trigger shows the tooltip; moving away hides it' },
+  { Key: 'Tab', Description: 'Moving focus to the trigger shows the tooltip; moving focus away hides it' },
+  { Key: 'Escape', Description: 'Hides the tooltip without moving focus' },
 ]" />
 
 ## API reference

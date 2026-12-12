@@ -150,31 +150,59 @@ A roadmap of phases and tasks, where collapsing folds away phase details for a h
 
 ### Criteria
 
+Follows the [APG tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/), with one difference: there is no type-ahead, so typing a letter does not jump to an item.
+
 <AccessibilityTable :data="[
-  { Check: 'Tree roles exposed', Description: '`tree` on the container, `treeitem` on items, `group` on groups', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'One Tab stop for the tree', Description: 'Roving tabindex: only one item is in the tab order at a time; arrow keys move focus within the tree', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Open state exposed', Description: 'Branches reflect it in `aria-expanded`; leaf nodes omit the attribute', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Selection exposed', Description: 'Selected items carry `aria-selected=&quot;true&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Multiple selection exposed', Description: 'The container has `aria-multiselectable=&quot;true&quot;` when `selection=&quot;multiple&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Disabled items stay discoverable', Description: 'They carry `aria-disabled=&quot;true&quot;` and stay in the DOM', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Reduced motion respected', Description: 'Chevron rotation and the spinner follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Tree roles exposed', Description: '`tree` on `<l-tree>`, `treeitem` on each `<l-tree-item>`, `group` around the children of a branch', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Level and position exposed', Description: 'Every item carries `aria-level`, `aria-posinset` and `aria-setsize`, updated when items are added or removed', Note: 'A screen reader announces “level 2, 3 of 5” even when a lazy branch has not loaded its items yet', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Open state exposed', Description: 'A branch carries `aria-expanded`, a `lazy` item included; an item with no children carries none', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Selection exposed', Description: 'A selected item carries `aria-selected=&quot;true&quot;`, the others `aria-selected=&quot;false&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Multiple selection exposed', Description: '`<l-tree>` carries `aria-multiselectable=&quot;true&quot;` when `selection=&quot;multiple&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Row checkbox hidden from assistive tech', Description: 'With `selection=&quot;multiple&quot;`, the checkbox drawn in each row is `aria-hidden` and out of the tab order', Note: 'The item’s `aria-selected` already says it, so the state is not announced twice', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Disabled state exposed', Description: 'A disabled item carries `aria-disabled=&quot;true&quot;` and cannot be selected', Note: 'The arrow keys still reach it, as the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) advises for tree items', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Loading state exposed', Description: 'An item carries `aria-busy=&quot;true&quot;` while its `loading` attribute is set', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'One Tab stop for the tree', Description: 'Roving tabindex: one item at a time takes `tabindex=&quot;0&quot;`, the first one at the start, then the last one focused', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus kept when a branch collapses', Description: 'When a collapsing branch holds the focused item or the Tab stop, both move to the branch itself', Note: 'Also when the page collapses it, with `collapseAll()` or the `expanded` property', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The row of the focused item draws an outline via `:focus-visible`, not the whole branch under it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Arrow keys move through the tree', Description: '`ArrowDown` and `ArrowUp` step through the visible items, `ArrowRight` and `ArrowLeft` open, close, enter and leave a branch, `Home` and `End` go to the ends', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Controls in an item keep their keys', Description: 'A button, link or field placed in an item is reached with `Tab`, and `Enter`, `Space`, the arrow keys and typed text go to it, not to the tree', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Focus can leave the tree', Description: '`Tab` and `Shift + Tab` move on to the next and previous focusable element of the page', WCAG: '[WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)' },
+  { Check: 'Text contrast passes', Description: 'Item text reaches 4.5:1, on a selected row too', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: '24px minimum target', Description: 'A row is at least `--row-height` tall, 28px by default; the chevron answers clicks over a 24px square', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'The loading spinner stops turning under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Selected item visible in forced-colors mode', Description: 'The selected row is painted in `Highlight`, its text and chevron in `HighlightText`', Note: 'Forced colors would otherwise remove the tint that marks it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Give every item visible text', Note: 'It provides the item’s accessible name' },
-  { Check: 'Use `selection=&quot;leaf&quot;` for leaf-only values', Description: 'Choose it when branches are never valid values', Note: 'It prevents keyboard users from accidentally selecting aggregations' },
-]" />
+  { Check: 'Name the tree', Description: 'Put `aria-labelledby` on `<l-tree>` when a visible heading introduces it, else an `aria-label`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'name' },
+  { Check: 'Give every item visible text', Description: 'Also next to an icon in the `prefix` slot', Note: 'It is the item’s accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Keep item labels short', Description: 'Put long text in the `content` slot, which wraps', Note: 'A label stays on one line and is cut with an ellipsis when the row is too narrow, at 400% zoom for instance', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Check: 'Set `loading` while a branch loads', Description: 'On `lazy-load`, set `loading` on the item; once its children are added, remove `loading` and `lazy`', Note: 'The element then sets and clears `aria-busy`, and shows a spinner in place of the chevron', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Use `selection=&quot;leaf&quot;` for leaf-only values', Description: 'Choose it when branches are never valid values', Note: '`Enter` and `Space` then only open or close a branch, so a keyboard user cannot select a folder by mistake' },
+]">
+
+<template #name>
+
+```html
+<h2 id="files-title">Files</h2>
+<l-tree aria-labelledby="files-title">…</l-tree>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'ArrowDown', Description: 'Moves focus to the next visible item' },
-  { Key: 'ArrowUp', Description: 'Moves focus to the previous visible item' },
-  { Key: 'ArrowRight', Description: 'Expands a collapsed branch, or moves to the first child when already expanded' },
-  { Key: 'ArrowLeft', Description: 'Collapses an expanded branch, or moves to the parent item' },
-  { Key: 'Home', Description: 'Moves focus to the first visible item' },
+  { Key: 'Tab', Description: 'Moves focus into the tree, onto the item that had focus last (the first item at the start), then on to a control inside that item, then out of the tree' },
+  { Key: 'ArrowDown', Description: 'Moves focus to the next visible item, without opening or closing anything' },
+  { Key: 'ArrowUp', Description: 'Moves focus to the previous visible item, without opening or closing anything' },
+  { Key: 'ArrowRight', Description: 'On a closed branch, opens it. On an open branch, moves focus to its first child. On an item with no children, does nothing' },
+  { Key: 'ArrowLeft', Description: 'On an open branch, closes it. On a closed branch or an item with no children, moves focus to its parent' },
+  { Key: 'Home', Description: 'Moves focus to the first item' },
   { Key: 'End', Description: 'Moves focus to the last visible item' },
-  { Key: 'Enter', Description: 'Activates the item (selects or toggles expansion depending on mode)' },
-  { Key: 'Space', Description: 'Activates the item (selects or toggles expansion depending on mode)' },
-  { Key: '*', Description: 'Expands all sibling branches of the focused item' },
+  { Key: 'Enter', Description: 'Selects the focused item and opens or closes it if it is a branch. With `selection=&quot;multiple&quot;`, selects or unselects it; with `&quot;leaf&quot;`, a branch only opens or closes; with `&quot;none&quot;`, only opens or closes' },
+  { Key: 'Space', Description: 'Same as `Enter`' },
+  { Key: '*', Description: 'Opens every branch at the same level as the focused item' },
 ]" />
 
 ### Selectors & testing

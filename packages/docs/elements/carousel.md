@@ -115,20 +115,76 @@ Drag-free with scrollbar and outside navigation buttons.
 
 ### Criteria
 
+The controls are built in; the names are yours. The roles used are those of the [APG carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#wai-ariaroles,states,andproperties).
+
 <AccessibilityTable :data="[
-  { Check: 'Slides exposed as groups', Description: 'Each `<l-carousel-item>` has `role=&quot;group&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Dots exposed as tabs', Description: 'Each dot has `role=&quot;tab&quot;`, an `aria-label` and `aria-selected`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Arrows disabled at the ends', Description: 'Previous and next buttons are `disabled` at the scroll boundaries', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
+  { Check: 'Carousel exposed as a group', Description: 'The element takes `role=&quot;group&quot;`, so the `aria-label` you write on it is announced; a `role` you set, such as `region`, is kept', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Slides exposed as groups', Description: 'Each `<l-carousel-item>` takes `role=&quot;group&quot;`, which lets it carry a name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Buttons named', Description: 'Native buttons labelled “Previous slide”, “Next slide” and “Toggle fullscreen”, in the page’s language once its translation is imported (`luxen-ui/translations/fr`)', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Dots named, current one marked', Description: 'Each dot is a button labelled “Go to slide 2”; the dot of the slide on screen has `aria-current=&quot;true&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'dots' },
+  { Check: 'Arrows unavailable at the ends', Description: 'On the first and on the last slide, the button that leads nowhere is `disabled`: dimmed when the buttons sit outside the slides, hidden when they sit over them', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Focus kept in the carousel at the ends', Description: 'When the arrow just pressed becomes `disabled`, focus moves to the opposite arrow', Note: 'A disabled button gives up focus, which would send a keyboard user back to the top of the page', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focused slide brought on screen', Description: 'Tab into a link or a field of a slide out of view, and the carousel moves to that slide', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'Arrows and dots draw a 2px outline via `:focus-visible`; around an arrow, a band of the surface color keeps the ring apart from the picture behind', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Every control reachable with Tab', Description: 'Arrows, dots and the fullscreen button are native buttons, each one a Tab stop', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Autoplay stops on keyboard focus', Description: 'With `autoplay`, rotation stops when focus enters the carousel, or when a slide is pressed or dragged, and does not restart by itself, as the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#keyboardinteraction) asks', Note: 'This alone is not a pause control: see “Add a pause button” above' },
+  { Check: 'Slides reachable without dragging', Description: 'The arrows and the dots do with a click what a drag or a swipe does', WCAG: '[WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements)' },
+  { Check: '24px minimum target', Description: 'Arrows are 48px, the fullscreen button at least 36px, each dot at least 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
 ]" :rules="[
-  { Check: 'Add alt text to slide images', Description: 'Give every image inside a carousel item meaningful `alt` text' },
-  { Check: 'Name the carousel', Description: 'Add a descriptive `aria-label` to the carousel element when context is needed' },
-]" />
+  { Check: 'Name the carousel', Description: 'Add an `aria-label` that says what it holds, such as “Product photos”', Note: 'Add `role=&quot;region&quot;` as well to list it among the landmarks of the page', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'names' },
+  { Check: 'Name every slide', Description: 'Give each `<l-carousel-item>` an `aria-label` with its position, such as “2 of 5”, or its title', Note: 'Slides get no name by themselves: without one, a screen reader user cannot tell where a slide starts or how many there are', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Add alt text to slide images', Description: 'Give every image in a slide an `alt` that says what it shows, or an empty `alt` when it is decoration', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Add a pause button to an autoplaying carousel', Description: 'The carousel has no pause control: put a button before it that calls `stop()` and `play()` on `carousel.embla.plugins().autoplay`', Note: 'Content that moves by itself for more than 5 seconds needs a way to pause it that everyone can find', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)', Details: 'pause-why', Code: 'pause' },
+  { Check: 'Open the fullscreen view yourself', Description: 'The `with-fullscreen` button only fires a `fullscreen` event: open the larger view in a modal, such as [`<l-dialog>`](/elements/dialog), so that focus moves into it and comes back to the button on close', Note: 'Leave `with-fullscreen` out if nothing listens: a button that does nothing misleads', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Set the control colors on a dark background', Description: 'The defaults of `--dot-color`, `--dot-color-active`, `--button-bg` and `--button-arrow-color` are fixed light-theme colors: set them so that arrows and dots keep 3:1 against what is behind them', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+]">
+
+<template #dots>
+
+The dots are plain buttons, not tabs. The [APG](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#aboutthispattern) describes both: a “tabbed” carousel, whose dots are one Tab stop moved through with the arrow keys and where each dot owns one slide, and a “grouped” one, whose dots are buttons, each a Tab stop. A dot here can stand for several slides at once (`slides-to-scroll`, several slides per view), which the tabs pattern cannot describe.
+
+</template>
+
+<template #pause-why>
+
+[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide#success-criterion) covers anything that moves by itself for more than five seconds beside other content. Stopping on focus helps keyboard users, but a person using a mouse or a screen reader’s reading keys never moves focus into the carousel. The [APG](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#keyboardinteraction) puts the pause button first in the Tab order, before the slides.
+
+</template>
+
+<template #names>
+
+```html
+<l-carousel aria-label="Product photos">
+  <l-carousel-item aria-label="1 of 3">…</l-carousel-item>
+  <l-carousel-item aria-label="2 of 3">…</l-carousel-item>
+  <l-carousel-item aria-label="3 of 3">…</l-carousel-item>
+</l-carousel>
+```
+
+</template>
+
+<template #pause>
+
+```js
+const autoplay = carousel.embla.plugins().autoplay;
+
+pauseButton.addEventListener('click', () => {
+  const playing = autoplay.isPlaying();
+  playing ? autoplay.stop() : autoplay.play();
+  pauseButton.textContent = playing ? 'Play slides' : 'Pause slides';
+});
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus between navigation buttons' },
-  { Key: 'Enter', Description: 'Activates the focused button (next, previous, or dot)' },
+  { Key: 'Tab', Description: 'Moves focus to the next control or to the next link or field of a slide; a slide out of view comes on screen when focus enters it' },
+  { Key: 'Shift + Tab', Description: 'Moves focus the other way' },
+  { Key: 'Enter', Description: 'Activates the focused button (previous, next, a dot, fullscreen)' },
   { Key: 'Space', Description: 'Activates the focused button' },
 ]" />
 

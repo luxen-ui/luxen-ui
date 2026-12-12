@@ -322,6 +322,27 @@ describe('Accessibility', () => {
       expect(page.getByRole('radio').elements()).toHaveLength(3);
     });
 
+    it('takes its name from a visible label through aria-labelledby (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`
+        <span id="view-label">Layout</span>
+        <l-segmented-control aria-labelledby="view-label" value="list">
+          <button value="list">List</button>
+          <button value="board">Board</button>
+        </l-segmented-control>
+      `);
+      expect(page.getByRole('radiogroup', { name: 'Layout' }).elements()).toHaveLength(1);
+    });
+
+    it('exposes every segment of a disabled control as disabled (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`
+        <l-segmented-control label="View" value="board" disabled>
+          <button value="list">List</button>
+          <button value="board">Board</button>
+        </l-segmented-control>
+      `);
+      expect(page.getByRole('radio', { disabled: true }).elements()).toHaveLength(2);
+    });
+
     it('marks exactly one radio checked (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(BASIC);
       expect(page.getByRole('radio', { checked: true }).elements()).toHaveLength(1);
@@ -385,6 +406,30 @@ describe('Accessibility', () => {
       await userEvent.keyboard('{Home}');
       await settle();
       expect(radio('List', { checked: true }).elements()).toHaveLength(1);
+    });
+  });
+
+  describe('In a form', () => {
+    it('choosing a segment does not submit the form (WCAG 3.2.2 / RGAA 7.4)', async () => {
+      await mount(`
+        <form>
+          <l-segmented-control name="metric" label="Metric" value="cost">
+            <button value="volume">Volume</button>
+            <button value="cost">Cost</button>
+          </l-segmented-control>
+        </form>
+      `);
+      let submitted = 0;
+      host.querySelector('form')!.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitted++;
+      });
+
+      await userEvent.click(radio('Volume'));
+      await settle();
+
+      expect(radio('Volume', { checked: true }).elements()).toHaveLength(1);
+      expect(submitted).toBe(0);
     });
   });
 

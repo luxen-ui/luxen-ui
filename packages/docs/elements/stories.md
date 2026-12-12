@@ -92,25 +92,55 @@ Slot a CTA into `<l-story slot="cta">`. The viewer surfaces it only on the activ
 
 ### Criteria
 
+This section covers the three elements that work together: the row (`<l-stories>`), its thumbnails ([`<l-story>`](/elements/story)) and the viewer ([`<l-stories-viewer>`](/elements/stories-viewer)).
+
 <AccessibilityTable :data="[
-  { Check: 'List and dialog roles exposed', Description: 'The row is a `list` of triggers, the viewer a native modal `<dialog>`, the progress bar a `role=&quot;progressbar&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Thumbnails named from `label`', Description: 'Each thumbnail uses `label` as its `aria-label`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Story changes announced', Description: 'The viewer announces &quot;Story X of N — label&quot; on change', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Thumbnails exposed as a list of buttons', Description: 'The row takes `role=&quot;list&quot;`, each story `role=&quot;listitem&quot;`, and each thumbnail is a native `<button>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.3)' },
+  { Check: 'Thumbnails named from `label`', Description: 'Each thumbnail button takes `label` as its `aria-label`, and shows it as its caption', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Viewer exposed as a named dialog', Description: 'A native modal `<dialog>` in the shadow root, labelled “Stories”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Viewer buttons named', Description: 'Close, Pause, Unmute, Previous story and Next story are native buttons with an `aria-label`', Note: 'Pause becomes Play and Unmute becomes Mute: the name alone tells the state, with no `aria-pressed` beside it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Details: 'toggle' },
+  { Check: 'Chapters exposed as a progress bar', Description: 'A `role=&quot;progressbar&quot;` named “Story progress”, whose value is the chapter on screen out of the number of chapters', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Focus moves into the viewer on open', Description: 'To its Close button, the first control of the dialog', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Check: 'Focus kept out of the page behind', Description: 'The native modal `<dialog>` makes the rest of the page inert', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Focus returns to the thumbnail on close', Description: 'Closing restores focus to the originating thumbnail', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Video opens muted', Description: 'Only a user gesture unmutes it: `m` or the mute toggle', WCAG: '[WCAG 1.4.2](https://www.w3.org/WAI/WCAG22/Understanding/audio-control)' },
-  { Check: 'Reduced motion respected', Description: 'Transitions and progress fill smoothing follow `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Focus returns to a thumbnail on close', Description: 'To the thumbnail of the story that was on screen, which may not be the one that opened the viewer', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline via `:focus-visible`: around the picture of a thumbnail, and in the viewer a light ring edged with a dark band, readable on any video frame', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Every viewer action has a key', Description: 'The arrow keys change chapter or story, Space pauses, `M` mutes and Escape closes', Note: 'On a focused button or link, Space activates it, as it does everywhere else', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Story changes announced', Description: 'A polite live region (`aria-live=&quot;polite&quot;`) holds “Story 2 of 5”, the label, and the chapter when the story has several', Note: 'A screen reader reads it when the story changes, without focus moving', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Playback can be paused', Description: 'The Pause button and Space stop the video, its progress bar and the move to the next story', Note: 'Holding a press on the video pauses it for as long as it is held', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+  { Check: 'Video opens muted', Description: 'Sound starts only when the person asks for it, with `M` or the Unmute button', WCAG: '[WCAG 1.4.2](https://www.w3.org/WAI/WCAG22/Understanding/audio-control), [RGAA 4.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#4.10)' },
+  { Check: 'Swipes have a tap alternative', Description: 'Swiping sideways changes story and swiping down closes; a tap on the left or the right of the video, and the Close button, do the same without a swipe', WCAG: '[WCAG 2.5.1](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures), [RGAA 13.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.10)' },
+  { Check: '24px minimum target', Description: 'Viewer buttons are 32px discs with a 44px hit area', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce` the viewer opens and closes without a transition, the progress fill is not smoothed, and thumbnails neither grow on hover nor `pulse`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Label every story', Description: 'Set a `label` on every `l-story`', Note: 'It becomes the trigger `aria-label`' },
-]" />
+  { Check: 'Label every story', Description: 'Set `label` on every `<l-story>`: it names the thumbnail button and is announced when the story starts', Note: 'Without it, every thumbnail is announced as “Open story”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Burn captions into videos with speech', Description: 'The viewer shows no caption track: draw the captions in the video itself', Note: 'Stories open muted, so most people read them before they listen', WCAG: '[WCAG 1.2.2](https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded), [RGAA 4.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#4.3)', Details: 'captions' },
+  { Check: 'Say in text what a video shows', Description: 'When the pictures carry information that the sound does not give, write it in the `cta` slot or on the page', Note: 'A person who cannot see the video gets only its sound and the story label', WCAG: '[WCAG 1.2.3](https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded), [RGAA 4.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#4.1)' },
+  { Check: 'Offer a way to stop looping previews', Description: 'A `preview` video loops for as long as its thumbnail is on screen and has no pause control: leave it out, or add a button that removes the `preview` attributes', Note: 'Content that moves by itself for more than 5 seconds needs a way to stop it', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+]">
+
+<template #toggle>
+
+A toggle button tells its state in one of two ways, never both: a fixed name with `aria-pressed`, or a name that changes. With both, “Mute, pressed” would be heard on a video that is playing with sound. The [APG button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/#aboutthispattern) asks that the label of a toggle with `aria-pressed` does not change; the [APG carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#wai-ariaroles,states,andproperties) names its play and pause button the way the viewer does.
+
+</template>
+
+<template #captions>
+
+Captions drawn in the picture are called open captions, and [WCAG accepts them](https://www.w3.org/WAI/WCAG22/Techniques/general/G93): the criterion asks that captions exist, not that they can be switched off.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Enter', Description: 'Opens the viewer at the focused thumbnail' },
-  { Key: 'Arrow Left / Right', Description: 'Previous / next chapter (crosses into the previous / next story at the chapter boundary)' },
-  { Key: 'Space', Description: 'Toggles play/pause' },
-  { Key: 'M', Description: 'Toggles mute' },
+  { Key: 'Enter, Space', Description: 'On a thumbnail: opens the viewer at that story' },
+  { Key: 'Tab, Shift + Tab', Description: 'In the viewer: moves between its buttons and the controls of the `cta` slot, never to the page behind' },
+  { Key: 'Arrow Right', Description: 'Next chapter, then the next story after the last chapter; closes the viewer after the last story' },
+  { Key: 'Arrow Left', Description: 'Restarts the chapter; within its first second, goes to the previous chapter, then to the previous story' },
+  { Key: 'Space', Description: 'Plays or pauses; on a focused button or link, activates it instead' },
+  { Key: 'M', Description: 'Mutes or unmutes' },
   { Key: 'Escape', Description: 'Closes the viewer' },
 ]" />
 

@@ -23,7 +23,7 @@ export class Divider extends LuxenElement {
   @property({ reflect: true })
   orientation: DividerOrientation = 'horizontal';
 
-  /** Optional text label displayed over the divider line. */
+  /** Optional text label displayed over the divider line. Also names the separator for assistive technology. */
   @property({ reflect: true })
   label?: string;
 
@@ -40,5 +40,21 @@ export class Divider extends LuxenElement {
         this.removeAttribute('aria-orientation');
       }
     }
+    // The label is drawn by CSS (`::after`), which a separator does not expose:
+    // its children are presentational. Name the separator with it instead.
+    // An `aria-label` the page wrote wins, and is never removed.
+    if (changed.has('label')) {
+      const authored = !this._ownsLabel && this.hasAttribute('aria-label');
+      if (this.label && !authored) {
+        this.setAttribute('aria-label', this.label);
+        this._ownsLabel = true;
+      } else if (!this.label && this._ownsLabel) {
+        this.removeAttribute('aria-label');
+        this._ownsLabel = false;
+      }
+    }
   }
+
+  /** True while the host's `aria-label` is the one copied from `label`. */
+  private _ownsLabel = false;
 }

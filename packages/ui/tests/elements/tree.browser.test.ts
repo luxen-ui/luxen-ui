@@ -870,6 +870,28 @@ describe('Accessibility', () => {
       expect(item('docs').getAttribute('aria-posinset')).toBe('1');
     });
 
+    it('exposes a lazy item as a closed branch before its children load (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(
+        `<l-tree aria-label="F"><l-tree-item id="lazy" lazy>Remote</l-tree-item></l-tree>`,
+      );
+      expect(treeitem('Remote', { expanded: false }).elements()).toHaveLength(1);
+    });
+
+    it('recounts the position of every sibling when an item is added (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FILES);
+      expect(item('downloads').getAttribute('aria-setsize')).toBe('2');
+
+      const added = document.createElement('l-tree-item');
+      added.id = 'music';
+      added.textContent = 'Music';
+      host.querySelector('l-tree')!.append(added);
+      await settle();
+
+      expect(item('downloads').getAttribute('aria-setsize')).toBe('3');
+      expect(item('music').getAttribute('aria-posinset')).toBe('3');
+      expect(item('music').getAttribute('aria-level')).toBe('1');
+    });
+
     it('advertises multi-select mode via aria-multiselectable (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(
         `<l-tree aria-label="F" selection="multiple"><l-tree-item>a</l-tree-item></l-tree>`,
@@ -996,6 +1018,47 @@ describe('Accessibility', () => {
       expect(present(treeitem('Downloads', { selected: true }))).toBe(true);
     });
 
+    it('leaves Enter to a button slotted in a row (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`
+        <l-tree aria-label="Files">
+          <l-tree-item id="report">Report <button id="rename">Rename</button></l-tree-item>
+          <l-tree-item id="notes">Notes</l-tree-item>
+        </l-tree>`);
+      let renamed = 0;
+      host.querySelector('#rename')!.addEventListener('click', () => renamed++);
+
+      // Tab reaches the row, then the button inside it.
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(host.querySelector('#rename'));
+
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      // The button acted, and the key did not select the row behind it.
+      expect(renamed).toBe(1);
+      expect(item('report').selected).toBe(false);
+    });
+
+    it('leaves typed spaces and arrow keys to a field slotted in an item (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`
+        <l-tree aria-label="Comments">
+          <l-tree-item id="thread">Thread
+            <input slot="content" id="reply" aria-label="Reply" />
+          </l-tree-item>
+          <l-tree-item id="other">Other</l-tree-item>
+        </l-tree>`);
+      const reply = host.querySelector<HTMLInputElement>('#reply')!;
+
+      await userEvent.click(reply);
+      await userEvent.keyboard('a b{ArrowDown}');
+      await settle();
+
+      expect(reply.value).toBe('a b');
+      // Focus stayed in the field: ArrowDown did not jump to the next row.
+      expect(deepActiveElement()).toBe(reply);
+      expect(item('thread').selected).toBe(false);
+    });
+
     it('the tree does not trap keyboard focus — Tab and Shift+Tab leave freely (WCAG 2.1.2 / RGAA 12.9)', async () => {
       await mount(`
         <button id="before">Before</button>
@@ -1054,6 +1117,60 @@ describe('Accessibility', () => {
       // downloads now has tabIndex=0; docs is removed from the tab order.
       expect(item('downloads').tabIndex).toBe(0);
       expect(item('docs').tabIndex).toBe(-1);
+    });
+
+    it('keeps one reachable tab stop when the branch holding it is collapsed from outside (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`
+        <button id="before">Before</button>
+        ${FILES}`);
+      // Open Documents, then put the tab stop on a nested item.
+      await clickExpandButton('docs');
+      await userEvent.click(treeitem('Invoices'));
+      await settle();
+      expect(item('invoices').tabIndex).toBe(0);
+
+      // The page collapses everything, as a "Collapse all" button would.
+      host.querySelector<Tree>('l-tree')!.collapseAll();
+      await settle();
+
+      // The stop moved to the nearest item still shown, and it is the only one.
+      const stops = [...host.querySelectorAll<TreeItem>('l-tree-item')].filter(
+        (i) => i.tabIndex === 0,
+      );
+      expect(stops).toEqual([item('docs')]);
+
+      // Tab from before the tree lands in it again.
+      await userEvent.click(host.querySelector<HTMLElement>('#before')!);
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(item('docs'));
+    });
+
+    it('moves focus to the collapsed branch when it held the focused item (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FILES);
+      await clickExpandButton('docs');
+      await userEvent.click(treeitem('Invoices'));
+      await settle();
+      expect(deepActiveElement()).toBe(item('invoices'));
+
+      item('docs').expanded = false;
+      await settle();
+
+      expect(deepActiveElement()).toBe(item('docs'));
+    });
+
+    it('keeps one tab stop when the item holding it is removed (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(FILES);
+      await userEvent.click(treeitem('Downloads'));
+      await settle();
+      expect(item('downloads').tabIndex).toBe(0);
+
+      item('downloads').remove();
+      await settle();
+
+      const stops = [...host.querySelectorAll<TreeItem>('l-tree-item')].filter(
+        (i) => i.tabIndex === 0,
+      );
+      expect(stops).toEqual([item('docs')]);
     });
 
     it('the initial tab stop is the first root item on mount (WCAG 2.4.3 / RGAA 12.8)', async () => {

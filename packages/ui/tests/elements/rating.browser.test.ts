@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/rating/index.js';
 import type { Rating } from '../../src/html/elements/rating/rating.js';
 import { RatingChangeEvent } from '../../src/html/elements/rating/rating.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
+import { deepActiveElement } from './support/a11y.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // Drive l-rating the way a person would — clicking icon labels, hovering,
 // pressing arrow keys, submitting forms — and assert only what a user (or
@@ -298,6 +301,25 @@ describe('Accessibility', () => {
       expect(inputs[0].checked).toBe(false);
     });
 
+    it('leaves no radio checked once the selected star is activated again (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-rating edit-mode value="0"></l-rating>`);
+      await userEvent.click(iconWrappers()[2]);
+      await settle();
+      await userEvent.click(iconWrappers()[2]);
+      await settle();
+      expect(el().value).toBe(0);
+      expect(radios().filter((r) => r.checked)).toHaveLength(0);
+    });
+
+    it('checks the radio of a value set by script, and only that one (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-rating edit-mode value="0"></l-rating>`);
+      await userEvent.click(iconWrappers()[2]);
+      await settle();
+      el().value = 1;
+      await settle();
+      expect(radios().map((r) => r.checked)).toEqual([true, false, false, false, false]);
+    });
+
     it('display mode: renders a masked div with no role/name/text exposed to AT (recorded a11y finding)', async () => {
       // FINDING: display mode renders a bare <div class="rating"> with no role,
       // no aria-label, and no text content. Screen readers receive no information
@@ -348,9 +370,43 @@ describe('Accessibility', () => {
       await settle();
       expect(el().value).toBe(2);
     });
+    // WebKit does not focus a radio when its label is clicked, so the arrow
+    // keys have nothing to start from there.
+    it.skipIf(server.browser === 'webkit')(
+      'moves between the stars with the arrow keys when the rating has no name (WCAG 2.1.1 / RGAA 7.3)',
+      async () => {
+        await mount(`<l-rating edit-mode value="2"></l-rating>`);
+        await userEvent.click(iconWrappers()[1]);
+        await settle();
+        await userEvent.keyboard('{ArrowRight}');
+        await settle();
+        expect(el().value).toBe(3);
+        expect(deepActiveElement()).toBe(radios()[2]);
+      },
+    );
+  });
+
+  describe('Display', () => {
+    afterEach(() => emulateReducedMotion(false));
+
+    it('scales a hovered star without animation under reduced motion (WCAG 2.3.3)', async () => {
+      await mount(`<l-rating edit-mode value="2"></l-rating>`);
+      const icon = el().shadowRoot!.querySelector('.icon')!;
+      expect(getComputedStyle(icon).transitionDuration).toBe('0.2s');
+      await emulateReducedMotion(true);
+      expect(getComputedStyle(icon).transitionDuration).toBe('0s');
+    });
   });
 
   describe('Focus management', () => {
+    it('is a single Tab stop when the rating has no name (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(`<l-rating edit-mode value="0"></l-rating><input aria-label="Next field" />`);
+      await userEvent.click(iconWrappers()[1]);
+      await settle();
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(host.querySelector('input'));
+    });
+
     it('hovering an icon previews it without changing the committed value (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(`<l-rating edit-mode value="1" name="stars"></l-rating>`);
       // Before hover, value is 1

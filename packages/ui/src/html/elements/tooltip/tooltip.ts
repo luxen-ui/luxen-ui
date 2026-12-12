@@ -41,6 +41,9 @@ let activeTooltip: Tooltip | null = null;
 export class Tooltip extends LuxenElement {
   static override styles = [hostStyles, styles];
 
+  // Fallback id for the host, which is what the trigger's `aria-describedby`
+  // names. The bubble itself sits in the shadow root, where an id is out of
+  // reach of the trigger: an IDREF only resolves inside its own tree.
   private _tooltipId = uniqueId('tooltip');
 
   private _floating = new PopoverController(this, {
@@ -118,7 +121,31 @@ export class Tooltip extends LuxenElement {
   override connectedCallback() {
     super.connectedCallback();
     tooltipInstances.add(this);
-    requestAnimationFrame(() => this._addTriggerListeners());
+    this._claimId();
+    // Synchronous, then once more after the current task for a trigger parsed
+    // after us. Not `requestAnimationFrame`: it never fires in a hidden tab.
+    this._addTriggerListeners();
+    setTimeout(() => {
+      if (this.isConnected) this._addTriggerListeners();
+    });
+  }
+
+  /** True while the host's `id` is the generated one, so an authored id is never touched. */
+  private _ownsId = false;
+
+  /**
+   * Give the host an id for the trigger's `aria-describedby` to name. A copy of
+   * a tooltip made with `cloneNode` arrives with the original's generated id:
+   * it takes a fresh one, or both triggers would name the first tooltip.
+   */
+  private _claimId() {
+    // A generated id that is not ours came from the tooltip this one was copied from.
+    const copied =
+      this.id !== this._tooltipId &&
+      this.id.startsWith(this._tooltipId.slice(0, this._tooltipId.lastIndexOf(':') + 1));
+    if (this.id && !copied) return;
+    this.id = this._tooltipId;
+    this._ownsId = true;
   }
 
   override disconnectedCallback() {
@@ -126,6 +153,11 @@ export class Tooltip extends LuxenElement {
     tooltipInstances.delete(this);
     if (activeTooltip === this) activeTooltip = null;
     this._clearTimers();
+    this.ownerDocument.removeEventListener('keydown', this._onDocumentKeyDown, true);
+    if (this._ownsId) {
+      this.removeAttribute('id');
+      this._ownsId = false;
+    }
     // `aria-describedby` is dropped by the controller's hostDisconnected: our
     // id stops resolving once we leave the tree.
     this._removeTriggerListeners();
@@ -207,7 +239,7 @@ export class Tooltip extends LuxenElement {
       this.hide();
       return;
     }
-    this._floating.markTrigger('aria-describedby', this._tooltipId, null);
+    this._floating.markTrigger('aria-describedby', this.id, null);
   }
 
   private _positionOptions() {
@@ -233,8 +265,14 @@ export class Tooltip extends LuxenElement {
       if (!this.open) return;
       await this._floating.animateShow(popover);
       this._floating.startPositioning(posOpts);
-      this._floating.markTrigger('aria-describedby', this._tooltipId, null);
+      this._floating.markTrigger('aria-describedby', this.id, null);
+      // A tooltip opened by hover has no focus on its trigger, so the trigger's
+      // own listener never hears Escape. Manual tooltips are the page's to close.
+      if (!this._hasTrigger('manual')) {
+        this.ownerDocument.addEventListener('keydown', this._onDocumentKeyDown, true);
+      }
     } else {
+      this.ownerDocument.removeEventListener('keydown', this._onDocumentKeyDown, true);
       if (activeTooltip === this) activeTooltip = null;
       this._floating.stopPositioning();
       this._floating.cleanupSafePolygon();
@@ -329,6 +367,18 @@ export class Tooltip extends LuxenElement {
     }
   };
 
+  /**
+   * Escape pressed anywhere in the page while the tooltip is open. Captured and
+   * consumed: it dismisses the tooltip and nothing else, so a dialog or menu
+   * the tooltip sits in stays open (WCAG 1.4.13).
+   */
+  private _onDocumentKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !this.open) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.hide();
+  };
+
   private _addTriggerListeners() {
     this._floating.addTriggerListeners({
       onPointerEnter: this._onPointerEnter,
@@ -347,7 +397,6 @@ export class Tooltip extends LuxenElement {
   override render() {
     return html`
       <div
-        id=${this._tooltipId}
         popover="manual"
         role="tooltip"
         part="body"

@@ -2,6 +2,7 @@
    shadows the module-level `toast()` export; renaming would touch ~50 lines
    without behavioral benefit. */
 import { LuxenElement } from '../../shared/luxen-element.js';
+import { LocalizeController } from '../../shared/localize.js';
 import { property } from 'lit/decorators.js';
 import { tagName, cls, uniqueId } from '../../registry.js';
 import { ShowEvent, AfterShowEvent, HideEvent, AfterHideEvent } from '../../events/index.js';
@@ -131,6 +132,7 @@ export class Toast extends LuxenElement {
   /** Default variant for toast items: `info`, `success`, `warning`, `danger`. */
   @property({ reflect: true }) variant?: ToastVariant;
 
+  private _localize = new LocalizeController(this);
   private _timers = new WeakMap<HTMLElement, TimerState>();
   private _positionCache = new WeakMap<Element, DOMRect>();
   private _documentHidden = false;
@@ -210,7 +212,7 @@ export class Toast extends LuxenElement {
     closeBtn.type = 'button';
     closeBtn.className = cls('close');
     closeBtn.setAttribute('data-appearance', 'ring');
-    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.setAttribute('aria-label', this._localize.term('close'));
     closeBtn.addEventListener('click', () => this._hideToast(toast));
     toast.appendChild(closeBtn);
 
@@ -464,10 +466,13 @@ export class Toast extends LuxenElement {
     if (e.key !== 'Escape') return;
     if (!this.matches(':popover-open')) return;
 
-    const last = this.querySelector<HTMLElement>(`:scope > ${tagName('toast-item')}:last-of-type`);
-    if (last) {
+    // The most recent toast: a top stack grows from its first child, a bottom
+    // stack from its last (see `toast()`).
+    const end = this.placement.includes('bottom') ? 'last-of-type' : 'first-of-type';
+    const latest = this.querySelector<HTMLElement>(`:scope > ${tagName('toast-item')}:${end}`);
+    if (latest) {
       e.preventDefault();
-      this._hideToast(last);
+      this._hideToast(latest);
     }
   };
 }

@@ -21,6 +21,14 @@
     overlay var(--hide-duration) allow-discrete;
 }
 
+/* `display: block` above outranks the browser's own rule that hides a closed
+   popover, so restore it: a closed bar that stays rendered keeps its buttons
+   in the tab order and in the accessibility tree while nobody can see them.
+   `display` is in the transition list, so the hide animation still plays. */
+:host(:not(:popover-open)) {
+  display: none;
+}
+
 :host([placement='bottom']) {
   bottom: var(--offset);
   translate: 0 100%;

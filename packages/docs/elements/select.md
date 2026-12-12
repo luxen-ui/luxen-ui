@@ -235,30 +235,72 @@ option.label = 'Français';
 
 ## Accessibility
 
-The native tier inherits the platform's `<select>` semantics — pair it with a `<label>`. The criteria below cover the `<l-select>` custom element.
+The native tier is a `<select>`: the browser provides its role, its states and its keyboard. The **Built in** rows below describe the `<l-select>` custom element, which follows the APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) and [listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) patterns without typeahead; with `searchable`, the search box replaces it.
 
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Combobox and listbox roles exposed', Description: 'The trigger is a `role=&quot;combobox&quot;`; options are `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`, with `aria-multiselectable` when `multiple`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Open state exposed', Description: 'The trigger exposes `aria-haspopup=&quot;listbox&quot;`, `aria-expanded` and `aria-controls`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Trigger named from `label`', Description: 'The chosen value is announced alongside it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Focus moves in on open, back on close', Description: 'Opening moves focus into the search box, or into the listbox when not searchable; closing returns it to the trigger', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Combobox and listbox roles exposed', Description: 'The trigger has `role=&quot;combobox&quot;`; each option has `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`, which carries `aria-multiselectable` with `multiple`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },
+  { Check: 'Trigger named from `label`', Description: 'The chosen value is read after the name, as the value of the field', Note: 'The list takes the same name, else a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Open state exposed', Description: '`aria-expanded` on the trigger follows the list, and `aria-controls` points at it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Selected options exposed', Description: 'Every chosen option carries `aria-selected=&quot;true&quot;`, next to its check mark', Note: 'The option the arrow keys are on is given by `aria-activedescendant`, on the search box or on the list', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required select left empty gets `aria-invalid=&quot;true&quot;` once the user has left it', Note: 'The form then reports “Please select an option.” on the trigger, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Search box and buttons named', Description: 'The search box is named “Search”, the clear button “Clear”, and each chip’s button “Remove” followed by the chip’s text, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Focus moves into the list on open', Description: 'Into the search box with `searchable`, else onto the list', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus returns to the trigger on close', Description: 'After `Escape` or a single selection', Note: '`Tab` lets focus move on instead, and the list closes behind it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The trigger and the search box take the focus color on their border; the active option draws a ring inside its row', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Chips removable from the keyboard', Description: '`Tab` reaches each chip’s remove button; `Enter`, `Space`, `Backspace` or `Delete` removes the chip', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Number of matches announced', Description: 'A polite live region says “3 Suggestions”, or “No results”, when the list opens and each time it is filtered', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: '24px minimum target', Description: 'An option is at least `--l-menu-item-min-height` tall, 36px by default; the clear button and each chip’s remove button are at least 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Check: 'Text contrast passes', Description: 'A rich option’s description keeps at least 4.5:1 against the row, hovered or not, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Check: 'Border contrast passes', Description: 'The trigger’s resting border keeps at least 3:1 against the surface: 3.5:1 in light mode, 3.7:1 in dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
-  { Check: '24px minimum target', Description: 'On the trigger and the chip remove buttons', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum), [RGAA 13.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.10)' },
+  { Check: 'Reduced motion respected', Description: 'The list opens and the chevron turns without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Set `label`, or wrap the select in `<l-form-field>`', Note: 'It gives the trigger its accessible name', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-]" />
+  { Check: 'Label the field', Description: 'On `<l-select>`, set `label`, also inside an `<l-form-field>`. On a native `<select>`, use a `<label>` or `aria-label`', Note: 'The trigger of `<l-select>` lives in a shadow root: a `<label>` in the page cannot name it', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
+  { Check: 'Show the label on the page', Description: 'With `<l-select>`, put the same text in a visible `<label>` or heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
+  { Check: 'Keep real text in every `<option>`', Description: 'Text, not only an image or an icon', Note: 'It is the option’s name, what typing a letter matches, and all that is left in a browser without customizable select', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'native' },
+  { Check: 'Write option suffixes as words', Description: 'A `.l-select-item-suffix` and a description are read with their option: write “12 members”, not “12”', Note: 'Give a decorative image in an option an empty `alt`' },
+]">
+
+<template #roles>
+
+A trigger that opens a list of choices and shows the chosen one is what the [APG select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) describes. A plain button would not do: its `aria-label` would replace the chosen value in what a screen reader reads, where a [`combobox`](https://www.w3.org/TR/wai-aria-1.2/#combobox) keeps a name and a value apart.
+
+With `multiple`, the trigger is a focusable `<div>` with the same role, because the chips’ remove buttons cannot be nested in a `<button>`.
+
+</template>
+
+<template #label>
+
+`<l-form-field>` links its `<label>` to the `<l-select>` element, but the element that takes focus and carries the role is the trigger inside its shadow root, and an `id` reference [cannot cross a shadow boundary](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The element copies `label` into an `aria-label` on the trigger instead.
+
+For the same reason, an `.l-hint` or `.l-error` of the form field is shown but not announced with the trigger. A native `<select class="l-select">` has none of these limits.
+
+</template>
+
+<template #native>
+
+The native tier is a real `<select>`: the browser gives the role, the keyboard and the link to its `<label>`. [Customizable select](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) only changes how it is painted and what an `<option>` may contain.
+
+In a browser without it, the page [falls back to a classic select](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select#customizable_select_markup): the `<button><selectedcontent>` trigger is ignored and each option keeps its text nodes only. The `::checkmark` and `::picker-icon` pseudo-elements are [not in the accessibility tree](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select#styling_the_current_selection_checkmark).
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Enter / Space / ArrowDown', Description: 'Opens the listbox (focus moves to the search box when searchable, else the list)' },
-  { Key: 'ArrowDown / ArrowUp', Description: 'Moves the active option' },
-  { Key: 'Enter', Description: 'Selects the active option (single) or toggles it (multiple)' },
-  { Key: 'Escape', Description: 'Closes the listbox and returns focus to the trigger' },
-  { Key: 'Backspace / Delete', Description: 'Removes a focused chip (multiple)' },
+  { Key: 'Enter / Space / ArrowDown / ArrowUp', Description: 'On the trigger, opens the list and moves focus into it: the search box with `searchable`, else the list' },
+  { Key: 'ArrowDown', Description: 'In the list, moves to the next option (wraps, skips disabled options)' },
+  { Key: 'ArrowUp', Description: 'In the list, moves to the previous option (wraps, skips disabled options)' },
+  { Key: 'Enter', Description: 'Selects the active option and closes the list. With `multiple`, toggles it and leaves the list open' },
+  { Key: 'Space', Description: 'Same as `Enter` when focus is on the list. In the search box, types a space' },
+  { Key: 'Any printable character', Description: 'With `searchable`, types in the search box and filters the list' },
+  { Key: 'Escape', Description: 'Closes the list and returns focus to the trigger' },
+  { Key: 'Tab', Description: 'Closes the list and moves focus to the next element' },
+  { Key: 'Enter / Space / Backspace / Delete', Description: 'On a chip’s remove button (`multiple`), removes the chip' },
 ]" />
 
 ## API reference

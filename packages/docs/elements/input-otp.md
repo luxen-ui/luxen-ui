@@ -115,21 +115,63 @@ Native `disabled` attribute.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Visual cells hidden from screen readers', Description: 'The cell container is `aria-hidden=&quot;true&quot;`', Note: 'Screen readers interact with the native input only', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Input purpose identified', Description: '`autocomplete=&quot;one-time-code&quot;` identifies the field for browser and password manager autofill', WCAG: '[WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose)' },
-  { Check: 'Invalid codes flagged natively', Description: '`pattern` and `maxlength` provide client-side validation; `inputmode=&quot;numeric&quot;` triggers the numeric keyboard on mobile', Note: 'The custom element also sets `type=&quot;text&quot;`', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification)' },
+  { Check: 'One field for the whole code', Description: 'A single native `<input>` holds every digit: it is exposed as one text field, named by its own label', Note: 'The cells and the separator are drawings, each hidden with `aria-hidden`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'single' },
+  { Check: 'Codes filled in without retyping', Description: 'The input gets `autocomplete=&quot;one-time-code&quot;`, and paste is left to the browser', Note: 'A code received by SMS or copied from a message goes in at once', WCAG: '[WCAG 3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum)', Details: 'autofill' },
+  { Check: 'Numeric keyboard on touch devices', Description: 'The input gets `inputmode=&quot;numeric&quot;`', Note: 'It stays a text field: a code is not a quantity, and a number field would drop leading zeros' },
+  { Check: 'Focus shown on the active cell', Description: 'The cell where the next character goes takes the focus color on its border, and a caret while it is empty', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: '24px minimum target', Description: 'The input covers the whole row of cells; the smallest cell, `size=&quot;sm&quot;`, is 32px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'The caret of the active cell stops blinking under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Use a `<label>` or `aria-label` that describes the purpose of the code input', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Use a native `<input>`', Description: 'Put it inside `<l-input-otp>`', Note: 'It brings built-in textbox semantics', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-]" />
+  { Check: 'Use a native `<input>`', Description: 'Put one `<input>` inside `<l-input-otp>`', Note: 'It brings the text-field role, the form value and validation, and works before the script loads', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Label the field', Description: 'Use a `<label for>`, an `<l-form-field>` or an `aria-label` on the input', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Say how many digits are expected', Description: 'In the label or in a hint linked with `aria-describedby`', Note: 'The number of cells is visible only', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)', Code: 'hint' },
+  { Check: 'Report a wrong code in text', Description: 'Show the message in an `.l-error` of the form field, or in an element linked with `aria-describedby`', Note: 'The cells do not change color on their own, and the browser’s own message for `pattern` only says the format is wrong', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Don’t block paste', Description: 'Leave the `paste` event alone, and don’t submit the form while the user is still typing', WCAG: '[WCAG 3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum)' },
+]">
+
+<template #single>
+
+A field per digit asks for six labels, moves focus on its own after each key and breaks paste and autofill unless scripted back. With one input, a screen reader announces one field and reads the code as typed, and the browser’s editing keys all work.
+
+The input is transparent and laid over the cells, so it stays focusable and in the accessibility tree; hiding it with `display: none` would remove both.
+
+</template>
+
+<template #autofill>
+
+[WCAG 3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum) accepts a code the user receives only if it can be entered without transcribing it: pasting it, or letting the browser fill it in. [`autocomplete="one-time-code"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete#one-time-code) is what lets a browser offer the code from an incoming message.
+
+`one-time-code` is not among the [input purposes](https://www.w3.org/TR/WCAG22/#input-purposes) that WCAG 1.3.5 lists, which is why that criterion is not cited here.
+
+</template>
+
+<template #hint>
+
+```html
+<label for="code">Verification code</label>
+<l-input-otp>
+  <input
+    id="code"
+    aria-describedby="code-hint"
+  />
+</l-input-otp>
+<p id="code-hint">6 digits, sent by SMS</p>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to/from the input' },
-  { Key: '0–9', Description: 'Types a digit into the next available position' },
-  { Key: 'Backspace', Description: 'Deletes the last entered digit' },
-  { Key: 'Ctrl + V / Cmd + V', Description: 'Pastes a full code from clipboard' },
+  { Key: 'Tab', Description: 'Moves focus to the input, and on to the next element' },
+  { Key: 'Any printable character', Description: 'Types it at the cursor; nothing is added once the last cell is filled' },
+  { Key: 'Backspace', Description: 'Deletes the character before the cursor' },
+  { Key: 'Delete', Description: 'Deletes the character after the cursor' },
+  { Key: 'ArrowLeft / ArrowRight', Description: 'Moves the cursor, and the active cell with it' },
+  { Key: 'Home / End', Description: 'Moves the cursor to the first cell or after the last character' },
+  { Key: 'Ctrl + V / Cmd + V', Description: 'Pastes a code, cut at the number of cells' },
 ]" />
 
 ::: info Why light DOM?

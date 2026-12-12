@@ -941,6 +941,40 @@ describe('Accessibility', () => {
       expect(firstPanel.getAttribute('aria-labelledby')).toBe(firstTab.id);
     });
 
+    it('exposes the orientation on the tablist and follows the attribute (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(TABS);
+      expect(tablist().element().getAttribute('aria-orientation')).toBe('horizontal');
+
+      el().orientation = 'vertical';
+      await settle();
+      expect(tablist().element().getAttribute('aria-orientation')).toBe('vertical');
+    });
+
+    it('keeps the name an author gives the tablist (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`
+        <l-tabs>
+          <div aria-label="Settings">
+            <button>Tab 1</button>
+            <button>Tab 2</button>
+          </div>
+          <div>Content 1</div>
+          <div>Content 2</div>
+        </l-tabs>
+      `);
+      expect(page.getByRole('tablist', { name: 'Settings' }).elements()).toHaveLength(1);
+    });
+
+    it('names each panel after its tab (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(TABS);
+      expect(tabpanel('Tab 1').elements()).toHaveLength(1);
+    });
+
+    it('hides the inactive panels with the hidden attribute (WCAG 4.1.2 / RGAA 10.8)', async () => {
+      await mount(TABS);
+      const panels = [...host.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+      expect(panels.map((p) => p.hidden)).toEqual([false, true]);
+    });
+
     it('reflects aria-selected on the active tab and clears it on the others (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(TABS);
       // Tab 1 selected by default

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/alert/index.js';
+import '../../src/html/translations/fr.js';
 import type { Alert } from '../../src/html/elements/alert/alert.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
@@ -13,6 +14,7 @@ let host: HTMLElement;
 
 afterEach(() => {
   host?.remove();
+  document.documentElement.removeAttribute('lang');
 });
 
 async function mount(html: string): Promise<HTMLElement> {
@@ -151,13 +153,30 @@ describe('Content reconciliation', () => {
 
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
-    it('exposes the close button as a focusable button named "Close" (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    it('sets no role on an alert, so one in the markup is read in its place (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount(`<l-alert variant="info">Info</l-alert>`);
+      expect(alert().hasAttribute('role')).toBe(false);
+      expect(alert().hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('keeps the role the page gives an alert it inserts (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount(`<l-alert variant="danger" role="alert">Payment failed</l-alert>`);
+      expect(page.getByRole('alert').element()).toBe(alert());
+    });
+
+    it('names the close button in the page’s language (WCAG 3.1.2 / RGAA 8.7)', async () => {
+      document.documentElement.lang = 'fr';
+      await mount(`<l-alert variant="info" dismissible>Note</l-alert>`);
+      expect(page.getByRole('button', { name: 'Fermer' }).elements()).toHaveLength(1);
+    });
+
+    it('exposes the close button as a focusable button named "Close" (WCAG 4.1.2 / RGAA 11.9)', async () => {
       await mount(`<l-alert variant="danger" dismissible>Error</l-alert>`);
       const btn = page.getByRole('button', { name: 'Close' }).element() as HTMLButtonElement;
       expect(btn.type).toBe('button');
     });
 
-    it('hides the decorative icon from assistive tech (WCAG 1.1.1 / RGAA 1.1)', async () => {
+    it('hides the decorative icon from assistive tech (WCAG 1.1.1 / RGAA 1.2)', async () => {
       await mount(`<l-alert variant="info">Info</l-alert>`);
       expect(icon()!.getAttribute('aria-hidden')).toBe('true');
     });

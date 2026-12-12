@@ -1,4 +1,4 @@
-import { unsafeCSS, type PropertyValues, type TemplateResult } from 'lit';
+import { nothing, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit';
 import { html } from 'lit/static-html.js';
 import { staticTag } from '../../static-tag.js';
 import { property } from 'lit/decorators.js';
@@ -276,6 +276,9 @@ export class ProseEditor extends LuxenFormAssociatedElement {
       editorProps: {
         attributes: {
           class: this.editorClass,
+          // A textbox is single-line unless it says otherwise: without this, a
+          // screen reader announces a one-line field and Enter reads as submit.
+          'aria-multiline': 'true',
           // The editable (role="textbox") needs its own accessible name: an
           // aria-label on the host can't reach it across the shadow boundary.
           // Forward the host's label, falling back to a built-in one (same
@@ -926,7 +929,9 @@ export class ProseEditor extends LuxenFormAssociatedElement {
     command: Exclude<ToolbarCommandName, 'divider'>,
     icon: string,
     onClick: (event: MouseEvent) => void,
-    active = false,
+    // `undefined` for a button that runs an action (undo, emoji…): it has no
+    // on/off state, so it must not announce "not pressed".
+    active: boolean | undefined = undefined,
     onPointerDown?: (event: PointerEvent) => void,
     tabIndex = -1,
   ): TemplateResult {
@@ -936,10 +941,10 @@ export class ProseEditor extends LuxenFormAssociatedElement {
       <button
         type="button"
         part="toolbar-button"
-        class="toolbar-button ${classMap({ 'is-active': active })}"
+        class="toolbar-button ${classMap({ 'is-active': active === true })}"
         data-command=${command}
         aria-label=${label}
-        aria-pressed=${active}
+        aria-pressed=${active ?? nothing}
         title=${label}
         tabindex=${tabIndex}
         @pointerdown=${onPointerDown}
@@ -1072,7 +1077,7 @@ export class ProseEditor extends LuxenFormAssociatedElement {
           'horizontal-rule',
           'ri:separator',
           () => this.setHorizontalRule(),
-          false,
+          undefined,
           undefined,
           tabIndex,
         );
@@ -1090,7 +1095,7 @@ export class ProseEditor extends LuxenFormAssociatedElement {
           'emoji',
           'ri:emotion-line',
           (event) => void this._onEmojiButtonClick(event),
-          false,
+          undefined,
           this._onEmojiButtonPointerDown,
           tabIndex,
         );
@@ -1099,7 +1104,7 @@ export class ProseEditor extends LuxenFormAssociatedElement {
           'attachment',
           'ri:attachment-2',
           () => this.dispatchEvent(new AddFileEvent()),
-          false,
+          undefined,
           undefined,
           tabIndex,
         );
@@ -1108,7 +1113,7 @@ export class ProseEditor extends LuxenFormAssociatedElement {
           'undo',
           'ri:arrow-go-back-line',
           () => this.undo(),
-          false,
+          undefined,
           undefined,
           tabIndex,
         );
@@ -1117,7 +1122,7 @@ export class ProseEditor extends LuxenFormAssociatedElement {
           'redo',
           'ri:arrow-go-forward-line',
           () => this.redo(),
-          false,
+          undefined,
           undefined,
           tabIndex,
         );

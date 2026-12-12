@@ -15,6 +15,16 @@ export default defineA11yFixture({
         <div>Account settings</div>
         <div>Password settings</div>
       </l-tabs>`,
+    // The enclosed skin puts the labels on a tinted track and a raised pill.
+    enclosed: `
+      <l-tabs variant="enclosed">
+        <div>
+          <button>Account</button>
+          <button>Password</button>
+        </div>
+        <div>Account settings</div>
+        <div>Password settings</div>
+      </l-tabs>`,
     vertical: `
       <l-tabs orientation="vertical">
         <div>

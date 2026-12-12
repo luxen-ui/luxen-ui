@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/html/elements/input-otp/index.js';
+import { userEvent } from './support/user-event.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // The browser config has no setup file, so light-DOM stylesheets are not loaded
 // by default — `input-otp.browser.test.ts` asserts behaviour and does not need
@@ -75,5 +77,35 @@ describe('An OTP cell takes the look of the other text fields', () => {
     );
     expect(cell().borderTopLeftRadius).toBe('3px');
     expect(cell().borderTopColor).toBe('rgb(0, 0, 0)');
+  });
+});
+
+describe('The stand-in caret of the active cell', () => {
+  afterEach(() => emulateReducedMotion(false));
+
+  const caret = () =>
+    getComputedStyle(
+      host.querySelector('.l-input-otp-cell[data-active]:not([data-filled])')!,
+      '::after',
+    );
+
+  it('blinks by default and stays still under reduced motion (WCAG 2.3.3)', async () => {
+    await mount();
+    await userEvent.click(host.querySelector('input')!);
+    await userEvent.keyboard('{End}');
+    expect(caret().animationName).toBe('l-input-otp-caret');
+    await emulateReducedMotion(true);
+    expect(caret().animationName).toBe('none');
+  });
+});
+
+describe('The real input stays the pointer target', () => {
+  it('covers the whole row of cells, so a click anywhere focuses it (WCAG 2.5.8)', async () => {
+    await mount();
+    const input = host.querySelector('input')!.getBoundingClientRect();
+    const cells = host.querySelector('.l-input-otp-cells')!.getBoundingClientRect();
+    expect(Math.round(input.width)).toBe(Math.round(cells.width));
+    expect(Math.round(input.height)).toBe(Math.round(cells.height));
+    expect(input.height).toBeGreaterThanOrEqual(24);
   });
 });

@@ -184,4 +184,18 @@
       transition-duration: 0ms;
     }
   }
+
+  /* Forced colors repaint every background with Canvas, which would erase the
+     pill — the one cue of the selected segment. System colors are kept as
+     written, so paint the pill and its label with the selection pair. Placed
+     last: it has to outrank the whole-control disabled label color above. */
+  @media (forced-colors: active) {
+    l-segmented-control::before {
+      background: Highlight;
+    }
+
+    l-segmented-control button[aria-checked='true'] {
+      color: HighlightText;
+    }
+  }
 }

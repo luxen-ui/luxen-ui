@@ -14,6 +14,8 @@ Audit the **$ARGUMENTS** element. **Only report problems — skip anything corre
 - `.claude/rules/element-ts.md` (when the element has TypeScript)
 - `packages/docs/AGENTS.md` → "Writing Guidelines" and "Element doc structure",
   for the docs page
+- `.claude/rules/docs-accessibility.md` → "Auditing an element", for the
+  Accessibility section, and `.claude/rules/element-tests.md` for its tests
 
 ## Read the element files
 
@@ -29,6 +31,9 @@ whichever of these exist:
   the Writing Guidelines (lists or tables for enumerations, short sentences, one
   recommended approach); leave the generated API tables out of it
 
+- **Tests**: `packages/ui/tests/elements/$ARGUMENTS*.browser.test.ts` and the
+  axe fixture `packages/ui/tests/elements/a11y/fixtures/$ARGUMENTS.ts`
+
 If the element is not in `elements.json`, stop and report it was not found.
 
 ## Audit instructions
@@ -38,6 +43,23 @@ metadata (JSDoc or `.meta.ts`) matches the API the CSS and the class actually
 expose. For Baseline, report only features outside `baseline newly available`
 that have no working fallback. Also flag plain CSS bugs (broken nesting, invalid
 selectors, typos, references to tokens that do not exist).
+
+### Accessibility
+
+Audit the element, not only the wording of its page. Follow "Auditing an
+element" in `.claude/rules/docs-accessibility.md`:
+
+- Run `node packages/ui/scripts/check-a11y-tables.mjs $ARGUMENTS` and report
+  what it prints.
+- Check every **Built in** row against the source. Report a row the source does
+  not back (FAIL), and a row no test backs (WARN).
+- Read the matching APG pattern, or the HTML definition for a native element,
+  and walk the audit list. Report what the element should guarantee and does
+  not (FAIL), what the page leaves out although the source does it (WARN), and
+  a key missing from the keyboard table (WARN).
+- Check each reference in `packages/ui/scripts/a11y-criteria.json`: report an
+  RGAA criterion whose title is not about the row's subject (WARN).
+- Report a title or description a non-expert could not follow (WARN).
 
 ## Output format
 

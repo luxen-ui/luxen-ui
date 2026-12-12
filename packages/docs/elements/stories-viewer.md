@@ -4,7 +4,7 @@ outline: deep
 
 # Stories viewer <Badge type="tip">&lt;l-stories-viewer&gt;</Badge>
 
-The fullscreen modal that plays a sequence of [`<l-story>`](/elements/story) videos. Linked to one or more [`<l-stories>`](/elements/stories) rows via matching `id` ↔ `for`. See [Stories](/elements/stories) for the full composition pattern, examples, and accessibility notes.
+The fullscreen modal that plays a sequence of [`<l-story>`](/elements/story) videos. Linked to one or more [`<l-stories>`](/elements/stories) rows via matching `id` ↔ `for`. See [Stories](/elements/stories) for the full composition pattern and examples, and [Stories › Accessibility](/elements/stories#accessibility) for the viewer’s criteria and keys.
 
 <ElementSpec element="stories-viewer" />
 

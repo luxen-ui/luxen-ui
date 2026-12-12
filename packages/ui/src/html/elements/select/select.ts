@@ -424,6 +424,10 @@ export class Select extends LuxenFormAssociatedElement {
   // --- Keyboard ---
 
   private _onTriggerKeyDown = (e: KeyboardEvent) => {
+    // A key pressed on a chip's remove button bubbles up to the trigger: leave
+    // it to the button, or Enter and Space would open the listbox instead of
+    // removing the chip.
+    if (e.target !== e.currentTarget) return;
     if (this._open) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -434,6 +438,11 @@ export class Select extends LuxenFormAssociatedElement {
   private _onPanelKeyDown = (e: KeyboardEvent) => {
     if (this._nav.onKeyDown(e)) return;
     switch (e.key) {
+      // Space selects too when focus is on the listbox (APG listbox). In the
+      // search box it stays a character of the query.
+      case ' ':
+        if (this.searchable) break;
+      // falls through
       case 'Enter': {
         e.preventDefault();
         const active = this._filtered[this._nav.activeIndex];
@@ -445,7 +454,9 @@ export class Select extends LuxenFormAssociatedElement {
         this.hide();
         break;
       case 'Tab':
-        this.hide({ focusTrigger: false });
+        // Close once focus has moved on. Hiding the panel first removes the
+        // focused element, and Firefox then restarts Tab from the top of the page.
+        setTimeout(() => this.hide({ focusTrigger: false }));
         break;
       default:
         break;
@@ -602,6 +613,7 @@ export class Select extends LuxenFormAssociatedElement {
                     autocomplete="off"
                     spellcheck="false"
                     .placeholder=${this._localize.term('search') ?? ''}
+                    aria-label=${this._localize.term('search') ?? nothing}
                     aria-controls=${this._listId}
                     aria-activedescendant=${activeId ?? nothing}
                     @input=${this._onSearchInput}

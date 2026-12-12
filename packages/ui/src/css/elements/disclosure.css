@@ -66,6 +66,13 @@
     }
   }
 
+  /* The panel height and the marker rotation both read this duration. */
+  @media (prefers-reduced-motion: reduce) {
+    .l-disclosure {
+      --_duration: 0ms;
+    }
+  }
+
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    State: disabled
@@ -110,6 +117,9 @@
     width: var(--marker-size);
     flex-shrink: 0;
     transition: rotate var(--_duration) var(--_easing);
+    /* Forced colors would repaint the fill with Canvas, hiding the icon: opt
+       out, and paint it in the system text color instead (after the glyphs). */
+    forced-color-adjust: none;
   }
 
   /* arrow */
@@ -136,6 +146,14 @@
 
   .l-disclosure[data-marker='plus'][open] summary::after {
     rotate: 45deg;
+  }
+
+  /* After the two glyph rules: same specificity, so source order decides. */
+  @media (forced-colors: active) {
+    .l-disclosure[data-marker='arrow'] summary::after,
+    .l-disclosure[data-marker='plus'] summary::after {
+      background-color: CanvasText;
+    }
   }
 
   /*

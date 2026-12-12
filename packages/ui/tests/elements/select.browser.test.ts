@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
+import { page, server } from 'vite-plus/test/browser/context';
 // The end actions (clear, chevron) are sized from the form-control tokens — a
 // required stylesheet — so without it they collapse and cannot be clicked.
 import '../../src/css/tokens.css';
@@ -8,6 +8,7 @@ import type { Select } from '../../src/html/elements/select/select.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // Drives l-select (single mode) like a person — clicking the trigger to open,
 // typing to filter, arrowing and clicking/Entering to select — and asserts what
@@ -428,6 +429,39 @@ describe('Accessibility', () => {
       );
       expect(trigger().element().getAttribute('aria-required')).toBe('true');
     });
+
+    it('names the search box, not only through its placeholder (WCAG 4.1.2 / RGAA 11.1)', async () => {
+      const el = await mount(FIXTURE);
+      await userEvent.click(trigger());
+      await settle(el);
+      const search = page.getByRole('searchbox', { name: 'Search' }).element();
+      expect(search.getAttribute('aria-label')).toBe('Search');
+    });
+
+    it('marks the chosen option as selected (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      const el = await mount(FIXTURE);
+      await userEvent.click(trigger());
+      await userEvent.click(page.getByRole('option', { name: 'France' }));
+      await userEvent.click(trigger());
+      await settle(el);
+      expect(page.getByRole('option', { selected: true }).elements()).toHaveLength(1);
+      expect(page.getByRole('option', { name: 'France', selected: true }).elements()).toHaveLength(
+        1,
+      );
+    });
+
+    it('announces how many options match the search (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      const el = await mount(FIXTURE);
+      const status = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+      expect(status.textContent.trim()).toBe('');
+      await userEvent.click(trigger());
+      await userEvent.keyboard('fr');
+      await settle(el);
+      expect(status.textContent.trim()).toBe('1 Suggestions');
+      await userEvent.keyboard('zzz');
+      await settle(el);
+      expect(status.textContent.trim()).toBe('No results');
+    });
   });
 
   describe('Keyboard interaction (APG listbox)', () => {
@@ -448,6 +482,89 @@ describe('Accessibility', () => {
       await settle(el);
       expect(trigger().element().getAttribute('aria-expanded')).toBe('false');
       expect(deepActiveElement()).toBe(el.shadowRoot!.querySelector('.trigger'));
+    });
+
+    const PLAIN = `
+      <l-select label="Country" name="country">
+        <datalist>
+          <option value="us">United States</option>
+          <option value="fr">France</option>
+        </datalist>
+      </l-select>
+    `;
+
+    it('selects the active option with Space when the list has no search box (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      const el = await mount(PLAIN);
+      await userEvent.click(trigger());
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      await userEvent.keyboard(' ');
+      await settle(el);
+      expect(el.value).toBe('fr');
+      expect(trigger().element().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('keeps Space as a character of the query in the search box', async () => {
+      const el = await mount(FIXTURE);
+      await userEvent.click(trigger());
+      await userEvent.keyboard('{ArrowDown}united states');
+      await settle(el);
+      expect(el.value).toBe('');
+      expect(page.getByRole('option').elements()).toHaveLength(1);
+    });
+
+    // macOS WebKit leaves buttons out of the Tab order, so the remove button
+    // cannot be reached the way a keyboard user reaches it elsewhere.
+    it.skipIf(server.browser === 'webkit')(
+      'removes a chip with Enter on its remove button, without opening the list (WCAG 2.1.1 / RGAA 7.3)',
+      async () => {
+        const el = await mount(`
+          <l-select multiple label="Tags" name="tags">
+            <datalist>
+              <option value="design" selected>Design</option>
+              <option value="dev" selected>Development</option>
+            </datalist>
+          </l-select>
+        `);
+        await userEvent.tab();
+        await userEvent.tab();
+        expect(deepActiveElement()?.getAttribute('aria-label')).toBe('Remove');
+        await userEvent.keyboard('{Enter}');
+        await settle(el);
+        expect(el.value).toEqual(['dev']);
+        expect(
+          page.getByRole('combobox', { name: 'Tags' }).element().getAttribute('aria-expanded'),
+        ).toBe('false');
+      },
+    );
+
+    it('closes when Tab moves focus out of the list (WCAG 2.1.2 / RGAA 12.9)', async () => {
+      const el = await mount(`${FIXTURE}<input aria-label="Next field" />`);
+      await userEvent.click(trigger());
+      await settle(el);
+      await userEvent.tab();
+      await settle(el);
+      expect(trigger().element().getAttribute('aria-expanded')).toBe('false');
+      expect(deepActiveElement()).toBe(page.getByRole('textbox', { name: 'Next field' }).element());
+    });
+  });
+
+  describe('Focus management', () => {
+    it('moves focus into the search box on open (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      const el = await mount(FIXTURE);
+      await userEvent.click(trigger());
+      await settle(el);
+      expect(deepActiveElement()).toBe(el.shadowRoot!.querySelector('.search'));
+    });
+
+    it('keeps focus on the search box while the arrow keys move the active option (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      const el = await mount(FIXTURE);
+      await userEvent.click(trigger());
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      await settle(el);
+      const search = el.shadowRoot!.querySelector('.search')!;
+      expect(deepActiveElement()).toBe(search);
+      const active = el.shadowRoot!.getElementById(search.getAttribute('aria-activedescendant')!);
+      expect(active?.textContent).toContain('France');
     });
   });
 });
@@ -507,11 +624,10 @@ describe('Multiple mode lets a user pick several values', () => {
       </l-select>
     `);
     expect(el.value).toEqual(['design', 'dev']);
-    expect(page.getByRole('button', { name: 'Remove' }).elements().length).toBeGreaterThanOrEqual(
-      2,
-    );
+    // Each remove button is named after its chip ("Remove Design").
+    expect(page.getByRole('button', { name: /^Remove/ }).elements()).toHaveLength(2);
     // Remove the first chip.
-    await userEvent.click(page.getByRole('button', { name: 'Remove' }).first());
+    await userEvent.click(page.getByRole('button', { name: /^Remove/ }).first());
     await settle(el);
     expect(el.value).toEqual(['dev']);
   });
@@ -531,3 +647,16 @@ describe('Multiple mode lets a user pick several values', () => {
 interface SelectChange extends Event {
   value: string | string[];
 }
+
+describe('The list opens without animation under reduced motion', () => {
+  afterEach(() => emulateReducedMotion(false));
+
+  it('drops the panel and chevron transitions (WCAG 2.3.3)', async () => {
+    const el = await mount(FIXTURE);
+    const panel = el.shadowRoot!.querySelector('.panel')!;
+    expect(getComputedStyle(panel).transitionDuration).toContain('0.12s');
+    await emulateReducedMotion(true);
+    expect(getComputedStyle(panel).transitionDuration).not.toContain('0.12s');
+    expect(parseFloat(getComputedStyle(panel).transitionDuration)).toBe(0);
+  });
+});

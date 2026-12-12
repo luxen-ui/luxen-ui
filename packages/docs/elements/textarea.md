@@ -89,23 +89,54 @@ Override `--border-radius` for the corners.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'The border takes the focus color and thickens to 2px, with a soft halo around it', Note: 'In forced-colors mode, where the border color is not ours to set, a 2px outline set off the field replaces it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: 'Border contrast passes', Description: 'The resting border keeps at least 3:1 against the surface: 3.5:1 in light mode, 3.7:1 in dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Placeholder contrast passes', Description: 'Placeholder text keeps at least 4.5:1 against the field in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Check: 'Invalid fields styled', Description: '`:user-invalid` and `aria-invalid=&quot;true&quot;` give the field its error style', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Field readable at 400% zoom', Description: 'The field takes the width of its container and never more, so it fits a 320px wide screen', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Check: 'Field grows with the text size', Description: 'Its height is set in `rem`, so it follows the font size chosen in the browser', WCAG: '[WCAG 1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text), [RGAA 10.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.4)' },
+  { Check: 'Typed text contrast passes', Description: 'The value keeps 4.5:1 or more on the field, in light and dark mode', Note: 'A disabled field is greyed below that ratio, as the criterion allows', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Invalid border contrast passes', Description: '`:user-invalid` and `aria-invalid=&quot;true&quot;` turn the border to the danger color, at 3:1 or more against the page in light and dark mode', Note: '`:user-invalid` matches only once the user has edited the field or tried to submit', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)', Details: 'user-invalid' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Wrap the textarea in a `<label>`, or link one with `for` / `id`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Don’t use the placeholder as a label', Note: 'It disappears as soon as the user types' },
-  { Check: 'Link errors to the field', Description: 'Set `aria-invalid` when your own validation fails, and link a visible message with `aria-describedby`', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
-  { Check: 'Show a counter with `maxlength`', Description: 'Link a visible character counter with `aria-describedby`', Note: 'Rather than silently truncating input' },
-  { Check: 'Mark required fields with `required`', Description: 'Native `required` communicates a mandatory field to assistive tech', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
-]" />
+  { Check: 'Label the field', Description: 'Wrap the textarea in a `<label>`, or link one with `for` / `id`; `l-form-field` links them for you', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Don’t use the placeholder as a label', Description: 'Use it for an example value, never for the name or an instruction', Note: 'It disappears as soon as the user types, and it is fainter than the value', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'placeholder' },
+  { Check: 'Mark required fields with `required`', Description: 'The browser then announces the field as required and blocks an empty submit', Note: 'The attribute shows nothing by itself: say it in the label too, as `l-form-field` does with its `*`', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Link errors to the field', Description: 'When your own validation fails, set `aria-invalid=&quot;true&quot;` on the textarea and link a visible text message with `aria-describedby`; `l-form-field` does both', Note: 'The red border is a color cue only: the text is what identifies the error', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Show a counter with `maxlength`', Description: 'Link a visible character counter with `aria-describedby`', Note: 'Past the limit the browser drops what is typed, without a message', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Check: 'Use `readonly` for a value to read', Description: 'A `disabled` field leaves the Tab order, is not submitted, and its value is greyed', Details: 'readonly' },
+]">
+
+<template #user-invalid>
+
+[`:user-invalid`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:user-invalid) matches a field that fails its constraints only after the user has interacted with it, or has tried to submit the form. An empty required field is therefore not painted red on page load.
+
+The pseudo-class is a style hook. It sets no attribute, and the error text still has to be on the page: see “Link errors to the field”.
+
+</template>
+
+<template #placeholder>
+
+[MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/placeholder#accessibility_concerns) asks that a placeholder never replace a `<label>`, and notes that it is displayed at a lower contrast than the value. [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum#intent) applies to placeholder text like to any other text.
+
+</template>
+
+<template #readonly>
+
+Per [MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/readonly#attribute_interactions), a read-only control still works and can take focus, while a disabled one cannot take focus and is not submitted with the form. A read-only control takes no part in constraint validation.
+
+[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum#success-criterion) sets no contrast minimum for the text of an inactive control, which is why the greyed value of a disabled field may be hard to read.
+
+The skin gives `readonly` no look of its own: the field is drawn like an editable one.
+
+</template>
+
+</AccessibilityTable>
 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moves focus to the textarea' },
-  { Key: 'Enter', Description: 'Inserts a line break (does not submit the form)' },
+  { Key: 'Tab', Description: 'Moves focus to the textarea; it does not insert a tab character' },
+  { Key: 'Shift + Tab', Description: 'Moves focus back' },
+  { Key: 'Enter', Description: 'Inserts a line break; it does not submit the form' },
 ]" />
 
 ## API reference

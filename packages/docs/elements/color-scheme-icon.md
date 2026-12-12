@@ -133,14 +133,35 @@ Do not put a [switch](/elements/switch) in a menu row instead: a `role="menu"` m
 
 ### Criteria
 
+The icon is a picture, not a control: it shows a color scheme and takes no click, no key and no focus. The button, switch or menu row around it is what a person operates.
+
 <AccessibilityTable :data="[
-  { Check: 'Decorative icons hidden', Description: 'With no `label`, the icon is `aria-hidden`', Note: 'The surrounding row or button carries the accessible name, so nothing is announced twice', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
-  { Check: 'Labelled icons announced', Description: 'Setting `label` exposes `role=img` with that name', Note: 'For the rare case where the glyph stands alone', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
-  { Check: 'Reduced motion respected', Description: 'The morph collapses to 0ms under `prefers-reduced-motion`', Note: 'The glyph still changes, it just does not animate', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Decorative icons hidden', Description: 'Without `label`, the icon is `aria-hidden=&quot;true&quot;` and takes no role', Note: 'The row or button around it carries the name, so nothing is announced twice', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Icon named from `label`', Description: 'With `label`, the icon is a `role=&quot;img&quot;` whose `aria-label` is the label', Note: 'For the rare case where the glyph stands alone, as in a legend', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Icon contrast follows the text', Description: 'The glyph is painted in `currentColor` unless `--color` is set, so it has the contrast of the text around it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce` every transition lasts 0ms', Note: 'The glyph still changes from sun to moon, it just does not animate', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Don’t rely on the glyph alone', Description: 'Pair it with a label or an `aria-checked` row to convey the state' },
-  { Check: 'Omit `label` inside a named control', Description: 'Leave the icon decorative in a menu row or a button that already has a name' },
-]" />
+  { Check: 'Put the state on the control', Description: 'Set `aria-pressed` on the button, or `aria-checked` on the switch or menu row, that holds the icon, and keep it in step with the scheme', Note: 'The sun and the moon tell the scheme to sighted users only', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'pressed' },
+  { Check: 'Label icon-only buttons', Description: 'Give the button an `aria-label` that stays the same in both states, such as “Dark theme”', Note: 'A name that flips (“Dark theme” / “Light theme”) next to `aria-pressed` says the state twice, in two ways that can disagree', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Omit `label` inside a named control', Description: 'Leave the icon decorative in a button or a menu row that already has a name', Note: 'Otherwise a screen reader says the name twice', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+]">
+
+<template #pressed>
+
+```html
+<button
+  class="l-button"
+  data-icon-only
+  aria-pressed="false"
+  aria-label="Dark theme"
+>
+  <l-color-scheme-icon></l-color-scheme-icon>
+</button>
+```
+
+</template>
+
+</AccessibilityTable>
 
 ## API reference
 

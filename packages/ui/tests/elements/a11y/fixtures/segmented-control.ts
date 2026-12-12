@@ -12,6 +12,19 @@ export default defineA11yFixture({
         <button value="board">Board</button>
         <button value="calendar">Calendar</button>
       </l-segmented-control>`,
+    // A disabled segment and a whole-control disabled group expose
+    // aria-disabled; their greyed labels are exempt from the contrast rule only
+    // if they are exposed as disabled.
+    'disabled-segment': `
+      <l-segmented-control label="Plan" value="free">
+        <button value="free">Free</button>
+        <button value="team" disabled>Team</button>
+      </l-segmented-control>`,
+    disabled: `
+      <l-segmented-control label="Density" value="compact" disabled>
+        <button value="compact">Compact</button>
+        <button value="comfortable">Comfortable</button>
+      </l-segmented-control>`,
     'icon-only': `
       <l-segmented-control label="Text alignment">
         <button value="left" aria-label="Align left">

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/slider/index.js';
 import '../../src/html/elements/select/index.js';
@@ -269,5 +270,156 @@ describe('l-form-field keeps a long value inside its container', () => {
     host.remove();
     const { select: xl } = await mountForm('xl');
     expect(xl.getBoundingClientRect().width).toBe(mdWidth);
+  });
+});
+
+// --- Accessibility ----------------------------------------------------------
+
+const EMAIL_FIELD = `
+  <l-form-field>
+    <label>Email</label>
+    <input type="email" required />
+    <p class="l-hint">We only use it to reply.</p>
+    <p class="l-error">Enter an email address.</p>
+  </l-form-field>`;
+
+/** Contrast ratio of two opaque CSS colors, per the WCAG formula. */
+function contrastRatio(a: string, b: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const luminance = (color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, (v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+describe('Accessibility', () => {
+  describe('Roles and accessible names', () => {
+    it('names the control from the label beside it (WCAG 1.3.1 / RGAA 11.1)', async () => {
+      await mount(`
+        <l-form-field>
+          <label>Email</label>
+          <input type="email" />
+        </l-form-field>`);
+      expect(page.getByRole('textbox', { name: 'Email' }).query()).not.toBeNull();
+    });
+
+    it('leaves a label that already wraps its control alone', async () => {
+      const field = await mount(`
+        <l-form-field>
+          <label>Newsletter <input type="checkbox" /></label>
+        </l-form-field>`);
+      expect(field.querySelector('label')!.htmlFor).toBe('');
+      expect(page.getByRole('checkbox', { name: 'Newsletter' }).query()).not.toBeNull();
+    });
+
+    it('describes the control with its hint, and keeps the ids the page set (WCAG 1.3.1)', async () => {
+      const field = await mount(`
+        <p id="policy">See the privacy policy.</p>
+        <l-form-field>
+          <label>Email</label>
+          <input type="email" aria-describedby="policy" />
+          <p class="l-hint">We only use it to reply.</p>
+        </l-form-field>`);
+      const hint = field.querySelector<HTMLElement>('.l-hint')!;
+      expect(field.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+        `policy ${hint.id}`,
+      );
+    });
+
+    it('keeps the hidden error out of the description while the field is valid', async () => {
+      const field = await mount(EMAIL_FIELD);
+      const error = field.querySelector<HTMLElement>('.l-error')!;
+      const input = field.querySelector('input')!;
+      expect(input.hasAttribute('aria-invalid')).toBe(false);
+      expect(input.getAttribute('aria-describedby')).not.toContain(error.id);
+    });
+
+    it('marks the control invalid and links the error once the user empties it (WCAG 3.3.1 / RGAA 11.10)', async () => {
+      const field = await mount(EMAIL_FIELD);
+      const input = field.querySelector('input')!;
+      const error = field.querySelector<HTMLElement>('.l-error')!;
+
+      await userEvent.type(input, 'a');
+      await userEvent.keyboard('{Backspace}');
+      await settle(field);
+
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.getAttribute('aria-describedby')).toContain(error.id);
+      expect(displayOf(error)).toBe('block');
+    });
+
+    it('exposes the revealed error as an alert, so it is announced (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      const field = await mount(EMAIL_FIELD);
+
+      await userEvent.type(field.querySelector('input')!, 'a');
+      await userEvent.keyboard('{Backspace}');
+      await settle(field);
+
+      expect(page.getByRole('alert').query()?.textContent).toBe('Enter an email address.');
+    });
+
+    it('drops the invalid state and the error once the value is corrected', async () => {
+      const field = await mount(EMAIL_FIELD);
+      const input = field.querySelector('input')!;
+      const error = field.querySelector<HTMLElement>('.l-error')!;
+
+      await userEvent.type(input, 'a');
+      await settle(field);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+
+      await userEvent.type(input, '@acme.com');
+      await settle(field);
+
+      expect(input.hasAttribute('aria-invalid')).toBe(false);
+      expect(input.getAttribute('aria-describedby')).not.toContain(error.id);
+      expect(displayOf(error)).toBe('none');
+    });
+
+    it('shows a marker on the label of a required control (WCAG 3.3.2 / RGAA 11.10)', async () => {
+      const field = await mount(EMAIL_FIELD);
+      expect(field.hasAttribute('required')).toBe(true);
+      expect(getComputedStyle(field.querySelector('label')!, '::after').content).toBe('"*"');
+    });
+  });
+
+  describe('Focus management', () => {
+    it('adds no tab stop: Tab goes straight to the control, then out (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      // A second field, not a button: Safari keeps buttons out of the Tab order.
+      const field = await mount(`${EMAIL_FIELD}<input aria-label="After" />`);
+      await tabInto(host);
+      expect(document.activeElement).toBe(field.querySelector('input'));
+      await userEvent.tab();
+      expect(document.activeElement).toBe(host.querySelector('[aria-label="After"]'));
+    });
+  });
+
+  describe('Display', () => {
+    it.each(['light', 'dark'])(
+      'keeps the label, hint and error text at 4.5:1 or more in %s mode (WCAG 1.4.3 / RGAA 3.2)',
+      async (scheme: string) => {
+        const field = await mount(`<div style="color-scheme: ${scheme}">${EMAIL_FIELD}</div>`);
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--l-color-surface)';
+        field.append(probe);
+        const surface = getComputedStyle(probe).color;
+
+        await userEvent.type(field.querySelector('input')!, 'a');
+        await settle(field);
+
+        for (const part of ['label', '.l-hint', '.l-error']) {
+          const color = getComputedStyle(field.querySelector(part)!).color;
+          expect(contrastRatio(color, surface), `${part} in ${scheme}`).toBeGreaterThanOrEqual(4.5);
+        }
+      },
+    );
   });
 });

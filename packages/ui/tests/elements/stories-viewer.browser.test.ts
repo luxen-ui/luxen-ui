@@ -14,6 +14,7 @@ import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitUntil } from './support/timing.js';
+import { emulateReducedMotion } from './support/media.js';
 
 // These tests drive l-stories-viewer the way a real user would — interacting via
 // trusted CDP events, querying via accessible roles — and assert what a user,
@@ -86,6 +87,14 @@ const FIXTURE = `
   </l-stories>
   <l-stories-viewer id="viewer" style="--show-duration: 0ms; --hide-duration: 0ms"></l-stories-viewer>
 `;
+
+// Same row, with a focusable note in the viewer's `cta` slot: the one place in
+// the viewer where focus can sit on something that is not a button, which is
+// where the Space shortcut applies.
+const FIXTURE_WITH_NOTE = FIXTURE.replace(
+  '></l-stories-viewer>',
+  '><p slot="cta" tabindex="0">Product details</p></l-stories-viewer>',
+);
 
 // ---------------------------------------------------------------------------
 // Opening and closing the viewer
@@ -368,7 +377,7 @@ describe('A keyboard user can drive the viewer', () => {
   });
 
   it('Space pauses and resumes playback', async () => {
-    await mount(FIXTURE);
+    await mount(FIXTURE_WITH_NOTE);
     // openAt already stubs play(); restore it so we can set up our own spy below.
     const restore = await openAt(3, 0);
     restore();
@@ -381,12 +390,9 @@ describe('A keyboard user can drive the viewer', () => {
     const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
     const pauseSpy = vi.spyOn(video, 'pause').mockImplementation(() => {});
 
-    // Establish focus inside the viewer by clicking the Unmute button.
-    // This doesn't close the viewer and doesn't interfere with the Space key test.
-    await userEvent.click(page.getByRole('button', { name: 'Unmute' }));
-    await settle();
-    // Re-mute so the test starts from a known state (muted=true, video paused).
-    viewer().muted = true;
+    // Establish focus inside the viewer on something that is not a button: on
+    // a button, Space activates that button instead.
+    await userEvent.click(page.getByText('Product details'));
     await settle();
 
     // Video is paused → Space should call play().
@@ -515,8 +521,34 @@ describe('Seen marking', () => {
 // Accessibility
 // ---------------------------------------------------------------------------
 
+describe('A pointer user can do without swipes', () => {
+  it('tapping the right of the video moves on, tapping the left moves back (WCAG 2.5.1 / RGAA 13.10)', async () => {
+    await mount(FIXTURE);
+    await openAt(3, 1);
+    const zone = (side: string) =>
+      viewer().shadowRoot!.querySelector<HTMLElement>(`[data-tap="${side}"]`)!;
+
+    await userEvent.click(zone('next'));
+    await settle();
+    expect(viewer().index).toBe(2);
+
+    await userEvent.click(zone('previous'));
+    await settle();
+    expect(viewer().index).toBe(1);
+  });
+});
+
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
+    it('exposes the row as a list of thumbnail buttons, each named from its label (WCAG 1.3.1 / RGAA 9.3)', async () => {
+      await mount(FIXTURE);
+      expect(page.getByRole('list').elements()).toHaveLength(1);
+      expect(page.getByRole('listitem').elements()).toHaveLength(3);
+      for (const name of ['Story A', 'Story B', 'Story C']) {
+        expect(page.getByRole('button', { name }).elements()).toHaveLength(1);
+      }
+    });
+
     it('names the dialog "Stories" via aria-label (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(FIXTURE);
       await openAt(3, 0);
@@ -547,6 +579,37 @@ describe('Accessibility', () => {
       // Default: muted=true → button labeled "Unmute".
       expect(page.getByRole('button', { name: 'Unmute' }).elements()).toHaveLength(1);
       restore();
+    });
+
+    it('the play/pause and mute buttons say their state in their name alone, with no pressed state to contradict it (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FIXTURE);
+      const restore = await openAt(3, 0);
+      // "Mute, pressed" on a video that is not muted says the opposite of the
+      // truth: the name already changes, so it is the only state exposed.
+      const sr = viewer().shadowRoot!;
+      expect(sr.querySelector('[part~="button-mute"]')!.hasAttribute('aria-pressed')).toBe(false);
+      expect(sr.querySelector('[part~="button-pause"]')!.hasAttribute('aria-pressed')).toBe(false);
+      await userEvent.click(page.getByRole('button', { name: 'Unmute' }));
+      await settle();
+      expect(page.getByRole('button', { name: 'Mute', exact: true }).elements()).toHaveLength(1);
+      expect(sr.querySelector('[part~="button-mute"]')!.hasAttribute('aria-pressed')).toBe(false);
+      restore();
+    });
+
+    it('exposes the chapters of the story as a named progress bar (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(FIXTURE);
+      await openAt(3, 0);
+      expect(page.getByRole('progressbar', { name: 'Story progress' }).elements()).toHaveLength(1);
+    });
+
+    it('announces the new story and its position through a polite live region (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount(FIXTURE);
+      await openAt(3, 0);
+      const live = viewer().shadowRoot!.querySelector('[aria-live="polite"]')!;
+      expect(live.textContent?.trim()).toBe('Story 1 of 3 — Story A');
+      viewer().nextStory();
+      await settle();
+      expect(live.textContent?.trim()).toBe('Story 2 of 3 — Story B');
     });
 
     it('the Previous/Next story buttons have accessible names (WCAG 4.1.2 / RGAA 7.1)', async () => {
@@ -582,7 +645,7 @@ describe('Accessibility', () => {
     });
 
     it('Space toggles play/pause (WCAG 2.1.1 / RGAA 7.3)', async () => {
-      await mount(FIXTURE);
+      await mount(FIXTURE_WITH_NOTE);
       const restore = await openAt(3, 0);
       restore();
 
@@ -592,13 +655,68 @@ describe('Accessibility', () => {
       const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
       vi.spyOn(video, 'pause').mockImplementation(() => {});
 
-      // Establish focus inside the modal using the Unmute button (does not close the viewer).
-      await userEvent.click(page.getByRole('button', { name: 'Unmute' }));
+      // Establish focus inside the modal on the slotted note, not on a button.
+      await userEvent.click(page.getByText('Product details'));
       await settle();
 
       await userEvent.keyboard(' ');
       await settle();
       expect(playSpy).toHaveBeenCalled();
+
+      vi.restoreAllMocks();
+    });
+
+    it('Space still toggles playback on a note marked contenteditable="false"', async () => {
+      await mount(
+        FIXTURE.replace(
+          '></l-stories-viewer>',
+          '><p slot="cta" tabindex="0" contenteditable="false">Product details</p></l-stories-viewer>',
+        ),
+      );
+      const restore = await openAt(3, 0);
+      restore();
+
+      const video = viewer().shadowRoot!.querySelector<HTMLVideoElement>('[part~="video"]')!;
+      Object.defineProperty(video, 'paused', { get: () => true, configurable: true });
+      const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
+      vi.spyOn(video, 'pause').mockImplementation(() => {});
+
+      // Not editable: the attribute says so, so Space is not a typed character.
+      await userEvent.click(page.getByText('Product details'));
+      await settle();
+      // Opening the viewer already started playback: count only the shortcut.
+      playSpy.mockClear();
+
+      await userEvent.keyboard(' ');
+      await settle();
+      expect(playSpy).toHaveBeenCalled();
+
+      vi.restoreAllMocks();
+    });
+
+    it('Space on a focused button activates that button, not play/pause (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(FIXTURE);
+      const restore = await openAt(3, 0);
+      restore();
+
+      const video = viewer().shadowRoot!.querySelector<HTMLVideoElement>('[part~="video"]')!;
+      const playSpy = vi.spyOn(video, 'play').mockResolvedValue(undefined);
+      const pauseSpy = vi.spyOn(video, 'pause').mockImplementation(() => {});
+
+      // Opening the viewer puts focus on its Close button.
+      expect(deepActiveElement()).toBe(
+        viewer().shadowRoot!.querySelector('[part~="button-close"]'),
+      );
+      const hidden = waitForEvent(viewer(), 'after-hide');
+      await userEvent.keyboard(' ');
+      await hidden;
+      await settle();
+
+      expect(viewer().open).toBe(false);
+      expect(playSpy).not.toHaveBeenCalled();
+      // Closing pauses the video once; the shortcut would have paused it with
+      // the viewer still open.
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
 
       vi.restoreAllMocks();
     });
@@ -627,6 +745,35 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
+    it('focus moves to the Close button when the viewer opens (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FIXTURE);
+      await openAt(3, 0);
+      expect(deepActiveElement()).toBe(
+        viewer().shadowRoot!.querySelector('[part~="button-close"]'),
+      );
+    });
+
+    it('focus returns to the thumbnail of the story on screen at close, not the one that opened the viewer (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FIXTURE);
+      await userEvent.click(page.getByRole('button', { name: 'Story A' }));
+      await settle();
+      const video = viewer().shadowRoot!.querySelector<HTMLVideoElement>('[part~="video"]')!;
+      vi.spyOn(video, 'play').mockResolvedValue(undefined);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await settle();
+      expect(viewer().index).toBe(1);
+
+      const hidden = waitForEvent(viewer(), 'after-hide');
+      await userEvent.keyboard('{Escape}');
+      await hidden;
+      await settle();
+      expect(deepActiveElement()).toBe(
+        host.querySelector('l-story:nth-of-type(2) [data-story-trigger]'),
+      );
+      vi.restoreAllMocks();
+    });
+
     it('focus is restored to the story trigger after the viewer closes (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(FIXTURE);
       // Click a real story trigger so it holds focus — openAt will open the viewer
@@ -657,6 +804,40 @@ describe('Accessibility', () => {
       expect(deepActiveElement()).toBe(expectedTrigger);
 
       playSpy.mockRestore();
+    });
+
+    it('gives every viewer button a target of 24px or more (WCAG 2.5.8)', async () => {
+      await mount(FIXTURE);
+      await openAt(3, 1);
+      const buttons = viewer().shadowRoot!.querySelectorAll('button');
+      expect(buttons.length).toBeGreaterThanOrEqual(3);
+      for (const button of buttons) {
+        if (getComputedStyle(button).display === 'none') continue;
+        const box = button.getBoundingClientRect();
+        expect(box.width).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+      }
+    });
+  });
+
+  describe('Display', () => {
+    it('opens and closes without a transition when reduced motion is asked (WCAG 2.3.3)', async () => {
+      await mount(FIXTURE.replace(' style="--show-duration: 0ms; --hide-duration: 0ms"', ''));
+      const durations = () => {
+        const style = getComputedStyle(viewer());
+        return [
+          style.getPropertyValue('--show-duration'),
+          style.getPropertyValue('--hide-duration'),
+        ];
+      };
+      expect(durations()).toEqual(['200ms', '200ms']);
+
+      await emulateReducedMotion(true);
+      try {
+        expect(durations()).toEqual(['0ms', '0ms']);
+      } finally {
+        await emulateReducedMotion(false);
+      }
     });
   });
 });

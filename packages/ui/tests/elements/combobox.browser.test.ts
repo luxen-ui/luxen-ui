@@ -6,6 +6,7 @@ import '../../src/css/tokens.css';
 import '../../src/html/elements/combobox/index.js';
 import type { Combobox } from '../../src/html/elements/combobox/combobox.js';
 import { deepActiveElement } from './support/a11y.js';
+import { emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 
@@ -661,6 +662,106 @@ describe('Accessibility', () => {
     expect(el.shadowRoot!.querySelector('[part="empty"]')).not.toBeNull();
   });
 
+  it('exposes the open state and the list it controls (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    const el = await mount(FIXTURE);
+    const input = combobox().element();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.getAttribute('aria-autocomplete')).toBe('list');
+    await userEvent.click(combobox());
+    await settle(el);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(el.shadowRoot!.getElementById(input.getAttribute('aria-controls'))!.role).toBe(
+      'listbox',
+    );
+  });
+
+  it('marks the active option as selected and points the input at it (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await settle(el);
+    const selected = page.getByRole('option', { selected: true }).elements();
+    expect(selected).toHaveLength(1);
+    expect(selected[0].textContent).toContain('France');
+    expect(combobox().element().getAttribute('aria-activedescendant')).toBe(selected[0].id);
+  });
+
+  it('skips a disabled option and exposes it as disabled (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    const el = await mount(`
+      <l-combobox label="Country">
+        <datalist>
+          <option value="us" disabled>United States</option>
+          <option value="fr">France</option>
+        </datalist>
+      </l-combobox>`);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(
+      page.getByRole('option', { name: 'United States', disabled: true }).elements(),
+    ).toHaveLength(1);
+    expect(page.getByRole('option', { name: 'France', selected: true }).elements()).toHaveLength(1);
+  });
+
+  it('announces the number of matches, then that there is none (WCAG 4.1.3 / RGAA 7.5)', async () => {
+    const el = await mount(FIXTURE);
+    const status = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+    expect(status.textContent.trim()).toBe('');
+    await userEvent.click(combobox());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(status.textContent.trim()).toBe('1 Suggestions');
+    await userEvent.keyboard('zzz');
+    await settle(el);
+    expect(status.textContent.trim()).toBe('No results');
+  });
+
+  it('flags a required field left empty as invalid (WCAG 3.3.1 / RGAA 11.10)', async () => {
+    const el = await mount(
+      `<l-combobox label="Country" required><datalist><option value="fr">France</option></datalist></l-combobox><input aria-label="Next field" />`,
+    );
+    await userEvent.click(combobox());
+    await userEvent.tab();
+    await settle(el);
+    expect(combobox().element().getAttribute('aria-invalid')).toBe('true');
+    expect(el.validationMessage).toBe('Please select an option.');
+  });
+
+  it('names the clear button and keeps it out of the Tab order (WCAG 4.1.2 / RGAA 11.9)', async () => {
+    const el = await mount(
+      `<l-combobox label="Country" with-clear value="fr"><datalist><option value="fr">France</option></datalist></l-combobox>`,
+    );
+    const clear = page.getByRole('button', { name: 'Clear' }).element();
+    expect(clear.getAttribute('tabindex')).toBe('-1');
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{Escape}{Escape}');
+    await settle(el);
+    expect(el.value).toBe('');
+  });
+
+  it('opens on the last option with ArrowUp and wraps around (WCAG 2.1.1 / RGAA 7.3)', async () => {
+    const el = await mount(`${FIXTURE}`);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{Escape}{ArrowUp}');
+    await settle(el);
+    expect(page.getByRole('option', { name: 'Spain', selected: true }).elements()).toHaveLength(1);
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(
+      page.getByRole('option', { name: 'United States', selected: true }).elements(),
+    ).toHaveLength(1);
+  });
+
+  it('lets Tab leave the open list (WCAG 2.1.2 / RGAA 12.9)', async () => {
+    const el = await mount(`${FIXTURE}<input aria-label="Next field" />`);
+    await userEvent.click(combobox());
+    await settle(el);
+    await userEvent.tab();
+    await settle(el);
+    expect(document.activeElement).toBe(host.querySelector('input'));
+    expect(combobox().element().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('keeps focus on the input while navigating (aria-activedescendant)', async () => {
     const el = await mount(FIXTURE);
     await userEvent.click(combobox());
@@ -893,5 +994,18 @@ describe('The highlight marks the characters that really match', () => {
     await userEvent.fill(city, '민국');
     await settle(el);
     expect(plainMarks(el)).toEqual(['민국']);
+  });
+});
+
+describe('The list opens without animation under reduced motion', () => {
+  afterEach(() => emulateReducedMotion(false));
+
+  it('drops the panel and chevron transitions (WCAG 2.3.3)', async () => {
+    const el = await mount(FIXTURE);
+    const panel = el.shadowRoot!.querySelector('.panel')!;
+    expect(getComputedStyle(panel).transitionDuration).toContain('0.12s');
+    await emulateReducedMotion(true);
+    expect(getComputedStyle(panel).transitionDuration).not.toContain('0.12s');
+    expect(parseFloat(getComputedStyle(panel).transitionDuration)).toBe(0);
   });
 });

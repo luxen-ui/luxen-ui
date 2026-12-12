@@ -2,7 +2,7 @@ import { defineA11yFixture } from '../../support/a11y-fixture.js';
 
 // l-tag is a Shadow-DOM chip. The highest-value checks: the chip's label keeps
 // contrast over the neutral fill, the remove button exposes an accessible name
-// ("Remove"), and its hit target stays ≥24px (target-size, WCAG 2.5.8).
+// ("Remove Design"), and its hit target stays ≥24px (target-size, WCAG 2.5.8).
 //
 // The selectable states add the filter-chip surface: a toggle button carrying
 // `aria-pressed`, and a chip whose label wraps a real checkbox — both over the

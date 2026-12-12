@@ -488,7 +488,7 @@ describe('An author steering sound with data-sound', () => {
     await mount(`<div data-sound="none">${CHECKBOX}<l-tag removable>Design</l-tag></div>`);
 
     await userEvent.click(rememberMe());
-    await userEvent.click(page.getByRole('button', { name: 'Remove' }));
+    await userEvent.click(page.getByRole('button', { name: /^Remove\b/ }));
 
     expect(await heard()).toEqual([]);
   });
@@ -797,7 +797,7 @@ describe.each([
   it('closes once when an l-tag is removed, and toggles when one is selected', async () => {
     await mount(`<l-tag removable>Design</l-tag> <l-tag selectable>Urgent</l-tag>`);
 
-    await userEvent.click(page.getByRole('button', { name: 'Remove' }));
+    await userEvent.click(page.getByRole('button', { name: /^Remove\b/ }));
     expect(await heard()).toEqual(['close']);
 
     await userEvent.click(page.getByRole('button', { name: 'Urgent' }));

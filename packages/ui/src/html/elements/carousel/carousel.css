@@ -184,7 +184,11 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  justify-items: center;
+  justify-content: center;
+  /* The mark is a few pixels wide: the button around it is what gets clicked,
+     and it stays at least 24px a side (WCAG 2.5.8). */
+  min-inline-size: 24px;
+  min-block-size: 24px;
   touch-action: manipulation;
   background: none;
   padding-inline: 0.25rem;
