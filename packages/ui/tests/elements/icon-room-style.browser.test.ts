@@ -82,11 +82,19 @@ describe('An icon whose data has not arrived yet', () => {
 
     await answer(DOT);
     await painted(inner);
-    // Let the observer report the layout after the paint.
+    // Let the observer report the layout after the paint. It reports at the
+    // next rendering update, which a loaded CI runner (WebKit) can hold back
+    // well past a fixed delay: wait for a first report, then a little more for
+    // any layout that follows it.
+    await vi.waitFor(
+      () => {
+        if (widths.length === 0) throw new Error('no layout reported yet');
+      },
+      { timeout: 2000 },
+    );
     await new Promise((resolve) => setTimeout(resolve, 50));
     observer.disconnect();
 
-    expect(widths.length).toBeGreaterThan(0);
     expect(widths.every((width) => width === 20)).toBe(true);
     expect(size(inner)).toEqual({ width: 20, height: 20 });
   });
