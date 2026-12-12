@@ -3,6 +3,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { luxenCdnPlugin } from './plugins/luxen-cdn.js';
 import { headScript } from './theme/themes/registry.js';
 import { version } from '../../ui/package.json' with { type: 'json' };
+import { changelogSearchMarkdown } from './components/changelog.data.js';
+
+const CHANGELOG_PAGES = {
+  'resources/changelog.md': 'recent',
+  'resources/changelog-archive.md': 'archive',
+};
 
 function el(name, tag, link) {
   const isCustom = tag.startsWith('l-');
@@ -76,6 +82,14 @@ export default defineConfig({
             buttonText: 'Search documentation…',
             buttonAriaLabel: 'Search documentation',
           },
+        },
+        // The changelog pages render their entries from a component, which the
+        // index never sees: append that text so the changelog stays searchable.
+        async _render(src, env, md) {
+          const html = await md.renderAsync(src, env);
+          if (env.frontmatter?.search === false) return '';
+          const range = CHANGELOG_PAGES[env.relativePath];
+          return range ? html + (await md.renderAsync(changelogSearchMarkdown(range), {})) : html;
         },
       },
     },
