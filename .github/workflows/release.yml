@@ -71,8 +71,9 @@ jobs:
       # and acts only when the current version has no tag on origin yet — that is,
       # once per release, never on ordinary pushes to main.
       #
-      # The tag is pushed LAST and is what marks the release as done: if the deploy
-      # or the push fails, re-running the job does both again.
+      # The tag is pushed BEFORE the deploy: the docs build reads it to date the
+      # release on the Changelog page. It still marks the release as done, so if
+      # the deploy fails the tag is deleted again and re-running the job does both.
       - name: Deploy docs to production and tag release
         if: steps.changesets.outputs.hasChangesets == 'false'
         env:
@@ -98,17 +99,21 @@ jobs:
           RELEASE_SHA=$(git log -1 --format=%H -S"\"version\": \"$VERSION\"" -- packages/ui/package.json)
           RELEASE_SHA="${RELEASE_SHA:-$(git rev-parse HEAD)}"
 
-          if [ -n "$NETLIFY_BUILD_HOOK_URL" ]; then
-            # `trigger_title` is read from the query string, not from the body.
-            curl -fsSL -X POST -d '{}' --url-query "trigger_title=release $TAG" "$NETLIFY_BUILD_HOOK_URL"
-            echo "Triggered Netlify production deploy for $TAG."
-          else
-            echo "NETLIFY_BUILD_HOOK_URL not set — skipping docs deploy."
-          fi
-
           # Annotated, like v0.1.0, so the tag carries a date and `git describe` sees it.
           git -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             tag -a "$TAG" -m "$TAG" "$RELEASE_SHA"
           git push origin "refs/tags/$TAG"
           echo "Pushed git tag $TAG at $RELEASE_SHA."
+
+          if [ -n "$NETLIFY_BUILD_HOOK_URL" ]; then
+            # `trigger_title` is read from the query string, not from the body.
+            if ! curl -fsSL -X POST -d '{}' --url-query "trigger_title=release $TAG" "$NETLIFY_BUILD_HOOK_URL"; then
+              echo "Netlify deploy hook failed — deleting $TAG so a re-run does both again."
+              git push origin --delete "refs/tags/$TAG"
+              exit 1
+            fi
+            echo "Triggered Netlify production deploy for $TAG."
+          else
+            echo "NETLIFY_BUILD_HOOK_URL not set — skipping docs deploy."
+          fi

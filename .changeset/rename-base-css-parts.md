@@ -2,7 +2,9 @@
 'luxen-ui': minor
 ---
 
-**Breaking:** the generic `base` CSS part is renamed after what it styles, in ten elements:
+**Breaking:** the `base` CSS part of ten elements is renamed after what it styles
+
+The generic `base` part gets a specific name in each element:
 
 | Element                 | Before         | After                       |
 | ----------------------- | -------------- | --------------------------- |

@@ -2,6 +2,8 @@
 'luxen-ui': patch
 ---
 
+Accessibility fixes across 18 elements, from a WCAG 2.2 and RGAA review
+
 Accessibility fixes found while reviewing every remaining element against WCAG 2.2 and RGAA 4.1.2:
 
 - `l-popover`: focus returns to the trigger when the panel closes with focus inside it; a panel opened by focus can be entered with Tab and closes once focus has left it; the trigger carries `aria-expanded="false"` before the first opening.
