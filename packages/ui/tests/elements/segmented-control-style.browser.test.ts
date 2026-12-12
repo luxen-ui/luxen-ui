@@ -57,7 +57,10 @@ describe('The selected segment is marked by more than its text color', () => {
   it('draws a raised pill behind the selected segment (WCAG 1.4.1 / RGAA 3.1)', async () => {
     await mount();
 
-    expect(parseFloat(pill().width)).toBeCloseTo(segment('List').offsetWidth, 0);
+    // Polled: the pill is sized from a measure of the segment once layout settles.
+    await expect
+      .poll(() => Math.round(parseFloat(pill().width)))
+      .toBe(Math.round(segment('List').offsetWidth));
     expect(pill().backgroundColor).not.toBe(getComputedStyle(control()).backgroundColor);
     expect(pill().boxShadow).not.toBe('none');
   });
