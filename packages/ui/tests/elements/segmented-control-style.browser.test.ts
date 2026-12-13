@@ -3,7 +3,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/segmented-control/index.js';
 import type { SegmentedControl } from '../../src/html/elements/segmented-control/segmented-control.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto } from './support/user-event.js';
 
 // `segmented-control.browser.test.ts` loads no stylesheet, so it cannot see
 // what marks the selected segment on screen. This suite loads the tokens and
@@ -69,7 +69,7 @@ describe('The selected segment is marked by more than its text color', () => {
 describe('A keyboard user sees which segment has focus', () => {
   it('rings the focused segment inside its box (WCAG 2.4.7 / RGAA 10.7)', async () => {
     await mount();
-    await userEvent.tab();
+    await tabInto(host);
     const style = getComputedStyle(segment('List'));
 
     expect(document.activeElement).toBe(segment('List'));

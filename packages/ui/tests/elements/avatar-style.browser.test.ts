@@ -4,7 +4,7 @@ import '../../src/css/tokens.css';
 import '../../src/html/elements/avatar/index.js';
 import type { Avatar } from '../../src/html/elements/avatar/avatar.js';
 import { deepActiveElement } from './support/a11y.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto } from './support/user-event.js';
 
 // The styles of l-avatar that depend on the design tokens: this suite loads
 // them, which the component suite does not.
@@ -37,7 +37,7 @@ describe('An interactive avatar reached with the keyboard', () => {
         `<p>Before the avatar</p><l-avatar name="Jane Cooper" interactive></l-avatar>`,
       );
       const button = el.shadowRoot!.querySelector('button')!;
-      await userEvent.tab();
+      await tabInto(host);
       expect(deepActiveElement()).toBe(button);
 
       const style = getComputedStyle(button);
