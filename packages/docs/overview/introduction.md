@@ -271,7 +271,7 @@ import 'luxen-ui/tooltip';
 Every HTML element — the highlighted ones are styled or extended by Luxen, each tinted by its flavor (<span class="luxen-tag" data-type="native"><code>Native</code></span> <span class="luxen-tag" data-type="progressive"><code>Progressive</code></span> <span class="luxen-tag" data-type="custom"><code>Plain</code></span> <span class="luxen-tag" data-type="shadow"><code>Shadow-DOM</code></span>).
 
 <div class="vp-raw html-elements-list flex flex-wrap gap-1.5 leading-none">
-<code>&lt;a&gt;</code>
+<a class="luxen-tag" data-type="native" href="/elements/deferred-links"><code>&lt;a&gt;</code></a>
 <code>&lt;abbr&gt;</code>
 <code>&lt;address&gt;</code>
 <code>&lt;area&gt;</code>

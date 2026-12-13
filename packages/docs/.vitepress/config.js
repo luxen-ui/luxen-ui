@@ -206,6 +206,11 @@ export default defineConfig({
         ],
       },
       {
+        text: 'Attributes',
+        collapsed: false,
+        items: [el('Deferred links', 'a data-deferred-to', 'deferred-links')],
+      },
+      {
         text: 'Resources',
         collapsed: false,
         items: [{ text: 'Changelog', link: '/resources/changelog' }],

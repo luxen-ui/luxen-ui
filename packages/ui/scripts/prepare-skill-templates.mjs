@@ -453,7 +453,10 @@ function stripFigures(content) {
 // never touched.
 function stripLeftoverComponents(content) {
   const regex = /<[A-Z][A-Za-z0-9]*(?:\s+[\w:@-]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*\s*\/>/g;
-  return content.replace(regex, '');
+  // A <ComponentWrapper> that only held such a demo is left empty: drop it too.
+  return content
+    .replace(regex, '')
+    .replace(/<ComponentWrapper\b[^>]*>\s*<\/ComponentWrapper>\s*/g, '');
 }
 
 async function convertVitePressBlocks(content, inlinedFiles) {
@@ -504,8 +507,14 @@ async function convertVitePressBlocks(content, inlinedFiles) {
       continue;
     }
 
-    const fenceMatch = line.match(/^(```\w+)\s+\[.*\]$/);
+    const fenceMatch = line.match(/^(```\w+)\s+\[(.*)\]$/);
     if (fenceMatch) {
+      // A `[Proposal …]` tab shows a platform feature no browser ships yet:
+      // the skill drops the tab titles, so it would read as working code.
+      if (/^Proposal\b/.test(fenceMatch[2])) {
+        while (i + 1 < lines.length && !lines[++i].startsWith('```'));
+        continue;
+      }
       result.push(fenceMatch[1]);
       continue;
     }

@@ -26,7 +26,13 @@ const entry = computed(() =>
 );
 // Display tag: custom tag for custom elements (l-dialog), native host tag for
 // native elements (button). Falls back to the legacy `tag` prop.
-const tag = computed(() => entry.value?.tag ?? entry.value?.nativeTag ?? props.tag);
+// A native element driven by an attribute (`a[data-deferred-to]`) shows that
+// attribute on its tag: `<a>` alone would not say what to write.
+const attribute = computed(() => entry.value?.selector?.match(/^\w+\[([\w-]+)\]$/)?.[1]);
+const tag = computed(() => {
+  const base = entry.value?.tag ?? entry.value?.nativeTag ?? props.tag;
+  return attribute.value ? `${base} ${attribute.value}` : base;
+});
 const type = computed(() => entry.value?.type ?? props.type);
 </script>
 
@@ -38,7 +44,7 @@ const type = computed(() => entry.value?.type ?? props.type);
     <div class="element-spec-glow" />
 
     <div class="element-spec-head">
-      <span class="element-spec-kicker">HTML tag</span>
+      <span class="element-spec-kicker">{{ attribute ? 'HTML attribute' : 'HTML tag' }}</span>
       <code class="element-spec-tag">&lt;{{ tag }}&gt;</code>
     </div>
 

@@ -20,6 +20,29 @@ const emulateForcedColors = defineBrowserCommand<[active: boolean]>(async ({ pag
   await page.emulateMedia({ forcedColors: active ? 'active' : null });
 });
 
+// Taps the element that matches `selector` with a finger: a trusted touch, so
+// the browser fires the Pointer Events (`pointerover`, `pointerdown`…), the
+// touch events and the click a real tap fires. Playwright's `tap()` needs a
+// context created with `hasTouch`, so this drives Chromium's DevTools protocol
+// instead: Chromium only. `boundingBox()` is in the top page's coordinates,
+// which CDP input expects, iframe offset included.
+const tapWithFinger = defineBrowserCommand<[selector: string]>(async (context, selector) => {
+  const { page } = context;
+  const box = await (await context.frame()).locator(selector).boundingBox();
+  if (!box) throw new Error(`tapWithFinger: ${selector} is not visible`);
+  const cdp = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  try {
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await cdp.detach();
+  }
+});
+
 // Custom-element component tests in a real browser. Required for ARIA set via
 // ElementInternals, getByRole, :state(), showModal/popover, etc. — none of which
 // work under jsdom/happy-dom. Run with: vp test run --config vitest.browser.config.ts
@@ -41,7 +64,7 @@ export default defineConfig({
       // WebKit shares Safari's engine but is not Safari. To run one engine only:
       // `vp test run --config vitest.browser.config.ts --browser=firefox`.
       instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
-      commands: { emulateReducedMotion, emulateMoreContrast, emulateForcedColors },
+      commands: { emulateReducedMotion, emulateMoreContrast, emulateForcedColors, tapWithFinger },
     },
   },
 });
