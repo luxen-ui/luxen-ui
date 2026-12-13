@@ -2,7 +2,8 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   staged: {
-    '*': 'vp check --fix',
+    // In order: the formatter can break a docs example's tags, the check catches it.
+    '*': ['vp check --fix', 'node packages/ui/scripts/check-docs-examples.mjs'],
   },
   test: {
     include: ['**/tests/**/*.test.ts'],
