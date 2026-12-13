@@ -179,6 +179,35 @@ Bad:
 <div style="display: flex; gap: 8px; justify-content: flex-end;"></div>
 ```
 
+### Put an element's text on its own line
+
+When a tag breaks over several lines (one attribute per line), write its text on its own line, between the opening and the closing tag. The formatter never adds whitespace next to text, so a tag written in one piece comes out with `>Label</a` and a lone `>`, and that is what the Code block shows.
+
+Good:
+
+```html
+<a
+  href="#"
+  aria-current="page"
+>
+  Leather tote
+</a>
+```
+
+Bad:
+
+```html
+<a
+  href="#"
+  aria-current="page"
+  >Leather tote</a
+>
+```
+
+`scripts/check-docs-examples.mjs` (in `packages/ui`) fails the commit and the build on a broken tag in `.vitepress/examples/` and in the ` ```html ` blocks of the pages.
+
+Keep inline text in one piece inside a sentence: `via <code>open</code>.` stays as written, since a line break there renders as a space before the period. If the formatter still breaks such a tag (no space before it, as in `(<code class="…">…</code>)`), shorten the tag or rephrase the sentence.
+
 ### No time-sensitive content
 
 Don't write "as of v0.2" or "will be added in the next release". Use an "old patterns" section if something is deprecated.

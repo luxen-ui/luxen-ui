@@ -17,8 +17,9 @@ Use it for links crawlers should skip: faceted filters, account and legal links 
 <a
   href="#"
   data-deferred-to="aHR0cHM6Ly9naXRodWIuY29tL2x1eGVuLXVpL2x1eGVuLXVp"
-  >Luxen UI on GitHub</a
 >
+  Luxen UI on GitHub
+</a>
 ```
 
 ```js [JS]
@@ -36,8 +37,9 @@ import 'luxen-ui/deferred-links';
 <a
   href="#"
   deferred-to="aHR0cHM6Ly9naXRodWIuY29tL2x1eGVuLXVpL2x1eGVuLXVp"
-  >Luxen UI on GitHub</a
 >
+  Luxen UI on GitHub
+</a>
 
 <script type="module">
   customAttributes.define(
@@ -73,8 +75,9 @@ Leave `href="#"` on the link: without an `href`, an `<a>` is not a link for the 
 <a
   href="#"
   data-deferred-to="aHR0cHM6Ly9naXRodWIuY29tL2x1eGVuLXVpL2x1eGVuLXVp"
-  >Luxen UI on GitHub</a
 >
+  Luxen UI on GitHub
+</a>
 ```
 
 ```js [JS]
@@ -117,8 +120,9 @@ To decode, the module takes the first two characters of the value as the key, an
 <a
   href="#"
   data-deferred-to="6e030f07021a0154060b0202012e021b160b00431b07400d0103"
-  >Contact us</a
 >
+  Contact us
+</a>
 ```
 
 ```php [Encode · PHP]

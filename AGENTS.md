@@ -68,7 +68,7 @@ vp run luxen-ui#build
 vp run @luxen-ui/docs#build:docs
 ```
 
-The `luxen-ui` build is one long chain (`packages/ui/package.json` → `build`): CSS, TypeScript, CDN bundles, then the element metadata and several **checks that fail the build** — metadata gaps, README element tables out of date, malformed docs Accessibility tables — and finally the skill templates. When a build fails, read which script failed before touching the code.
+The `luxen-ui` build is one long chain (`packages/ui/package.json` → `build`): CSS, TypeScript, CDN bundles, then the element metadata and several **checks that fail the build** — metadata gaps, README element tables out of date, malformed docs Accessibility tables, docs examples with a tag broken mid-way — and finally the skill templates. When a build fails, read which script failed before touching the code.
 
 - CSS build scans `src/css/**/[^_]*.css` (files prefixed with `_` are partials) and uses the PostCSS transformer, not Lightning CSS.
 
