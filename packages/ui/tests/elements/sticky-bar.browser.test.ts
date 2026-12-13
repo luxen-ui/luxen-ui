@@ -3,7 +3,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/sticky-bar/index.js';
 import type { StickyBar } from '../../src/html/elements/sticky-bar/sticky-bar.js';
 import { deepActiveElement } from './support/a11y.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
 
@@ -113,7 +113,7 @@ describe('Accessibility', () => {
       await mount(PERMANENT);
       await waitUntil(isOpen);
 
-      await userEvent.tab();
+      await tabInto(host);
       expect(deepActiveElement()).toBe(host.querySelector('#first'));
       await userEvent.tab();
       expect(deepActiveElement()).toBe(barFields()[0]);

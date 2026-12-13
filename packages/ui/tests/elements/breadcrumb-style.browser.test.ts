@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import { userEvent } from './support/user-event.js';
+import { tabInto } from './support/user-event.js';
 
 // `.l-breadcrumb` is CSS only: everything it adds to a native `<nav>` is a
 // computed style, so this suite loads the tokens and the stylesheet. What the
@@ -60,7 +60,7 @@ describe('Links and the current page are told apart without color', () => {
 describe('A keyboard user sees which crumb has focus', () => {
   it('rings the focused link (WCAG 2.4.7 / RGAA 10.7)', async () => {
     mount();
-    await userEvent.tab();
+    await tabInto(host);
     const style = getComputedStyle(link('Home'));
 
     expect(document.activeElement).toBe(link('Home'));

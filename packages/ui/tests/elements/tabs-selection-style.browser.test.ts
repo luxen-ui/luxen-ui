@@ -3,7 +3,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/tabs/index.js';
 import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 // `tabs.browser.test.ts` loads no stylesheet, so it cannot see what marks the
 // selected tab on screen. This suite loads the tokens and both skins and
@@ -87,7 +87,7 @@ describe('The selected tab is marked by more than its text color', () => {
 describe('A keyboard user sees which tab or panel has focus', () => {
   it('rings the focused tab inside its box (WCAG 2.4.7 / RGAA 10.7)', async () => {
     await mount('line');
-    await userEvent.tab();
+    await tabInto(host);
     const style = getComputedStyle(tab('Account'));
 
     expect(document.activeElement).toBe(tab('Account'));

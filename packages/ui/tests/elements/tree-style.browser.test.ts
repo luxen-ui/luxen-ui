@@ -4,7 +4,7 @@ import '../../src/html/elements/tree-item/index.js';
 import type { Tree } from '../../src/html/elements/tree/tree.js';
 import type { TreeItem } from '../../src/html/elements/tree-item/tree-item.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto } from './support/user-event.js';
 
 // The tree's own styles ship in its shadow roots, but they read the design
 // tokens, which `tree.browser.test.ts` does not load. This suite loads them and
@@ -60,7 +60,7 @@ function systemColor(keyword: string): string {
 describe('A keyboard user sees which item has focus', () => {
   it('rings the row of the focused item, not its whole branch (WCAG 2.4.7 / RGAA 10.7)', async () => {
     await mount(FILES);
-    await userEvent.tab();
+    await tabInto(host);
     const item = host.querySelector<HTMLElement>('#docs')!;
 
     expect(document.activeElement).toBe(item);

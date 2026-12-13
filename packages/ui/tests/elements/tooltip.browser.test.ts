@@ -3,7 +3,7 @@ import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/tooltip/index.js';
 import type { Tooltip } from '../../src/html/elements/tooltip/tooltip.js';
 import { deepActiveElement } from './support/a11y.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
 
@@ -259,7 +259,7 @@ describe('A dwell delay filters out pass-through hovers', () => {
   it('opens immediately on focus, ignoring the pointer dwell delay (WCAG 2.1.1 / RGAA 7.3)', async () => {
     await mount(DELAY);
 
-    await userEvent.tab(); // focus lands on the trigger button
+    await tabInto(host); // focus lands on the trigger button
     // No wait: focus is a discrete affordance, so the delay must not apply.
     await settle();
     expect(tip('tip').open).toBe(true);

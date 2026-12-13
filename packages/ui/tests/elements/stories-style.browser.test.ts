@@ -9,7 +9,7 @@ import '../../src/html/elements/story/index.js';
 import type { LuxenStoriesViewer } from '../../src/html/elements/stories-viewer/stories-viewer.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitForEvent } from './support/events.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 // The focus rings of the stories row and of its viewer depend on the design
 // tokens and on the light-DOM skin: this suite loads both, which the component
@@ -51,7 +51,7 @@ describe('A keyboard user sees where focus is', () => {
         return [style.outlineStyle, style.outlineWidth, style.outlineOffset];
       };
 
-      await userEvent.tab();
+      await tabInto(host);
       const trigger = host.querySelector('[data-story-trigger]')!;
       expect(deepActiveElement()).toBe(trigger);
       // The ring hugs the picture, not the caption under it.
