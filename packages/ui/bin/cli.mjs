@@ -516,7 +516,14 @@ function buildElementsTable(elements, ctx) {
     '|---------|------|----------|-----------|',
   ];
   for (const e of elements) {
-    const type = e.kind === 'native' ? 'CSS class' : 'Custom element';
+    // A native element driven by an attribute (`a[data-deferred-to]`) is not a
+    // CSS class: it is an HTML attribute plus a script to import.
+    const isAttribute = e.kind === 'native' && /^\w+\[[\w-]+\]$/.test(e.selector ?? '');
+    const type = isAttribute
+      ? 'HTML attribute'
+      : e.kind === 'native'
+        ? 'CSS class'
+        : 'Custom element';
     // CSS classes use cssPrefix; custom elements use elementPrefix.
     const prefix = e.kind === 'native' ? ctx.cssPrefix : ctx.elementPrefix;
     const sel =

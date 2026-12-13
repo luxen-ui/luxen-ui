@@ -36,6 +36,7 @@ const PKG_ROOT = resolve(HERE, '..');
 const MANIFEST_PATH = resolve(PKG_ROOT, 'dist/custom-elements.json');
 const REGISTRY_PATH = resolve(PKG_ROOT, 'elements.json');
 const CSS_DIR = resolve(PKG_ROOT, 'src/css/elements');
+const ELEMENTS_DIR = resolve(PKG_ROOT, 'src/html/elements');
 const OUT_DIR = resolve(PKG_ROOT, 'dist/metadata');
 
 const ELEMENT_PREFIX = 'l';
@@ -200,7 +201,10 @@ async function buildImport(entry, isCustomElement) {
       ? `luxen-ui/css/${entry.name}/${entry.appearances[0]}`
       : `luxen-ui/css/${entry.name}`
     : null;
-  const js = isCustomElement ? `luxen-ui/${entry.name}` : null;
+  // A native element that adds behavior through an attribute (deferred links)
+  // ships a script too: its `index.ts` is the `luxen-ui/<name>` export.
+  const hasScript = isCustomElement || (await exists(join(ELEMENTS_DIR, entry.name, 'index.ts')));
+  const js = hasScript ? `luxen-ui/${entry.name}` : null;
   return { css, js };
 }
 

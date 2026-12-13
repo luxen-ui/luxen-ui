@@ -124,6 +124,10 @@
       "types": "./dist/color-scheme.d.ts",
       "import": "./dist/color-scheme.js"
     },
+    "./deferred-links/encoding": {
+      "types": "./dist/elements/deferred-links/encoding.d.ts",
+      "import": "./dist/elements/deferred-links/encoding.js"
+    },
     "./sound": {
       "types": "./dist/sound/index.d.ts",
       "import": "./dist/sound/index.js"

@@ -104,6 +104,15 @@
       "inMockups": true
     },
     {
+      "name": "deferred-links",
+      "displayName": "Deferred links",
+      "kind": "native",
+      "type": "native",
+      "inSkill": true,
+      "inMockups": false,
+      "selector": "a[data-deferred-to]"
+    },
+    {
       "name": "dialog",
       "displayName": "Dialog",
       "kind": "element",
