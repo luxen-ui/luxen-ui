@@ -157,7 +157,11 @@ export default defineConfig({
           el('Dialog', 'l-dialog', 'dialog'),
           el('Divider', 'l-divider', 'divider'),
           el('Disclosure', 'details', 'disclosure'),
-          el('Dropdown', 'l-dropdown', 'dropdown'),
+          {
+            ...el('Dropdown', 'l-dropdown', 'dropdown'),
+            collapsed: true,
+            items: [el('Dropdown item', 'l-dropdown-item', 'dropdown-item')],
+          },
           el('Drawer', 'l-drawer', 'drawer'),
           el('Icon', 'l-icon', 'icon'),
           el('Kbd', 'kbd', 'kbd'),

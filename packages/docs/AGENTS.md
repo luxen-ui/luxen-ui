@@ -147,7 +147,7 @@ One-line description.
 ### Custom states            ← <ApiTable element section="cssStates" />
 ### CSS classes              ← <ApiTable element section="cssClasses" />
 ### CSS custom properties    ← <ApiTable element section="cssProperties" />
-### `sub-element` Slots      ← sub-elements (dropdown-item…) after the main element, same order
+### `sub-element` Slots      ← sub-elements (input-group…) after the main element, same order
 ````
 
 - **Hero snippet** (optional) shows the most common usage (1-3 lines of HTML). Leave it out when the first Options example already shows that usage, or when a figure (an anatomy diagram) follows the description: it would only repeat what comes next.

@@ -58,7 +58,7 @@ const VALID_SECTIONS = new Set([
 // 7: the `## API reference` section of every element doc lists its `###`
 // headings in one canonical order — the HTML/JS API first, then the CSS API —
 // so every page reads the same way. A sub-element's sections (headed
-// "`dropdown-item` Slots") come after the main element's, in the same order,
+// "`input-group` CSS classes") come after the main element's, in the same order,
 // and every metadata table sits under the heading of its own element and
 // section. A heading not in the list (e.g. `ToastOptions`, the options object
 // of `toast()`) is a companion of the section right above it: it is not ranked
