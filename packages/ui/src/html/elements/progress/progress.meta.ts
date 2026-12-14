@@ -17,8 +17,8 @@
  * @cssClass .l-progress - Base progress bar style.
  *
  * @cssproperty [--size=4px] - Bar thickness.
- * @cssproperty --track-color - Track background color.
- * @cssproperty --indicator-color - Fill/indicator color.
+ * @cssproperty [--track-color=color-mix(in oklab, var(--indicator-color) 20%, transparent)] - Track background color.
+ * @cssproperty [--indicator-color=var(--l-form-control-activated-color)] - Fill/indicator color.
  * @cssproperty --indeterminate-animation - Animation name for the indeterminate state.
  *
  * @example Determinate

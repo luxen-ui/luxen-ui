@@ -52,8 +52,12 @@
 @layer components {
   .l-progress {
     --size: 4px;
-    --track-color: rgba(5, 114, 206, 0.2);
-    --indicator-color: rgb(5, 114, 206);
+    /* The fill reads the shared accent (checkbox, radio, switch, slider), the
+       counterpart of native `accent-color`, which tints `<progress>` too. */
+    --indicator-color: var(--l-form-control-activated-color);
+    /* A translucent echo of the indicator, so overriding `--indicator-color`
+       alone recolors the track to match. */
+    --track-color: color-mix(in oklab, var(--indicator-color) 20%, transparent);
     --indeterminate-animation: progress-indeterminate;
     /*--indeterminate-animation: attr(data-indeterminate-animation type(<custom-ident>), progress-indeterminate);*/
 
