@@ -258,7 +258,7 @@ export class Dropdown extends LuxenElement {
       this._floating.stopPositioning();
       this._closeAllSubmenus();
       this._triggerEl?.setAttribute('aria-expanded', 'false');
-      await this._floating.animateHide(panel);
+      if (!(await this._floating.animateHide(panel))) return;
       if (panel.matches(':popover-open')) panel.hidePopover();
       this.dispatchEvent(new AfterHideEvent());
     }

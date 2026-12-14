@@ -9,6 +9,7 @@ catalog:
   '@custom-elements-manifest/to-markdown': '^0.1.0'
   '@floating-ui/dom': '^1.8.0'
   '@tailwindcss/vite': '^4.3.5'
+  '@tanstack/table-core': '^9.3.1'
   '@tiptap/core': '^3.35.2'
   '@tiptap/extension-highlight': '^3.35.2'
   '@tiptap/extensions': '^3.35.2'

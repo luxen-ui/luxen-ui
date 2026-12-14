@@ -618,12 +618,19 @@ export class PopoverController implements ReactiveController {
     );
   }
 
-  /** Fade/scale `el` out over `duration` ms — the host's `--hide-duration` by default. */
+  /**
+   * Fade/scale `el` out over `duration` ms — the host's `--hide-duration` by default.
+   *
+   * Resolves `false` when the animation is cancelled before it ends: a show
+   * took over, or the panel left the document. The caller then leaves the
+   * panel as it is. Awaiting `finished` directly would reject with an
+   * `AbortError` nobody catches.
+   */
   async animateHide(
     el: HTMLElement,
     duration = this.durationOf('--hide-duration'),
     keyframes?: Keyframe[],
-  ) {
+  ): Promise<boolean> {
     const d = reducedMotion?.matches ? 0 : duration;
     const anim = el.animate(
       keyframes ?? [
@@ -632,6 +639,9 @@ export class PopoverController implements ReactiveController {
       ],
       { duration: d, fill: 'forwards' },
     );
-    await anim.finished;
+    return anim.finished.then(
+      () => true,
+      () => false,
+    );
   }
 }

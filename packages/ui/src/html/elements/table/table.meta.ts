@@ -20,8 +20,14 @@
  * @attribute aria-sort - ascending | descending — On the sorted column's `<th>`, which holds a `<button>` (or a link, when the server sorts): shows the direction. A disabled button marks a column the current query cannot sort by; an `.l-button` in a header is another action and keeps its own look.
  *
  * @cssproperty [--row-height=calc(var(--l-size-control-md) + 2 * var(--l-spacing-1))] - Minimum row height; content taller than it grows the row.
- * @cssproperty [--background-color=var(--l-color-surface)] - Background of the table. The sticky header repeats it, so it stays opaque over the rows scrolling under it.
- * @cssproperty [--border-color=var(--l-color-divider)] - Rules between rows. The stronger rules under the header and above the totals use `--l-color-border`.
+ * @cssproperty [--background-color=var(--l-color-surface)] - Background of the rows.
+ * @cssproperty [--divider-color=var(--l-color-divider)] - Rules between rows. The stronger rule above the totals uses `--l-color-border`.
+ * @cssproperty [--border-color=var(--l-color-border)] - Border around the table and rule under the header. Set it to `transparent`, with `--border-radius: 0`, for a table without a frame.
+ * @cssproperty [--border-radius=var(--l-radius-lg)] - Corner radius of the frame.
+ * @cssproperty [--header-background-color=var(--l-color-bg-fill-neutral-soft)] - Fill of the header row, opaque so the sticky header covers the rows scrolling under it.
+ * @cssproperty [--header-color=var(--l-color-text-secondary)] - Text color of the column titles.
+ * @cssproperty [--row-hover-color=var(--l-color-bg-state-hover)] - Tint of the body row under the pointer.
+ * @cssproperty [--row-stripe-color] - Tint of every other body row. Unset, the rows stay plain; hidden rows are left out of the count.
  *
  * @example Basic
  * <table class="l-table">

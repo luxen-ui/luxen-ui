@@ -6,6 +6,7 @@ outline: deep
 import basic from '../.vitepress/examples/table/Basic.html?raw'
 import sizes from '../.vitepress/examples/table/Sizes.html?raw'
 import sortable from '../.vitepress/examples/table/Sortable.html?raw'
+import striped from '../.vitepress/examples/table/Striped.html?raw'
 </script>
 
 # Table <Badge type="tip">&lt;table&gt;</Badge>
@@ -48,6 +49,17 @@ Add `data-size="sm"` or `data-size="lg"`. Rows follow the control size scale, so
 <<< @/.vitepress/examples/table/Sizes.html [HTML]
 :::
 
+### Striped rows
+
+Set `--row-stripe-color` on the table to tint every other row, which helps the eye follow a row across a wide table. Hidden rows are left out of the count.
+
+<ComponentWrapper :html="striped" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/table/Striped.html [HTML]
+:::
+
 ### Sortable columns
 
 Put a `<button>` in each sortable header, and `aria-sort="ascending"` or `"descending"` on the sorted one. The stylesheet shows the state written in the markup; it does not reorder rows.
@@ -72,7 +84,7 @@ Put a `<button>` in each sortable header, and `aria-sort="ascending"` or `"desce
   { Check: '24px minimum target', Description: 'A sort button is as tall as its line of text, 20px; the padding of its cell keeps other targets out of the 24px circle around it', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)', Details: 'target' },
   { Check: 'Text contrast passes', Description: 'Header and cell text are at least 4.5:1 on the table background, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Check: 'Sort direction shown by shape', Description: 'An unsorted column shows two chevrons, a sorted one a single arrow pointing up or down', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
-  { Check: 'Unsorted glyph contrast passes', Description: 'The glyph of an unsorted column uses the tertiary text color, above 3:1 on the table background in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Unsorted glyph contrast passes', Description: 'The glyph of an unsorted column uses the tertiary text color, above 3:1 on the header fill in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Sort glyph visible in forced-colors mode', Description: 'The glyph, a CSS mask, is repainted in the system text color of its button or link', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
   { Check: 'Name the table', Description: 'Add a `<caption>` (visible or `.l-visually-hidden`) or an `aria-label`', Note: 'A screen reader announces it on entering the table and in its list of tables', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 5.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.4)' },

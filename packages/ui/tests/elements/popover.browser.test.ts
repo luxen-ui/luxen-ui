@@ -196,6 +196,58 @@ describe('reposition()', () => {
   });
 });
 
+// A real hide duration, so the page can act while the panel fades out.
+const FADING = `
+  <button id="trigger">Details</button>
+  <l-popover id="panel" for="trigger" trigger="manual" style="--hide-duration: 200ms">Detail</l-popover>
+`;
+
+const nativePanel = () => panel('panel').shadowRoot!.querySelector<HTMLElement>('[popover]')!;
+
+/** Collect the promise rejections nothing handled while `run` goes on. */
+async function unhandledRejections(run: () => Promise<void>) {
+  const reasons: unknown[] = [];
+  const collect = (e: PromiseRejectionEvent) => reasons.push(e.reason);
+  window.addEventListener('unhandledrejection', collect);
+  try {
+    await run();
+    // Past the 200ms fade, with time for the rejection to be reported.
+    await new Promise((r) => setTimeout(r, 400));
+  } finally {
+    window.removeEventListener('unhandledrejection', collect);
+  }
+  return reasons;
+}
+
+describe('A close cut short', () => {
+  it('stays open, with no error, when reopened while it fades out', async () => {
+    await mount(FADING);
+    panel('panel').show();
+    await waitUntil(() => nativePanel().matches(':popover-open'));
+
+    const reasons = await unhandledRejections(async () => {
+      panel('panel').hide();
+      await new Promise((r) => setTimeout(r, 20));
+      panel('panel').show();
+    });
+
+    expect(reasons).toEqual([]);
+    expect(nativePanel().matches(':popover-open')).toBe(true);
+  });
+
+  it('leaves no error behind when removed from the page while open', async () => {
+    await mount(FADING);
+    panel('panel').show();
+    await waitUntil(() => nativePanel().matches(':popover-open'));
+
+    const reasons = await unhandledRejections(async () => {
+      host.remove();
+    });
+
+    expect(reasons).toEqual([]);
+  });
+});
+
 // A mini form, the content a popover is made for. Text fields stand in for
 // every control inside the panel and around it: macOS WebKit leaves buttons
 // out of the Tab order unless a system setting is on.

@@ -18,6 +18,7 @@ const styles = unsafeCSS(rawStyles);
  * @slot suffix - Trailing content.
  * @slot submenu - Nested `l-dropdown-item` elements rendered in a submenu panel anchored to this item. Drop an `<hr>` between them for a separator.
  *
+ * @csspart check - The check mark of a `type="checkbox"` or `type="radio"` item. It keeps its column when unchecked, hidden: `l-dropdown-item[checked]::part(check)` styles the checked one.
  * @csspart submenu - The floating submenu panel.
  *
  * @cssproperty --color - Text color.
@@ -237,7 +238,7 @@ export class DropdownItem extends LuxenElement {
     } else {
       if (!panel.matches(':popover-open')) return;
       this._submenuFloating.stopPositioning();
-      await this._submenuFloating.animateHide(panel);
+      if (!(await this._submenuFloating.animateHide(panel))) return;
       if (panel.matches(':popover-open')) panel.hidePopover();
     }
   }
@@ -247,6 +248,7 @@ export class DropdownItem extends LuxenElement {
     // (dropdown-item.css): it keeps its 16px column whether checked or not.
     return html`<span
       class="check"
+      part="check"
       aria-hidden="true"
     ></span>`;
   }

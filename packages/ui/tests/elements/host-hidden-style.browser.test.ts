@@ -6,6 +6,7 @@ import '../../src/html/elements/carousel/index.js';
 import '../../src/html/elements/carousel-item/index.js';
 import '../../src/html/elements/color-scheme-icon/index.js';
 import '../../src/html/elements/combobox/index.js';
+import '../../src/html/elements/data-table/index.js';
 import '../../src/html/elements/dialog/index.js';
 import '../../src/html/elements/drawer/index.js';
 import '../../src/html/elements/dropdown/index.js';
@@ -38,6 +39,7 @@ const SHADOW_ELEMENTS = [
   'carousel-item',
   'color-scheme-icon',
   'combobox',
+  'data-table',
   'dialog',
   'drawer',
   'dropdown',
