@@ -96,7 +96,7 @@ gives for free.
 | `WCAG`        | no       | `[WCAG 1.4.3](url), [RGAA 3.2](url)`                   |
 | `Details`     | no       | Name of a slot holding folded background. See below.   |
 | `Code`        | no       | Name of a snippet slot. `:rules` rows only. See below. |
-| `Category`    | no       | Heading the row sits under. See “Order of the rows”.   |
+| `Category`    | no       | Block heading. `:data` only. See “Order of the rows”.  |
 
 A plain string still renders as an unnamed `:rules` row. Don't write new ones.
 
@@ -192,15 +192,21 @@ and no row has to be hunted for. In **Built in**, in this order:
 4. **Pointer**: target size, alternatives to dragging.
 5. **Display**: zoom and reflow, contrast, color alone, forced colors.
 
-A new row goes into its block, not at the end of the list.
+A new row goes into its block, not at the end of the list. **Motion** and
+**Pointer** stand as blocks of their own only with two rows or more (autoplay, a
+timer, announcements, a drag). With a single row, such as "Reduced motion
+respected" or "24px minimum target" alone, that row goes into **Display**.
 
-A group of more than 8 rows shows its blocks under headings: give every row of
-that group a `Category`, the block's name in bold above (`Category: 'Focus and
-keyboard'`). **Your part** follows the same order when it is that long. A
-heading shows each time the category changes, so a block's rows stay together:
-the check script fails on a category met twice, and on a row without one in a
-group that uses them. A group of 8 rows or fewer takes no `Category`: one or two
-rows under each heading would only add lines to read.
+A **Built in** group of 12 rows or more shows its blocks under headings: give
+every row of that group a `Category`, the block's name in bold above
+(`Category: 'Focus and keyboard'`). A heading shows each time the category
+changes, so a block's rows stay together. The check script fails on a long group
+without categories, on a row without one, on a category met twice or out of
+order, and on a **Motion** or **Pointer** block of one row.
+
+A shorter group takes no `Category`: it reads at a glance, and its blocks would
+hold one or two rows each. **Your part** never does: its rows are tasks for the
+author and do not sort into these blocks.
 
 ### An element that extends another
 
