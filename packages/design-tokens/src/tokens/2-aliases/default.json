@@ -85,10 +85,10 @@
     "border-control": {
       "$type": "color",
       "$value": {
-        "light": "color-mix(in oklab, {color.gray.500} 50%, {color.gray.400})",
+        "light": "color-mix(in oklab, {color.gray.500} 41%, {color.gray.400})",
         "dark": "{color.gray.500}"
       },
-      "$description": "Border of a form control at rest: text fields (input, textarea, select, l-select, l-combobox, l-prose-editor, l-input-otp cells, l-input-stepper) and the box of a checkbox or radio. A field's fill is the page surface, so this border is the only cue that a control is there and keeps 3:1 against it (WCAG 1.4.11): 3.5:1 on white and 3.2:1 on gray 100 in light mode, 3.7:1 on the surface and 3:1 on the overlay surface in dark mode. Read through --l-form-control-border-color."
+      "$description": "Border of a form control at rest: text fields (input, textarea, select, l-select, l-combobox, l-prose-editor, l-input-otp cells, l-input-stepper) and the box of a checkbox or radio. A field's fill is the page surface, so this border is the only cue that a control is there and keeps 3:1 against it (WCAG 1.4.11): 3.3:1 on white and 3:1 on gray 100 in light mode (41% is the lightest mix that still clears 3:1 on gray 100 once rendered to 8-bit sRGB), 3.7:1 on the surface and 3:1 on the overlay surface in dark mode. Read through --l-form-control-border-color."
     },
     "border-interactive": {
       "$type": "color",
