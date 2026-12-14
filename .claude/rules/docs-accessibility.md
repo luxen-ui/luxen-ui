@@ -193,20 +193,27 @@ and no row has to be hunted for. In **Built in**, in this order:
 5. **Display**: zoom and reflow, contrast, color alone, forced colors.
 
 A new row goes into its block, not at the end of the list. **Motion** and
-**Pointer** stand as blocks of their own only with two rows or more (autoplay, a
-timer, announcements, a drag). With a single row, such as "Reduced motion
-respected" or "24px minimum target" alone, that row goes into **Display**.
+**Pointer** form a block of their own as soon as they hold two rows or more
+(autoplay, a timer, announcements, a drag): every row of that kind goes in it,
+never under **Display**. With a single row, such as "Reduced motion respected"
+or "24px minimum target" alone, that row goes into **Display**.
 
 A **Built in** group of 12 rows or more shows its blocks under headings: give
 every row of that group a `Category`, the block's name in bold above
 (`Category: 'Focus and keyboard'`). A heading shows each time the category
 changes, so a block's rows stay together. The check script fails on a long group
 without categories, on a row without one, on a category met twice or out of
-order, and on a **Motion** or **Pointer** block of one row.
+order, and on a **Motion** or **Pointer** block of one row. It cannot tell what
+a row is about, so a **Motion** or **Pointer** row filed under **Display** is
+yours to catch.
 
 A shorter group takes no `Category`: it reads at a glance, and its blocks would
-hold one or two rows each. **Your part** never does: its rows are tasks for the
-author and do not sort into these blocks.
+hold one or two rows each. Its rows still follow the block order above.
+
+**Your part** never takes `Category`: its rows are tasks for the author and do
+not sort into these blocks. They still sit by subject, whatever the length:
+rows on one subject next to each other, markup and names (element, label, text
+alternatives) first, colors last.
 
 ### An element that extends another
 
@@ -215,6 +222,11 @@ When an element's class extends another element's class (`l-drawer` and
 page states them too. The check script reads the relation from the source and
 fails when a **Built in** row of the parent's page is missing from the child's
 page, sits in a different order, or cites different references.
+
+A child carries every row of its parent plus its own, so it can reach 12 rows
+while the parent stays below. It then takes categories, and its order must be
+the parent's order and the block order at once. Keep the parent's **Built in**
+rows in block order at any length, so that the two never disagree.
 
 - Change the parent's page first, then carry the row to each child, adapting
   only the element's name ("Title names the dialog" / "Title names the drawer")

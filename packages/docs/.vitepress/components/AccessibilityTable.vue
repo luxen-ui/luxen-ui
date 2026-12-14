@@ -17,9 +17,10 @@ import { computed, useId } from 'vue';
 // `Details` names a slot holding Markdown prose, folded behind "Show details":
 // background that helps a reader understand or audit the row (what the browser
 // does on its own, why this mechanism), on either group.
-// `Category` (optional) sorts a long group under small headings ("Focus",
-// "Display"…): a heading shows each time the category changes, so rows of one
-// category sit together. A group whose rows carry none renders as one list.
+// `Category` (optional, Built in rows only) sorts a long group under small
+// headings ("Roles and names", "Focus and keyboard"…): a heading shows each time
+// the category changes, so rows of one category sit together. Your part always
+// renders as one list.
 const props = defineProps({
   data: {
     type: Array,
@@ -101,7 +102,7 @@ const groups = computed(() =>
       hint: 'Check these in your markup',
       done: false,
       rows: props.rules.map(normalize),
-      blocks: byCategory(props.rules.map(normalize)),
+      blocks: [{ rows: props.rules.map(normalize) }],
     },
     {
       key: 'builtin',
