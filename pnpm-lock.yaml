@@ -235,11 +235,11 @@ catalogs:
       specifier: ^0.0.43
       version: 0.0.43
     embla-carousel:
-      specifier: ^8.6.0
-      version: 8.6.0
+      specifier: 9.0.0-rc04
+      version: 9.0.0-rc04
     embla-carousel-autoplay:
-      specifier: ^8.6.0
-      version: 8.6.0
+      specifier: 9.0.0-rc04
+      version: 9.0.0-rc04
     emoji-picker-element:
       specifier: ^1.30.0
       version: 1.30.0
@@ -379,10 +379,10 @@ importers:
         version: 3.35.2
       embla-carousel:
         specifier: 'catalog:'
-        version: 8.6.0
+        version: 9.0.0-rc04
       embla-carousel-autoplay:
         specifier: 'catalog:'
-        version: 8.6.0(embla-carousel@8.6.0)
+        version: 9.0.0-rc04(embla-carousel@9.0.0-rc04)
       emoji-picker-element:
         specifier: 'catalog:'
         version: 1.30.0
@@ -3651,13 +3651,13 @@ packages:
   electron-to-chromium@1.5.505:
     resolution: {integrity: sha512-kxiBs+FZMQyYMRjM1JMxwC374KRfarCiFnNSlCkFPEUqFOn2oDc8l3Nq2fEEkCuZ/L67GLJiPlVJkcGQcmnCEQ==}
 
-  embla-carousel-autoplay@8.6.0:
-    resolution: {integrity: sha512-OBu5G3nwaSXkZCo1A6LTaFMZ8EpkYbwIaH+bPqdBnDGQ2fh4+NbzjXjs2SktoPNKCtflfVMc75njaDHOYXcrsA==}
+  embla-carousel-autoplay@9.0.0-rc04:
+    resolution: {integrity: sha512-vPwfNzpkhvkBaSZD72Q9zLdfIxGTNa+jiCb0iS2AHAmzDH0q5DEpZp4cIDrBm3Q6f6TOv7y429OFcT26PdiQCg==}
     peerDependencies:
-      embla-carousel: 8.6.0
+      embla-carousel: 9.0.0-rc04
 
-  embla-carousel@8.6.0:
-    resolution: {integrity: sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA==}
+  embla-carousel@9.0.0-rc04:
+    resolution: {integrity: sha512-17JjAySlf/Sj0AawBmusMjap+SgGa+Yw0HpNCSnNs2v3Mj/wXNUdzpBAGv9uBizyYR/QcxG+pjXbHHg7xoE/iA==}
 
   emoji-picker-element@1.30.0:
     resolution: {integrity: sha512-np3TpZdaUds3k+mb+uPssnqifDjOSo9ZMzFl/xqLif4qPEZXCgtzuz2AmgP1KBmptOAmxUURJnzK/l14qHuF4A==}
@@ -9010,11 +9010,11 @@ snapshots:
 
   electron-to-chromium@1.5.505: {}
 
-  embla-carousel-autoplay@8.6.0(embla-carousel@8.6.0):
+  embla-carousel-autoplay@9.0.0-rc04(embla-carousel@9.0.0-rc04):
     dependencies:
-      embla-carousel: 8.6.0
+      embla-carousel: 9.0.0-rc04
 
-  embla-carousel@8.6.0: {}
+  embla-carousel@9.0.0-rc04: {}
 
   emoji-picker-element@1.30.0: {}
 

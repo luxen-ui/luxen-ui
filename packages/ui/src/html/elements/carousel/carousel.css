@@ -13,7 +13,7 @@
   --button-color: inherit;
   --button-box-shadow-hover: 0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
 
-  --dot-color: #9ca3af;
+  --dot-color: #6b7280;
   --dot-color-active: #111827;
   --dot-margin: 0.5rem 0;
   --dot-edge-scale: 0.5;
@@ -195,8 +195,10 @@
   padding-block: 0.5rem;
   border: 0;
   cursor: pointer;
+}
+
+.dot i {
   transition: transform 180ms ease;
-  transform-origin: center;
 }
 
 /* Dots sit edge to edge: the ring goes inside the dot's hit box, like a menu
@@ -207,7 +209,8 @@
   border-radius: var(--l-radius-sm);
 }
 
-.dot[data-edge] {
+/* The mark shrinks, not the button: the target keeps its 24px. */
+.dot[data-edge] i {
   transform: scale(var(--dot-edge-scale));
 }
 
@@ -221,6 +224,11 @@
   background: var(--dot-color-active);
 }
 
+/* Thicker as well as darker: the current bar is not told apart by color alone. */
+.dot--bar.dot--selected i {
+  height: 0.25rem;
+}
+
 .dot--circle i {
   display: inline-block;
   width: 10px;
@@ -231,4 +239,21 @@
 
 .dot--circle.dot--selected i {
   width: 30px;
+}
+
+/* Forced colors paint every fill in the page color and keep the arrows' fixed
+   gray: draw both with the system button color, the current dot with the
+   selection color. */
+@media (forced-colors: active) {
+  .button svg {
+    color: ButtonText;
+  }
+
+  .dot--bar i {
+    background: ButtonText;
+  }
+
+  .dot--bar.dot--selected i {
+    background: Highlight;
+  }
 }

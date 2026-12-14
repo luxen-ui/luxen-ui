@@ -96,6 +96,7 @@ gives for free.
 | `WCAG`        | no       | `[WCAG 1.4.3](url), [RGAA 3.2](url)`                   |
 | `Details`     | no       | Name of a slot holding folded background. See below.   |
 | `Code`        | no       | Name of a snippet slot. `:rules` rows only. See below. |
+| `Category`    | no       | Heading the row sits under. See “Order of the rows”.   |
 
 A plain string still renders as an unnamed `:rules` row. Don't write new ones.
 
@@ -183,12 +184,23 @@ adapt the object ("dialog", "menu", "field"…):
 Rows on the same subject sit next to each other, so the list reads in blocks
 and no row has to be hunted for. In **Built in**, in this order:
 
-1. What it is: role, name, description, states.
-2. Focus: where it goes on open, the trap, where it returns, the focus ring.
-3. Keyboard: what the keys reach and do.
-4. Display: zoom and reflow, contrast, reduced motion, forced colors.
+1. **Roles and names**: role, name, description, states.
+2. **Focus and keyboard**: where focus goes on open, the trap, where it
+   returns, the focus ring; what the keys reach and do.
+3. **Motion**: content that moves or updates by itself, reduced motion,
+   announcements.
+4. **Pointer**: target size, alternatives to dragging.
+5. **Display**: zoom and reflow, contrast, color alone, forced colors.
 
 A new row goes into its block, not at the end of the list.
+
+A group of more than 8 rows shows its blocks under headings: give every row of
+that group a `Category`, the block's name in bold above (`Category: 'Focus and
+keyboard'`). **Your part** follows the same order when it is that long. A
+heading shows each time the category changes, so a block's rows stay together:
+the check script fails on a category met twice, and on a row without one in a
+group that uses them. A group of 8 rows or fewer takes no `Category`: one or two
+rows under each heading would only add lines to read.
 
 ### An element that extends another
 
