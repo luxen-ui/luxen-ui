@@ -238,6 +238,29 @@ const RGAA_ANCHOR =
   /https:\/\/accessibilite\.numerique\.gouv\.fr\/methode\/criteres-et-tests\/#([\d.]+)/g;
 const WCAG_SLUGS = new Set(Object.values(CRITERIA.wcag).map((sc) => sc.slug));
 
+// The blocks of “Order of the rows”, in their order: the only `Category` values.
+const CATEGORIES = ['Roles and names', 'Focus and keyboard', 'Motion', 'Pointer', 'Display'];
+
+// `Category` is all or nothing within a group, and each category is one block,
+// in the order above: a heading shows each time it changes, so a category met
+// again further down would show twice.
+function checkCategories(rows, group, problems) {
+  const categories = rows.map((row) => (typeof row === 'string' ? undefined : row.Category));
+  if (!categories.some(Boolean)) return;
+  let last = -1;
+  categories.forEach((category, i) => {
+    const where = `${group} "${rows[i]?.Check ?? '?'}"`;
+    if (!category) return problems.push(`${where}: no \`Category\` while other rows have one`);
+    const at = CATEGORIES.indexOf(category);
+    if (at === -1)
+      return problems.push(
+        `${where}: category "${category}" is not one of ${CATEGORIES.join(', ')}`,
+      );
+    if (at < last) problems.push(`${where}: category "${category}" out of order, or met again`);
+    last = at;
+  });
+}
+
 function checkCriterionLinks(src, problems) {
   const links = (pattern) => new Map([...src.matchAll(pattern)].map(([url, id]) => [url, id]));
   for (const [url, slug] of links(UNDERSTANDING))
@@ -276,6 +299,8 @@ function checkPage(path) {
       if (typeof rule === 'string') legacy++;
       else checkRow(rule, 'rules', slots, problems);
     }
+    checkCategories(data, 'data', problems);
+    checkCategories(rules, 'rules', problems);
     rows += data.length + rules.length;
 
     const titles = (list) => list.filter((r) => r?.Check).map((r) => r.Check.toLowerCase());

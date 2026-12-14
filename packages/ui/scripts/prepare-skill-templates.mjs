@@ -223,7 +223,7 @@ function convertAccessibilityTable(content) {
 
     const stripLinks = (s) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 
-    // A row is `{ Check, Description?, Note?, WCAG?, Details?, Code? }`; a rule
+    // A row is `{ Check, Description?, Note?, WCAG?, Details?, Code?, Category? }`; a rule
     // may also be a plain string. `Note` is the optional "why" sentence, kept for
     // agents. `Details` (folded background for a human auditing the row) is
     // dropped on purpose: it would cost tokens and tells an agent nothing to write.
@@ -241,9 +241,26 @@ function convertAccessibilityTable(content) {
       return [line, ...snippet.fence.split('\n').map((l) => `  ${l}`)].join('\n');
     };
 
-    const lines = table.data.map(toLine);
+    // An optional `Category` sorts a long group: a `####` heading each time it
+    // changes, as the docs site shows one.
+    const toLines = (rows) => {
+      const lines = [];
+      let category;
+      for (const row of rows) {
+        const next = typeof row === 'string' ? undefined : row.Category;
+        if (next && next !== category) {
+          if (lines.length) lines.push('');
+          lines.push(`#### ${next}`, '');
+        }
+        category = next;
+        lines.push(toLine(row));
+      }
+      return lines;
+    };
+
+    const lines = toLines(table.data);
     if (table.rules.length) {
-      lines.push('', '### Rules', '', ...table.rules.map(toLine));
+      lines.push('', '### Rules', '', ...toLines(table.rules));
     }
     return lines.join('\n');
   });

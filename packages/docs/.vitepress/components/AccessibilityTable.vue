@@ -17,6 +17,9 @@ import { computed, useId } from 'vue';
 // `Details` names a slot holding Markdown prose, folded behind "Show details":
 // background that helps a reader understand or audit the row (what the browser
 // does on its own, why this mechanism), on either group.
+// `Category` (optional) sorts a long group under small headings ("Focus",
+// "Display"…): a heading shows each time the category changes, so rows of one
+// category sit together. A group whose rows carry none renders as one list.
 const props = defineProps({
   data: {
     type: Array,
@@ -80,6 +83,16 @@ const parseCriteriaGroups = (wcag) => {
 
 const normalize = (row) => (typeof row === 'string' ? { Description: row } : row);
 
+// Consecutive rows of the same `Category` → [{ category, rows }]. Rows with no
+// category make one block with no heading.
+const byCategory = (rows) =>
+  rows.reduce((blocks, row) => {
+    const last = blocks.at(-1);
+    if (last && last.category === row.Category) last.rows.push(row);
+    else blocks.push({ category: row.Category, rows: [row] });
+    return blocks;
+  }, []);
+
 const groups = computed(() =>
   [
     {
@@ -88,6 +101,7 @@ const groups = computed(() =>
       hint: 'Check these in your markup',
       done: false,
       rows: props.rules.map(normalize),
+      blocks: byCategory(props.rules.map(normalize)),
     },
     {
       key: 'builtin',
@@ -95,6 +109,7 @@ const groups = computed(() =>
       hint: 'Handled by the element',
       done: true,
       rows: props.data.map(normalize),
+      blocks: byCategory(props.data.map(normalize)),
     },
   ].filter((group) => group.rows.length),
 );
@@ -122,92 +137,107 @@ const refsLabelId = useId();
         <span class="a11y-group-hint">{{ group.hint }}</span>
       </div>
 
-      <ul class="a11y-rows">
-        <li
-          v-for="(row, i) in group.rows"
-          :key="i"
-          class="a11y-row"
-          :data-owner="group.key"
+      <div
+        v-for="(block, b) in group.blocks"
+        :key="b"
+        class="a11y-block"
+        :role="block.category ? 'group' : undefined"
+        :aria-labelledby="block.category ? `${groupIds[group.key]}-${b}` : undefined"
+      >
+        <p
+          v-if="block.category"
+          :id="`${groupIds[group.key]}-${b}`"
+          class="a11y-category"
         >
-          <span
-            class="a11y-mark"
-            aria-hidden="true"
-          >
-            <svg
-              v-if="group.done"
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-            >
-              <path
-                d="M13.5 4.5L6.5 11.5L2.5 7.5"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </span>
-
-          <div class="a11y-body">
-            <p
-              v-if="row.Check"
-              class="a11y-name"
-              v-html="parseInlineMarkdown(row.Check)"
-            />
-            <p
-              v-if="row.Description"
-              class="a11y-description"
-              v-html="parseInlineMarkdown(row.Description)"
-            />
-            <p
-              v-if="row.Note"
-              class="a11y-note"
-              v-html="parseInlineMarkdown(row.Note)"
-            />
-            <details
-              v-if="row.Details && $slots[row.Details]"
-              class="a11y-fold a11y-details"
-            >
-              <summary>Show details</summary>
-              <div class="a11y-details-body">
-                <slot :name="row.Details" />
-              </div>
-            </details>
-            <details
-              v-if="row.Code && $slots[row.Code]"
-              class="a11y-fold a11y-code"
-            >
-              <summary>Show code</summary>
-              <slot :name="row.Code" />
-            </details>
-          </div>
-
-          <div
-            v-if="row.WCAG"
-            class="a11y-criteria"
+          {{ block.category }}
+        </p>
+        <ul class="a11y-rows">
+          <li
+            v-for="(row, i) in block.rows"
+            :key="i"
+            class="a11y-row"
+            :data-owner="group.key"
           >
             <span
-              v-for="ref in parseCriteriaGroups(row.WCAG)"
-              :key="ref.source"
-              class="a11y-criteria-row"
+              class="a11y-mark"
+              aria-hidden="true"
             >
-              <span class="a11y-criteria-source">{{ ref.source }}</span>
-              <a
-                v-for="link in ref.links"
-                :key="link.criterion"
-                :href="link.href"
-                target="_blank"
-                rel="noopener"
-                class="a11y-criterion"
-                :aria-label="`${ref.source} ${link.criterion}`"
-                >{{ link.criterion }}</a
+              <svg
+                v-if="group.done"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
               >
+                <path
+                  d="M13.5 4.5L6.5 11.5L2.5 7.5"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </span>
-          </div>
-        </li>
-      </ul>
+
+            <div class="a11y-body">
+              <p
+                v-if="row.Check"
+                class="a11y-name"
+                v-html="parseInlineMarkdown(row.Check)"
+              />
+              <p
+                v-if="row.Description"
+                class="a11y-description"
+                v-html="parseInlineMarkdown(row.Description)"
+              />
+              <p
+                v-if="row.Note"
+                class="a11y-note"
+                v-html="parseInlineMarkdown(row.Note)"
+              />
+              <details
+                v-if="row.Details && $slots[row.Details]"
+                class="a11y-fold a11y-details"
+              >
+                <summary>Show details</summary>
+                <div class="a11y-details-body">
+                  <slot :name="row.Details" />
+                </div>
+              </details>
+              <details
+                v-if="row.Code && $slots[row.Code]"
+                class="a11y-fold a11y-code"
+              >
+                <summary>Show code</summary>
+                <slot :name="row.Code" />
+              </details>
+            </div>
+
+            <div
+              v-if="row.WCAG"
+              class="a11y-criteria"
+            >
+              <span
+                v-for="ref in parseCriteriaGroups(row.WCAG)"
+                :key="ref.source"
+                class="a11y-criteria-row"
+              >
+                <span class="a11y-criteria-source">{{ ref.source }}</span>
+                <a
+                  v-for="link in ref.links"
+                  :key="link.criterion"
+                  :href="link.href"
+                  target="_blank"
+                  rel="noopener"
+                  class="a11y-criterion"
+                  :aria-label="`${ref.source} ${link.criterion}`"
+                  >{{ link.criterion }}</a
+                >
+              </span>
+            </div>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <section
@@ -275,6 +305,22 @@ const refsLabelId = useId();
   margin-left: auto;
   font-size: 0.75rem;
   color: var(--vp-c-text-3);
+}
+
+/* A category heading opens each block of rows; the first block sits right under
+   the group head, the next ones get a little air. */
+.a11y .a11y-category {
+  margin: 16px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+
+.a11y .a11y .a11y-block + .a11y-block .a11y-category {
+  margin-top: 24px;
 }
 
 .a11y .a11y-rows,
