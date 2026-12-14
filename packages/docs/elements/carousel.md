@@ -11,6 +11,7 @@ import carouselProduct from '../.vitepress/examples/carousel/CarouselProduct.htm
 import carouselScrollbar from '../.vitepress/examples/carousel/CarouselScrollbar.html?raw'
 import carouselAutoplay from '../.vitepress/examples/carousel/CarouselAutoplay.html?raw'
 import carouselBreakpoints from '../.vitepress/examples/carousel/CarouselBreakpoints.html?raw'
+import carouselPeek from '../.vitepress/examples/carousel/CarouselPeek.html?raw'
 </script>
 
 # Carousel <Badge type="tip">&lt;l-carousel&gt;</Badge>
@@ -109,6 +110,17 @@ Drag-free with scrollbar and outside navigation buttons.
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/carousel/CarouselScrollbar.html [HTML]
+:::
+
+### Centered slide with dimmed neighbors
+
+Make the slides narrower than the carousel with `--slide-size`, and center them with `align="center"` and `loop`: the neighbors peek in on both sides. Dim every slide that does not show whole with `:not(:state(fully-visible))`, one of the [custom states of `<l-carousel-item>`](/elements/carousel-item#custom-states).
+
+<ComponentWrapper vertical :html="carouselPeek" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/carousel/CarouselPeek.html [HTML]
 :::
 
 ## Accessibility
@@ -228,6 +240,4 @@ import 'luxen-ui/carousel-item';
 
 <ApiTable element="carousel" section="cssProperties" />
 
-### `carousel-item` CSS custom properties
-
-<ApiTable element="carousel-item" section="cssProperties" />
+See [`<l-carousel-item>`](/elements/carousel-item) for the per-slide API.

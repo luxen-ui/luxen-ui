@@ -145,7 +145,11 @@ export default defineConfig({
           el('Avatar', 'l-avatar', 'avatar'),
           el('Badge', 'l-badge', 'badge'),
           el('Breadcrumb', 'nav', 'breadcrumb'),
-          el('Carousel', 'l-carousel', 'carousel'),
+          {
+            ...el('Carousel', 'l-carousel', 'carousel'),
+            collapsed: true,
+            items: [el('Carousel item', 'l-carousel-item', 'carousel-item')],
+          },
           el('Button', 'button', 'button'),
           el('Button group', 'l-button-group', 'button-group'),
           el('Close button', 'button', 'close-button'),

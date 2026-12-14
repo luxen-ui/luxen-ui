@@ -1,0 +1,57 @@
+<!--
+  In a loop, the carousel also puts --slide-gap between the last slide and the
+  first. Embla's guide explains why the container's gap needs help there:
+  https://www.embla-carousel.com/docs/guides/slide-gaps
+-->
+<l-carousel
+  aria-label="Hiking destinations"
+  align="center"
+  loop
+  class="[--slide-gap:1rem] [--slide-size:60%] *:transition-opacity *:duration-300 [&>:not(:state(fully-visible))]:opacity-40"
+>
+  <l-carousel-item aria-label="1 of 5">
+    <img
+      class="w-full h-auto rounded-lg object-cover"
+      src="/images/carousel/alpine-valley.webp"
+      alt="Snow-capped mountains above a pine valley"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+  <l-carousel-item aria-label="2 of 5">
+    <img
+      class="w-full h-auto rounded-lg object-cover"
+      src="/images/carousel/waterfall.webp"
+      alt="Waterfall beneath a stone footbridge in a green gorge"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+  <l-carousel-item aria-label="3 of 5">
+    <img
+      class="w-full h-auto rounded-lg object-cover"
+      src="/images/carousel/yosemite-valley.webp"
+      alt="Pine forest beneath granite cliffs at dawn"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+  <l-carousel-item aria-label="4 of 5">
+    <img
+      class="w-full h-auto rounded-lg object-cover"
+      src="/images/carousel/footbridge.webp"
+      alt="Metal footbridge leading into a forest"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+  <l-carousel-item aria-label="5 of 5">
+    <img
+      class="w-full h-auto rounded-lg object-cover"
+      src="/images/carousel/misty-peaks.webp"
+      alt="Hiker on a rocky peak above a misty valley"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+</l-carousel>
