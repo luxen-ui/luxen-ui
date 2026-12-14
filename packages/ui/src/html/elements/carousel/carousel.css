@@ -64,6 +64,20 @@
 }
 
 /*
+  A looping carousel needs a gap before its first slide too: where the loop
+  wraps around, the first slide comes back after the last one. Embla reads that
+  gap from the space between the start of the container and the first slide,
+  and the container's `gap` adds none after the last slide. An empty first
+  flex item takes `--slide-gap` before the first slide, of whatever kind, and
+  Embla's positions leave it out of view. It lives in the shadow root, where no
+  page reset reaches it. `looping` follows Embla, which may turn the loop on at
+  a breakpoint, or off when the slides are too few.
+*/
+.container.looping::before {
+  content: '';
+}
+
+/*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    SCROLL BUTTONS
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬

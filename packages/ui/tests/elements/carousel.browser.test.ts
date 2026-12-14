@@ -332,6 +332,141 @@ describe('An autoplaying carousel', () => {
   });
 });
 
+describe('Slides spaced by --slide-gap', () => {
+  // A page reset, as Tailwind's preflight or normalize.css: every element loses
+  // its margins and paddings. It must not take the gap away.
+  let reset: HTMLStyleElement;
+  beforeEach(() => {
+    reset = document.createElement('style');
+    reset.textContent = '*, ::before, ::after { margin: 0; padding: 0; }';
+    document.head.append(reset);
+  });
+  afterEach(() => reset.remove());
+
+  /** Five slides 16px apart, each holding a picture-like block. */
+  const spaced = (
+    attributes = '',
+    { size = '60%', gap = '16px', slide = 'l-carousel-item' } = {},
+  ) => `
+    <l-carousel ${attributes} style="width: 300px; --slide-size: ${size}; --slide-gap: ${gap}">
+      ${[1, 2, 3, 4, 5]
+        .map((n) =>
+          slide === 'l-carousel-item'
+            ? `<l-carousel-item aria-label="${n} of 5"><div style="width: 100%; height: 120px"></div></l-carousel-item>`
+            : `<${slide} style="flex: 0 0 ${size}; min-width: 0"><div style="width: 100%; height: 120px"></div></${slide}>`,
+        )
+        .join('')}
+    </l-carousel>`;
+
+  /** Where the content of each slide starts and ends, from the carousel's left edge. */
+  const contents = (el: Carousel) => {
+    const left = el.getBoundingClientRect().left;
+    return [...el.children].map((slide) => {
+      const rect = slide.firstElementChild!.getBoundingClientRect();
+      return { start: Math.round(rect.left - left), end: Math.round(rect.right - left) };
+    });
+  };
+
+  /** The space between the content of the last slide and that of the first, on the previous slide. */
+  const seam = async (el: Carousel) => {
+    await press(el, 'Previous slide');
+    const [first, , , , last] = contents(el);
+    return first.start - last.end;
+  };
+
+  describe('in a loop', () => {
+    it('keeps the gap between the last slide and the first', async () => {
+      const el = await mount(spaced('loop'));
+      expect(await seam(el)).toBe(16);
+      expect(el.embla.selectedSnap()).toBe(4);
+    });
+
+    it('keeps it for slides of any element', async () => {
+      const el = await mount(spaced('loop', { slide: 'figure' }));
+      const [first, second] = contents(el);
+      expect(second.start - first.end).toBe(16);
+      expect(await seam(el)).toBe(16);
+    });
+
+    it('keeps a gap given as a percentage of the carousel', async () => {
+      const el = await mount(spaced('loop', { gap: '5%' }));
+      const [first, second] = contents(el);
+      expect(second.start - first.end).toBe(15);
+      expect(await seam(el)).toBe(15);
+    });
+
+    it('keeps the slides at --slide-size with a gap of a bare 0', async () => {
+      const el = await mount(spaced('loop', { gap: '0' }));
+      const [first, second] = contents(el);
+      expect(first).toEqual({ start: 0, end: 180 });
+      expect(second.start).toBe(180);
+      expect(await seam(el)).toBe(0);
+    });
+
+    it("keeps the layout of a slide's content", async () => {
+      const el = await mount(`
+        <l-carousel loop style="width: 300px; --slide-size: 60%; --slide-gap: 16px">
+          ${[1, 2, 3]
+            .map(
+              (n) => `
+                <l-carousel-item aria-label="${n} of 3" style="display: grid; grid-template-columns: 1fr 1fr">
+                  <span style="height: 20px"></span><span style="height: 20px"></span>
+                </l-carousel-item>`,
+            )
+            .join('')}
+        </l-carousel>`);
+      const [a, b] = el.querySelectorAll('l-carousel-item:first-child span');
+      expect(a.getBoundingClientRect().top).toBe(b.getBoundingClientRect().top);
+      expect(b.getBoundingClientRect().left - a.getBoundingClientRect().left).toBe(90);
+    });
+
+    it('keeps that gap when the page sets loop as a property', async () => {
+      host = document.createElement('div');
+      host.innerHTML = spaced();
+      const el = host.querySelector<Carousel>('l-carousel')!;
+      el.loop = true;
+      document.body.append(host);
+      await settle(el);
+      expect(await seam(el)).toBe(16);
+    });
+
+    it('keeps that gap when the page turns the loop on later', async () => {
+      const el = await mount(spaced());
+      el.loop = true;
+      await waitUntil(() => el.embla.internalEngine().options.loop);
+      await settle(el);
+      expect(await seam(el)).toBe(16);
+    });
+
+    describe('turned on by a breakpoint', () => {
+      afterEach(() => page.viewport(414, 896));
+
+      it('keeps that gap too', async () => {
+        await page.viewport(700, 896);
+        const el = await mount(spaced(`breakpoints='{"(min-width: 600px)": {"loop": true}}'`));
+        expect(el.embla.internalEngine().options.loop).toBe(true);
+        expect(await seam(el)).toBe(16);
+      });
+    });
+
+    it('gives each slide the width of --slide-size, the gap between them', async () => {
+      const el = await mount(spaced('loop align="center"'));
+      const [first, second] = contents(el);
+      // 60% of 300px, centred.
+      expect(first).toEqual({ start: 60, end: 240 });
+      expect(second.start - first.end).toBe(16);
+    });
+  });
+
+  it('lays out a carousel without a loop as before: slides of --slide-size, the gap between', async () => {
+    const el = await mount(spaced());
+    const [first, second] = contents(el);
+    expect(first).toEqual({ start: 0, end: 180 });
+    expect(second.start - first.end).toBe(16);
+    expect(el.querySelector('l-carousel-item')!.getBoundingClientRect().width).toBe(180);
+  });
+});
+
 describe('A carousel keeps its place', () => {
   it('when the page adds a slide', async () => {
     const el = await mount(carousel());
@@ -364,6 +499,121 @@ describe('A page can read the slides from the carousel', () => {
     await waitUntil(() => el.slidesInView().length > 0);
     expect(el.slidesInView()).toContain(0);
     expect(el.slidesInView()).not.toContain(2);
+  });
+});
+
+describe('A page can style each slide by its place', () => {
+  /** The indexes of the slides that have this custom state. */
+  const withState = (el: Carousel, name: string) =>
+    [...el.querySelectorAll('l-carousel-item')].flatMap((slide, index) =>
+      slide.matches(`:state(${name})`) ? [index] : [],
+    );
+
+  /** Five slides narrower than the carousel: the neighbors of the centered one peek in. */
+  const peeking = (attributes = '') => `
+    <l-carousel style="width: 300px; --slide-size: 60%" ${attributes}>
+      ${[1, 2, 3, 4, 5]
+        .map(
+          (n) => `<l-carousel-item aria-label="${n} of 5" style="height: 120px"></l-carousel-item>`,
+        )
+        .join('')}
+    </l-carousel>`;
+
+  describe('selected', () => {
+    it('marks the slide on show, and follows the buttons', async () => {
+      const el = await mount(carousel());
+      expect(withState(el, 'selected')).toEqual([0]);
+
+      await press(el, 'Next slide');
+      expect(withState(el, 'selected')).toEqual([1]);
+    });
+
+    it('is set by the time the page hears of the move', async () => {
+      const el = await mount(carousel());
+      const selected = waitForEvent(el, 'select').then(() => withState(el, 'selected'));
+      await userEvent.click(button('Next slide'));
+      expect(await selected).toEqual([1]);
+    });
+
+    it('marks every slide of a group moved together', async () => {
+      const el = await mount(`
+        <l-carousel slides-to-scroll="2" style="width: 300px; --slide-size: 50%">
+          ${[1, 2, 3, 4]
+            .map(
+              (n) =>
+                `<l-carousel-item aria-label="${n} of 4" style="height: 120px"></l-carousel-item>`,
+            )
+            .join('')}
+        </l-carousel>`);
+      expect(withState(el, 'selected')).toEqual([0, 1]);
+
+      await press(el, 'Next slide');
+      expect(withState(el, 'selected')).toEqual([2, 3]);
+    });
+
+    describe('with a breakpoint that turns the carousel off on wide screens', () => {
+      afterEach(() => page.viewport(414, 896));
+
+      it('marks no slide while the carousel is off', async () => {
+        await page.viewport(700, 896);
+        const el = await mount(carousel(`breakpoints='{"(min-width: 600px)": {"active": false}}'`));
+        expect(el.isActive()).toBe(false);
+        expect(withState(el, 'selected')).toEqual([]);
+      });
+    });
+  });
+
+  describe('fully-visible', () => {
+    it('leaves out the slides that peek in at the edges', async () => {
+      const el = await mount(peeking('align="center" loop'));
+      await waitUntil(() => withState(el, 'fully-visible').length > 0);
+      expect(withState(el, 'fully-visible')).toEqual([0]);
+    });
+
+    it('follows the slides as they move', async () => {
+      const el = await mount(peeking('align="center" loop'));
+      await press(el, 'Next slide');
+      await waitUntil(() => withState(el, 'fully-visible').includes(1));
+      expect(withState(el, 'fully-visible')).toEqual([1]);
+    });
+
+    it('keeps every slide that fits whole, and only those', async () => {
+      const el = await mount(peeking().replace('--slide-size: 60%', '--slide-size: 40%'));
+      await waitUntil(() => withState(el, 'fully-visible').length > 0);
+      // 120px slides in 300px: two whole, the third cut at 60px.
+      expect(withState(el, 'fully-visible')).toEqual([0, 1]);
+    });
+  });
+
+  it('keeps the states a slide got in the carousel it was moved into', async () => {
+    const el = await mount(
+      `${carousel()}<l-carousel id="other" single style="width: 300px"></l-carousel>`,
+    );
+    const other = host.querySelector<Carousel>('#other')!;
+    const moved = el.querySelector('l-carousel-item')!;
+    // The other carousel hears of its new slides first, the first one last.
+    other.append(newSlide('2 of 2'));
+    other.prepend(moved);
+    await waitUntil(() => other.embla.slideNodes().length === 2);
+    await waitUntil(() => el.embla.slideNodes().length === 2);
+    await settle(other);
+    await settle(el);
+
+    expect(other.embla.selectedSnap()).toBe(0);
+    expect(moved.matches(':state(selected)')).toBe(true);
+  });
+
+  it('clears both states on a slide the page takes out', async () => {
+    const el = await mount(carousel());
+    const first = el.querySelector('l-carousel-item')!;
+    await waitUntil(() => first.matches(':state(fully-visible)'));
+    expect(first.matches(':state(selected)')).toBe(true);
+
+    first.remove();
+    await waitUntil(() => el.embla.slideNodes().length === 2);
+    await settle(el);
+    expect(first.matches(':state(selected)')).toBe(false);
+    expect(first.matches(':state(fully-visible)')).toBe(false);
   });
 });
 

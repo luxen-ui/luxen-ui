@@ -15,13 +15,26 @@ import { property, query, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { tagName } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
+import type { CarouselItemState } from '../carousel-item/carousel-item.js';
 import rawStyles from './carousel.css?inline';
 
 const styles = unsafeCSS(rawStyles);
 
 /** The visitor asked their system for less motion. */
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Set a custom state on a slide. Only `<l-carousel-item>` takes them: a slide
+ * of another element is left alone. Duck-typed, so it works when the page
+ * loads two copies of the library.
+ */
+const setSlideState = (slide: Element, name: CarouselItemState, on: boolean) => {
+  (
+    slide as Partial<{ _setCarouselState: (name: CarouselItemState, on: boolean) => void }>
+  )._setCarouselState?.(name, on);
+};
 
 /** Fired when the active slide changes. Bubbles; not composed. */
 export class CarouselSelectEvent extends Event {
@@ -242,10 +255,23 @@ export class Carousel extends LuxenElement {
   /** The slide on screen when the page took the carousel out, to come back to it. */
   private _snapBeforeDisconnect: number | null = null;
 
+  /** Watches which slides show whole in the viewport: see `observeSlides`. */
+  private _visibilityObserver?: IntersectionObserver;
+
+  /** The slides that got custom states, to clear them on a slide taken out. */
+  private _stateSlides: HTMLElement[] = [];
+
+  /**
+   * Whether Embla loops, which spaces the first slide from the start: see
+   * carousel.css. Until Embla says, the `loop` property is the best guess.
+   */
+  @state() private _looping?: boolean;
+
   @query('.scroll-buttons') scrollButtons!: HTMLElement;
   @query('.button-previous') previousBtn!: HTMLButtonElement;
   @query('.button-next') nextBtn!: HTMLButtonElement;
   @query('.container') container!: HTMLSlotElement;
+  @query('.viewport') viewport!: HTMLElement;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -267,6 +293,8 @@ export class Carousel extends LuxenElement {
     }
     // No `pointerleave` comes for a carousel taken out under the mouse.
     this._hovered = false;
+    this._visibilityObserver?.disconnect();
+    this._visibilityObserver = undefined;
   }
 
   protected override firstUpdated(): void {
@@ -314,12 +342,16 @@ export class Carousel extends LuxenElement {
   };
 
   protected onInit = () => {
+    this.syncLoopSpacing();
+    this.syncSlideStates();
     this.updateNavigation();
   };
 
   protected onReInit = () => {
     // The stop just before came from Embla setting itself up again.
     this._pendingStop = false;
+    this.syncLoopSpacing();
+    this.syncSlideStates();
     this.updateNavigation();
     this.requestUpdate();
     this.playAutoplay();
@@ -357,6 +389,8 @@ export class Carousel extends LuxenElement {
   }
 
   protected onSelect = () => {
+    // Before the event, so a `select` listener reads the new states.
+    this.updateSelectedSlides();
     this.dispatchEvent(new CarouselSelectEvent(this.embla.selectedSnap()));
     this.updateNavigation();
   };
@@ -393,7 +427,111 @@ export class Carousel extends LuxenElement {
     this._selectedSnap = this.embla.selectedSnap();
   }
 
+  /**
+   * Space the first slide from the start when Embla loops, and measure again:
+   * Embla reads that space when it sets up. Embla may loop where the `loop`
+   * property does not say so (a breakpoint), or not loop where it does (too
+   * few slides to fill the view).
+   */
+  private syncLoopSpacing() {
+    if (this.embla.slideNodes().length === 0) return;
+    const looping = this.embla.internalEngine().options.loop;
+    if (looping === (this._looping ?? this.loop)) {
+      this._looping = looping;
+      return;
+    }
+    this._looping = looping;
+    void this.updateComplete.then(() => {
+      if (this.isConnected && this.embla) this.reInit();
+    });
+  }
+
+  /**
+   * Set both custom states on the slides. A slide not upgraded yet (the page
+   * defines `<l-carousel-item>` after `<l-carousel>`) cannot take them, and
+   * defining it changes no slot: set them again once it is defined.
+   */
+  private syncSlideStates() {
+    this.observeSlides();
+    this.updateSelectedSlides();
+    const itemTag = tagName('carousel-item');
+    if (customElements.get(itemTag)) return;
+    if (!this.embla.slideNodes().some((slide) => slide.localName === itemTag)) return;
+    void customElements.whenDefined(itemTag).then(() => {
+      if (this.isConnected && this.embla) this.syncSlideStates();
+    });
+  }
+
+  /**
+   * Mark the slides of the selected position. Embla groups slides by position
+   * (`slides-to-scroll`, and the last positions `trimSnaps` merges): the whole
+   * group is selected. An inactive carousel selects nothing.
+   */
+  private updateSelectedSlides() {
+    const { slidesBySnap } = this.embla.internalEngine().scrollSnapList;
+    const selected = this.isActive() ? (slidesBySnap[this.embla.selectedSnap()] ?? []) : [];
+    this.embla
+      .slideNodes()
+      .forEach((slide, index) => setSlideState(slide, 'selected', selected.includes(index)));
+  }
+
+  /**
+   * Watch the slides against the viewport for the `fully-visible` state. The
+   * 1px root margin absorbs the subpixel offsets of Embla's transforms, which
+   * would otherwise leave a slide in full view a fraction of a pixel short of
+   * a ratio of 1, for good: no threshold is crossed after that. Embla's own `inViewThreshold`
+   * is not used: it would change what `slides-in-view` reports.
+   */
+  private observeSlides() {
+    const slides = this.embla.slideNodes();
+    for (const slide of this._stateSlides) {
+      if (slides.includes(slide)) continue;
+      // Moved into another carousel, which may have set its states already.
+      const owner = slide.parentElement;
+      if (owner !== this && owner?.localName === this.localName) continue;
+      setSlideState(slide, 'selected', false);
+      setSlideState(slide, 'fully-visible', false);
+    }
+    this._stateSlides = slides;
+
+    if (this._visibilityObserver) this._visibilityObserver.disconnect();
+    else {
+      this._visibilityObserver = new IntersectionObserver(this.handleVisibility, {
+        root: this.viewport,
+        rootMargin: '1px',
+        threshold: 1,
+      });
+    }
+    for (const slide of slides) this._visibilityObserver.observe(slide);
+  }
+
+  private handleVisibility = (entries: IntersectionObserverEntry[]) => {
+    for (const entry of entries) {
+      // `disconnect()` keeps the entries already queued: one may be for a slide
+      // taken out since, whose states are cleared.
+      if (!this._stateSlides.includes(entry.target as HTMLElement)) continue;
+      setSlideState(
+        entry.target,
+        'fully-visible',
+        entry.isIntersecting && entry.intersectionRatio >= 1,
+      );
+    }
+  };
+
+  protected override willUpdate(changedProperties: PropertyValues<this>) {
+    // A `loop` the page changes is the new guess, until Embla says.
+    if (changedProperties.has('loop') && this.hasUpdated) this._looping = undefined;
+  }
+
   override async updated(changedProperties: PropertyValues<this>) {
+    // Embla reads its options when it sets up.
+    if (
+      changedProperties.has('loop') &&
+      changedProperties.get('loop') !== undefined &&
+      this.embla
+    ) {
+      this.reInit();
+    }
     if (changedProperties.has('autoplay') && this.autoplay) {
       this.initAutoplay();
     }
@@ -686,7 +824,7 @@ export class Carousel extends LuxenElement {
         >
           <slot
             part="container"
-            class="container"
+            class="container ${(this._looping ?? this.loop) ? 'looping' : ''}"
             @slotchange=${this.handleSlotChange}
           ></slot>
         </div>
