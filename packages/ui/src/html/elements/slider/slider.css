@@ -15,11 +15,13 @@ thumb's hit box is ≥24px (WCAG 2.5.8) while the visible disc stays smaller.
   /* The hit target never drops below 24px even though the disc is smaller. */
   --_thumb-hit: 1.5rem;
 
-  --track-color: var(--l-color-bg-fill-neutral-subtle);
   /* The active fill reads the shared form-control accent — same token the
-     switch / checkbox / radio use — so the slider stays consistent and
-     responds to a themed `--l-form-control-activated-color`. */
+     switch / checkbox / radio / progress use — so the slider stays consistent
+     and responds to a themed `--l-form-control-activated-color`. */
   --indicator-color: var(--l-form-control-activated-color);
+  /* A translucent echo of the indicator, as on .l-progress, so overriding
+     `--indicator-color` alone recolors the rail to match. */
+  --track-color: color-mix(in oklab, var(--indicator-color) 20%, transparent);
   --thumb-color: var(--l-color-surface);
 
   display: block;

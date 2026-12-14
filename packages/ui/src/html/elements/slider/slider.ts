@@ -72,8 +72,8 @@ interface SliderEventMap {
  *
  * @cssproperty [--track-size] - Thickness of the rail.
  * @cssproperty [--thumb-size] - Diameter of each thumb.
- * @cssproperty [--track-color] - Color of the unfilled rail.
- * @cssproperty [--indicator-color] - Color of the filled portion.
+ * @cssproperty [--track-color=color-mix(in oklab, var(--indicator-color) 20%, transparent)] - Color of the unfilled rail.
+ * @cssproperty [--indicator-color=var(--l-form-control-activated-color)] - Color of the filled portion.
  * @cssproperty [--thumb-color] - Background color of the thumbs.
  *
  * @customElement l-slider
