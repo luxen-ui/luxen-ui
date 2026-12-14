@@ -277,7 +277,7 @@ export class Tooltip extends LuxenElement {
       this._floating.stopPositioning();
       this._floating.cleanupSafePolygon();
       this._floating.releaseTrigger(null);
-      await this._floating.animateHide(popover);
+      if (!(await this._floating.animateHide(popover))) return;
       if (popover.matches(':popover-open')) popover.hidePopover();
     }
   }

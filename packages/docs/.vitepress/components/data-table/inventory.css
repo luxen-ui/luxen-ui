@@ -1,0 +1,25 @@
+/* Your own families: a color says what kind of thing a cell shows, not how
+   something went — so these are classes of yours, not badge variants. */
+
+/* A warehouse is a place. */
+.chip-warehouse {
+  --text-color: light-dark(oklch(45% 0.11 165), oklch(87% 0.09 165));
+  --background-color: light-dark(oklch(95% 0.04 165), oklch(28% 0.05 165));
+}
+
+/* One avatar color per product category. */
+.category-lighting {
+  --color: oklch(85% 0.12 85);
+}
+.category-seating {
+  --color: oklch(80% 0.09 250);
+}
+.category-storage {
+  --color: oklch(82% 0.08 320);
+}
+.category-desks {
+  --color: oklch(82% 0.1 150);
+}
+.category-accessories {
+  --color: oklch(84% 0.08 30);
+}

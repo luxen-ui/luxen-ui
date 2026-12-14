@@ -3,7 +3,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import { emulateForcedColors } from './support/media.js';
-import { tabInto } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
+import { waitUntil } from './support/timing.js';
 
 // `.l-table` ships no JavaScript: the sort state is a platform state
 // (`aria-sort`). What is under test is what a user sees and can reach
@@ -54,6 +55,22 @@ const cell = <T extends HTMLElement = HTMLElement>(selector: string) =>
 const style = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo);
 const height = (el: Element) => Math.round(el.getBoundingClientRect().height);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+
+/** What a token resolves to here, read through a property of the same kind. */
+function token(
+  name: string,
+  property: 'backgroundColor' | 'borderTopLeftRadius' = 'backgroundColor',
+) {
+  const probe = document.createElement('div');
+  probe.style.setProperty(
+    property === 'backgroundColor' ? 'background-color' : 'border-top-left-radius',
+    `var(${name})`,
+  );
+  host.append(probe);
+  const value = getComputedStyle(probe)[property];
+  probe.remove();
+  return value;
+}
 
 function textRect(el: Element) {
   const range = document.createRange();
@@ -218,7 +235,163 @@ describe('Row groups and totals are set apart', () => {
   });
 });
 
+describe('The table sits in a rounded frame', () => {
+  it('draws a border with rounded corners around the table', () => {
+    mount(TABLE());
+    const table = style(cell('table'));
+
+    expect([table.borderTopWidth, table.borderTopStyle]).toEqual(['1px', 'solid']);
+    expect(table.borderTopColor).toBe(token('--l-color-border'));
+    expect(table.borderTopLeftRadius).toBe(token('--l-radius-lg', 'borderTopLeftRadius'));
+  });
+
+  it('fills the header row, following the rounded corners', () => {
+    mount(TABLE());
+    const first = style(cell('thead th:first-child'));
+
+    expect(first.backgroundColor).toBe(token('--l-color-bg-fill-neutral-soft'));
+    expect(first.borderTopLeftRadius).not.toBe('0px');
+  });
+
+  it('reads the CSS custom properties set on the table', () => {
+    mount(
+      TABLE(
+        'style="--border-color: rgb(200, 0, 0); --border-radius: 0px; --header-background-color: rgb(0, 0, 200)"',
+      ),
+    );
+
+    expect(style(cell('table')).borderTopColor).toBe('rgb(200, 0, 0)');
+    expect(style(cell('table')).borderTopLeftRadius).toBe('0px');
+    expect(style(cell('thead th')).backgroundColor).toBe('rgb(0, 0, 200)');
+  });
+
+  it('keeps its own look in a container that sets the same CSS custom properties', () => {
+    // As `.l-disclosure[data-variant='bordered']` does for itself.
+    mount(
+      `<div style="--border-color: rgb(200, 0, 0); --border-radius: 0px; --header-background-color: rgb(0, 0, 200)">${TABLE()}</div>`,
+    );
+
+    expect(style(cell('table')).borderTopColor).toBe(token('--l-color-border'));
+    expect(style(cell('table')).borderTopLeftRadius).toBe(
+      token('--l-radius-lg', 'borderTopLeftRadius'),
+    );
+    expect(style(cell('thead th')).backgroundColor).toBe(token('--l-color-bg-fill-neutral-soft'));
+  });
+
+  it('keeps its CSS custom properties away from the content of its cells', () => {
+    // A badge reads the same names, with its own defaults.
+    const PROBE =
+      'border: 1px solid var(--border-color, rgb(1, 2, 3)); border-radius: var(--border-radius, 3px); background-color: var(--background-color, rgb(4, 5, 6))';
+    mount(
+      TABLE(
+        'style="--border-color: rgb(200, 0, 0); --border-radius: 0px; --background-color: rgb(0, 0, 200)"',
+        `<tr><th scope="row">SKU-1042</th><td><span class="probe" style="${PROBE}">Active</span></td><td></td></tr>`,
+      ),
+    );
+    const probe = style(cell('.probe'));
+
+    expect(probe.borderTopColor).toBe('rgb(1, 2, 3)');
+    expect(probe.borderTopLeftRadius).toBe('3px');
+    expect(probe.backgroundColor).toBe('rgb(4, 5, 6)');
+  });
+});
+
+describe('A row under the pointer takes a tint', () => {
+  it('tints every cell of the hovered body row', async () => {
+    mount(TABLE());
+
+    await userEvent.hover(cell('#row-9f1c td.item'));
+
+    expect(style(cell('#row-9f1c th')).backgroundImage).toContain('gradient');
+    expect(style(cell('#row-1a2b th')).backgroundImage).toBe('none');
+  });
+
+  it('takes the tint from --row-hover-color', async () => {
+    mount(TABLE('style="--row-hover-color: rgb(0, 150, 0)"'));
+
+    await userEvent.hover(cell('#row-9f1c td.item'));
+
+    expect(style(cell('#row-9f1c td.item')).backgroundImage).toContain('rgb(0, 150, 0)');
+  });
+
+  it('leaves the header row untinted', async () => {
+    mount(TABLE());
+
+    await userEvent.hover(cell('thead th'));
+
+    expect(style(cell('thead th')).backgroundImage).toBe('none');
+  });
+});
+
+describe('Rows alternate when the table is striped', () => {
+  const FOUR = `${ROWS}
+  <tr hidden><th scope="row">SKU-0001</th><td class="item">Hidden</td><td data-align="end">0</td></tr>
+  <tr id="row-3c4d"><th scope="row">SKU-3310</th><td class="item">Bookshelf</td><td data-align="end">7</td></tr>
+  <tr id="row-5e6f"><th scope="row">SKU-4421</th><td class="item">Monitor arm</td><td data-align="end">31</td></tr>`;
+
+  it('leaves the rows plain by default', () => {
+    mount(TABLE('', FOUR));
+
+    expect(style(cell('#row-1a2b td.item')).backgroundImage).toBe('none');
+  });
+
+  it('tints every other row shown with --row-stripe-color', () => {
+    mount(TABLE('style="--row-stripe-color: rgb(0, 150, 0)"', FOUR));
+
+    // The hidden row does not count: the stripes follow the rows on screen.
+    const striped = ['#row-1a2b', '#row-5e6f'];
+    const plain = ['#row-9f1c', '#row-3c4d'];
+    for (const row of striped)
+      expect(style(cell(`${row} td.item`)).backgroundImage).toContain('rgb(0, 150, 0)');
+    for (const row of plain) expect(style(cell(`${row} td.item`)).backgroundImage).toBe('none');
+  });
+
+  it('keeps the stripe under the hover tint', async () => {
+    mount(
+      TABLE('style="--row-stripe-color: rgb(0, 150, 0); --row-hover-color: rgb(0, 0, 200)"', FOUR),
+    );
+
+    await userEvent.hover(cell('#row-1a2b td.item'));
+
+    const image = style(cell('#row-1a2b td.item')).backgroundImage;
+    expect(image.indexOf('rgb(0, 0, 200)')).toBeGreaterThanOrEqual(0);
+    expect(image.indexOf('rgb(0, 150, 0)')).toBeGreaterThan(image.indexOf('rgb(0, 0, 200)'));
+  });
+
+  it('keeps the stripe of a row out of a table nested in it', async () => {
+    const inner = `<table class="l-table"><tbody>
+      <tr id="inner-row"><th scope="row">Part</th><td class="inner">Lamp shade</td></tr>
+    </tbody></table>`;
+    mount(TABLE('style="--row-stripe-color: rgb(0, 150, 0)"', FOUR.replace('Office chair', inner)));
+
+    await userEvent.hover(cell('#inner-row td.inner'));
+
+    expect(style(cell('#inner-row td.inner')).backgroundImage).toContain('gradient');
+    expect(style(cell('#inner-row td.inner')).backgroundImage).not.toContain('rgb(0, 150, 0)');
+  });
+});
+
 describe('Sortable headers show their state', () => {
+  it('tints a sort button under the pointer', async () => {
+    mount(TABLE());
+    const button = page.getByRole('button', { name: 'Name', exact: true }).element();
+
+    await userEvent.hover(button);
+    // The tint fades in.
+    const hover = token('--l-color-bg-state-hover');
+    await waitUntil(() => style(button).backgroundColor === hover).catch(() => {});
+
+    expect(style(button).backgroundColor).toBe(hover);
+  });
+
+  it('keeps a column title flush with the cells under it', () => {
+    mount(TABLE());
+    const title = textRect(page.getByRole('button', { name: 'Name', exact: true }).element());
+    const value = textRect(cell('td.item'));
+
+    expect(Math.round(title.left)).toBe(Math.round(value.left));
+  });
+
   it('shows the sorted column in full and the others in a quieter glyph', () => {
     mount(TABLE());
 
@@ -309,17 +482,18 @@ describe('Accessibility', () => {
       'keeps header and cell text at 4.5:1 on the table — %s (WCAG 1.4.3 / RGAA 3.2)',
       (scheme: string) => {
         mount(`<div style="color-scheme: ${scheme}">${TABLE()}</div>`);
+        const header = style(cell('thead th')).backgroundColor;
         const surface = style(cell('table')).backgroundColor;
-        expect(contrast(style(unsorted()).color, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(style(unsorted()).color, header)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(style(cell('td.item')).color, surface)).toBeGreaterThanOrEqual(4.5);
       },
     );
 
     it.each(['light', 'dark'])(
-      'keeps the glyph of an unsorted column at 3:1 on the table — %s (WCAG 1.4.11 / RGAA 3.3)',
+      'keeps the glyph of an unsorted column at 3:1 on the header — %s (WCAG 1.4.11 / RGAA 3.3)',
       (scheme: string) => {
         mount(`<div style="color-scheme: ${scheme}">${TABLE()}</div>`);
-        const surface = style(cell('table')).backgroundColor;
+        const surface = style(cell('thead th')).backgroundColor;
         expect(
           contrast(style(unsorted(), '::after').backgroundColor, surface),
         ).toBeGreaterThanOrEqual(3);

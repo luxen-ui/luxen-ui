@@ -1,0 +1,48 @@
+/* A custom look for l-data-table: knobs for the colors, parts for the rest. */
+.midnight-table {
+  --ink: oklch(0.24 0.07 275);
+  --accent: oklch(0.72 0.17 152);
+
+  --border-color: light-dark(var(--ink), var(--accent));
+  --border-radius: 18px;
+  --background-color: light-dark(oklch(0.99 0.006 275), oklch(0.2 0.03 275));
+  --divider-color: light-dark(oklch(0.92 0.02 275), oklch(0.3 0.04 275));
+  --header-background-color: var(--ink);
+  --header-color: oklch(0.85 0.03 275);
+  --row-hover-color: light-dark(oklch(0.72 0.17 152 / 18%), oklch(0.72 0.17 152 / 22%));
+
+  font-family: var(--l-font-mono);
+}
+
+.midnight-table::part(scroller) {
+  border-width: 2px;
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+.midnight-table::part(header-cell) {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.midnight-table::part(sort-button):hover {
+  background-color: rgb(255 255 255 / 12%);
+  color: white;
+}
+
+.midnight-table::part(sort-button sorted) {
+  background-color: var(--accent);
+  color: var(--ink);
+}
+
+.midnight-table::part(sort-button)::after {
+  color: inherit;
+}
+
+.midnight-table::part(row):hover {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.midnight-table::part(row selected) {
+  background-color: light-dark(oklch(0.9 0.06 152), oklch(0.36 0.08 152));
+}
