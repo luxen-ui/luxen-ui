@@ -93,6 +93,13 @@ Add `<l-dropdown-label>` to caption a group of items. It is non-interactive — 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/dropdown/DropdownSections.html [HTML]
+
+```js [JS]
+import 'luxen-ui/dropdown';
+import 'luxen-ui/dropdown-item';
+import 'luxen-ui/dropdown-label';
+```
+
 :::
 
 ### Submenus
@@ -288,6 +295,8 @@ Only the height is fitted. An item’s text does not wrap, so a very long label 
 
 ## API reference
 
+See [`<l-dropdown-item>`](/elements/dropdown-item) for the API of the items.
+
 ### Importing
 
 ::: code-group
@@ -319,14 +328,6 @@ import 'luxen-ui/dropdown-label';
 ### CSS custom properties
 
 <ApiTable element="dropdown" section="cssProperties" />
-
-### `dropdown-item` Attributes & Properties
-
-<ApiTable element="dropdown-item" section="properties" />
-
-### `dropdown-item` Slots
-
-<ApiTable element="dropdown-item" section="slots" />
 
 ### `dropdown-label` Slots
 

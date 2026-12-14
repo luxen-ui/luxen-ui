@@ -392,13 +392,13 @@ Every HTML element — the highlighted ones are styled or extended by Luxen, eac
 <a class="luxen-tag" data-type="custom" href="/elements/badge"><code>&lt;l-badge&gt;</code></a>
 <a class="luxen-tag" data-type="progressive" href="/elements/button-group"><code>&lt;l-button-group&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/carousel"><code>&lt;l-carousel&gt;</code></a>
-<a class="luxen-tag" data-type="shadow"><code>&lt;l-carousel-item&gt;</code></a>
+<a class="luxen-tag" data-type="shadow" href="/elements/carousel-item"><code>&lt;l-carousel-item&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/combobox"><code>&lt;l-combobox&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/dialog"><code>&lt;l-dialog&gt;</code></a>
 <a class="luxen-tag" data-type="custom" href="/elements/divider"><code>&lt;l-divider&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/icon"><code>&lt;l-icon&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/dropdown"><code>&lt;l-dropdown&gt;</code></a>
-<a class="luxen-tag" data-type="shadow"><code>&lt;l-dropdown-item&gt;</code></a>
+<a class="luxen-tag" data-type="shadow" href="/elements/dropdown-item"><code>&lt;l-dropdown-item&gt;</code></a>
 <a class="luxen-tag" data-type="shadow"><code>&lt;l-dropdown-label&gt;</code></a>
 <a class="luxen-tag" data-type="progressive" href="/elements/form-field"><code>&lt;l-form-field&gt;</code></a>
 <a class="luxen-tag" data-type="progressive" href="/elements/input"><code>&lt;l-input-group&gt;</code></a>
@@ -423,7 +423,7 @@ Every HTML element — the highlighted ones are styled or extended by Luxen, eac
 <a class="luxen-tag" data-type="custom" href="/elements/toast"><code>&lt;l-toast&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/tooltip"><code>&lt;l-tooltip&gt;</code></a>
 <a class="luxen-tag" data-type="shadow" href="/elements/tree"><code>&lt;l-tree&gt;</code></a>
-<a class="luxen-tag" data-type="shadow"><code>&lt;l-tree-item&gt;</code></a>
+<a class="luxen-tag" data-type="shadow" href="/elements/tree-item"><code>&lt;l-tree-item&gt;</code></a>
 </div>
 
 ## A hybrid Light / Shadow DOM approach

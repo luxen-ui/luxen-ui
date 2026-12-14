@@ -157,7 +157,7 @@
       "displayName": "Dropdown item",
       "kind": "element",
       "type": "shadow",
-      "inSkill": false,
+      "inSkill": true,
       "inMockups": true,
       "subItemOf": "dropdown"
     },
