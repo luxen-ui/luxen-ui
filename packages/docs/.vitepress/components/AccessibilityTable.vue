@@ -319,7 +319,7 @@ const refsLabelId = useId();
   color: var(--vp-c-text-3);
 }
 
-.a11y .a11y .a11y-block + .a11y-block .a11y-category {
+.a11y .a11y-block + .a11y-block .a11y-category {
   margin-top: 24px;
 }
 

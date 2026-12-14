@@ -240,15 +240,37 @@ const WCAG_SLUGS = new Set(Object.values(CRITERIA.wcag).map((sc) => sc.slug));
 
 // The blocks of “Order of the rows”, in their order: the only `Category` values.
 const CATEGORIES = ['Roles and names', 'Focus and keyboard', 'Motion', 'Pointer', 'Display'];
+// A Built in group this long shows its blocks under headings; a shorter one doesn't.
+const CATEGORY_THRESHOLD = 12;
+// Blocks that stand alone only with two rows or more: a single row goes to Display.
+const FOLDED = new Set(['Motion', 'Pointer']);
 
-// `Category` is all or nothing within a group, and each category is one block,
-// in the order above: a heading shows each time it changes, so a category met
-// again further down would show twice.
+// `Category` is all or nothing: every row of a Built in group of
+// CATEGORY_THRESHOLD rows or more, none elsewhere (`:rules` never). Each
+// category is one block, in the order above: a heading shows each time it
+// changes, so a category met again further down would show twice.
 function checkCategories(rows, group, problems) {
   const categories = rows.map((row) => (typeof row === 'string' ? undefined : row.Category));
-  if (!categories.some(Boolean)) return;
+  const used = categories.some(Boolean);
+  if (group === 'rules') {
+    if (used) problems.push('rules: `Category` is for Built in rows only');
+    return;
+  }
+  if (rows.length < CATEGORY_THRESHOLD) {
+    if (used)
+      problems.push(
+        `${group}: ${rows.length} rows, under ${CATEGORY_THRESHOLD}: drop \`Category\``,
+      );
+    return;
+  }
+  if (!used) {
+    problems.push(`${group}: ${rows.length} rows: give each one a \`Category\``);
+    return;
+  }
+  const counts = new Map();
   let last = -1;
   categories.forEach((category, i) => {
+    if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
     const where = `${group} "${rows[i]?.Check ?? '?'}"`;
     if (!category) return problems.push(`${where}: no \`Category\` while other rows have one`);
     const at = CATEGORIES.indexOf(category);
@@ -259,6 +281,9 @@ function checkCategories(rows, group, problems) {
     if (at < last) problems.push(`${where}: category "${category}" out of order, or met again`);
     last = at;
   });
+  for (const [category, count] of counts)
+    if (FOLDED.has(category) && count < 2)
+      problems.push(`${group}: a single "${category}" row goes under "Display"`);
 }
 
 function checkCriterionLinks(src, problems) {
