@@ -10,6 +10,7 @@ import tabsDefaultValue from '../.vitepress/examples/tabs/TabsDefaultValue.html?
 import tabsLineColors from '../.vitepress/examples/tabs/TabsLineColors.html?raw'
 import tabsDisabled from '../.vitepress/examples/tabs/TabsDisabled.html?raw'
 import tabsPanelFocus from '../.vitepress/examples/tabs/TabsPanelFocus.html?raw'
+import tabsHiddenUntilFound from '../.vitepress/examples/tabs/TabsHiddenUntilFound.html?raw'
 </script>
 
 # Tabs <Badge type="tip">&lt;l-tabs&gt;</Badge>
@@ -94,6 +95,21 @@ Add `disabled` to a tab button to take it out of play:
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/tabs/TabsDisabled.html [HTML]
+:::
+
+### Searchable panels
+
+Write [`hidden="until-found"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/hidden#the_hidden_until_found_state) on the closed panels so find-in-page (⌘F / Ctrl+F) searches them too: a match opens its tab. Try searching this page for "warranty".
+
+- **Every panel**: one such panel is enough; the panel that starts open closes the same way.
+- **Disabled tab**: its panel stays out of the search.
+- **Fallback**: browsers without `hidden="until-found"` hide the panels as usual.
+
+<ComponentWrapper :html="tabsHiddenUntilFound" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tabs/TabsHiddenUntilFound.html [HTML]
 :::
 
 ### Panels with interactive content
