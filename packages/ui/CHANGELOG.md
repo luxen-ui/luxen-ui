@@ -1,5 +1,109 @@
 # luxen-ui
 
+## 0.32.0
+
+### Minor Changes
+
+- e7c2ea4: **Breaking:** `l-carousel` now runs on Embla Carousel v9 (`9.0.0-rc04`)
+  
+  The carousel's events and attributes do not change, except the Embla options written in `breakpoints` (see below). What changes is the Embla instance the element exposes as `carousel.embla`, for pages that drive it directly:
+  
+  | Embla v8                                        | Embla v9                                                             |
+  | ----------------------------------------------- | -------------------------------------------------------------------- |
+  | `scrollNext()`, `scrollPrev()`                  | `goToNext()`, `goToPrev()`                                           |
+  | `scrollTo(index, jump)`                         | `goTo(index, instant)`                                               |
+  | `canScrollNext()`, `canScrollPrev()`            | `canGoToNext()`, `canGoToPrev()`                                     |
+  | `selectedScrollSnap()`                          | `selectedSnap()`                                                     |
+  | `previousScrollSnap()`                          | `previousSnap()`                                                     |
+  | `scrollSnapList()`                              | `snapList()`                                                         |
+  | `slidesNotInView()`                             | removed                                                              |
+  | events `reInit`, `slidesInView`, `pointerDown`… | `reinit`, `slidesinview`, `pointerdown`… (lowercase), `init` removed |
+  
+  Listeners now receive `(api, event)`, with the data in `event.detail`. `carousel.embla.plugins().autoplay` keeps `play()`, `stop()`, `reset()` and `isPlaying()`.
+  
+  In `breakpoints`, Embla v9 renames these options, and ignores the old names without a warning:
+  
+  | Embla v8      | Embla v9       |
+  | ------------- | -------------- |
+  | `startIndex`  | `startSnap`    |
+  | `watchDrag`   | `draggable`    |
+  | `watchResize` | `resize`       |
+  | `watchSlides` | `slideChanges` |
+  | `watchFocus`  | `focus`        |
+  
+  In `autoplay-options`, Embla v9 removes `playOnInit`, `stopOnInteraction`, `stopOnFocusIn` and `stopOnMouseEnter`, and renames `jump` to `instant`. The carousel keeps the previous behavior: autoplay starts by itself, unless the visitor asks for reduced motion, and stops when a slide is pressed or dragged.
+  
+  Fixes that come with it:
+  
+  - Autoplay now stops when focus reaches the arrows or the dots, not only a slide, so a carousel of pictures stops too when the visitor tabs into it.
+  - Once stopped, autoplay stays stopped through a resize, a breakpoint, a change of slides or a move in the page, where it used to start again. A carousel still rotating keeps rotating through all of them, including one that a breakpoint turned off and back on, or one whose slides arrive after it.
+  - Adding or removing a slide, or moving the carousel in the page, keeps the slide on screen instead of going back to `start-index`.
+  
+  Accessibility, checked against the [APG carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/):
+  
+  - Autoplay waits while the mouse is over the carousel, and goes on once it leaves.
+  - Under `prefers-reduced-motion: reduce`, autoplay waits for the page to start it (a pause button), and the arrows, the dots and a started rotation change the slide at once instead of sliding.
+  - The dots of the other slides are darker by default (`#6b7280`, 4.8:1 against white), and the current bar is thicker, so it is not told apart by color alone.
+  - The arrows and the bar dots stay visible in forced-colors mode.
+  - With `max-visible-dots`, the dot pressed keeps focus when the row of dots slides, and the smaller dots at the ends keep a 24px target.
+- c088f5e: `l-carousel-item`: new `selected` and `fully-visible` custom states
+  
+  A page can now style each slide by its place:
+  
+  - `:state(selected)`: the slide of the selected position, or every slide of a group moved together.
+  - `:state(fully-visible)`: the whole slide shows in the carousel. Style `l-carousel-item:not(:state(fully-visible))` to dim the slides that peek in at the edges.
+- 86071b3: New `<l-data-table>` (`luxen-ui/data-table`): records in a native table that looks like `.l-table`, with behaviour from TanStack Table (`@tanstack/table-core`, now a dependency). Give it `data` and `columns` (TanStack column definitions, with `align`, `rowHeader`, `hidden`, `pinned`, `width` and `filter` on `meta`) and it:
+  
+  - sorts by a pressed header, or leaves the order to the server with `manual-sorting`;
+  - selects rows with checkboxes (`selection="single|multiple"`, select all, Shift ranges, `selectableRows`);
+  - filters columns from their header (`text`, `select` with value counts, number `range`) and searches every column (`with-search`);
+  - hides, reorders and pins columns, with a built-in column manager (`with-column-manager`) whose choices `persist-key` keeps in `localStorage`;
+  - expands sub-rows (`sub-rows-key`) or detail rows (`row-detail`);
+  - adds a totals row from the columns' `footer` (or `footer:<columnId>` slots);
+  - shows a page of rows with a pager (`page-size`) or a growing list (`pager="show-more"`), and `scrollToRow()` turns to a row, scrolls to it and marks it current;
+  - loads pages from a server with `dataSource`, which gets the sort, filters, search and page with an abort signal;
+  - shows placeholder rows while `loading`, and a message when empty or when nothing matches;
+  - stripes every other row with `--row-stripe-color`.
+  
+  A framework puts its own components in cells with children named `slot="cell:<columnId>:<rowId>"`, rendered for `visibleRows` and refreshed on `rows-change`. State properties and the `sort-change`, `selection-change`, `filter-change`, `column-change`, `expand-change` and `page-change` events carry TanStack's state shapes; the TanStack instance is on `table`.
+- 86071b3: `l-dropdown-item`: the check mark is exposed as the `check` part
+  
+  Style the check of a `type="checkbox"` or `type="radio"` item with `::part(check)`, and the checked one with `[checked]::part(check)`. An unchecked item keeps the part, hidden, so labels stay aligned. `l-data-table` uses it to show a checkbox beside each value of a select filter.
+- 86071b3: **Breaking:** `.l-table`: a rounded border and a filled header; row rules move to `--divider-color`
+  
+  The table now draws a 1px `--l-color-border` border with `--l-radius-lg` corners, and its header row takes a soft neutral fill. A sort button shows a tint under the pointer and presses in on click (no scale with reduced motion); its padding is taken back by a negative margin, so column titles stay flush with the cells.
+  
+  `--border-color` now names the border around the table and the rule under the header, as it does on other Luxen elements. The rules between rows, which it used to color, take the new `--divider-color`. To migrate, rename `--border-color` to `--divider-color` wherever you set it on a table.
+  
+  A body row under the pointer takes a tint, as in `<l-data-table>`. Set `--row-stripe-color` to tint every other row; hidden rows are left out of the count.
+  
+  New CSS custom properties: `--divider-color`, `--border-radius`, `--header-background-color`, `--header-color`, `--row-hover-color` and `--row-stripe-color`. `--background-color` now paints the rows only; the header no longer repeats it. For the previous look without a border, set `--border-color: transparent`, `--border-radius: 0` and `--header-background-color: var(--l-color-surface)`.
+  
+  Set them on the table itself. A value set on an ancestor no longer reaches it, so a table inside an element that sets the same names for itself (a bordered disclosure) keeps its look, and the table's values no longer reach the content of its cells: a badge in a cell keeps its own border.
+- b648e4f: `l-tabs`: find-in-page searches closed panels and opens the matching tab
+  
+  Write `hidden="until-found"` on the closed panels of an `<l-tabs>`: the browser's find-in-page (⌘F / Ctrl+F) then searches them, and a match selects its tab and fires `change` like a click. One such panel is enough — the panel that starts open closes the same way. A disabled tab's panel stays out of the search, closed panels stay out of the accessibility tree and the tab sequence, and they take no room even when they carry padding. Browsers without `hidden="until-found"` hide the panels as before.
+
+### Patch Changes
+
+- c088f5e: `l-carousel`: a looping carousel keeps `--slide-gap` between its last slide and its first
+  
+  The gap shows at the seam for slides of any element, whatever the value of `--slide-gap`, also when a breakpoint turns the loop on or the page sets `loop` after the carousel is set up. Carousels without a loop are laid out as before.
+- 6497321: `l-dialog`, `l-drawer`: positioned body content no longer scrolls the whole panel
+  
+  In `l-dialog`, `l-drawer` and `l-alert-dialog`, the body is now the containing block of anything absolutely positioned inside it, such as a visually hidden label (`.l-visually-hidden`, `.sr-only`) or a badge. Before, that content was placed against the panel itself. Far down a long body, it stretched the panel's own scroll area: the whole panel scrolled along with the body (two scrollbars), and on open, focus and a focus ring landed on the whole panel instead of where the browser puts it.
+  
+  An element in the body that is positioned with `top`, `right`, `bottom` or `left` is now placed against the body, not the panel.
+  
+  The body scrolls, so it now also clips that content. An absolutely positioned overlay (a hand-rolled dropdown, an autocomplete listbox) no longer paints over the footer: it is cut at the body's edge, and the body scrolls to reach the rest. Content that sticks out of the body's end, such as a badge at a negative `bottom`, makes the body scroll too. Open overlays in the top layer instead (`popover`, or a `<dialog>`), or with `position: fixed`.
+- d710f51: Form controls: the resting border is a touch lighter in light mode and still meets 3:1
+  
+  `--l-color-border-control` now mixes 41% of gray 500 into gray 400 instead of 50%, so text fields, selects, checkboxes and radios read lighter at rest. 41% is the lightest mix that still clears the 3:1 non-text contrast of WCAG 1.4.11 against a gray 100 background once rendered: 3.3:1 on white and 3:1 on gray 100. The hover border follows. Dark mode is unchanged.
+- 86071b3: Popovers, tooltips and dropdowns no longer log an `AbortError` when they are reopened while closing, or removed from the page while open.
+- 29c1811: `l-progress` and `l-slider`: the bar follows the form accent, with a track tinted to match
+  
+  `.l-progress` now reads `--l-form-control-activated-color` for its indicator instead of a hardcoded blue, so a themed accent recolors it like checkboxes, radios, switches and sliders. On both elements the default `--track-color` is the indicator at 20% opacity: setting `--indicator-color` alone recolors the track to match. `l-slider`'s track was a neutral grey before.
+
 ## 0.31.0
 
 ### Minor Changes
