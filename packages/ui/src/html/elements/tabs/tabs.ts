@@ -74,6 +74,21 @@ const OPAQUE_CONTENT_SELECTOR = 'img, picture, svg, canvas, video, object, embed
 const NOT_RENDERED_SELECTOR = '[hidden], template, script, style';
 
 /**
+ * Whether this browser can hide content "until found": keep it out of view but
+ * reachable by find-in-page, which fires `beforematch` before revealing it.
+ * Not Baseline yet (Chromium and recent Firefox, no Safari), and an engine
+ * without it reads `hidden="until-found"` as a plain `hidden` — so there is
+ * nothing to gain from writing the value there, only a promise it cannot keep.
+ */
+const supportsHiddenUntilFound =
+  typeof HTMLElement !== 'undefined' && 'onbeforematch' in HTMLElement.prototype;
+
+/** `hidden="until-found"`, matched as the browser does (ASCII case-insensitive). */
+function isHiddenUntilFound(el: Element): boolean {
+  return el.getAttribute('hidden')?.toLowerCase() === 'until-found';
+}
+
+/**
  * Is this element actually rendered right now?
  *
  * Asking the platform rather than pattern-matching markup is what keeps
@@ -190,7 +205,24 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * <button disabled>Billing</button>
  * ```
  *
- * @event change - Fired when the active tab changes. Bubbles. Not cancelable. Properties: `index: number`, `name: string | null`.
+ * @example
+ * Write `hidden="until-found"` on the inactive panels so find-in-page (⌘F /
+ * Ctrl+F) also searches them: a match opens its tab. One such panel turns the
+ * mode on for every panel, the initially active one included once it closes.
+ * A disabled tab's panel stays plainly hidden. Browsers without
+ * `hidden="until-found"` hide the panels as usual.
+ * ```html
+ * <l-tabs>
+ *   <div>
+ *     <button aria-selected="true">Tab 1</button>
+ *     <button>Tab 2</button>
+ *   </div>
+ *   <div>Content 1</div>
+ *   <div hidden="until-found">Content 2</div>
+ * </l-tabs>
+ * ```
+ *
+ * @event change - Fired when the active tab changes, including when find-in-page reveals the panel of another tab. Bubbles. Not cancelable. Properties: `index: number`, `name: string | null`.
  *
  * @cssproperty [--indicator-color=var(--l-color-text-primary)] - `line` variant: color of the active underline that slides under the selected tab.
  * @cssproperty [--indicator-thickness=2px] - `line` variant: thickness of the active underline.
@@ -224,6 +256,18 @@ export class Tabs extends LuxenElement {
    * after a detach/reattach and freeze the panel out of the sync.
    */
   private _ownsPanelTabindex = new WeakMap<Element, boolean>();
+  /**
+   * Whether closed panels are hidden "until found". Read from the markup: one
+   * panel written `hidden="until-found"` turns it on for all of them, since the
+   * panel that starts open has no `hidden` to say how it should close. Once on,
+   * it stays on — after the element's own writes, the markup no longer tells an
+   * author's choice from ours.
+   */
+  private _untilFound = false;
+  /** Consumer `tabindex` values set aside while their panel is closed until found. */
+  private _parkedTabindex = new WeakMap<Element, string>();
+  /** Panels this element marked `aria-hidden`, so a consumer's own is never removed. */
+  private _ariaHiddenByUs = new WeakSet<Element>();
   /**
    * Arrow keys, Home/End and the single Tab stop: the browser's focusgroup
    * where supported (the element then selects the tab focus lands on), the
@@ -319,6 +363,7 @@ export class Tabs extends LuxenElement {
     // tab↔panel pairing keeps following DOM order — they are filtered out at
     // navigation time, not here.
     this._panels = children.slice(1);
+    if (this._panels.some(isHiddenUntilFound)) this._untilFound = true;
 
     const activeIndex = this._resolveActiveIndex();
 
@@ -342,13 +387,9 @@ export class Tabs extends LuxenElement {
         if (!this._ownsPanelTabindex.has(panel)) {
           this._ownsPanelTabindex.set(panel, !panel.hasAttribute('tabindex'));
         }
-        if (i !== activeIndex) {
-          panel.hidden = true;
-        } else {
-          panel.hidden = false;
-        }
       }
     }
+    this._syncPanelVisibility(activeIndex);
 
     // `value` may have pointed at a disabled tab: canonicalize it to the tab
     // that is actually selected.
@@ -360,6 +401,9 @@ export class Tabs extends LuxenElement {
     // Attach listeners
     this._tablistEl.addEventListener('click', this._onClick);
     this._tablistEl.addEventListener('keydown', this._onKeyDown);
+    // `beforematch` bubbles, so one listener hears every panel — and the panels
+    // of a nested l-tabs, which `_onBeforeMatch` leaves to their own element.
+    this.addEventListener('beforematch', this._onBeforeMatch);
 
     // Initial indicator position. Synchronous first (offset reads force
     // layout), then a ResizeObserver keeps it correct across hidden→visible
@@ -384,7 +428,14 @@ export class Tabs extends LuxenElement {
     this._syncPanelTabStops();
     this._mutationObserver = new MutationObserver((records) => this._onMutation(records));
     this._mutationObserver.observe(this, { childList: true });
-    this._mutationObserver.observe(this._tablistEl, { childList: true, subtree: true });
+    // A tab disabled or enabled after setup changes whether its panel may be
+    // revealed by find-in-page, so those two attributes are watched as well.
+    this._mutationObserver.observe(this._tablistEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled', 'aria-disabled'],
+    });
     for (const panel of this._panels) {
       this._mutationObserver.observe(panel, { childList: true, subtree: true });
     }
@@ -398,6 +449,9 @@ export class Tabs extends LuxenElement {
     if (records.some((r) => r.target === this || inTablist(r)) && this._structureChanged()) {
       this._rewire();
       return;
+    }
+    if (records.some((r) => r.type === 'attributes')) {
+      this._syncPanelVisibility(this._activeIndex());
     }
     this._syncPanelTabStops();
   }
@@ -434,12 +488,23 @@ export class Tabs extends LuxenElement {
    */
   private _syncPanelTabStops() {
     for (const panel of this._panels) {
-      if (!this._ownsPanelTabindex.get(panel)) continue;
+      if (!this._ownsPanelTabindex.get(panel)) {
+        this._parkConsumerTabindex(panel);
+        continue;
+      }
 
-      const verdict = firstContentTakesTabStop(panel, isRendered(panel));
-      if (verdict.pendingTag) this._recheckOnUpgrade(verdict.pendingTag);
-
-      const wanted = verdict.takesTabStop ? null : '0';
+      let wanted: string | null;
+      if (supportsHiddenUntilFound && isHiddenUntilFound(panel)) {
+        // Unlike `hidden`, `until-found` hides the panel's content but keeps
+        // its box, which stays focusable: a `tabindex` would leave a stop on a
+        // panel nobody can see. `isRendered` cannot tell either — the box is
+        // rendered — so the panel is judged once it is shown.
+        wanted = null;
+      } else {
+        const verdict = firstContentTakesTabStop(panel, isRendered(panel));
+        if (verdict.pendingTag) this._recheckOnUpgrade(verdict.pendingTag);
+        wanted = verdict.takesTabStop ? null : '0';
+      }
       // Only write on a real change: an unconditional `setAttribute` would queue
       // a mutation record for every consumer observing this panel's attributes,
       // on every batch of DOM changes inside it.
@@ -463,6 +528,26 @@ export class Tabs extends LuxenElement {
   private _onPanelFocusOut = () => this._syncPanelTabStops();
 
   /**
+   * A `tabindex` the consumer wrote is left alone — except while its panel is
+   * closed until found. That panel keeps a focusable box, so a `tabindex` of 0
+   * or more would leave an invisible stop in the tab sequence: set it aside at
+   * -1 and give it back when the panel opens.
+   */
+  private _parkConsumerTabindex(panel: HTMLElement) {
+    if (supportsHiddenUntilFound && isHiddenUntilFound(panel)) {
+      const value = panel.getAttribute('tabindex');
+      if (this._parkedTabindex.has(panel) || value === null || panel.tabIndex < 0) return;
+      this._parkedTabindex.set(panel, value);
+      panel.setAttribute('tabindex', '-1');
+    } else {
+      const value = this._parkedTabindex.get(panel);
+      if (value === undefined) return;
+      this._parkedTabindex.delete(panel);
+      panel.setAttribute('tabindex', value);
+    }
+  }
+
+  /**
    * A custom element rendering into its shadow root produces no light-DOM
    * mutation, so nothing would otherwise retake a verdict that was blocked on
    * it. Wait for the definition, then a task for the first render (Lit schedules
@@ -482,6 +567,7 @@ export class Tabs extends LuxenElement {
   private _teardown() {
     this._tablistEl?.removeEventListener('click', this._onClick);
     this._tablistEl?.removeEventListener('keydown', this._onKeyDown);
+    this.removeEventListener('beforematch', this._onBeforeMatch);
     this._focusgroup.detach();
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
@@ -507,16 +593,9 @@ export class Tabs extends LuxenElement {
     const changed = this._tabs[index].getAttribute('aria-selected') !== 'true';
 
     for (let i = 0; i < this._tabs.length; i++) {
-      const tab = this._tabs[i];
-      const panel = this._panels[i];
-      const isActive = i === index;
-
-      tab.setAttribute('aria-selected', String(isActive));
-
-      if (panel) {
-        panel.hidden = !isActive;
-      }
+      this._tabs[i].setAttribute('aria-selected', String(i === index));
     }
+    this._syncPanelVisibility(index);
     this._focusgroup.syncTabStops();
 
     this.value = String(index);
@@ -529,6 +608,47 @@ export class Tabs extends LuxenElement {
     if (emitEvent && changed) {
       const name = this._tabs[index]?.getAttribute('name') ?? null;
       this.dispatchEvent(new TabsChangeEvent(index, name));
+    }
+  }
+
+  /**
+   * Show the active panel and hide the others — with `hidden="until-found"`
+   * where find-in-page should reach them (see `_untilFound`), plain `hidden`
+   * otherwise. Only panels paired with a tab: a child past the last tab (a
+   * footnote under the panels) is not a panel and keeps its own visibility.
+   * Attributes are only written on a real change, so a panel that already
+   * holds the right value queues no mutation record.
+   */
+  private _syncPanelVisibility(activeIndex: number) {
+    const paired = Math.min(this._panels.length, this._tabs.length);
+    for (let i = 0; i < paired; i++) {
+      const panel = this._panels[i];
+      let wanted: string | null = null;
+      if (i !== activeIndex) {
+        const searchable =
+          supportsHiddenUntilFound &&
+          this._untilFound &&
+          // A panel whose tab cannot be selected must not be revealed by a
+          // search: nothing could then put the tablist back in step.
+          !this._isDisabled(this._tabs[i]);
+        wanted = searchable ? 'until-found' : '';
+      }
+      if (panel.getAttribute('hidden') !== wanted) {
+        if (wanted === null) panel.removeAttribute('hidden');
+        else panel.setAttribute('hidden', wanted);
+      }
+
+      // `until-found` hides the content but not the panel itself, which stays
+      // in the accessibility tree as an empty, named tabpanel — where `hidden`
+      // removes it. `aria-hidden` restores that, and does not stop the search.
+      const closedUntilFound = wanted === 'until-found';
+      if (closedUntilFound && !panel.hasAttribute('aria-hidden')) {
+        panel.setAttribute('aria-hidden', 'true');
+        this._ariaHiddenByUs.add(panel);
+      } else if (!closedUntilFound && this._ariaHiddenByUs.has(panel)) {
+        panel.removeAttribute('aria-hidden');
+        this._ariaHiddenByUs.delete(panel);
+      }
     }
   }
 
@@ -631,6 +751,34 @@ export class Tabs extends LuxenElement {
     if (index < 0 || this._isDisabled(tab)) return;
     this._selectTab(index);
     tab.focus();
+  };
+
+  /**
+   * Find-in-page matched text in a hidden panel: the browser fires
+   * `beforematch` on it, then removes its `hidden`. Select the matching tab
+   * first so the tablist follows. Focus otherwise stays where it is — the
+   * browser has just scrolled to and highlighted the match.
+   */
+  private _onBeforeMatch = (e: Event) => {
+    const index = this._panels.indexOf(e.target as HTMLElement);
+    if (index < 0) return;
+    if (!this._isSelectable(index)) {
+      // The browser reveals the panel right after this event, whatever happens
+      // here, and its tab cannot follow: it was disabled since the panels were
+      // last synced. Close the panel again once it has.
+      setTimeout(() => {
+        this._syncPanelVisibility(this._activeIndex());
+        this._syncPanelTabStops();
+      }, 0);
+      return;
+    }
+    const closing = this._panels[this._activeIndex()];
+    const focusWasInClosing = closing?.contains(document.activeElement) ?? false;
+    this._selectTab(index);
+    // Unlike `hidden`, `until-found` does not blur what it hides: focus would
+    // stay on a panel nobody can see. Hand it to the tab that now owns the open
+    // panel, as a click on that tab would.
+    if (focusWasInClosing) this._tabs[index].focus({ preventScroll: true });
   };
 
   private _onKeyDown = (e: KeyboardEvent) => {

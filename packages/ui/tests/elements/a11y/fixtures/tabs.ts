@@ -45,5 +45,17 @@ export default defineA11yFixture({
         <div>Billing settings</div>
         <div>Password settings</div>
       </l-tabs>`,
+    // Closed panels keep a box (`content-visibility`, not `display: none`) and
+    // get `aria-hidden`: a link inside one must not read as focusable content
+    // under `aria-hidden`.
+    'hidden-until-found': `
+      <l-tabs>
+        <div>
+          <button>Account</button>
+          <button>Password</button>
+        </div>
+        <div>Account settings</div>
+        <div hidden="until-found"><a href="#reset">Reset your password</a></div>
+      </l-tabs>`,
   },
 });

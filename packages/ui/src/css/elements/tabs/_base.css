@@ -104,6 +104,17 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
+  /* `hidden="until-found"` (searchable panels) hides a panel's content but not
+     its box, so padding or a border on a closed panel would
+     still take room under the open one. Take the box out of the flow and clip
+     it to nothing: `display: none` or `visibility: hidden` would hide the
+     content from find-in-page too, which is the point of the mode. The rule
+     stops matching the moment the browser reveals the panel. */
+  l-tabs > [hidden='until-found' i]:not(:first-child) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
   l-tabs > :not(:first-child) {
     &:focus-visible {
       outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);

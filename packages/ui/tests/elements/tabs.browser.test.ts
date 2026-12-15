@@ -971,6 +971,236 @@ describe('A panel joins the tab sequence only when its first content is not focu
 });
 
 // ---------------------------------------------------------------------------
+// Children past the last tab
+// ---------------------------------------------------------------------------
+
+describe('l-tabs leaves a child past the last tab alone', () => {
+  it('keeps a footnote under the panels visible', async () => {
+    await mount(`
+      <l-tabs>
+        <div>
+          <button>Account</button>
+          <button>Billing</button>
+        </div>
+        <div>Your account details.</div>
+        <div>Total due this month.</div>
+        <p>Prices include VAT.</p>
+      </l-tabs>
+    `);
+    expect(host.querySelector('p')!.hasAttribute('hidden')).toBe(false);
+    await userEvent.click(tab('Billing'));
+    await settle();
+    expect(host.querySelector('p')!.hasAttribute('hidden')).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Find-in-page (hidden="until-found")
+// ---------------------------------------------------------------------------
+
+const supportsUntilFound = 'onbeforematch' in HTMLElement.prototype;
+
+/**
+ * Reveal the element with this id the way the browser does for find-in-page:
+ * fragment navigation runs the same "ancestor revealing" steps, firing
+ * `beforematch` on every `hidden="until-found"` ancestor before showing it.
+ * Unlike ⌘F, it can be driven from a test.
+ */
+function navigateToFragment(id: string) {
+  location.hash = id;
+}
+
+const panelsOf = () => [...host.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+
+const SEARCHABLE = `
+  <l-tabs>
+    <div>
+      <button aria-selected="true">Account</button>
+      <button>Billing</button>
+    </div>
+    <div>Your account details.</div>
+    <div hidden="until-found"><p id="billing-total">Total due this month.</p></div>
+  </l-tabs>
+`;
+
+describe.runIf(supportsUntilFound)('A reader can find text in a closed tab', () => {
+  afterEach(() => history.replaceState(null, '', location.pathname + location.search));
+
+  it('keeps hidden="until-found" that the markup gives a closed panel', async () => {
+    await mount(SEARCHABLE);
+    expect(panelsOf().map((p) => p.getAttribute('hidden'))).toEqual([null, 'until-found']);
+  });
+
+  it('closes the panel that starts open the same way', async () => {
+    await mount(SEARCHABLE);
+    await userEvent.click(tab('Billing'));
+    await settle();
+    expect(panelsOf().map((p) => p.getAttribute('hidden'))).toEqual(['until-found', null]);
+  });
+
+  it('selects the tab whose panel holds the found text', async () => {
+    await mount(SEARCHABLE);
+    const change = waitForEvent(el(), 'change');
+    navigateToFragment('billing-total');
+    const event = (await change) as Event & { index: number };
+    await settle();
+
+    expect(event.index).toBe(1);
+    expect(tab('Billing', { selected: true }).elements()).toHaveLength(1);
+    expect(tab('Account', { selected: false }).elements()).toHaveLength(1);
+    expect(el().value).toBe('1');
+    expect(panelsOf().map((p) => p.getAttribute('hidden'))).toEqual(['until-found', null]);
+  });
+
+  it('keeps the mode when the element is set up again', async () => {
+    await mount(SEARCHABLE);
+    // A new tab and panel make the element rebuild its tab↔panel pairing.
+    const button = document.createElement('button');
+    button.textContent = 'Orders';
+    host.querySelector('l-tabs > div')!.append(button);
+    const panel = document.createElement('div');
+    panel.textContent = 'Your orders.';
+    el().append(panel);
+    await settle();
+
+    expect(panelsOf().map((p) => p.getAttribute('hidden'))).toEqual([
+      null,
+      'until-found',
+      'until-found',
+    ]);
+  });
+
+  it('leaves the panels plainly hidden when the markup asks for nothing', async () => {
+    await mount(TABS);
+    expect(panelsOf()[1].getAttribute('hidden')).toBe('');
+  });
+
+  it("keeps a disabled tab's panel out of reach of a search", async () => {
+    await mount(`
+      <l-tabs>
+        <div>
+          <button aria-selected="true">Account</button>
+          <button>Billing</button>
+        </div>
+        <div>Your account details.</div>
+        <div hidden="until-found"><p id="billing-disabled">Total due this month.</p></div>
+      </l-tabs>
+    `);
+    // Disabled after setup, as a framework binding would.
+    host.querySelectorAll('button')[1].disabled = true;
+    await settle();
+    expect(panelsOf()[1].getAttribute('hidden')).toBe('');
+
+    navigateToFragment('billing-disabled');
+    await settle();
+    expect(tab('Account', { selected: true }).elements()).toHaveLength(1);
+    expect(panelsOf()[1].hasAttribute('hidden')).toBe(true);
+  });
+
+  it('keeps closed panels out of the accessibility tree (WCAG 4.1.2 / RGAA 10.8)', async () => {
+    await mount(SEARCHABLE);
+    expect(tabpanel('Billing').elements()).toHaveLength(0);
+
+    const change = waitForEvent(el(), 'change');
+    navigateToFragment('billing-total');
+    await change;
+    await settle();
+    expect(tabpanel('Billing').elements()).toHaveLength(1);
+    expect(tabpanel('Account').elements()).toHaveLength(0);
+  });
+
+  it('moves the tab stop to the tab it selected (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(`
+      <l-tabs>
+        <div>
+          <button aria-selected="true">Account</button>
+          <button>Billing</button>
+        </div>
+        <div><a href="#a">Account link</a></div>
+        <div hidden="until-found"><p id="billing-note">Billing note.</p></div>
+      </l-tabs>
+    `);
+    const change = waitForEvent(el(), 'change');
+    navigateToFragment('billing-note');
+    await change;
+    await settle();
+
+    await userEvent.click(document.body);
+    await userEvent.tab();
+    expect(focused()).toBe('Billing');
+  });
+
+  it('moves focus off a panel the search closes (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    // The open panel starts with prose, so it takes a tab stop and focus.
+    await mount(SEARCHABLE);
+    await userEvent.click(tab('Account'));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(tabpanel('Account').query());
+
+    // Fragment navigation cannot stand in for ⌘F here: right after revealing
+    // the target it runs its own focusing steps and moves focus to the page.
+    // Find-in-page leaves focus alone, so fire `beforematch` as it does — on
+    // the closed panel, bubbling — and leave the rest to the element.
+    panelsOf()[1].dispatchEvent(new Event('beforematch', { bubbles: true }));
+    await settle();
+    expect(tab('Billing', { selected: true }).elements()).toHaveLength(1);
+    expect(focused()).toBe('Billing');
+  });
+
+  it('keeps a closed panel out of the tab sequence (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    // Both panels open with prose, so each would take a tab stop of its own. A
+    // closed `until-found` panel keeps its box, which stays focusable: Tab must
+    // still go from the open panel straight past the closed one.
+    await mount(`
+      <l-tabs>
+        <div>
+          <button aria-selected="true">Account</button>
+          <button>Billing</button>
+        </div>
+        <div>Your account details.</div>
+        <div hidden="until-found">Total due this month.</div>
+      </l-tabs>
+      <input aria-label="After">
+    `);
+    await userEvent.click(tab('Account'));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(tabpanel('Account').query());
+    await userEvent.tab();
+    expect(focused()).toBe('After');
+  });
+
+  it('sets aside a tabindex the consumer wrote while its panel is closed (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(`
+      <l-tabs>
+        <div>
+          <button aria-selected="true">Account</button>
+          <button>Billing</button>
+        </div>
+        <div><input aria-label="Account field"></div>
+        <div tabindex="0" hidden="until-found">Total due this month.</div>
+      </l-tabs>
+      <input aria-label="After">
+    `);
+    await userEvent.click(tab('Account'));
+    await userEvent.tab();
+    expect(focused()).toBe('Account field');
+    await userEvent.tab();
+    expect(focused()).toBe('After');
+
+    await userEvent.click(tab('Billing'));
+    await settle();
+    expect(panelsOf()[1].getAttribute('tabindex')).toBe('0');
+  });
+});
+
+describe.runIf(!supportsUntilFound)('A browser without hidden="until-found"', () => {
+  it('hides the inactive panels with plain hidden', async () => {
+    await mount(SEARCHABLE);
+    expect(panelsOf()[1].getAttribute('hidden')).toBe('');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Accessibility
 // ---------------------------------------------------------------------------
 
