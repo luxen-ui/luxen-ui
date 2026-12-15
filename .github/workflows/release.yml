@@ -48,10 +48,13 @@ jobs:
           # createGithubReleases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # No NPM_TOKEN: npm authenticates the publish through trusted publishing.
+          # The package's trusted publisher names this repository and this file
+          # (`release.yml`), so renaming the workflow breaks publishing. pnpm trades
+          # this job's OIDC token (`id-token: write`) for a short-lived npm token.
           # pnpm ≥11 publishes natively: it ignores `npm_config_*` variables and
           # `publishConfig.provenance`, so provenance must be requested here. The
-          # attestation is signed with this job's OIDC token (`id-token: write`).
+          # attestation is signed with the same OIDC token.
           PNPM_CONFIG_PROVENANCE: true
 
       # After a release, deploy the docs and tag the release commit `v<version>`
