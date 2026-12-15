@@ -111,6 +111,11 @@ dialog {
 /* Pin body and footer so the layout stays correct when [without-header]
    removes the header and only two children auto-place into the grid. */
 [part='body'] {
+  /* The containing block of absolutely positioned content in the body (a
+     visually hidden label, a badge). Without it that content resolves against
+     the <dialog>: far down a long body, it stretches the panel's own scroll
+     area, and the whole panel scrolls along with the body. */
+  position: relative;
   grid-row: 2;
   padding-inline: var(--padding);
   overflow-y: auto;
