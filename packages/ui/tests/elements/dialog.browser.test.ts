@@ -444,6 +444,49 @@ describe('A reader zoomed to 400 % can read a long dialog', () => {
   });
 });
 
+describe('Positioned content far down a long body stays inside the scrolling body', () => {
+  // A visually hidden label (`.l-visually-hidden`, `.sr-only`) is absolutely
+  // positioned. Inlined here: component suites load no light-DOM CSS.
+  const HIDDEN_LABEL = `<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">End of terms</span>`;
+  const terms = (
+    end = '',
+  ) => `<l-dialog id="dlg" title="Terms" style="--show-duration: 0ms; --hide-duration: 0ms">
+    <button>Download as PDF</button>
+    ${LONG_TEXT}
+    ${end}
+  </l-dialog>`;
+  /** Where focus landed on open: the panel, its body, or a slotted element. */
+  const focusTarget = () => {
+    const active = deepActiveElement();
+    if (active === nativeDialog()) return 'panel';
+    if (active === nativeDialog().querySelector('[part="body"]')) return 'panel body';
+    return active?.localName;
+  };
+
+  it('only the body scrolls, never the whole panel', async () => {
+    await mount(terms(HIDDEN_LABEL));
+    await openDialog();
+    expect(nativeDialog().scrollHeight).toBe(nativeDialog().clientHeight);
+  });
+
+  // Where the browser puts focus differs (Chromium picks the scrolling body,
+  // Firefox and WebKit the panel): the label must not change it. Firefox and
+  // WebKit focus the panel either way, so only Chromium can catch a regression
+  // here; the scroll test above covers every engine.
+  it('opens with focus where it would without the label (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(terms());
+    await openDialog();
+    const withoutLabel = focusTarget();
+    dialog().open = false;
+    await settle();
+    host.remove();
+
+    await mount(terms(HIDDEN_LABEL));
+    await openDialog();
+    expect(focusTarget()).toBe(withoutLabel);
+  });
+});
+
 describe('Accessibility', () => {
   describe('Roles and accessible names (WCAG 4.1.2 / RGAA 7.1)', () => {
     it('names the dialog from the title property (WCAG 4.1.2 / RGAA 7.1)', async () => {

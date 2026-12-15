@@ -6,6 +6,7 @@ import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
+import { deepActiveElement } from './support/a11y.js';
 
 // These tests drive l-drawer the way a real user would — interacting via
 // trusted CDP events, querying via accessible roles — and assert what a user,
@@ -278,6 +279,69 @@ describe('A long drawer stays readable on a small screen, from every edge', () =
       ]);
     },
   );
+});
+
+describe('Positioned content far down a long navigation stays inside the scrolling body', () => {
+  // A long nav whose toggles each carry a visually hidden label
+  // (`.l-visually-hidden`, `.sr-only`): absolutely positioned. Inlined here:
+  // component suites load no light-DOM CSS.
+  const HIDDEN =
+    'position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)';
+  const nav = (
+    label: string,
+  ) => `<l-drawer title="Navigation" style="--show-duration: 0ms; --hide-duration: 0ms">
+    <nav>${Array.from(
+      { length: 40 },
+      (_, i) => `<p><button aria-expanded="false">Section ${i + 1}${label}</button></p>`,
+    ).join('')}</nav>
+  </l-drawer>`;
+  const WITH_LABELS = nav(`<span style="${HIDDEN}">, show pages</span>`);
+  const open = async () => {
+    const afterShowP = waitForEvent(drawer(), 'after-show');
+    drawer().open = true;
+    await settle();
+    await afterShowP;
+    await settle();
+  };
+  /** Where focus landed on open: the panel, its body, or a slotted element. */
+  const focusTarget = () => {
+    const active = deepActiveElement();
+    if (active === nativeDialog()) return 'panel';
+    if (active === nativeDialog().querySelector('[part="body"]')) return 'panel body';
+    return active?.localName;
+  };
+
+  afterEach(() => page.viewport(414, 896));
+
+  it('only the body scrolls, never the whole panel', async () => {
+    await mount(WITH_LABELS);
+    // Resize with the element in the page: WebKit does not re-evaluate the
+    // media queries and viewport units of a shadow root attached later.
+    await page.viewport(375, 812);
+    await open();
+    expect(nativeDialog().scrollHeight).toBe(nativeDialog().clientHeight);
+  });
+
+  // Where the browser puts focus differs (Chromium picks the scrolling body,
+  // Firefox and WebKit the panel): the labels must not change it. Firefox and
+  // WebKit focus the panel either way, so only Chromium can catch a regression
+  // here; the scroll test above covers every engine.
+  it('opens with focus where it would without the labels (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(nav(''));
+    await page.viewport(375, 812);
+    await open();
+    const withoutLabels = focusTarget();
+    drawer().open = false;
+    await settle();
+    host.remove();
+    await page.viewport(414, 896);
+
+    // Resized again with the new drawer in the page, as above for WebKit.
+    await mount(WITH_LABELS);
+    await page.viewport(375, 812);
+    await open();
+    expect(focusTarget()).toBe(withoutLabels);
+  });
 });
 
 describe('A reader who asked for reduced motion sees no slide', () => {
