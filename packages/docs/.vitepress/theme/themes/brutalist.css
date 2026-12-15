@@ -2,14 +2,15 @@
    Brutalist — docs showcase theme
    ==============================================
    Square corners, thick ink borders, hard offset shadows, one loud accent.
-   Applied by `data-theme="brutalist"` on <html> (see ThemePicker.vue).
+   Applied by `data-theme=\"brutalist\"` on <html> (see ThemePicker.vue), to the
+   element previews only (see index.css).
 
    Section 1 overrides tokens only — every element follows, buttons included
    (their square corners and 2px border come from the radius and form-control
    tokens). Section 2 adds the hard offset shadow and press, which are a
    button look rather than a token. */
 
-:root[data-theme='brutalist'] {
+:root[data-theme='brutalist'] :is(.vp-raw, l-toast, l-stories-viewer) {
   /* --- 1. Tokens ---------------------------------------------------- */
 
   --l-font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
@@ -77,7 +78,7 @@
 /* --- 2. Element touches ---------------------------------------------- */
 
 /* Every button — primary included — gets an ink edge. */
-:root[data-theme='brutalist'] .l-button {
+:root[data-theme='brutalist'] .vp-raw .l-button {
   --border-color: var(--l-color-border);
   --border-color-hover: var(--l-color-border);
 }
@@ -85,7 +86,7 @@
 /* A standalone button casts a hard shadow that it loses when pressed, so a
    click reads as the button sinking. Segments of a joined group overlap their
    neighbours, so the group casts one shadow instead and doesn't move. */
-:root[data-theme='brutalist'] .l-button:not(l-button-group > *, .l-radio-group > *) {
+:root[data-theme='brutalist'] .vp-raw .l-button:not(l-button-group > *, .l-radio-group > *) {
   box-shadow: var(--l-shadow-sm);
   transition-property:
     background-color, color, text-decoration, border-color, box-shadow, translate;
@@ -96,6 +97,8 @@
   }
 }
 
-:root[data-theme='brutalist'] :is(l-button-group, .l-radio-group[data-appearance='button']) {
+:root[data-theme='brutalist']
+  .vp-raw
+  :is(l-button-group, .l-radio-group[data-appearance='button']) {
   box-shadow: var(--l-shadow-sm);
 }

@@ -2,10 +2,10 @@
 import metadata from 'luxen-ui/metadata' with { type: 'json' };
 
 const TYPE_META = {
-  native: { glyph: '⏣', label: 'Native' },
-  progressive: { glyph: '⬡', label: 'Progressive' },
-  custom: { glyph: '◇', label: 'Plain' },
-  shadow: { glyph: '⬢', label: 'Shadow-DOM' },
+  native: { label: 'Native' },
+  progressive: { label: 'Progressive' },
+  custom: { label: 'Plain' },
+  shadow: { label: 'Shadow-DOM' },
 };
 
 // Derive the set of slugs that have a docs page under packages/docs/elements/
@@ -33,7 +33,10 @@ const elements = metadata.elements
       class="element-type-card"
       :data-type="el.type"
     >
-      <span class="glyph">{{ TYPE_META[el.type].glyph }}</span>
+      <span
+        class="type-mark"
+        aria-hidden="true"
+      />
       <span class="body">
         <span class="name">{{ el.name }}</span>
         <code class="tag">&lt;{{ el.tag }}&gt;</code>
@@ -52,8 +55,9 @@ const elements = metadata.elements
 }
 
 .element-type-card {
-  --accent: var(--vp-c-brand-1);
-  --accent-2: var(--vp-c-brand-3);
+  /* --type-accent and --type-accent-2 come from [data-type] (_element-types.css). */
+  --accent: var(--type-accent, var(--vp-c-brand-1));
+  --accent-2: var(--type-accent-2, var(--vp-c-brand-3));
 
   position: relative;
   display: grid;
@@ -97,44 +101,8 @@ const elements = metadata.elements
   transform: translateY(-1px);
 }
 
-.element-type-card[data-type='native'] {
-  --accent: #0e9f6e;
-  --accent-2: #34d399;
-}
-.element-type-card[data-type='progressive'] {
-  --accent: #2563eb;
-  --accent-2: #60a5fa;
-}
-.element-type-card[data-type='custom'] {
-  --accent: #9333ea;
-  --accent-2: #c084fc;
-}
-.element-type-card[data-type='shadow'] {
-  --accent: #dc2626;
-  --accent-2: #f87171;
-}
-:global(.dark) .element-type-card[data-type='native'] {
-  --accent: #34d399;
-  --accent-2: #6ee7b7;
-}
-:global(.dark) .element-type-card[data-type='progressive'] {
-  --accent: #60a5fa;
-  --accent-2: #93c5fd;
-}
-:global(.dark) .element-type-card[data-type='custom'] {
-  --accent: #c084fc;
-  --accent-2: #d8b4fe;
-}
-:global(.dark) .element-type-card[data-type='shadow'] {
-  --accent: #f87171;
-  --accent-2: #fca5a5;
-}
-
-.glyph {
-  font-size: 1.1rem;
-  line-height: 1;
-  color: var(--accent);
-  opacity: 0.9;
+.element-type-card .type-mark {
+  --type-mark-size: 0.75rem;
 }
 
 .body {

@@ -1,0 +1,99 @@
+/* ==============================================
+   Element types — one palette and one mark per flavor
+   ==============================================
+
+   Luxen elements come in four flavors (`type` in packages/ui/elements.json).
+   The sidebar, the page title badge, <ElementSpec>, <ElementFlavors> and
+   <ElementTypeGrid> all read their color from here, so a flavor looks the
+   same wherever it appears.
+
+   The hues walk from teal to magenta as encapsulation grows — native HTML,
+   then light-DOM wrappers, then new tags, then Shadow DOM — and stay clear of
+   the brand orange, which keeps marking "you are here". Every accent keeps
+   4.5:1 against the page and the sidebar backgrounds, so it can color text. */
+
+:root {
+  --type-native: oklch(0.5 0.12 165);
+  --type-native-2: oklch(0.72 0.14 165);
+  --type-progressive: oklch(0.5 0.17 255);
+  --type-progressive-2: oklch(0.72 0.13 255);
+  --type-custom: oklch(0.5 0.2 300);
+  --type-custom-2: oklch(0.72 0.15 300);
+  --type-shadow: oklch(0.52 0.2 345);
+  --type-shadow-2: oklch(0.74 0.14 345);
+}
+
+.dark {
+  --type-native: oklch(0.8 0.13 165);
+  --type-native-2: oklch(0.88 0.09 165);
+  --type-progressive: oklch(0.78 0.12 255);
+  --type-progressive-2: oklch(0.87 0.08 255);
+  --type-custom: oklch(0.78 0.14 300);
+  --type-custom-2: oklch(0.87 0.09 300);
+  --type-shadow: oklch(0.78 0.14 345);
+  --type-shadow-2: oklch(0.87 0.09 345);
+}
+
+/* Any element carrying `data-type` exposes its flavor: `--type-accent` for
+   color, and the shape of its mark. Custom properties inherit, so the nearest
+   `data-type` wins — a chip inside a card of another flavor keeps its own. */
+[data-type='native'] {
+  --type-accent: var(--type-native);
+  --type-accent-2: var(--type-native-2);
+  --type-mark-fill: var(--type-accent);
+  --type-mark-radius: 50%;
+  --type-mark-clip: none;
+  --type-mark-scale: 1;
+}
+
+[data-type='progressive'] {
+  --type-accent: var(--type-progressive);
+  --type-accent-2: var(--type-progressive-2);
+  --type-mark-fill: radial-gradient(
+    circle,
+    var(--type-accent) 0 30%,
+    transparent 31% 52%,
+    var(--type-accent) 53% 70%,
+    transparent 71%
+  );
+  --type-mark-radius: 50%;
+  --type-mark-clip: none;
+  --type-mark-scale: 1;
+}
+
+[data-type='custom'] {
+  --type-accent: var(--type-custom);
+  --type-accent-2: var(--type-custom-2);
+  --type-mark-fill: var(--type-accent);
+  --type-mark-radius: 0;
+  --type-mark-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --type-mark-scale: 1.15;
+}
+
+[data-type='shadow'] {
+  --type-accent: var(--type-shadow);
+  --type-accent-2: var(--type-shadow-2);
+  --type-mark-fill: var(--type-accent);
+  --type-mark-radius: 22%;
+  --type-mark-clip: none;
+  --type-mark-scale: 0.9;
+}
+
+/* The mark: a shape per flavor, so the type never rests on color alone.
+   - native: a plain dot — the HTML element itself.
+   - progressive: a dot in a ring — a wrapper around native HTML.
+   - custom: a diamond — a brand-new tag.
+   - shadow: a filled square — a sealed box, its shadow root. */
+.type-mark {
+  --type-mark-size: 0.625rem;
+
+  display: inline-block;
+  flex: none;
+  inline-size: var(--type-mark-size);
+  block-size: var(--type-mark-size);
+  background: var(--type-mark-fill, currentColor);
+  border-radius: var(--type-mark-radius, 50%);
+  clip-path: var(--type-mark-clip, none);
+  scale: var(--type-mark-scale, 1);
+  vertical-align: middle;
+}

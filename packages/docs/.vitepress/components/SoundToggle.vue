@@ -26,22 +26,21 @@ function toggle() {
 </script>
 
 <template>
-  <!-- `order-1`: placed after the theme picker and before the appearance
-       switch — see the `.VPNavBar .content-body` rule in tailwind.css. -->
-  <div class="order-1 flex items-center">
-    <button
-      id="sound-toggle"
-      type="button"
-      aria-label="Interface sounds"
-      :aria-pressed="enabled"
-      class="flex h-[var(--vp-nav-height)] items-center px-2 text-[var(--vp-c-text-2)] transition-colors hover:text-[var(--vp-c-text-1)] aria-pressed:text-[var(--vp-c-brand-1)]"
-      @click="toggle"
-    >
-      <l-icon
-        :name="enabled ? 'lucide:volume-2' : 'lucide:volume-x'"
-        class="text-lg"
-      ></l-icon>
-    </button>
-    <l-tooltip for="sound-toggle">Interface sounds: {{ enabled ? 'on' : 'off' }}</l-tooltip>
-  </div>
+  <button
+    id="sound-toggle"
+    type="button"
+    class="l-button site-header-button"
+    data-icon-only
+    aria-label="Interface sounds"
+    :aria-pressed="enabled"
+    @click="toggle"
+  >
+    <l-icon :name="enabled ? 'lucide:volume-2' : 'lucide:volume-x'"></l-icon>
+  </button>
+  <l-tooltip
+    for="sound-toggle"
+    placement="bottom"
+  >
+    Interface sounds: {{ enabled ? 'on' : 'off' }}
+  </l-tooltip>
 </template>

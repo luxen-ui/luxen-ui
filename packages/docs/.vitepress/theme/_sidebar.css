@@ -1,0 +1,264 @@
+/* ==============================================
+   Sidebar
+   ==============================================
+
+   Markup: layout/SiteSidebar.vue and SidebarItem.vue. Element rows carry
+   their flavor (see `el()` in config.js): the tag takes the flavor's color,
+   and so does the pill when the row is hovered or current. Other rows keep
+   the brand orange. */
+
+.site-sidebar {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .site-sidebar {
+    display: block;
+    position: fixed;
+    inset-block: var(--vp-nav-height) 0;
+    inset-inline-start: 0;
+    z-index: var(--vp-z-index-sidebar);
+    width: var(--vp-sidebar-width);
+    padding: 1.5rem 1.25rem 4rem;
+    border-inline-end: 1px solid var(--vp-c-divider);
+    background-color: var(--vp-sidebar-bg-color);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--vp-c-divider) transparent;
+  }
+}
+
+/* The same navigation in the menu drawer, on small screens. */
+/* `--padding` is one length: Luxen applies it to the header, the body's
+   sides and the footer. */
+.site-drawer {
+  --size: min(20rem, 88vw);
+  --padding: 1.25rem;
+}
+
+/* Groups ------------------------------------------------------------------ */
+
+.sidebar-group + .sidebar-group {
+  margin-top: 1.25rem;
+}
+
+/* A collapsible group's summary carries its own padding. */
+.sidebar-group.l-disclosure + .sidebar-group {
+  margin-top: 0.75rem;
+}
+
+.sidebar-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--vp-c-text-2);
+}
+
+/* A collapsible group is an `.l-disclosure`: keep its marker and its
+   animation, drop the padding it gives a standalone disclosure. */
+.sidebar-group.l-disclosure {
+  --marker-size: 1rem;
+}
+
+.sidebar-group.l-disclosure > summary.sidebar-group-title {
+  align-items: center;
+  margin-inline: -0.625rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+
+.sidebar-group.l-disclosure > summary.sidebar-group-title:hover {
+  color: var(--vp-c-text-1);
+}
+
+.sidebar-group.l-disclosure > summary.sidebar-group-title::after {
+  margin-inline-start: auto;
+}
+
+.sidebar-group.l-disclosure > .sidebar-items {
+  padding: 0;
+}
+
+.sidebar-count {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--vp-c-text-3);
+}
+
+.sidebar-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-items--nested {
+  margin-block: 0.125rem;
+  margin-inline-start: 0.875rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--vp-c-divider);
+}
+
+/* Rows -------------------------------------------------------------------- */
+
+.sidebar-row {
+  --row-tint: var(--vp-c-brand-1);
+
+  display: flex;
+  align-items: center;
+  margin-inline: -0.625rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s;
+}
+
+.sidebar-row:hover {
+  background-color: var(--vp-c-default-soft);
+}
+
+.sidebar-link {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0.3125rem 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+  text-decoration: none;
+  border-radius: inherit;
+}
+
+a.sidebar-link:hover {
+  color: var(--vp-c-text-1);
+}
+
+.sidebar-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.sidebar-row.is-active {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.sidebar-row.is-active .sidebar-link {
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+}
+
+.sidebar-caret {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.375rem;
+  color: var(--vp-c-text-3);
+  cursor: pointer;
+}
+
+.sidebar-caret:hover {
+  color: var(--vp-c-text-1);
+}
+
+.sidebar-caret > .vpi-chevron-right {
+  font-size: 1rem;
+  transition: rotate 0.2s;
+}
+
+.sidebar-caret[aria-expanded='true'] > .vpi-chevron-right {
+  rotate: 90deg;
+}
+
+/* Element rows ------------------------------------------------------------ */
+
+.sidebar-el {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.sidebar-el-name {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sidebar-el-tag {
+  min-width: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--type-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-el-tag::before {
+  content: '<';
+  opacity: 0.5;
+}
+
+.sidebar-el-tag::after {
+  content: '>';
+  opacity: 0.5;
+}
+
+/* The row reads its flavor from the element span it holds. */
+.sidebar-row:has(.sidebar-el[data-type='native']) {
+  --row-tint: var(--type-native);
+}
+
+.sidebar-row:has(.sidebar-el[data-type='progressive']) {
+  --row-tint: var(--type-progressive);
+}
+
+.sidebar-row:has(.sidebar-el[data-type='custom']) {
+  --row-tint: var(--type-custom);
+}
+
+.sidebar-row:has(.sidebar-el[data-type='shadow']) {
+  --row-tint: var(--type-shadow);
+}
+
+.sidebar-row:has(.sidebar-el):hover {
+  background-color: color-mix(in oklab, var(--row-tint) 8%, transparent);
+}
+
+.sidebar-row.is-active:has(.sidebar-el) {
+  background-color: color-mix(in oklab, var(--row-tint) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--row-tint) 16%, transparent);
+}
+
+.sidebar-row.is-active:has(.sidebar-el) .sidebar-link {
+  color: var(--vp-c-text-1);
+}
+
+.sidebar-row.is-active .sidebar-el-tag {
+  font-weight: 600;
+}
+
+/* Inline code in a row label ("Customizing the l- prefix"). */
+.sidebar-inline-code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
+  color: var(--vp-c-brand-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-row,
+  .sidebar-caret > .vpi-chevron-right {
+    transition: none;
+  }
+}

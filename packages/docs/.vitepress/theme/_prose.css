@@ -1,0 +1,209 @@
+/* ==============================================
+   Prose — the markdown content of a page
+   ==============================================
+
+   Scoped to `.vp-doc` and stopped at `.vp-raw`, so element previews never
+   pick up docs typography. In `@layer components`, so a Tailwind utility on
+   markup inside a page still wins. */
+
+@layer components {
+  @scope (.vp-doc) to (.vp-raw) {
+    :scope {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--vp-c-text-1);
+    }
+
+    /* Headings ------------------------------------------------------------ */
+
+    :is(h1, h2, h3, h4, h5, h6) {
+      position: relative;
+      margin: 0;
+      color: var(--vp-c-text-1);
+      outline: none;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+      font-weight: 750;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+    }
+
+    h2 {
+      margin-top: 3.5rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--vp-c-divider);
+      font-size: 1.625rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+
+    :is(h3, h4, h5, h6) {
+      scroll-margin-top: 1.5rem;
+    }
+
+    h3 {
+      margin-top: 2.5rem;
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      line-height: 1.4;
+    }
+
+    h4 {
+      margin-top: 1.75rem;
+      font-size: 1.0625rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    :is(h1, h2, h3, h4) > code {
+      font-size: 0.85em;
+    }
+
+    .header-anchor {
+      position: absolute;
+      inset-inline-start: -1.1em;
+      padding-inline-end: 0.25em;
+      font-weight: 500;
+      color: var(--vp-c-brand-1);
+      text-decoration: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .header-anchor::before {
+      content: '#';
+    }
+
+    :is(h1, h2, h3, h4, h5, h6):hover .header-anchor,
+    .header-anchor:focus-visible {
+      opacity: 1;
+    }
+
+    /* Text ---------------------------------------------------------------- */
+
+    :is(p, ul, ol, blockquote, table, figure) {
+      margin-block: 1rem;
+    }
+
+    :is(h1, h2, h3, h4) + p {
+      margin-top: 0.75rem;
+    }
+
+    strong {
+      font-weight: 650;
+    }
+
+    a {
+      font-weight: 500;
+      color: var(--vp-c-brand-1);
+      text-decoration: underline;
+      text-decoration-color: color-mix(in oklab, var(--vp-c-brand-1) 35%, transparent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      transition: text-decoration-color 0.15s;
+    }
+
+    a:hover {
+      text-decoration-color: currentColor;
+    }
+
+    a.header-anchor {
+      text-decoration: none;
+    }
+
+    ul,
+    ol {
+      padding-inline-start: 1.25rem;
+    }
+
+    ul {
+      list-style: disc;
+    }
+
+    ol {
+      list-style: decimal;
+    }
+
+    li + li {
+      margin-top: 0.375rem;
+    }
+
+    li::marker {
+      color: var(--vp-c-text-3);
+    }
+
+    :is(ul, ol) :is(ul, ol) {
+      margin-block: 0.375rem;
+    }
+
+    blockquote {
+      padding-inline-start: 1rem;
+      border-inline-start: 3px solid var(--vp-c-divider);
+      color: var(--vp-c-text-2);
+    }
+
+    hr {
+      margin-block: 2.5rem;
+      border: 0;
+      border-top: 1px solid var(--vp-c-divider);
+    }
+
+    img {
+      max-width: 100%;
+    }
+
+    /* Inline code ----------------------------------------------------------- */
+
+    :not(pre) > code {
+      padding: 0.15em 0.4em;
+      border-radius: 0.375rem;
+      background-color: var(--vp-code-bg);
+      font-family: var(--vp-font-family-mono);
+      font-size: 0.8125em;
+      color: var(--vp-code-color);
+      overflow-wrap: break-word;
+    }
+
+    a > code {
+      color: inherit;
+    }
+
+    /* Tables -------------------------------------------------------------- */
+
+    table {
+      display: table;
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--vp-c-divider);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      font-size: 0.875rem;
+      line-height: 1.6;
+    }
+
+    th,
+    td {
+      padding: 0.625rem 0.875rem;
+      text-align: start;
+      vertical-align: top;
+      border-bottom: 1px solid var(--vp-c-divider);
+    }
+
+    th {
+      background-color: var(--vp-c-bg-alt);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--vp-c-text-2);
+    }
+
+    tr:last-child > td {
+      border-bottom: 0;
+    }
+  }
+}

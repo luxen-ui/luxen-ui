@@ -42,9 +42,21 @@
 @import 'luxen-ui/css/tabs/line';
 @import 'luxen-ui/css/toast';
 
+/* Icons and the copy-button glyphs used by VitePress's markdown output and by
+   its search box, which we borrow. The rest of the theme is ours. */
+@import 'vitepress/dist/client/theme-default/styles/icons.css';
+
+@import './_tokens.css';
+@import './_typography.css';
+@import './_base.css';
+@import './_element-types.css';
+@import './_prose.css';
 @import './_code.css';
+@import './_custom-block.css';
 @import './_component-table.css';
 @import './_steps.css';
+@import './_layout.css';
+@import './_sidebar.css';
 @import './themes/index.css';
 
 @layer base {
@@ -54,185 +66,4 @@
   ::backdrop {
     border-color: var(--default-border-color, currentColor);
   }
-}
-
-/* ==============================================
-   Brand theme — warm orange-red from logo #E34F26
-   ============================================== */
-
-:root {
-  /* Full-width layout — the nav, sidebar and content span the whole viewport
-     instead of a centered 90rem box. VitePress derives the sidebar and content
-     gutters from this value, so 100% collapses them to the 2rem edge padding. */
-  --vp-layout-max-width: 100%;
-
-  /* Brand palette — light mode */
-  --vp-c-brand-1: #d9461f;
-  --vp-c-brand-2: #c53d1a;
-  --vp-c-brand-3: #e35233;
-  --vp-c-brand-soft: rgba(227, 79, 38, 0.14);
-
-  /* Tip blocks match brand */
-  --vp-custom-block-tip-border: var(--vp-c-brand-soft);
-  --vp-custom-block-tip-text: var(--vp-c-brand-1);
-  --vp-custom-block-tip-bg: var(--vp-c-brand-soft);
-
-  /* Hero CTA button */
-  --vp-button-brand-border: transparent;
-  --vp-button-brand-text: #fff;
-  --vp-button-brand-bg: #d9461f;
-  --vp-button-brand-hover-border: transparent;
-  --vp-button-brand-hover-text: #fff;
-  --vp-button-brand-hover-bg: #c53d1a;
-  --vp-button-brand-active-border: transparent;
-  --vp-button-brand-active-text: #fff;
-  --vp-button-brand-active-bg: #b33616;
-
-  /* Warm background tints */
-  --vp-c-bg: #ffffff;
-  --vp-c-bg-alt: #faf8f6;
-  --vp-c-bg-soft: #f5f0ec;
-
-  /* Hero name gradient — orange to purple (both logo colors) */
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(135deg, #ef652a 0%, #e34f26 40%, #663399 100%);
-
-  /* Hero image glow */
-  --vp-home-hero-image-background-image: linear-gradient(
-    -45deg,
-    rgba(227, 79, 38, 0.35) 0%,
-    rgba(102, 51, 153, 0.25) 100%
-  );
-  --vp-home-hero-image-filter: blur(44px);
-}
-
-.dark {
-  /* Brand palette — dark mode (lighter, more vibrant) */
-  --vp-c-brand-1: #ef6c3a;
-  --vp-c-brand-2: #f58555;
-  --vp-c-brand-3: #fb9e70;
-  --vp-c-brand-soft: rgba(239, 108, 58, 0.16);
-
-  --vp-custom-block-tip-border: var(--vp-c-brand-soft);
-  --vp-custom-block-tip-text: var(--vp-c-brand-1);
-  --vp-custom-block-tip-bg: var(--vp-c-brand-soft);
-
-  --vp-button-brand-border: transparent;
-  --vp-button-brand-text: #fff;
-  --vp-button-brand-bg: #d9461f;
-  --vp-button-brand-hover-border: transparent;
-  --vp-button-brand-hover-text: #fff;
-  --vp-button-brand-hover-bg: #ef6c3a;
-  --vp-button-brand-active-border: transparent;
-  --vp-button-brand-active-text: #fff;
-  --vp-button-brand-active-bg: #d9461f;
-
-  /* Warm dark backgrounds */
-  --vp-c-bg: #1a1a1e;
-  --vp-c-bg-alt: #1e1c1a;
-  --vp-c-bg-soft: #2a2520;
-}
-
-/* ==============================================
-   Body gradient & layout styling
-   ============================================== */
-
-/* Warm gradient on the body background */
-body {
-  background: linear-gradient(
-    180deg,
-    var(--vp-c-bg) 0%,
-    color-mix(in srgb, var(--vp-c-brand-soft) 30%, var(--vp-c-bg)) 50%,
-    var(--vp-c-bg-alt) 100%
-  ) !important;
-  background-attachment: fixed !important;
-}
-
-/* Sidebar — warmer background */
-.VPSidebar {
-  background-color: var(--vp-c-bg-alt) !important;
-}
-
-/* Active sidebar indicator uses brand color */
-.VPSidebarItem.is-active > .item > .indicator {
-  background-color: var(--vp-c-brand-1);
-}
-
-/* Show lighter brand indicator on hover */
-.VPSidebarItem.level-1:not(.is-active) > .item:hover > .indicator {
-  background-color: var(--vp-c-brand-soft);
-}
-
-/* Sidebar element tag badges */
-.sidebar-tag {
-  display: inline;
-  font-size: 10px;
-  font-weight: 500;
-  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
-  margin-left: 4px;
-}
-
-.sidebar-tag--native,
-.sidebar-tag--custom {
-  color: var(--vp-c-text-2);
-}
-
-.VPSidebarItem.is-active .sidebar-tag {
-  color: var(--vp-c-brand-3);
-}
-
-/* Subtle border between sidebar items — skip the last item of each group so
-   it doesn't double up with VitePress's own group-boundary divider. */
-.VPSidebarItem.level-1:not(:last-child) > .item {
-  border-bottom: 1px solid var(--vp-c-divider);
-}
-
-/* Feature cards — warm tinted background */
-.VPFeature {
-  background-color: var(--vp-c-bg-soft) !important;
-  border-color: color-mix(in srgb, var(--vp-c-brand-soft) 50%, var(--vp-c-divider)) !important;
-}
-
-.VPFeature .icon {
-  background-color: var(--vp-c-brand-soft) !important;
-  color: var(--vp-c-brand-1);
-}
-
-/* Full-width layout: the nav container subtracts 4rem from the layout width on
-   top of the wrapper's own 2rem padding, which would indent the logo past the
-   sidebar items. Let it fill the wrapper instead. */
-.VPNavBar .wrapper .container {
-  max-width: none;
-}
-
-/* The theme picker and the sound toggle render through the
-   `nav-bar-content-after` slot, after the social links. Push the controls that
-   follow the version menu one step later so both (`order-1`) sit between the
-   version menu and the appearance switch. VitePress draws its dividers from DOM
-   order, so the picker brings its own (see ThemePicker.vue). */
-.VPNavBar .content-body > :is(.appearance, .social-links, .extra, .hamburger) {
-  order: 2;
-}
-
-/* Search — a wide field with the shortcut pushed to the right edge. Below
-   48rem VitePress collapses the button to an icon, so leave it alone there. */
-.VPNavBarSearch {
-  flex: 1;
-}
-
-@media (min-width: 48rem) {
-  .VPNavBarSearch .VPNavBarSearchButton {
-    width: 100%;
-    max-width: 18rem;
-
-    .keys {
-      margin-left: auto;
-    }
-  }
-}
-
-/* API reference tables */
-.vp-doc table:not(:where(.vp-raw, .vp-raw *)) {
-  display: table;
-  width: 100%;
 }

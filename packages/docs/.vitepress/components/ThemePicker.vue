@@ -124,86 +124,88 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- `order-1` and the `before:` divider: see the `.VPNavBar .content-body`
-       rule in tailwind.css, which places this between the version menu and the
-       appearance switch. -->
-  <div
-    class="order-1 flex items-center before:hidden before:h-6 before:w-px before:bg-[var(--vp-c-divider)] before:content-[''] md:before:mx-2 md:before:block"
+  <!-- Before the element upgrades, Luxen shows the trigger alone and hides
+       the menu items, so nothing flashes and the nav doesn't shift. -->
+  <l-dropdown
+    ref="dropdown"
+    class="site-theme-picker"
+    placement="bottom-end"
+    @select="onSelect"
   >
-    <!-- Before the element upgrades, Luxen shows the trigger alone and hides
-         the menu items, so nothing flashes and the nav doesn't shift. -->
-    <l-dropdown
-      ref="dropdown"
-      placement="bottom-end"
-      @select="onSelect"
+    <button
+      id="site-theme-picker"
+      slot="trigger"
+      type="button"
+      :disabled="unthemed"
+      :title="
+        unthemed ? 'This page shows token defaults, so showcase themes are off here' : undefined
+      "
+      class="l-button site-header-button"
     >
-      <button
-        slot="trigger"
-        type="button"
-        :disabled="unthemed"
-        :title="
-          unthemed ? 'This page shows token defaults, so showcase themes are off here' : undefined
-        "
-        class="flex h-[var(--vp-nav-height)] items-center gap-1.5 px-3 text-sm font-medium text-[var(--vp-c-text-1)] transition-colors not-disabled:hover:text-[var(--vp-c-brand-1)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <l-icon
-          name="lucide:palette"
-          class="text-lg md:text-base"
-        ></l-icon>
-        <!-- One name per theme, picked by CSS from <html data-theme>, which the
-             head script sets before first paint: the SSR markup can't know the
-             saved theme, so a Vue-rendered name would flash "Default" first. -->
-        <span class="sr-only md:not-sr-only">
-          Theme:
-          <span
-            v-for="theme in themes"
-            :key="theme.value"
-            class="hidden text-[var(--vp-c-text-2)]"
-            :class="theme.label"
-            >{{ theme.name }}</span
-          >
-        </span>
-        <l-icon
-          name="lucide:chevron-down"
-          class="hidden text-sm text-[var(--vp-c-text-3)] md:block"
-        ></l-icon>
-      </button>
+      <l-icon
+        name="lucide:palette"
+        class="text-lg md:text-base"
+      ></l-icon>
+      <!-- One name per theme, picked by CSS from <html data-theme>, which the
+           head script sets before first paint: the SSR markup can't know the
+           saved theme, so a Vue-rendered name would flash "Default" first. -->
+      <span class="sr-only md:not-sr-only">
+        <span class="sr-only">Preview theme:</span>
+        <span
+          v-for="theme in themes"
+          :key="theme.value"
+          class="hidden text-[var(--vp-c-text-2)]"
+          :class="theme.label"
+          >{{ theme.name }}</span
+        >
+      </span>
+      <l-icon
+        name="lucide:chevron-down"
+        class="hidden text-sm text-[var(--vp-c-text-3)] md:block"
+      ></l-icon>
+    </button>
 
-      <l-dropdown-label>Showcase theme</l-dropdown-label>
-      <l-dropdown-item
-        v-for="theme in themes"
-        :key="theme.value"
-        type="radio"
-        check-placement="end"
-        :value="theme.value"
+    <l-dropdown-label>Showcase theme</l-dropdown-label>
+    <l-dropdown-item
+      v-for="theme in themes"
+      :key="theme.value"
+      type="radio"
+      check-placement="end"
+      :value="theme.value"
+    >
+      <span
+        slot="prefix"
+        class="flex -space-x-1"
+        aria-hidden="true"
       >
         <span
-          slot="prefix"
-          class="flex -space-x-1"
-          aria-hidden="true"
-        >
-          <span
-            v-for="color in theme.swatch"
-            :key="color"
-            class="size-3 rounded-full ring-1 ring-black/15 dark:ring-white/30"
-            :class="color"
-          ></span>
-        </span>
-        {{ theme.name }}
-        <span
-          v-if="theme.note"
-          class="ml-1 text-xs text-[var(--l-color-text-tertiary)]"
-          >{{ theme.note }}</span
-        >
-      </l-dropdown-item>
-      <l-divider></l-divider>
-      <l-dropdown-item value="guide">
-        <l-icon
-          slot="prefix"
-          name="lucide:book-open"
-        ></l-icon>
-        How theming works
-      </l-dropdown-item>
-    </l-dropdown>
-  </div>
+          v-for="color in theme.swatch"
+          :key="color"
+          class="size-3 rounded-full ring-1 ring-black/15 dark:ring-white/30"
+          :class="color"
+        ></span>
+      </span>
+      {{ theme.name }}
+      <span
+        v-if="theme.note"
+        class="ml-1 text-xs text-[var(--l-color-text-tertiary)]"
+        >{{ theme.note }}</span
+      >
+    </l-dropdown-item>
+    <l-divider></l-divider>
+    <l-dropdown-item value="guide">
+      <l-icon
+        slot="prefix"
+        name="lucide:book-open"
+      ></l-icon>
+      How theming works
+    </l-dropdown-item>
+  </l-dropdown>
+  <l-tooltip
+    v-if="!unthemed"
+    for="site-theme-picker"
+    placement="bottom"
+  >
+    Applies to the previews only
+  </l-tooltip>
 </template>
