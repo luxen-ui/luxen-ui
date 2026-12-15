@@ -26,21 +26,114 @@ const emulateForcedColors = defineBrowserCommand<[active: boolean]>(async ({ pag
 // context created with `hasTouch`, so this drives Chromium's DevTools protocol
 // instead: Chromium only. `boundingBox()` is in the top page's coordinates,
 // which CDP input expects, iframe offset included.
+//
+// A CDP input call resolves only once the page has handled the event, and
+// nothing bounds the wait: on a loaded CI runner a stuck call would otherwise
+// run into the test timeout with no clue which step hung. So the tap's steps
+// share one deadline, and each cleanup step gets its own short one (a shared
+// one would let a stuck step starve the next): at most 8 s in all, well under
+// the 15 s test timeout, and a failure names its step.
+const TAP_BUDGET = 5_000;
+const CLEANUP_STEP_BUDGET = 1_000;
+
+interface Deadline {
+  at: number;
+  budget: number;
+}
+
+const deadlineIn = (budget: number): Deadline => ({ at: Date.now() + budget, budget });
+
+/** Waits for `call` until `deadline`; a timeout or a rejection names `step`. */
+async function bounded<T>(step: string, deadline: Deadline, call: Promise<T>): Promise<T> {
+  const named = call.catch((error: unknown) => {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`tapWithFinger: ${step} failed: ${reason}`);
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(`tapWithFinger: ${step} got no answer within the ${deadline.budget} ms budget`),
+        ),
+      Math.max(0, deadline.at - Date.now()),
+    );
+  });
+  try {
+    return await Promise.race([named, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const tapWithFinger = defineBrowserCommand<[selector: string]>(async (context, selector) => {
   const { page } = context;
-  const box = await (await context.frame()).locator(selector).boundingBox();
+  const tap = deadlineIn(TAP_BUDGET);
+  const box = await bounded(
+    `locating ${selector}`,
+    tap,
+    (await context.frame()).locator(selector).boundingBox({ timeout: TAP_BUDGET }),
+  );
   if (!box) throw new Error(`tapWithFinger: ${selector} is not visible`);
-  const cdp = await page.context().newCDPSession(page);
+  const cdp = await bounded('opening a CDP session', tap, page.context().newCDPSession(page));
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+
+  // Set before touchStart is sent, not once it is answered: a touchStart that
+  // timed out may still land, and the finger must then be lifted.
+  let fingerDown = false;
+  let tapFailed = false;
+  let tapError: unknown;
   try {
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  } finally {
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await cdp.detach();
+    await bounded(
+      'enabling touch emulation',
+      tap,
+      cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 }),
+    );
+    fingerDown = true;
+    await bounded(
+      'touchStart',
+      tap,
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
+    );
+    await bounded(
+      'touchEnd',
+      tap,
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    );
+    fingerDown = false;
+  } catch (error) {
+    tapFailed = true;
+    tapError = error;
   }
+
+  // Every cleanup step runs, even when an earlier one fails, so no touch, no
+  // emulation and no session leak into the next test.
+  const cleanupErrors: unknown[] = [];
+  const cleanUp = async (step: string, call: () => Promise<unknown>) => {
+    try {
+      await bounded(step, deadlineIn(CLEANUP_STEP_BUDGET), call());
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+  };
+  if (fingerDown) {
+    await cleanUp('touchCancel', () =>
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }),
+    );
+  }
+  await cleanUp('disabling touch emulation', () =>
+    cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }),
+  );
+  await cleanUp('detaching the CDP session', () => cdp.detach());
+
+  // The tap's error names the step that hung: a cleanup error thrown instead
+  // would hide it, so after a failed tap the cleanup errors go to the log.
+  if (tapFailed) {
+    for (const error of cleanupErrors) console.warn(error);
+    throw tapError;
+  }
+  if (cleanupErrors.length > 0) throw cleanupErrors[0];
 });
 
 // Custom-element component tests in a real browser. Required for ARIA set via
