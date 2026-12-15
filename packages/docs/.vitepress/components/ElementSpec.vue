@@ -51,36 +51,55 @@ const type = computed(() => entry.value?.type ?? props.type);
     <div class="element-spec-types">
       <div
         class="element-spec-chip"
+        data-type="native"
         :class="{ 'is-on': type === 'native' }"
       >
-        <span class="glyph">⏣</span>
+        <span
+          class="type-mark"
+          aria-hidden="true"
+        />
         <span class="label">Native</span>
       </div>
       <div
         class="element-spec-chip"
+        data-type="progressive"
         :class="{ 'is-on': type === 'progressive' }"
       >
-        <span class="glyph">⬡</span>
+        <span
+          class="type-mark"
+          aria-hidden="true"
+        />
         <span class="label">Progressive</span>
       </div>
       <div
         class="element-spec-chip"
+        data-type="custom"
         :class="{ 'is-on': type === 'custom' }"
       >
-        <span class="glyph">◇</span>
+        <span
+          class="type-mark"
+          aria-hidden="true"
+        />
         <span class="label">Plain</span>
       </div>
       <div
         class="element-spec-chip"
+        data-type="shadow"
         :class="{ 'is-on': type === 'shadow' }"
       >
-        <span class="glyph">⬢</span>
+        <span
+          class="type-mark"
+          aria-hidden="true"
+        />
         <span class="label">Shadow-DOM</span>
       </div>
     </div>
 
     <div class="element-spec-badge">
-      <span class="dot" />
+      <span
+        class="type-mark"
+        aria-hidden="true"
+      />
       {{ TYPE_LABEL[type] }}
     </div>
   </div>
@@ -88,8 +107,9 @@ const type = computed(() => entry.value?.type ?? props.type);
 
 <style scoped>
 .element-spec {
-  --spec-accent: var(--vp-c-brand-1);
-  --spec-accent-2: var(--vp-c-brand-3);
+  /* --type-accent and --type-accent-2 come from [data-type] (_element-types.css). */
+  --spec-accent: var(--type-accent, var(--vp-c-brand-1));
+  --spec-accent-2: var(--type-accent-2, var(--vp-c-brand-3));
 
   position: relative;
   display: grid;
@@ -115,39 +135,6 @@ const type = computed(() => entry.value?.type ?? props.type);
       var(--vp-c-bg) 100%
     );
   overflow: hidden;
-}
-
-.element-spec[data-type='native'] {
-  --spec-accent: #0e9f6e;
-  --spec-accent-2: #34d399;
-}
-.element-spec[data-type='progressive'] {
-  --spec-accent: #2563eb;
-  --spec-accent-2: #60a5fa;
-}
-.element-spec[data-type='custom'] {
-  --spec-accent: #9333ea;
-  --spec-accent-2: #c084fc;
-}
-.element-spec[data-type='shadow'] {
-  --spec-accent: #dc2626;
-  --spec-accent-2: #f87171;
-}
-:global(.dark) .element-spec[data-type='native'] {
-  --spec-accent: #34d399;
-  --spec-accent-2: #6ee7b7;
-}
-:global(.dark) .element-spec[data-type='progressive'] {
-  --spec-accent: #60a5fa;
-  --spec-accent-2: #93c5fd;
-}
-:global(.dark) .element-spec[data-type='custom'] {
-  --spec-accent: #c084fc;
-  --spec-accent-2: #d8b4fe;
-}
-:global(.dark) .element-spec[data-type='shadow'] {
-  --spec-accent: #f87171;
-  --spec-accent-2: #fca5a5;
 }
 
 .element-spec-glow {
@@ -211,14 +198,6 @@ const type = computed(() => entry.value?.type ?? props.type);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--spec-accent) 20%, transparent);
 }
 
-.element-spec-badge .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--spec-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spec-accent) 22%, transparent);
-}
-
 .element-spec-types {
   grid-area: types;
   display: flex;
@@ -241,9 +220,8 @@ const type = computed(() => entry.value?.type ?? props.type);
   transition: all 0.2s;
 }
 
-.element-spec-chip .glyph {
-  font-size: 0.9rem;
-  opacity: 0.5;
+.element-spec-chip .type-mark {
+  opacity: 0.45;
 }
 
 .element-spec-chip.is-on {
@@ -251,7 +229,7 @@ const type = computed(() => entry.value?.type ?? props.type);
   background: color-mix(in srgb, var(--spec-accent) 14%, transparent);
 }
 
-.element-spec-chip.is-on .glyph {
+.element-spec-chip.is-on .type-mark {
   opacity: 1;
 }
 

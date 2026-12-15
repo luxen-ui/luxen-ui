@@ -5,7 +5,8 @@
    official Oura design system): warm cream paper, a stone-and-earth palette,
    a high-contrast serif for headings over a quiet grotesque, pill buttons,
    and a single action blue reserved for the primary call to action.
-   Applied by `data-theme="editorial"` on <html> (see ThemePicker.vue).
+   Applied by `data-theme=\"editorial\"` on <html> (see ThemePicker.vue), to the
+   element previews only (see index.css).
 
    Deviations from the spec:
    - Editorial New and Akkurat are proprietary — Instrument Serif and
@@ -16,7 +17,7 @@
      here so every form element keeps one reading.
    - The spec has no dark mode; the dark values are our own. */
 
-:root[data-theme='editorial'] {
+:root[data-theme='editorial'] :is(.vp-raw, l-toast, l-stories-viewer) {
   /* --- 1. Tokens ---------------------------------------------------- */
 
   --l-font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
@@ -85,7 +86,7 @@
 
 /* The default button takes the spec's stone outline instead of the neutral
    border. */
-:root[data-theme='editorial'] .l-button:not([data-variant]) {
+:root[data-theme='editorial'] .vp-raw .l-button:not([data-variant]) {
   --border-color: var(--l-color-text-secondary);
   --border-color-hover: var(--l-color-text-primary);
 }

@@ -4,7 +4,8 @@
    Built from the public Linear DESIGN.md analysis on getdesign.md (not an
    official Linear design system): a near-black canvas, cool gray type, one
    lavender accent, crisp 6–8px corners. Dark-first.
-   Applied by `data-theme="midnight"` on <html> (see ThemePicker.vue).
+   Applied by `data-theme=\"midnight\"` on <html> (see ThemePicker.vue), to the
+   element previews only (see index.css).
 
    Deviations from the spec:
    - Linear's typefaces are proprietary — Inter stands in (it is what they
@@ -15,7 +16,7 @@
      lifted to #80858d.
    - The spec is dark only; the light values are our own. */
 
-:root[data-theme='midnight'] {
+:root[data-theme='midnight'] :is(.vp-raw, l-toast, l-stories-viewer) {
   /* --- 1. Tokens ---------------------------------------------------- */
 
   --l-font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;

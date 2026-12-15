@@ -4,7 +4,8 @@
    Built from the public Airbnb DESIGN.md analysis on getdesign.md (not an
    official Airbnb design system): white canvas, near-black ink, one coral
    accent, soft rounded shapes, roomy controls.
-   Applied by `data-theme="coral"` on <html> (see ThemePicker.vue).
+   Applied by `data-theme=\"coral\"` on <html> (see ThemePicker.vue), to the
+   element previews only (see index.css).
 
    Deviations from the spec:
    - Airbnb Cereal is proprietary — DM Sans stands in.
@@ -13,7 +14,7 @@
      coral, and keeps #ff385c for the focus ring.
    - The spec has no dark mode; the dark values are our own. */
 
-:root[data-theme='coral'] {
+:root[data-theme='coral'] :is(.vp-raw, l-toast, l-stories-viewer) {
   /* --- 1. Tokens ---------------------------------------------------- */
 
   --l-font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;

@@ -1,0 +1,63 @@
+/* ==============================================
+   Base — the page itself
+   ============================================== */
+
+html {
+  /* Every in-page target lands right under the header, and under the quick
+     nav on an element page. The last pixel is the chrome's bottom line: an
+     h2 lands with its own top border on it, so a single line shows, and its
+     padding gives the gap. Headings without a border add their gap as
+     scroll-margin (_prose.css). */
+  scroll-padding-top: calc(var(--vp-nav-height) + var(--doc-quicknav-height, 0px) - 1px);
+  background-color: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 16px;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100svh;
+  margin: 0;
+  background-color: var(--vp-c-bg);
+}
+
+/* VitePress adds `.dark` before first paint; switching schemes should not
+   animate every surface while the class flips. */
+html.dark-transition *,
+html.dark-transition *::before,
+html.dark-transition *::after {
+  transition: none;
+}
+
+::selection {
+  background-color: color-mix(in oklab, var(--vp-c-brand-1) 22%, transparent);
+}
+
+/* The site's focus ring, for what no Luxen rule styles. In the base layer:
+   unlayered, it would beat every element's own ring (@layer components), in
+   the site chrome and in the previews alike. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--vp-c-brand-1);
+    outline-offset: 2px;
+  }
+
+  /* A link to a heading moves focus onto it (tabindex="-1", set by
+     VitePress's router and support/doc-quicknav.js), so Tab carries on from
+     there. The heading is not a control: no ring, the scroll already shows
+     where we are. */
+  :is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus-visible {
+    outline: none;
+  }
+}
+
+/* Visually hidden, still read — for skip links and icon-only labels. */
+.visually-hidden:not(:focus-within, :active) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

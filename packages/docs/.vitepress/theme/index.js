@@ -1,12 +1,15 @@
-import DefaultTheme from 'vitepress/theme';
+// Our own theme: VitePress compiles the markdown and routes the pages, the
+// layout and every style are ours (Layout.vue, tailwind.css). Nothing extends
+// VitePress's default theme.
 import './tailwind.css';
+// Showcase themes reach the previews only: see plugins/theme-scope.js.
+import 'virtual:luxen-theme-scope.css';
 import 'iconify-icon';
 import Layout from './Layout.vue';
 
 const components = import.meta.glob('../components/**/*.vue', { eager: true });
 
 export default {
-  extends: DefaultTheme,
   Layout,
   enhanceApp({ app }) {
     Object.entries(components).forEach(([path, module]) => {
@@ -85,11 +88,16 @@ export default {
         // Every write is guarded on the current value: `setAttribute` with an
         // unchanged value still produces a mutation record, which would feed the
         // observer below back into itself.
+        // A demo toggle: a pressed button holding the icon, in the page, not the
+        // site header's own dark-theme button, which VitePress drives.
+        const isDemoToggle = (el) =>
+          Boolean(el?.querySelector('l-color-scheme-icon')) && !el.closest('.site-header');
+
         const syncDemos = () => {
           const scheme = colorScheme.current;
           const dark = scheme === 'dark';
           for (const el of document.querySelectorAll('button[aria-pressed][aria-label]')) {
-            if (!el.querySelector('l-color-scheme-icon')) continue;
+            if (!isDemoToggle(el)) continue;
             if (el.getAttribute('aria-pressed') !== String(dark)) {
               el.setAttribute('aria-pressed', String(dark));
             }
@@ -108,7 +116,7 @@ export default {
         // so it survives VitePress navigation.
         document.addEventListener('click', (event) => {
           const button = event.target.closest?.('button[aria-pressed][aria-label]');
-          if (button?.querySelector('l-color-scheme-icon')) colorScheme.toggle();
+          if (isDemoToggle(button)) colorScheme.toggle();
         });
         document.addEventListener('select', (event) => {
           const item = event.item;

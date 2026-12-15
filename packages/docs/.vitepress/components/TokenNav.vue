@@ -20,16 +20,13 @@ const activeId = ref(null);
 const activeSubId = ref(null);
 const hidden = ref(new Set()); // section ids with no matching token
 const matchCount = ref(0);
-// Where the bar sticks: under VitePress's fixed nav, plus its sticky local nav
-// (the mobile "Menu" bar) when that one is showing.
+// Where the bar sticks: under the site's fixed header (theme/layout/SiteHeader.vue).
 const stickyTop = ref(64);
 
 function measureStickyTop() {
-  const nav = document.querySelector('.VPNav');
-  const local = document.querySelector('.VPLocalNav');
-  let top = nav && getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
-  if (local && getComputedStyle(local).display !== 'none') top += local.offsetHeight;
-  stickyTop.value = top;
+  const header = document.querySelector('.site-header');
+  stickyTop.value =
+    header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
 }
 
 /** Pill tab — brand-tinted while its section is in view. */
