@@ -210,6 +210,18 @@ describe('Accessibility', () => {
       await userEvent.keyboard('{PageDown}{PageDown}');
       expect(el.value).toBe(30);
     });
+
+    it('increases with Left Arrow in a right-to-left page, where the slider grows leftward (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      const el = await mount(`<div dir="rtl">${SINGLE}</div>`);
+      await tabInto(host);
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(el.value).toBe(42);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(el.value).toBe(41);
+      // Up and Down keep their meaning in either direction.
+      await userEvent.keyboard('{ArrowUp}');
+      expect(el.value).toBe(42);
+    });
   });
 
   describe('Display', () => {
@@ -232,6 +244,15 @@ describe('Accessibility', () => {
       const track = el.shadowRoot!.querySelector<HTMLElement>('.track')!;
       const { width, height } = track.getBoundingClientRect();
       await userEvent.click(track, { position: { x: width * 0.8, y: height / 2 } });
+      await settle(el);
+      expect(el.value).toBe(80);
+    });
+
+    it('reads a click from the right edge in a right-to-left page (WCAG 2.5.7)', async () => {
+      const el = await mount(`<div dir="rtl" style="width:200px">${SINGLE}</div>`);
+      const track = el.shadowRoot!.querySelector<HTMLElement>('.track')!;
+      const { width, height } = track.getBoundingClientRect();
+      await userEvent.click(track, { position: { x: width * 0.2, y: height / 2 } });
       await settle(el);
       expect(el.value).toBe(80);
     });

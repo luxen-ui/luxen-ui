@@ -202,6 +202,12 @@
 }
 
 .panel:popover-open {
+  /* A column, so the listbox is what shrinks when the panel is capped at the
+     room left in the viewport (PopoverController `fitViewport`): the search
+     row stays, the options scroll — a short window, a phone in landscape, a
+     400% zoom. */
+  display: flex;
+  flex-direction: column;
   opacity: 1;
   scale: 1;
 }
@@ -218,6 +224,7 @@
   padding: var(--l-popover-padding);
   list-style: none;
   max-block-size: 16rem;
+  min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

@@ -122,6 +122,11 @@ export interface LuxenTranslation {
   nextStory: string;
   mute: string;
   unmute: string;
+  play?: string;
+  pause?: string;
+
+  // rating
+  ratingStars?: (count: number) => string;
 }
 
 /** A localizable term key — every `LuxenTranslation` field except the metadata ones. */

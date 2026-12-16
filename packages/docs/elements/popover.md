@@ -55,7 +55,7 @@ Add `without-arrow` to hide the directional arrow.
 
 ### Hover trigger
 
-Set `trigger="hover"` to open on pointer enter. A safe polygon hover bridge prevents flickering when moving between trigger and popover.
+Set `trigger="hover focus"` to open on pointer enter and on keyboard focus: `hover` alone never opens from the keyboard or on a touch screen. A safe polygon hover bridge prevents flickering when moving between trigger and popover.
 
 <ComponentWrapper :html="popoverHover" />
 
@@ -74,7 +74,7 @@ Hover the button and move your cursor toward the popover. The safe polygon keeps
 
 ### Mega menu
 
-E-commerce style mega menu: `full-width` stretches the popover to the viewport, `--show-duration: 0ms` makes it appear instantly on hover.
+E-commerce style mega menu: `full-width` stretches the popover to the viewport, `--show-duration: 0ms` makes it appear instantly on hover or focus. Each popover sits right after its button, so `Tab` goes from a button into its panel.
 
 <ComponentWrapper :html="popoverMegaMenu" vertical />
 
@@ -96,13 +96,13 @@ The panel is not modal: the page behind stays usable, and focus is free to leave
   { Check: '`Escape` closes the panel', Description: 'Wherever focus is, in the panel or elsewhere in the page; a click outside closes it too', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'dismiss' },
   { Check: 'Focus-opened panel reachable with Tab', Description: 'With `trigger=&quot;focus&quot;`, the panel stays open while focus is on the trigger or inside the panel, and closes once focus has left both', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
   { Check: 'Hover-opened panel stays open', Description: 'With `trigger=&quot;hover&quot;`, the panel stays while the pointer is on the trigger, on the panel or travelling between the two; no timer closes it', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
+  { Check: 'Panel taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; the content that does not fit scrolls inside it', Note: 'The panel is fixed to the viewport, so the page cannot scroll it into view, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Check: 'Reduced motion respected', Description: 'The open and close fades last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
   { Check: 'Use a `<button>` as the trigger', Description: 'Name it with `for`', Note: 'The element adds `aria-expanded` and listens for clicks, but adds no role and no `Enter` or `Space` handling: a `<div>` trigger cannot be opened from the keyboard', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Place the popover right after its trigger', Description: 'In the markup, `<l-popover>` is the element that follows the button', Note: '`Tab` and a screen reader follow the order of the markup, not the position on screen: placed further away, the open panel is not the next stop', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)', Code: 'order' },
   { Check: 'Add `focus` or `click` to a hover trigger', Description: 'Write `trigger=&quot;hover focus&quot;` or `trigger=&quot;hover click&quot;`', Note: 'With `hover` alone, the panel never opens from the keyboard or on a touch screen', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Name a popover that holds controls', Description: 'Wrap its content in an element with `role=&quot;group&quot;` and an `aria-label`', Note: 'The panel has no role of its own, so nothing tells a screen reader where the popover starts and ends', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)', Code: 'group' },
-  { Check: 'Keep the panel shorter than the screen', Description: 'Or give your content a `max-height` and `overflow: auto`', Note: 'The panel is fixed to the viewport and does not scroll: what runs past the edge of the screen cannot be reached, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
 ]">
 
 <template #controls>

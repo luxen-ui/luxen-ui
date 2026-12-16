@@ -9,6 +9,7 @@ import { deepActiveElement } from './support/a11y.js';
 import { emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
+import { waitUntil } from './support/timing.js';
 
 // Drives l-combobox like a person — clicking to open, typing to filter, arrowing
 // and pressing Enter to select — and asserts what a user (or their screen
@@ -647,6 +648,28 @@ describe('Accessibility', () => {
       `<l-combobox label="Country" required><datalist><option value="fr">France</option></datalist></l-combobox>`,
     );
     expect(combobox().element().getAttribute('aria-required')).toBe('true');
+  });
+
+  it('keeps a long list on screen when the window is short (WCAG 1.4.10 / RGAA 10.11)', async () => {
+    // 1280 × 1024 zoomed to 400%.
+    await page.viewport(320, 256);
+    try {
+      const el = await mount(`
+        <div style="padding-top: 40px">
+          <l-combobox label="Country" name="country"><datalist>${Array.from({ length: 14 }, (_, i) => `<option value="c${i}">Country ${i}</option>`).join('')}</datalist></l-combobox>
+        </div>
+      `);
+      await userEvent.click(combobox());
+      await settle(el);
+      const panel = el.shadowRoot!.querySelector<HTMLElement>('.panel')!;
+      await waitUntil(() => panel.getBoundingClientRect().bottom <= window.innerHeight);
+      expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+      // The options that do not fit scroll inside the listbox.
+      const listbox = el.shadowRoot!.querySelector<HTMLElement>('.listbox')!;
+      expect(listbox.scrollHeight).toBeGreaterThan(listbox.clientHeight);
+    } finally {
+      await page.viewport(414, 896);
+    }
   });
 
   it('names the listbox and shows a no-results message outside it', async () => {

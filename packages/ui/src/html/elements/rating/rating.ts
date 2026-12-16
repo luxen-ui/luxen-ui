@@ -3,6 +3,7 @@ import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
+import { LocalizeController } from '../../shared/localize.js';
 import { uniqueId } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './rating.css?inline';
@@ -35,6 +36,8 @@ interface RatingEventMap {
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below; no uninitialized properties.
 export class Rating extends LuxenFormAssociatedElement {
   static override styles = [hostStyles, styles];
+
+  private _localize = new LocalizeController(this);
 
   /**
    * Group name of the radios when the element has no `name`. Radios without a
@@ -146,7 +149,7 @@ export class Rating extends LuxenFormAssociatedElement {
                   type="radio"
                   name=${this.name || this._groupName}
                   value="${v}"
-                  aria-label="${this.labels?.[i] ?? `${v} ${v === 1 ? 'star' : 'stars'}`}"
+                  aria-label="${this.labels?.[i] ?? this._localize.term('ratingStars', v)}"
                   .checked=${live(this.value === v)}
                   ?disabled="${this.disabled}"
                   @click=${this.onClick}

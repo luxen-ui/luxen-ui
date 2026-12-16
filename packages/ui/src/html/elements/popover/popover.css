@@ -29,6 +29,21 @@
   box-shadow: var(--shadow);
 }
 
+/* The panel is capped at the room left in the viewport (PopoverController
+   `fitViewport`). It keeps `overflow: visible` for the arrow, so the slot is
+   what scrolls when the content is taller than that room. */
+[popover]:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+slot {
+  display: block;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 :host([full-width]) [popover] {
   width: 100vw;
   max-width: none;

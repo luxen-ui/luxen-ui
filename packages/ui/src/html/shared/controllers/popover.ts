@@ -305,6 +305,8 @@ export class PopoverController implements ReactiveController {
 
   private _markedTrigger: HTMLElement | null = null;
   private _markedAttribute: string | null = null;
+  /** The id added to an id-list attribute by `addTriggerReference`, removed on settle. */
+  private _markedReference: string | null = null;
 
   /**
    * Write an ARIA attribute on the current trigger, remembering the element
@@ -324,6 +326,34 @@ export class PopoverController implements ReactiveController {
   }
 
   /**
+   * Add `id` to an id-list attribute of the current trigger (`aria-describedby`)
+   * without touching the ids the author wrote there: settling the mark removes
+   * only that id, and the attribute only once it holds nothing else.
+   */
+  addTriggerReference(attribute: string, id: string) {
+    const next = this._config.getTriggerElement();
+    if (
+      this._markedTrigger === next &&
+      this._markedAttribute === attribute &&
+      this._markedReference === id
+    ) {
+      return;
+    }
+    this._settleMarked(null);
+    const ids = (next?.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
+    // Already named by the author: theirs to keep, so nothing to take back.
+    if (!next || ids.includes(id)) {
+      this._markedTrigger = null;
+      this._markedAttribute = null;
+      return;
+    }
+    next.setAttribute(attribute, [...ids, id].join(' '));
+    this._markedTrigger = next;
+    this._markedAttribute = attribute;
+    this._markedReference = id;
+  }
+
+  /**
    * Undo `markTrigger` on the element that actually received it. Pass a resting
    * value when the trigger keeps its relationship in a closed state
    * (`aria-expanded="false"`), or `null` to remove the attribute outright.
@@ -337,7 +367,18 @@ export class PopoverController implements ReactiveController {
   private _settleMarked(value: string | null) {
     const el = this._markedTrigger;
     const attribute = this._markedAttribute;
+    const reference = this._markedReference;
+    this._markedReference = null;
     if (!el || !attribute) return;
+    if (reference !== null) {
+      // An id-list mark: take back our id only, keep the author's.
+      const rest = (el.getAttribute(attribute) ?? '')
+        .split(/\s+/)
+        .filter((token) => token && token !== reference);
+      if (rest.length) el.setAttribute(attribute, rest.join(' '));
+      else el.removeAttribute(attribute);
+      return;
+    }
     if (value === null) el.removeAttribute(attribute);
     else el.setAttribute(attribute, value);
   }

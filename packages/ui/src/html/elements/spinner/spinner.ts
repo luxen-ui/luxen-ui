@@ -1,4 +1,5 @@
 import { html, unsafeCSS } from 'lit';
+import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
 import hostStyles from '../../shared/styles/host.styles.js';
@@ -19,6 +20,14 @@ const styles = unsafeCSS(rawStyles);
 export class Spinner extends LuxenElement {
   static override styles = [hostStyles, styles];
 
+  /**
+   * Accessible name of the spinner, read by screen readers. Name what is
+   * loading ("Loading results") when the page has several spinners. Defaults
+   * to the localized "Loading".
+   */
+  @property()
+  accessor label = '';
+
   private _localize = new LocalizeController(this);
 
   override render() {
@@ -26,7 +35,7 @@ export class Spinner extends LuxenElement {
       <svg
         part="spinner"
         role="progressbar"
-        aria-label=${this._localize.term('loading')}
+        aria-label=${this.label || this._localize.term('loading')}
         viewBox="0 0 24 24"
       >
         <path

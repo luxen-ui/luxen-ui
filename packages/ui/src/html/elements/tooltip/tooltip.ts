@@ -239,7 +239,7 @@ export class Tooltip extends LuxenElement {
       this.hide();
       return;
     }
-    this._floating.markTrigger('aria-describedby', this.id, null);
+    this._floating.addTriggerReference('aria-describedby', this.id);
   }
 
   private _positionOptions() {
@@ -265,7 +265,7 @@ export class Tooltip extends LuxenElement {
       if (!this.open) return;
       await this._floating.animateShow(popover);
       this._floating.startPositioning(posOpts);
-      this._floating.markTrigger('aria-describedby', this.id, null);
+      this._floating.addTriggerReference('aria-describedby', this.id);
       // A tooltip opened by hover has no focus on its trigger, so the trigger's
       // own listener never hears Escape. Manual tooltips are the page's to close.
       if (!this._hasTrigger('manual')) {

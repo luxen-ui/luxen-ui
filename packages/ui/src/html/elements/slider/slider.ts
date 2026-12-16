@@ -243,14 +243,21 @@ export class Slider extends LuxenFormAssociatedElement {
     const step = this.step > 0 ? this.step : 1;
     const big = Math.max(step, (this.max - this.min) / 10);
     const current = this._valueOf(thumb);
+    // A horizontal slider in a right-to-left page grows leftward, so the arrow
+    // pointing that way is the one that increases (APG slider pattern).
+    const flip = this.orientation !== 'vertical' && this._isRtl() ? -1 : 1;
     let next: number | undefined;
 
     switch (e.key) {
       case 'ArrowRight':
+        next = current + step * flip;
+        break;
+      case 'ArrowLeft':
+        next = current - step * flip;
+        break;
       case 'ArrowUp':
         next = current + step;
         break;
-      case 'ArrowLeft':
       case 'ArrowDown':
         next = current - step;
         break;
@@ -311,9 +318,16 @@ export class Slider extends LuxenFormAssociatedElement {
           ? (rect.bottom - e.clientY) / rect.height
           : 0
         : rect.width > 0
-          ? (e.clientX - rect.left) / rect.width
+          ? this._isRtl()
+            ? (rect.right - e.clientX) / rect.width
+            : (e.clientX - rect.left) / rect.width
           : 0;
     return this.min + ratio * (this.max - this.min);
+  }
+
+  /** The slider's own direction, inherited from the page or set with `dir`. */
+  private _isRtl() {
+    return this.matches(':dir(rtl)');
   }
 
   private _focusThumb(thumb: Thumb) {

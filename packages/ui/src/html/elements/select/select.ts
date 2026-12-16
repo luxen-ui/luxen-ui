@@ -337,6 +337,7 @@ export class Select extends LuxenFormAssociatedElement {
         placement: this.placement,
         distance: 4,
         minWidth: 'trigger',
+        fitViewport: true,
       });
       // Move focus into the search box (or the listbox when not searchable).
       (this._searchEl ?? this._panelEl?.querySelector<HTMLElement>('.listbox'))?.focus();

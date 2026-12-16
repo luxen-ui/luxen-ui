@@ -320,6 +320,7 @@ export class Combobox extends LuxenFormAssociatedElement {
         placement: this.placement,
         distance: 4,
         minWidth: 'trigger',
+        fitViewport: true,
       });
     });
   }
