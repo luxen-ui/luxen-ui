@@ -14,35 +14,13 @@ import { LocalizeController, type TermKey } from '../../shared/localize.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import '../icon/index.js';
 import rawStyles from './prose-editor.css?inline';
+import { EditorChangeEvent, AddFileEvent } from './events.js';
+export { EditorChangeEvent, AddFileEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
-/** Fired when the editor content changes. Bubbles; not composed. */
-export class EditorChangeEvent extends Event {
-  readonly html: string;
-  readonly json: JSONContent;
-  constructor(htmlValue: string, json: JSONContent) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.html = htmlValue;
-    this.json = json;
-  }
-}
-
-/** Fired when the attachment toolbar button is clicked. */
-export class AddFileEvent extends Event {
-  constructor() {
-    super('add-file', { bubbles: false, composed: false, cancelable: false });
-  }
-}
-
 interface ProseEditorEventMap {
   change: EditorChangeEvent;
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    'add-file': AddFileEvent;
-  }
 }
 
 type ToolbarCommandName =

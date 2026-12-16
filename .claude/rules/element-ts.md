@@ -14,7 +14,8 @@ types and the JSDoc metadata every public API change must keep in sync are in
 ```
 src/html/elements/
   popover/
-    popover.ts     ← the class, its JSDoc metadata, its event classes
+    popover.ts     ← the class and its JSDoc metadata; re-exports its event classes
+    events.ts      ← its event classes (when it has some), with no runtime import
     popover.css    ← shadow styles (shadow elements only), imported `?inline`
     index.ts       ← define('popover', Popover) + re-export
   button/
@@ -64,7 +65,17 @@ Conventions:
   (`ShowEvent`, `AfterShowEvent`, `HideEvent`, `AfterHideEvent`) live in
   `src/html/events/` and are reused by dialog/drawer/dropdown/sticky-bar/
   stories-viewer/toast (toast subclasses them to add `toast`). Element-specific
-  classes are defined and exported in the element's own `.ts` file.
+  classes live in the element's `events.ts`, which imports nothing at runtime
+  but a shared lifecycle class (`src/html/events/show.ts`…); everything else
+  is `import type`. The element's `.ts` file imports and re-exports them (so
+  `luxen-ui/<name>` still offers them), and `src/html/events/index.ts`
+  re-exports every public one, so `luxen-ui/events` covers the whole event
+  surface without loading any element. Add a new class to both. Internal
+  contract events (`TreeItemSelectionToggleEvent`) stay out of
+  `luxen-ui/events`. Inside the library, import a lifecycle class from its own
+  file (`../../events/hide.js`), never from `events/index.js`: the barrel
+  loads every element's event module. `tests/event-modules.test.ts` checks
+  all of this.
 - **Propagation follows the platform** (set in the class constructor, not at the
   call site, so it can't drift):
   - Lifecycle (`show`/`hide`/`after-*`, `expand`/`collapse`): `bubbles: false,

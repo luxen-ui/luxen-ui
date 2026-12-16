@@ -5,6 +5,8 @@ import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-e
 import { LocalizeController } from '../../shared/localize.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './slider.css?inline';
+import { SliderInputEvent, SliderChangeEvent } from './events.js';
+export { SliderInputEvent, SliderChangeEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -12,32 +14,6 @@ export type SliderSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type SliderOrientation = 'horizontal' | 'vertical';
 
 type Thumb = 'min' | 'max' | 'value';
-
-/** Fired continuously while a thumb is dragged or stepped. Bubbles; not composed. */
-export class SliderInputEvent extends Event {
-  /** Value of the (first) thumb. */
-  readonly value: number;
-  /** All thumb values, low to high. One entry in single mode, two in range mode. */
-  readonly values: number[];
-  constructor(values: number[]) {
-    super('input', { bubbles: true, composed: false, cancelable: false });
-    this.value = values[0] ?? 0;
-    this.values = values;
-  }
-}
-
-/** Fired when a thumb is released after a change. Bubbles; not composed. */
-export class SliderChangeEvent extends Event {
-  /** Value of the (first) thumb. */
-  readonly value: number;
-  /** All thumb values, low to high. One entry in single mode, two in range mode. */
-  readonly values: number[];
-  constructor(values: number[]) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.value = values[0] ?? 0;
-    this.values = values;
-  }
-}
 
 interface SliderEventMap {
   input: SliderInputEvent;

@@ -9,10 +9,15 @@ import {
   settleRadioGroups,
   type DropdownItem,
 } from '../dropdown-item/dropdown-item.js';
-import { ShowEvent, AfterShowEvent, HideEvent, AfterHideEvent } from '../../events/index.js';
+import { ShowEvent } from '../../events/show.js';
+import { AfterShowEvent } from '../../events/after-show.js';
+import { HideEvent } from '../../events/hide.js';
+import { AfterHideEvent } from '../../events/after-hide.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import menuPanelStyles from '../../shared/styles/menu-panel.styles.js';
 import rawStyles from './dropdown.css?inline';
+import { DropdownSelectEvent } from './events.js';
+export { DropdownSelectEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -64,15 +69,6 @@ function ownsVerticalArrows(e: KeyboardEvent, boundary: Element): boolean {
     if (role && VERTICAL_ARROW_ROLES.has(role)) return true;
   }
   return false;
-}
-
-/** Fired when a dropdown item is selected. Bubbles; not composed. */
-export class DropdownSelectEvent extends Event {
-  readonly item: DropdownItem;
-  constructor(item: DropdownItem) {
-    super('select', { bubbles: true, composed: false, cancelable: false });
-    this.item = item;
-  }
 }
 
 interface DropdownEventMap {

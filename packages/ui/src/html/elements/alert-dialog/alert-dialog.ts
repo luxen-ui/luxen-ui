@@ -13,6 +13,8 @@ import dialogStyles from '../dialog/dialog.styles.js';
 import buttonStyles from '../../shared/styles/button-core.styles.js';
 import rawAlertStyles from './alert-dialog.css?inline';
 import '../spinner/index.js';
+import { ConfirmEvent, CancelEvent } from './events.js';
+export { ConfirmEvent, CancelEvent } from './events.js';
 
 // The built-in actions render as `.l-button`, styled inside the shadow root from
 // the SAME shared button-core as the light-DOM `.l-button` (single source of
@@ -21,31 +23,6 @@ import '../spinner/index.js';
 // `cssPrefix` — button-core.css ships as a real CSS file the consumer's postcss
 // re-prefixes, and a static literal would desync from it (see button-core.css).
 const alertStyles = unsafeCSS(rawAlertStyles);
-
-/**
- * Fired when the user accepts an alert dialog (the confirm action). Cancelable —
- * call `event.preventDefault()` to keep the dialog open (e.g. to await an async
- * task); close it yourself afterwards by setting `open = false`.
- *
- * Does not bubble and is not composed: listen on the element itself.
- */
-export class ConfirmEvent extends Event {
-  constructor() {
-    super('confirm', { bubbles: false, composed: false, cancelable: true });
-  }
-}
-
-/**
- * Fired when the user dismisses an alert dialog (the cancel action, Escape, or a
- * close request). Cancelable — call `event.preventDefault()` to keep it open.
- *
- * Does not bubble and is not composed: listen on the element itself.
- */
-export class CancelEvent extends Event {
-  constructor() {
-    super('cancel', { bubbles: false, composed: false, cancelable: true });
-  }
-}
 
 /**
  * An interruptive confirmation dialog built on `<l-dialog>`. Renders its own
@@ -235,10 +212,10 @@ export class AlertDialog extends Dialog {
   }
 }
 
-// `confirm` and `cancel` collide with lib.dom's event maps, so we cannot augment
-// the global map (as the shared lifecycle events do). Declaration-merge typed
-// listener overloads onto the element instead — must come after the class so the
-// CEM analyzer reads the class first.
+// `cancel` collides with lib.dom's event maps, so it cannot join the global map
+// (`confirm` does, in events.ts). Declaration-merge typed listener overloads for
+// both onto the element instead — must come after the class so the CEM analyzer
+// reads the class first.
 export interface AlertDialog {
   addEventListener(
     type: 'confirm',

@@ -2,25 +2,10 @@ import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { tagName } from '../../registry.js';
 import type { LuxenStory } from '../story/story.js';
+import { StoryOpenEvent } from './events.js';
+export { StoryOpenEvent } from './events.js';
 
 export type StoriesAppearance = 'rounded' | 'squared' | 'portrait' | 'landscape';
-
-/** Fired when the linked stories viewer opens. */
-export class StoryOpenEvent extends Event {
-  readonly index: number;
-  readonly story: LuxenStory;
-  constructor(index: number, story: LuxenStory) {
-    super('story-open', { bubbles: false, composed: false, cancelable: false });
-    this.index = index;
-    this.story = story;
-  }
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    'story-open': StoryOpenEvent;
-  }
-}
 
 /**
  * @summary A horizontal row of `<l-story>` thumbnails. Click opens the linked
