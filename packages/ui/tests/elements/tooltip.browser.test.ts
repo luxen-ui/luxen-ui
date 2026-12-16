@@ -460,6 +460,25 @@ describe('Accessibility', () => {
       expect(cell('lonely').hasAttribute('aria-describedby')).toBe(false);
     });
 
+    it('adds to a description the trigger already has, and gives it back on close (WCAG 1.3.1 / RGAA 7.1)', async () => {
+      await mount(`
+        <div style="padding: 120px 40px 200px">
+          <button id="lonely" aria-describedby="hint">Learn more</button>
+          <p id="hint">Opens in a new tab</p>
+          <l-tooltip id="tip" for="lonely" style="--show-duration: 0ms; --hide-duration: 0ms">More information</l-tooltip>
+          <button id="away" style="display: block; margin-top: 160px">Elsewhere</button>
+        </div>
+      `);
+
+      await userEvent.hover(cell('lonely'));
+      await waitUntil(() => cell('lonely').getAttribute('aria-describedby') !== 'hint');
+      expect(cell('lonely').getAttribute('aria-describedby')).toBe('hint tip');
+
+      await userEvent.hover(cell('away'));
+      await waitUntil(() => cell('lonely').getAttribute('aria-describedby') === 'hint');
+      expect(cell('lonely').getAttribute('aria-describedby')).toBe('hint');
+    });
+
     it('describes the trigger with an id that resolves in the trigger’s own tree (WCAG 1.3.1 / RGAA 7.1)', async () => {
       await mount(SINGLE);
 

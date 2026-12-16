@@ -77,6 +77,10 @@ const ko: LuxenTranslation = {
   nextStory: '다음 스토리',
   mute: '음소거',
   unmute: '음소거 해제',
+  play: '재생',
+  pause: '일시정지',
+
+  ratingStars: (count) => `별 ${count}개`,
 };
 
 registerTranslation(ko);

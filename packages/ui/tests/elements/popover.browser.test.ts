@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/popover/index.js';
 import type { Popover } from '../../src/html/elements/popover/popover.js';
 import { deepActiveElement } from './support/a11y.js';
@@ -457,6 +458,32 @@ describe('Accessibility', () => {
       await userEvent.hover(anchor('far'));
       await waitUntil(() => !isOpen());
       expect(isOpen()).toBe(false);
+    });
+
+    it('keeps a panel taller than the window on screen, its content scrolling (WCAG 1.4.10 / RGAA 10.11)', async () => {
+      // 1280 × 1024 zoomed to 400%.
+      await page.viewport(320, 256);
+      try {
+        const rows = Array.from(
+          { length: 14 },
+          (_, i) => `<p style="margin: 0; padding: 8px">Row ${i}</p>`,
+        ).join('');
+        await mount(`
+          <div style="padding: 16px">
+            <button id="trigger">Details</button>
+            <l-popover id="panel" for="trigger" style="--show-duration: 0ms; --hide-duration: 0ms">${rows}</l-popover>
+          </div>
+        `);
+        await openByClick();
+        const body = panel('panel').shadowRoot!.querySelector<HTMLElement>('[popover]')!;
+        await waitUntil(() => body.getBoundingClientRect().bottom <= window.innerHeight);
+        expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+        // What does not fit scrolls inside the panel instead of spilling under the fold.
+        const content = body.querySelector('slot')!;
+        expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      } finally {
+        await page.viewport(414, 896);
+      }
     });
   });
 });

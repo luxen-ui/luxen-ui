@@ -77,6 +77,10 @@ const en: LuxenTranslation = {
   nextStory: 'Next story',
   mute: 'Mute',
   unmute: 'Unmute',
+  play: 'Play',
+  pause: 'Pause',
+
+  ratingStars: (count) => (count === 1 ? '1 star' : `${count} stars`),
 };
 
 export default en;

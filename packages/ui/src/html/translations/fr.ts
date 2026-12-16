@@ -25,6 +25,9 @@ const fr: LuxenTranslation = {
   noResults: 'Aucun résultat',
   selectOption: 'Veuillez sélectionner une option.',
   suggestions: 'Suggestions',
+  search: 'Rechercher',
+
+  remove: 'Supprimer',
 
   richTextEditor: 'Éditeur de texte enrichi',
   formatting: 'Mise en forme',
@@ -75,6 +78,10 @@ const fr: LuxenTranslation = {
   nextStory: 'Story suivante',
   mute: 'Couper le son',
   unmute: 'Activer le son',
+  play: 'Lecture',
+  pause: 'Pause',
+
+  ratingStars: (count) => (count === 1 ? '1 étoile' : `${count} étoiles`),
 };
 
 registerTranslation(fr);

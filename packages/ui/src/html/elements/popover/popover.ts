@@ -180,6 +180,7 @@ export class Popover extends LuxenElement {
       placement: this.placement,
       distance: this.distance,
       fullWidth: this.fullWidth,
+      fitViewport: true,
     };
   }
 

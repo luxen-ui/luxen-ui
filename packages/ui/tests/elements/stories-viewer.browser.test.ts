@@ -15,6 +15,7 @@ import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
+import '../../src/html/translations/ko.js';
 
 // These tests drive l-stories-viewer the way a real user would — interacting via
 // trusted CDP events, querying via accessible roles — and assert what a user,
@@ -571,6 +572,20 @@ describe('Accessibility', () => {
       const total = pauseBtn.elements().length + playBtn.elements().length;
       expect(total).toBeGreaterThan(0);
       restore();
+    });
+
+    it('names the play/pause button in the page language (WCAG 3.1.2 / RGAA 8.8)', async () => {
+      document.documentElement.lang = 'ko';
+      try {
+        await mount(FIXTURE);
+        const restore = await openAt(3, 0);
+        const named = (name: string) => page.getByRole('button', { name, exact: true }).elements();
+        expect(named('일시정지').length + named('재생').length).toBe(1);
+        expect(named('Pause').length + named('Play').length).toBe(0);
+        restore();
+      } finally {
+        document.documentElement.removeAttribute('lang');
+      }
     });
 
     it('the mute button reflects its current state ("Unmute" when muted, "Mute" when unmuted) (WCAG 4.1.2 / RGAA 7.1)', async () => {

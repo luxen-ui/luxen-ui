@@ -9,6 +9,7 @@ import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
 import { emulateReducedMotion } from './support/media.js';
+import { waitUntil } from './support/timing.js';
 
 // Drives l-select (single mode) like a person — clicking the trigger to open,
 // typing to filter, arrowing and clicking/Entering to select — and asserts what
@@ -565,6 +566,33 @@ describe('Accessibility', () => {
       expect(deepActiveElement()).toBe(search);
       const active = el.shadowRoot!.getElementById(search.getAttribute('aria-activedescendant')!);
       expect(active?.textContent).toContain('France');
+    });
+
+    it('keeps a long list on screen when the window is short, the search box included (WCAG 1.4.10 / RGAA 10.11)', async () => {
+      // 1280 × 1024 zoomed to 400%.
+      await page.viewport(320, 256);
+      try {
+        const el = await mount(`
+          <l-select searchable label="Country" name="country">
+            <datalist>${Array.from({ length: 14 }, (_, i) => `<option value="c${i}">Country ${i}</option>`).join('')}</datalist>
+          </l-select>
+        `);
+        await userEvent.click(trigger());
+        await settle(el);
+        const panel = el.shadowRoot!.querySelector<HTMLElement>('.panel')!;
+        await waitUntil(() => panel.getBoundingClientRect().bottom <= window.innerHeight);
+        expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+        const search = el
+          .shadowRoot!.querySelector<HTMLElement>('.search')!
+          .getBoundingClientRect();
+        expect(search.top).toBeGreaterThanOrEqual(0);
+        expect(search.bottom).toBeLessThanOrEqual(window.innerHeight);
+        // The options that do not fit scroll inside the listbox.
+        const listbox = el.shadowRoot!.querySelector<HTMLElement>('.listbox')!;
+        expect(listbox.scrollHeight).toBeGreaterThan(listbox.clientHeight);
+      } finally {
+        await page.viewport(414, 896);
+      }
     });
   });
 });

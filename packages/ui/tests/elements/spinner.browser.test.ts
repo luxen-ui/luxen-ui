@@ -35,6 +35,13 @@ describe('Accessibility', () => {
       ).toHaveLength(1);
     });
 
+    it('takes the name given by `label`, to say what is loading (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-spinner label="Loading results"></l-spinner>`);
+      expect(
+        page.getByRole('progressbar', { name: 'Loading results', exact: true }).elements(),
+      ).toHaveLength(1);
+    });
+
     it('carries no value, so it reads as indeterminate (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(`<l-spinner></l-spinner>`);
       const bar = page.getByRole('progressbar').element();

@@ -144,7 +144,7 @@ Follows the [APG tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolt
 
 The [pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/#wai-ariaroles,states,andproperties) has the trigger reference the tooltip with `aria-describedby`. The bubble is in the element’s shadow root, and an id written in the page cannot name an element inside a shadow root. The reference therefore names the `<l-tooltip>` element, which sits in the page next to the trigger and holds the text.
 
-The attribute is set once the tooltip is open and removed when it closes, which [the `tooltip` role allows](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tooltip_role#description): “before or when the tooltip is displayed”. It replaces an `aria-describedby` already written on the trigger.
+The attribute is set once the tooltip is open and removed when it closes, which [the `tooltip` role allows](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tooltip_role#description): “before or when the tooltip is displayed”. An `aria-describedby` already written on the trigger keeps its ids: the tooltip’s id is added after them, and only that id is removed on close.
 
 </template>
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/html/elements/spinner/index.js';
 import '../../src/html/elements/input-stepper/index.js';
+import '../../src/html/elements/rating/index.js';
 import '../../src/html/translations/fr.js';
 
 // These tests drive the localization controller the way a consumer does: set
@@ -55,6 +56,15 @@ describe('A consumer sees built-in strings in the page language', () => {
   it('resolves a scoped lang on an ancestor while the document stays English', async () => {
     await mount(`<div lang="fr"><l-spinner></l-spinner></div>`);
     expect(spinnerLabel()).toBe('Chargement');
+  });
+
+  it('names the rating stars in French under <html lang="fr">', async () => {
+    document.documentElement.lang = 'fr';
+    await mount(`<l-rating edit-mode length="3"></l-rating>`);
+    const names = [
+      ...host.querySelector('l-rating')!.shadowRoot!.querySelectorAll('input[type="radio"]'),
+    ].map((radio) => radio.getAttribute('aria-label'));
+    expect(names).toEqual(['1 étoile', '2 étoiles', '3 étoiles']);
   });
 
   it('falls back from fr-CA to fr', async () => {

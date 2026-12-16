@@ -738,7 +738,7 @@ export class LuxenStoriesViewer extends LuxenElement {
               type="button"
               part="button-pause"
               class="btn btn-pause"
-              aria-label=${this._paused ? 'Play' : 'Pause'}
+              aria-label=${this._paused ? this._localize.term('play') : this._localize.term('pause')}
               @click=${() => (this._paused ? this.play() : this.pause())}
             >
               <${iconTag} name=${this._paused ? 'mdi:play' : 'mdi:pause'}></${iconTag}>
