@@ -86,6 +86,14 @@ import 'luxen-ui/spinner';
 
 :::
 
+### Attributes & Properties
+
+<ApiTable element="spinner" section="properties" />
+
+### CSS parts
+
+<ApiTable element="spinner" section="cssParts" />
+
 ### CSS custom properties
 
 <ApiTable element="spinner" section="cssProperties" />

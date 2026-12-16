@@ -198,6 +198,8 @@ import 'luxen-ui/input-otp';
 
 <ApiTable element="input-otp" section="properties" />
 
+<ApiTable element="input-otp" section="attributes" />
+
 ### CSS custom properties
 
 Set `--digits` on `<l-input-otp>` to change the digit count.

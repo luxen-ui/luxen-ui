@@ -299,6 +299,10 @@ import 'luxen-ui/combobox';
 
 <ApiTable element="combobox" section="properties" />
 
+### Methods
+
+<ApiTable element="combobox" section="methods" />
+
 ### Events
 
 <ApiTable element="combobox" section="events" />

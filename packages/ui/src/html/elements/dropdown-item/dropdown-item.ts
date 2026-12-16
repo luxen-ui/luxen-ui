@@ -23,9 +23,6 @@ const styles = unsafeCSS(rawStyles);
  *
  * @cssproperty --color - Text color.
  *
- * @attribute variant - destructive — Renders the item as a destructive action (red), for delete-style entries.
- * @attribute type - normal | checkbox | radio — `checkbox` is an independent on/off item (`menuitemcheckbox`); `radio` is one choice among the radio items of its group (`menuitemradio`), and checking it unchecks the others. A group is the radio items between the same separators or section labels.
- *
  * @customElement l-dropdown-item
  */
 export class DropdownItem extends LuxenElement {
@@ -46,15 +43,17 @@ export class DropdownItem extends LuxenElement {
   accessor disabled = false;
 
   /**
-   * The type of item: `normal`, `checkbox`, or `radio`. Radio items are
-   * mutually exclusive within their group — the radio items of the same menu
-   * level between the same separators (`<l-divider>`, `<hr>`) or section
-   * labels (`<l-dropdown-label>`).
+   * The type of item: `normal`, `checkbox`, or `radio`. `checkbox` is an
+   * independent on/off item (`menuitemcheckbox`). `radio` is one choice among
+   * the radio items of its group (`menuitemradio`), and checking it unchecks
+   * the others: a group is the radio items of the same menu level between the
+   * same separators (`<l-divider>`, `<hr>`) or section labels
+   * (`<l-dropdown-label>`).
    */
   @property()
   accessor type: 'normal' | 'checkbox' | 'radio' = 'normal';
 
-  /** Visual variant. `destructive` marks a delete-style action in red. */
+  /** Visual variant. `destructive` renders the item in red, for a delete-style action. */
   @property({ reflect: true })
   accessor variant: 'destructive' | undefined = undefined;
 

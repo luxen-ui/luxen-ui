@@ -202,6 +202,14 @@ import 'luxen-ui/tooltip';
 
 <ApiTable element="tooltip" section="methods" />
 
+### Slots
+
+<ApiTable element="tooltip" section="slots" />
+
+### CSS parts
+
+<ApiTable element="tooltip" section="cssParts" />
+
 ### CSS custom properties
 
 <ApiTable element="tooltip" section="cssProperties" />

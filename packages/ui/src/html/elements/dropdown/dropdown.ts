@@ -195,16 +195,19 @@ export class Dropdown extends LuxenElement {
 
   // --- Public API ---
 
+  /** Opens the menu. Does nothing when the dropdown is disabled or already open, or when a listener cancels the `show` event. */
   show() {
     if (this.open || this.disabled) return;
     if (this.dispatchEvent(new ShowEvent())) this.open = true;
   }
 
+  /** Closes the menu. Does nothing when a listener cancels the `hide` event. */
   hide() {
     if (!this.open) return;
     if (this.dispatchEvent(new HideEvent())) this.open = false;
   }
 
+  /** Opens the menu when it is closed, closes it when it is open. */
   toggle() {
     if (this.open) this.hide();
     else this.show();

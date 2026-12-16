@@ -196,6 +196,14 @@ import 'luxen-ui/popover';
 
 <ApiTable element="popover" section="methods" />
 
+### Slots
+
+<ApiTable element="popover" section="slots" />
+
+### CSS parts
+
+<ApiTable element="popover" section="cssParts" />
+
 ### CSS custom properties
 
 <ApiTable element="popover" section="cssProperties" />
