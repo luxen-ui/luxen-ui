@@ -146,14 +146,17 @@ export class Popover extends LuxenElement {
     }
   }
 
+  /** Opens the panel. Same as setting `open`. */
   show() {
     if (!this.open) this.open = true;
   }
 
+  /** Closes the panel. Same as removing `open`. */
   hide() {
     if (this.open) this.open = false;
   }
 
+  /** Opens the panel when it is closed, closes it when it is open. */
   toggle() {
     this.open = !this.open;
   }

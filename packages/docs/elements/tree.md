@@ -248,6 +248,14 @@ import 'luxen-ui/tree-item';
 
 <ApiTable element="tree" section="events" />
 
+### Slots
+
+<ApiTable element="tree" section="slots" />
+
+### CSS parts
+
+<ApiTable element="tree" section="cssParts" />
+
 ### CSS custom properties
 
 <ApiTable element="tree" section="cssProperties" />

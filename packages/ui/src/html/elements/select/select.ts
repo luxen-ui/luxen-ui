@@ -341,6 +341,7 @@ export class Select extends LuxenFormAssociatedElement {
 
   // --- Open / close ---
 
+  /** Opens the list of options. Does nothing when the select is disabled or already open, or when a listener cancels the `show` event. */
   show() {
     if (this._open || this.disabled) return;
     this._readItems();
@@ -366,7 +367,9 @@ export class Select extends LuxenFormAssociatedElement {
     });
   }
 
-  hide({ focusTrigger = true } = {}) {
+  /** Closes the list of options and moves focus back to the trigger, unless called with `{ focusTrigger: false }`. Does nothing when a listener cancels the `hide` event. */
+  hide(options: { focusTrigger?: boolean } = {}) {
+    const { focusTrigger = true } = options;
     if (!this._open) return;
     if (!this.dispatchEvent(new Event('hide', { cancelable: true }))) return;
     this._open = false;

@@ -189,14 +189,17 @@ export class Tooltip extends LuxenElement {
     this._hideTimer = undefined;
   }
 
+  /** Shows the tooltip. Same as setting `open`. */
   show() {
     if (!this.open) this.open = true;
   }
 
+  /** Hides the tooltip. Same as removing `open`. */
   hide() {
     if (this.open) this.open = false;
   }
 
+  /** Shows the tooltip when it is hidden, hides it when it is shown. */
   toggle() {
     this.open = !this.open;
   }

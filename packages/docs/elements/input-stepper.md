@@ -239,9 +239,17 @@ import 'luxen-ui/input-stepper';
 
 <ApiTable element="input-stepper" section="properties" />
 
+### Methods
+
+<ApiTable element="input-stepper" section="methods" />
+
 ### Events
 
 <ApiTable element="input-stepper" section="events" />
+
+### CSS classes
+
+<ApiTable element="input-stepper" section="cssClasses" />
 
 ### CSS custom properties
 

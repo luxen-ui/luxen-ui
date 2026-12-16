@@ -17,8 +17,9 @@
  *      missing from `ElementBaseName` in `src/html/registry.ts`.
  *   7. A doc whose `## API reference` headings are out of the canonical order,
  *      misspelled, or labelled differently from the table they hold.
- *   8. A documented element with custom states (`@cssstate`) whose docs never
- *      render its `cssStates` table: the states would be silently missing.
+ *   8. A documented element whose docs never render one of its non-empty
+ *      metadata sections (states, parts, methods…): it would be silently missing.
+ *   9. An `@attribute` tag that repeats a reactive property of the element.
  *
  * Usage: node scripts/check-metadata.mjs   (exit 0 = pass, 1 = problems)
  */
@@ -252,15 +253,33 @@ async function main() {
     errors.push(...checkApiReferenceOrder(file, src));
   }
 
-  // 8: an element documented anywhere lists its custom states too. Unlike
-  // the other sections, nothing else on a page hints at them, so a new
-  // `@cssstate` tag would otherwise never reach the reference.
+  // 8: an element documented anywhere renders every section its metadata
+  // holds. A new `@cssstate`, `@csspart` or method would otherwise reach the
+  // generated skill but never the docs page, and nothing on the page hints at
+  // what is missing. `examples` is not a reference table.
   const documented = new Set([...rendered].map((pair) => pair.split('#')[0]));
   for (const el of meta.elements) {
-    if (el.cssStates.length && documented.has(el.name) && !rendered.has(`${el.name}#cssStates`)) {
+    if (!documented.has(el.name)) continue;
+    for (const section of VALID_SECTIONS) {
+      if (section === 'examples' || !el[section]?.length) continue;
+      if (rendered.has(`${el.name}#${section}`)) continue;
+      const names = el[section].map((entry) => entry.name || '(default)').join(', ');
       errors.push(
-        `${el.name}: has custom states (${el.cssStates.map((s) => s.name).join(', ')}) but no docs page renders <ApiTable element="${el.name}" section="cssStates" />`,
+        `${el.name}: has ${section} (${names}) but no docs page renders <ApiTable element="${el.name}" section="${section}" />`,
       );
+    }
+  }
+
+  // 9: `@attribute` is for attributes with no property behind them. One that
+  // repeats a reactive property shows the same row twice in the reference.
+  for (const el of meta.elements) {
+    const props = new Set(el.properties.map((p) => p.attribute ?? p.name));
+    for (const a of el.attributes) {
+      if (props.has(a.name)) {
+        errors.push(
+          `${el.name}: @attribute ${a.name} repeats a reactive property — document it on the property instead`,
+        );
+      }
     }
   }
 

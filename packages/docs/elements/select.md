@@ -326,6 +326,10 @@ import 'luxen-ui/select';
 
 <ApiTable element="select" section="properties" />
 
+### Methods
+
+<ApiTable element="select" section="methods" />
+
 ### Events
 
 <ApiTable element="select" section="events" />

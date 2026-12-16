@@ -325,6 +325,10 @@ import 'luxen-ui/dropdown-label';
 
 <ApiTable element="dropdown" section="slots" />
 
+### CSS parts
+
+<ApiTable element="dropdown" section="cssParts" />
+
 ### CSS custom properties
 
 <ApiTable element="dropdown" section="cssProperties" />

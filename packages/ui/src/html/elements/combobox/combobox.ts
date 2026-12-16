@@ -326,6 +326,7 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   // --- Open / close ---
 
+  /** Opens the list of options. Does nothing when the combobox is disabled or already open, or when a listener cancels the `show` event. */
   show() {
     if (this._open || this.disabled) return;
     this._readItems();
@@ -348,6 +349,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     });
   }
 
+  /** Closes the list of options and puts the input back to the selected option's label. Does nothing when a listener cancels the `hide` event. */
   hide() {
     if (!this._open) return;
     if (!this.dispatchEvent(new Event('hide', { cancelable: true }))) return;
