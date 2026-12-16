@@ -93,9 +93,25 @@ export class Popover extends LuxenElement {
     return this.withoutArrow ? null : this.shadowRoot!.querySelector('i');
   }
 
+  /**
+   * Turns the content into a scroller only while it is taller than the panel
+   * (capped at the room left in the viewport). A scroller clips what overflows
+   * it, and a resting one would cut the focus ring or the shadow of content
+   * that sits against the panel's edge.
+   */
+  private _overflowObserver = new ResizeObserver(() => {
+    const slot = this.shadowRoot?.querySelector('slot');
+    if (!slot) return;
+    this._popoverEl.toggleAttribute('data-scrolls', slot.scrollHeight > slot.clientHeight + 1);
+  });
+
   override connectedCallback() {
     super.connectedCallback();
     this.addEventListener('focusout', this._onPanelFocusOut);
+    void this.updateComplete.then(() => {
+      const slot = this.shadowRoot?.querySelector('slot');
+      if (this.isConnected && slot) this._overflowObserver.observe(slot);
+    });
     // Synchronous, then once more after the current task for a trigger parsed
     // after us. Not `requestAnimationFrame`: it never fires in a hidden tab.
     this._addTriggerListeners();
@@ -107,6 +123,7 @@ export class Popover extends LuxenElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('focusout', this._onPanelFocusOut);
+    this._overflowObserver.disconnect();
     this._clearRestingExpanded();
     // `aria-expanded` is dropped (not set to "false") by the controller's
     // hostDisconnected: with the panel gone the trigger expands nothing.

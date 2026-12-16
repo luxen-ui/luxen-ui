@@ -31,7 +31,9 @@
 
 /* The panel is capped at the room left in the viewport (PopoverController
    `fitViewport`). It keeps `overflow: visible` for the arrow, so the slot is
-   what scrolls when the content is taller than that room. */
+   what scrolls when the content is taller than that room. Only then
+   (`data-scrolls`, set by the element): a scroller clips what overflows it,
+   and a resting one would cut the focus ring of content flush with the edge. */
 [popover]:popover-open {
   display: flex;
   flex-direction: column;
@@ -40,6 +42,9 @@
 slot {
   display: block;
   min-block-size: 0;
+}
+
+[data-scrolls] slot {
   overflow: auto;
   overscroll-behavior: contain;
 }
