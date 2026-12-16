@@ -6,41 +6,16 @@ import { cls } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import checkboxAppearance from '../../shared/styles/checkbox-appearance.styles.js';
 import rawStyles from './tag.css?inline';
+import { TagRemoveEvent, TagChangeEvent } from './events.js';
+export { TagRemoveEvent, TagChangeEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
 export type TagSize = 'sm' | 'md' | 'lg';
 export type TagControl = 'none' | 'checkbox';
 
-/**
- * Fired when the user asks to remove the tag — clicking the × button, or
- * pressing Backspace/Delete while it is focused. Cancelable: call
- * `preventDefault()` to keep the tag (the controlling host then manages the
- * list itself); otherwise the tag removes itself from the DOM. Does not bubble.
- */
-export class TagRemoveEvent extends Event {
-  constructor() {
-    super('remove', { bubbles: false, composed: false, cancelable: true });
-  }
-}
-
-/** Fired when a `selectable` tag is toggled. Bubbles; not composed. */
-export class TagChangeEvent extends Event {
-  readonly selected: boolean;
-  constructor(selected: boolean) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.selected = selected;
-  }
-}
-
 interface TagEventMap {
   change: TagChangeEvent;
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    remove: TagRemoveEvent;
-  }
 }
 
 /**

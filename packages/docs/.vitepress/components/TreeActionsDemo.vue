@@ -51,7 +51,7 @@ const tree = [
 const selectedId = ref('acme');
 
 function onSelectionChange(event) {
-  selectedId.value = event.detail.selection[0]?.dataset?.id ?? null;
+  selectedId.value = event.selection[0]?.dataset?.id ?? null;
 }
 </script>
 

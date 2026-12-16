@@ -1,19 +1,10 @@
 import { property } from 'lit/decorators.js';
 import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
+import { SegmentChangeEvent } from './events.js';
+export { SegmentChangeEvent } from './events.js';
 
 export type SegmentedControlSize = 'sm' | 'md' | 'lg' | 'xl';
-
-/** Fired when the selected segment changes. Bubbles; not composed. */
-export class SegmentChangeEvent extends Event {
-  readonly value: string;
-  readonly index: number;
-  constructor(value: string, index: number) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.value = value;
-    this.index = index;
-  }
-}
 
 interface SegmentedControlEventMap {
   change: SegmentChangeEvent;

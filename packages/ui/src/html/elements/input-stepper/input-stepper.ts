@@ -2,17 +2,10 @@ import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { cls } from '../../registry.js';
+import { StepperChangeEvent } from './events.js';
+export { StepperChangeEvent } from './events.js';
 
 export type InputStepperSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-
-/** Fired when the stepper value changes. Bubbles; not composed. */
-export class StepperChangeEvent extends Event {
-  readonly value: number;
-  constructor(value: number) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.value = value;
-  }
-}
 
 let warnedIconAttributes = false;
 
@@ -311,6 +304,7 @@ export class InputStepper extends LuxenElement {
 
     if (this._skipTransition) {
       this._track.style.transition = 'none';
+      // oxlint-disable-next-line typescript/no-meaningless-void-operator -- the read forces a reflow; `void` marks it as deliberate.
       void this._track.offsetHeight;
       this._track.style.transition = '';
       this._skipTransition = false;

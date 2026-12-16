@@ -16,6 +16,8 @@ import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js'
 import suffixStyles from '../../shared/styles/select-item-suffix.styles.js';
 import pickerCoreStyles from '../../shared/styles/picker-core.styles.js';
 import rawStyles from './combobox.css?inline';
+import { ComboboxChangeEvent, ComboboxInputEvent } from './events.js';
+export { ComboboxChangeEvent, ComboboxInputEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -42,31 +44,6 @@ const defaultFilter: ComboboxFilter = (item, query) => {
     .filter(Boolean)
     .every((kw) => label.includes(kw));
 };
-
-/** Fired when an option is committed (selected). Bubbles; not composed. */
-export class ComboboxChangeEvent extends Event {
-  readonly value: string;
-  constructor(value: string) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.value = value;
-  }
-}
-
-/**
- * Fired as the user types, and when they clear the text (filter query changes).
- * Bubbles; not composed.
- */
-export class ComboboxInputEvent extends Event {
-  /** The current query text. */
-  readonly value: string;
-  /** Whether the text is still being composed (IME), like `InputEvent.isComposing`. */
-  readonly isComposing: boolean;
-  constructor(value: string, isComposing = false) {
-    super('input', { bubbles: true, composed: false, cancelable: false });
-    this.value = value;
-    this.isComposing = isComposing;
-  }
-}
 
 interface ComboboxEventMap {
   change: ComboboxChangeEvent;

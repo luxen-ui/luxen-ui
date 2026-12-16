@@ -2,20 +2,11 @@ import { property } from 'lit/decorators.js';
 import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { uniqueId } from '../../registry.js';
+import { TabsChangeEvent } from './events.js';
+export { TabsChangeEvent } from './events.js';
 
 export type TabsVariant = 'enclosed' | 'line';
 export type TabsOrientation = 'horizontal' | 'vertical';
-
-/** Fired when the active tab changes. Bubbles; not composed. */
-export class TabsChangeEvent extends Event {
-  readonly index: number;
-  readonly name: string | null;
-  constructor(index: number, name: string | null) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.index = index;
-    this.name = name;
-  }
-}
 
 interface TabsEventMap {
   change: TabsChangeEvent;

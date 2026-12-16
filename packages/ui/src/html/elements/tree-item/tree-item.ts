@@ -7,52 +7,20 @@ import { cls, tagName } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import checkboxAppearance from '../../shared/styles/checkbox-appearance.styles.js';
 import rawStyles from './tree-item.css?inline';
+import {
+  ExpandEvent,
+  CollapseEvent,
+  LazyLoadEvent,
+  TreeItemSelectionToggleEvent,
+} from './events.js';
+export {
+  ExpandEvent,
+  CollapseEvent,
+  LazyLoadEvent,
+  TreeItemSelectionToggleEvent,
+} from './events.js';
 
 const styles = unsafeCSS(rawStyles);
-
-/** Fired when a tree item is expanded. Bubbles; not composed. */
-export class ExpandEvent extends Event {
-  constructor() {
-    super('expand', { bubbles: true, composed: false, cancelable: false });
-  }
-}
-
-/** Fired when a tree item is collapsed. Bubbles; not composed. */
-export class CollapseEvent extends Event {
-  constructor() {
-    super('collapse', { bubbles: true, composed: false, cancelable: false });
-  }
-}
-
-/** Fired when a lazy item is expanded for the first time. Bubbles; not composed. */
-export class LazyLoadEvent extends Event {
-  constructor() {
-    super('lazy-load', { bubbles: true, composed: false, cancelable: false });
-  }
-}
-
-/**
- * Internal contract: a tree-item's checkbox toggle, bubbling to its `<l-tree>`.
- * Not part of the public API — consumers listen on `<l-tree>` for
- * `selection-change` instead.
- */
-export class TreeItemSelectionToggleEvent extends Event {
-  readonly item: TreeItem;
-  readonly checked: boolean;
-  constructor(item: TreeItem, checked: boolean) {
-    super('selection-toggle', { bubbles: true, composed: false, cancelable: false });
-    this.item = item;
-    this.checked = checked;
-  }
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    expand: ExpandEvent;
-    collapse: CollapseEvent;
-    'lazy-load': LazyLoadEvent;
-  }
-}
 
 /**
  * A node inside `<l-tree>`. Nested `<l-tree-item>` children become sub-nodes.

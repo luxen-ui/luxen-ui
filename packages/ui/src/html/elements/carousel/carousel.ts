@@ -19,6 +19,8 @@ import { tagName } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import type { CarouselItemState } from '../carousel-item/carousel-item.js';
 import rawStyles from './carousel.css?inline';
+import { CarouselSelectEvent, SlidesInViewEvent, FullscreenToggleEvent } from './events.js';
+export { CarouselSelectEvent, SlidesInViewEvent, FullscreenToggleEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -36,40 +38,8 @@ const setSlideState = (slide: Element, name: CarouselItemState, on: boolean) => 
   )._setCarouselState?.(name, on);
 };
 
-/** Fired when the active slide changes. Bubbles; not composed. */
-export class CarouselSelectEvent extends Event {
-  readonly index: number;
-  constructor(index: number) {
-    super('select', { bubbles: true, composed: false, cancelable: false });
-    this.index = index;
-  }
-}
-
-/** Fired when the set of slides in view changes. */
-export class SlidesInViewEvent extends Event {
-  readonly indexes: number[];
-  constructor(indexes: number[]) {
-    super('slides-in-view', { bubbles: false, composed: false, cancelable: false });
-    this.indexes = indexes;
-  }
-}
-
-/** Fired when the fullscreen button is activated. */
-export class FullscreenToggleEvent extends Event {
-  constructor() {
-    super('fullscreen', { bubbles: false, composed: false, cancelable: false });
-  }
-}
-
 interface CarouselEventMap {
   select: CarouselSelectEvent;
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    'slides-in-view': SlidesInViewEvent;
-    fullscreen: FullscreenToggleEvent;
-  }
 }
 
 /**

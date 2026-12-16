@@ -6,63 +6,19 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { cls, tagName } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
-import { ShowEvent, AfterShowEvent, HideEvent, AfterHideEvent } from '../../events/index.js';
+import { ShowEvent } from '../../events/show.js';
+import { AfterShowEvent } from '../../events/after-show.js';
+import { HideEvent } from '../../events/hide.js';
+import { AfterHideEvent } from '../../events/after-hide.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
 import type { LuxenStories } from '../stories/stories.js';
 import type { LuxenStory } from '../story/story.js';
 import rawStyles from './stories-viewer.css?inline';
+import { StoryChangeEvent, StoryEndEvent, ChapterChangeEvent, MuteChangeEvent } from './events.js';
+export { StoryChangeEvent, StoryEndEvent, ChapterChangeEvent, MuteChangeEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
-
-/** Fired when the active story changes. */
-export class StoryChangeEvent extends Event {
-  readonly index: number;
-  readonly story: LuxenStory;
-  constructor(index: number, story: LuxenStory) {
-    super('story-change', { bubbles: false, composed: false, cancelable: false });
-    this.index = index;
-    this.story = story;
-  }
-}
-
-/** Fired when the active story finishes playback. */
-export class StoryEndEvent extends Event {
-  readonly index: number;
-  constructor(index: number) {
-    super('story-end', { bubbles: false, composed: false, cancelable: false });
-    this.index = index;
-  }
-}
-
-/** Fired when the active chapter (within a story) changes. */
-export class ChapterChangeEvent extends Event {
-  readonly chapter: number;
-  readonly story: LuxenStory;
-  constructor(chapter: number, story: LuxenStory) {
-    super('chapter-change', { bubbles: false, composed: false, cancelable: false });
-    this.chapter = chapter;
-    this.story = story;
-  }
-}
-
-/** Fired when the mute state changes. */
-export class MuteChangeEvent extends Event {
-  readonly muted: boolean;
-  constructor(muted: boolean) {
-    super('mute-change', { bubbles: false, composed: false, cancelable: false });
-    this.muted = muted;
-  }
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    'story-change': StoryChangeEvent;
-    'story-end': StoryEndEvent;
-    'chapter-change': ChapterChangeEvent;
-    'mute-change': MuteChangeEvent;
-  }
-}
 
 const SCROLL_LOCK_SHEET = Symbol.for('luxen-stories-viewer-scroll-lock');
 if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {

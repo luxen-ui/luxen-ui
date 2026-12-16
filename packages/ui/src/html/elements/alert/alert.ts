@@ -4,7 +4,8 @@ import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { cls } from '../../registry.js';
-import { HideEvent, AfterHideEvent } from '../../events/index.js';
+import { HideEvent } from '../../events/hide.js';
+import { AfterHideEvent } from '../../events/after-hide.js';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'danger';
 

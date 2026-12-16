@@ -19,6 +19,8 @@ import selectItemStyles from '../../shared/styles/select-item.styles.js';
 import rawStyles from './select.css?inline';
 // Registers the chip element used to render selected values in multiple mode.
 import '../tag/index.js';
+import { SelectChangeEvent, SelectInputEvent } from './events.js';
+export { SelectChangeEvent, SelectInputEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -47,29 +49,6 @@ const defaultFilter: SelectFilter = (item, query) => {
     .filter(Boolean)
     .every((kw) => label.includes(kw));
 };
-
-/** Fired when the selection changes. Bubbles; not composed. */
-export class SelectChangeEvent extends Event {
-  /** The selected value (single mode) or values (multiple mode). */
-  readonly value: string | string[];
-  constructor(value: string | string[]) {
-    super('change', { bubbles: true, composed: false, cancelable: false });
-    this.value = value;
-  }
-}
-
-/** Fired as the user types in the search box. Bubbles; not composed. */
-export class SelectInputEvent extends Event {
-  /** The current query text. */
-  readonly value: string;
-  /** Whether the text is still being composed (IME), like `InputEvent.isComposing`. */
-  readonly isComposing: boolean;
-  constructor(value: string, isComposing = false) {
-    super('input', { bubbles: true, composed: false, cancelable: false });
-    this.value = value;
-    this.isComposing = isComposing;
-  }
-}
 
 interface SelectEventMap {
   change: SelectChangeEvent;

@@ -6,25 +6,12 @@ import type { TreeItem } from '../tree-item/tree-item.js';
 import type { TreeItemSelectionToggleEvent } from '../tree-item/tree-item.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './tree.css?inline';
+import { SelectionChangeEvent } from './events.js';
+export { SelectionChangeEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
 export type TreeSelection = 'single' | 'multiple' | 'leaf' | 'none';
-
-/** Fired when the tree's selected items change. */
-export class SelectionChangeEvent extends Event {
-  readonly selection: TreeItem[];
-  constructor(selection: TreeItem[]) {
-    super('selection-change', { bubbles: false, composed: false, cancelable: false });
-    this.selection = selection;
-  }
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    'selection-change': SelectionChangeEvent;
-  }
-}
 
 /**
  * A hierarchical tree view composed of `<l-tree-item>` children.

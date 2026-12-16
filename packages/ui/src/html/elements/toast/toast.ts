@@ -5,7 +5,18 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { property } from 'lit/decorators.js';
 import { tagName, cls, uniqueId } from '../../registry.js';
-import { ShowEvent, AfterShowEvent, HideEvent, AfterHideEvent } from '../../events/index.js';
+import {
+  ToastShowEvent,
+  ToastAfterShowEvent,
+  ToastHideEvent,
+  ToastAfterHideEvent,
+} from './events.js';
+export {
+  ToastShowEvent,
+  ToastAfterShowEvent,
+  ToastHideEvent,
+  ToastAfterHideEvent,
+} from './events.js';
 
 declare global {
   interface Element {
@@ -52,42 +63,6 @@ interface TimerState {
   startTime: number;
   timeoutId: number;
   paused: boolean;
-}
-
-/** Fired when a toast begins to show. Cancelable. `toast` is the toast item. */
-export class ToastShowEvent extends ShowEvent {
-  readonly toast: HTMLElement;
-  constructor(toast: HTMLElement) {
-    super();
-    this.toast = toast;
-  }
-}
-
-/** Fired after a toast's show animation completes. `toast` is the toast item. */
-export class ToastAfterShowEvent extends AfterShowEvent {
-  readonly toast: HTMLElement;
-  constructor(toast: HTMLElement) {
-    super();
-    this.toast = toast;
-  }
-}
-
-/** Fired when a toast begins to hide. Cancelable. `toast` is the toast item. */
-export class ToastHideEvent extends HideEvent {
-  readonly toast: HTMLElement;
-  constructor(toast: HTMLElement) {
-    super();
-    this.toast = toast;
-  }
-}
-
-/** Fired after a toast's hide animation completes and it is removed. `toast` is the toast item. */
-export class ToastAfterHideEvent extends AfterHideEvent {
-  readonly toast: HTMLElement;
-  constructor(toast: HTMLElement) {
-    super();
-    this.toast = toast;
-  }
 }
 
 interface ToastEventMap {
