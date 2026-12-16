@@ -480,7 +480,63 @@ describe('Accessibility', () => {
         expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
         // What does not fit scrolls inside the panel instead of spilling under the fold.
         const content = body.querySelector('slot')!;
+        await waitUntil(() => getComputedStyle(content).overflowY === 'auto');
+        expect(getComputedStyle(content).overflowY).toBe('auto');
         expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      } finally {
+        await page.viewport(414, 896);
+      }
+    });
+
+    it('leaves uncut the focus ring of content that fits, flush with the edge (WCAG 2.4.7 / RGAA 10.7)', async () => {
+      await mount(`
+        <div style="padding: 16px">
+          <button id="trigger">Details</button>
+          <l-popover id="panel" for="trigger" style="--show-duration: 0ms; --hide-duration: 0ms"><button id="name" style="display: block; margin: 0">Save</button></l-popover>
+        </div>
+      `);
+      await openByClick();
+      await settle();
+      // A scroller would clip the ring that overhangs the panel's edge.
+      const content = panel('panel').shadowRoot!.querySelector('slot')!;
+      expect(getComputedStyle(content).overflowY).toBe('visible');
+      expect(getComputedStyle(content).overflowX).toBe('visible');
+    });
+
+    it('takes back the room it was denied when it opens again with more of it (WCAG 1.4.10 / RGAA 10.11)', async () => {
+      const rows = Array.from(
+        { length: 12 },
+        (_, i) => `<p style="margin: 0; padding: 8px">Row ${i}</p>`,
+      ).join('');
+      // A short window first: the panel opens below, capped at what is left.
+      await page.viewport(320, 256);
+      try {
+        await mount(`
+          <div id="spacer" style="padding-top: 40px">
+            <button id="trigger">Details</button>
+            <l-popover id="panel" for="trigger" style="--show-duration: 0ms; --hide-duration: 0ms">${rows}</l-popover>
+          </div>
+        `);
+        await openByClick();
+        const body = panel('panel').shadowRoot!.querySelector<HTMLElement>('[popover]')!;
+        await waitUntil(() => body.getBoundingClientRect().bottom <= window.innerHeight);
+        await userEvent.click(anchor('trigger'));
+        await waitUntil(() => !isOpen());
+
+        // A phone turned upright: the trigger now has plenty of room above
+        // it, but less below than the whole panel needs.
+        await page.viewport(320, 900);
+        anchor('spacer').style.paddingTop = '600px';
+        await openByClick();
+        await settle();
+        const natural = [...panel('panel').querySelectorAll('p')].reduce(
+          (sum, row) => sum + row.offsetHeight,
+          0,
+        );
+        await waitUntil(() => body.getBoundingClientRect().height >= natural);
+        expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          anchor('trigger').getBoundingClientRect().top,
+        );
       } finally {
         await page.viewport(414, 896);
       }

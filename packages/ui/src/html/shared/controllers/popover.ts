@@ -395,6 +395,13 @@ export class PopoverController implements ReactiveController {
     const arrowEl = this._config.getArrowElement();
     if (!trigger || !floating) return;
 
+    // With no `autoUpdate` loop running this is a fresh placement (an open, a
+    // retarget): drop the height cap the last one left, or `flip` measures the
+    // capped panel, finds that it fits, and keeps it squeezed on the cramped
+    // side. Ticks of a running loop keep the cap, which holds the scroll
+    // position of the content inside.
+    if (options.fitViewport && !this._cleanupAutoUpdate) floating.style.maxHeight = '';
+
     const middleware = [
       offset({ mainAxis: options.distance, crossAxis: options.skidding ?? 0 }),
       // Size before flip/shift so the adopted floor feeds collision detection.
@@ -461,7 +468,9 @@ export class PopoverController implements ReactiveController {
     const floating = this._config.getFloatingElement();
     if (!trigger || !floating) return;
 
-    this._cleanupAutoUpdate?.();
+    // Cleared before `autoUpdate`, whose first update runs synchronously inside
+    // the call: that one is a fresh placement for `updatePosition`.
+    this.stopPositioning();
     this._cleanupAutoUpdate = autoUpdate(trigger, floating, () => this.updatePosition(options));
   }
 
