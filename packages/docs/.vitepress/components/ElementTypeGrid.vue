@@ -3,9 +3,9 @@ import metadata from 'luxen-ui/metadata' with { type: 'json' };
 
 const TYPE_META = {
   native: { label: 'Native' },
-  progressive: { label: 'Progressive' },
-  custom: { label: 'Plain' },
-  shadow: { label: 'Shadow-DOM' },
+  progressive: { label: 'Enhanced' },
+  custom: { label: 'Light' },
+  shadow: { label: 'Shadow' },
 };
 
 // Derive the set of slugs that have a docs page under packages/docs/elements/

@@ -1,12 +1,15 @@
 <script setup>
 import { computed } from 'vue';
 import metadata from 'luxen-ui/metadata' with { type: 'json' };
-
+// Two labels per kind. `long` is the web-standards name, shown whenever it
+// fits. `short` is the docs' own shorthand, for the two cases where it does
+// not: the tag and the label share a row in a card under 36rem (the sidebar
+// layout on a small laptop), or the card is under 17rem (a very small phone).
 const TYPE_LABEL = {
-  native: 'Native element',
-  progressive: 'Progressive Custom Element',
-  custom: 'Plain Custom Element',
-  shadow: 'Shadow-DOM Custom Element',
+  native: { short: 'Native element', long: 'Native HTML Element' },
+  progressive: { short: 'Enhanced element', long: 'Progressive Custom Element' },
+  custom: { short: 'Light element', long: 'Light-DOM Custom Element' },
+  shadow: { short: 'Shadow element', long: 'Shadow-DOM Custom Element' },
 };
 
 // Preferred: <ElementSpec element="dialog" /> — tag + type come from metadata.
@@ -34,64 +37,69 @@ const tag = computed(() => {
   return attribute.value ? `${base} ${attribute.value}` : base;
 });
 const type = computed(() => entry.value?.type ?? props.type);
+
+// The prefix every docs page shows. A project renames it (`elementPrefix`,
+// `cssPrefix`), so the card draws it as a slot to fill, captioned with a link
+// to the page that explains how.
+const PREFIX = 'l-';
+
+// What the reader writes, cut around the prefix: the tag of a custom element
+// (`<l-dialog>`), or the CSS class of a native one (`<input class="l-input">`).
+// The legacy native card (`tag="select"`) has no metadata entry: its class is
+// `l-` + the tag. An attribute-driven element (`a[data-deferred-to]`) carries
+// no prefix and shows whole.
+const parts = computed(() => {
+  const name = tag.value;
+  if (!name) return null;
+  if (name.startsWith(PREFIX)) return { before: '<', after: `${name.slice(PREFIX.length)}>` };
+  if (type.value !== 'native' || attribute.value) return null;
+  const cls = entry.value
+    ? entry.value.selector?.match(/^\.([\w-]+)$/)?.[1]
+    : `${PREFIX}${props.tag}`;
+  if (!cls?.startsWith(PREFIX)) return null;
+  return { before: `<${name} class="`, after: `${cls.slice(PREFIX.length)}">` };
+});
 </script>
 
 <template>
   <div
-    class="element-spec"
+    class="element-spec @container"
     :data-type="type"
   >
     <div class="element-spec-glow" />
 
     <div class="element-spec-head">
       <span class="element-spec-kicker">{{ attribute ? 'HTML attribute' : 'HTML tag' }}</span>
-      <code class="element-spec-tag">&lt;{{ tag }}&gt;</code>
-    </div>
-
-    <div class="element-spec-types">
-      <div
-        class="element-spec-chip"
-        data-type="native"
-        :class="{ 'is-on': type === 'native' }"
+      <code
+        v-if="parts"
+        class="element-spec-tag"
+        >{{ parts.before
+        }}<span
+          class="rounded-md border-[1.5px] border-dashed border-[color-mix(in_srgb,var(--spec-accent)_55%,var(--vp-c-divider))] bg-[color-mix(in_srgb,var(--spec-accent)_8%,transparent)] px-[0.12em] text-[var(--spec-accent)]"
+          >{{ PREFIX }}</span
+        >{{ parts.after }}</code
       >
-        <span
-          class="type-mark"
-          aria-hidden="true"
-        />
-        <span class="label">Native</span>
-      </div>
-      <div
-        class="element-spec-chip"
-        data-type="progressive"
-        :class="{ 'is-on': type === 'progressive' }"
+      <code
+        v-else
+        class="element-spec-tag"
+        >&lt;{{ tag }}&gt;</code
       >
-        <span
-          class="type-mark"
-          aria-hidden="true"
-        />
-        <span class="label">Progressive</span>
-      </div>
       <div
-        class="element-spec-chip"
-        data-type="custom"
-        :class="{ 'is-on': type === 'custom' }"
+        v-if="parts"
+        class="font-mono text-[1.5rem] leading-none"
+        :style="{ paddingInlineStart: `${parts.before.length}ch` }"
       >
-        <span
-          class="type-mark"
-          aria-hidden="true"
-        />
-        <span class="label">Plain</span>
-      </div>
-      <div
-        class="element-spec-chip"
-        data-type="shadow"
-        :class="{ 'is-on': type === 'shadow' }"
-      >
-        <span
-          class="type-mark"
-          aria-hidden="true"
-        />
-        <span class="label">Shadow-DOM</span>
+        <a
+          href="/overview/customizing-prefix"
+          class="inline-flex items-center gap-1.5 font-sans text-xs font-normal text-[var(--vp-c-text-2)] no-underline hover:text-[var(--spec-accent)] hover:underline"
+        >
+          <span
+            aria-hidden="true"
+            class="text-[var(--spec-accent)]"
+            >↑</span
+          >
+          your prefix · rename it
+        </a>
       </div>
     </div>
 
@@ -100,7 +108,10 @@ const type = computed(() => entry.value?.type ?? props.type);
         class="type-mark"
         aria-hidden="true"
       />
-      {{ TYPE_LABEL[type] }}
+      <span class="hidden @max-[17rem]:inline sm:@max-[36rem]:inline">
+        {{ TYPE_LABEL[type]?.short }}
+      </span>
+      <span class="@max-[17rem]:hidden sm:@max-[36rem]:hidden">{{ TYPE_LABEL[type]?.long }}</span>
     </div>
   </div>
 </template>
@@ -114,9 +125,7 @@ const type = computed(() => entry.value?.type ?? props.type);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'head badge'
-    'types types';
+  grid-template-areas: 'head badge';
   align-items: center;
   gap: 18px 24px;
   margin: 22px 0 30px;
@@ -198,48 +207,12 @@ const type = computed(() => entry.value?.type ?? props.type);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--spec-accent) 20%, transparent);
 }
 
-.element-spec-types {
-  grid-area: types;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px dashed color-mix(in srgb, var(--spec-accent) 20%, var(--vp-c-divider));
-  z-index: 1;
-}
-
-.element-spec-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--vp-c-text-3);
-  border-radius: 8px;
-  transition: all 0.2s;
-}
-
-.element-spec-chip .type-mark {
-  opacity: 0.45;
-}
-
-.element-spec-chip.is-on {
-  color: var(--spec-accent);
-  background: color-mix(in srgb, var(--spec-accent) 14%, transparent);
-}
-
-.element-spec-chip.is-on .type-mark {
-  opacity: 1;
-}
-
 @media (max-width: 640px) {
   .element-spec {
     grid-template-columns: 1fr;
     grid-template-areas:
       'head'
-      'badge'
-      'types';
+      'badge';
     padding: 18px 18px 16px;
   }
   .element-spec-badge {

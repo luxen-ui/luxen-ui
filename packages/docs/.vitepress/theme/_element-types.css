@@ -2,10 +2,12 @@
    Element types — one palette and one mark per flavor
    ==============================================
 
-   Luxen elements come in four flavors (`type` in packages/ui/elements.json).
-   The sidebar, the page title badge, <ElementSpec>, <ElementFlavors> and
-   <ElementTypeGrid> all read their color from here, so a flavor looks the
-   same wherever it appears.
+   Luxen elements come in four flavors (`type` in packages/ui/elements.json),
+   shown under the names Native, Enhanced (`progressive`), Light (`custom`)
+   and Shadow — the values stay, only the labels are the docs' own.
+   The sidebar, the page title badge, <ElementSpec>, <ElementSpectrum>,
+   <PlatformFeatures> and <ElementTypeGrid> all read their color from here, so
+   a flavor looks the same wherever it appears.
 
    The hues walk from teal to magenta as encapsulation grows — native HTML,
    then light-DOM wrappers, then new tags, then Shadow DOM — and stay clear of
@@ -13,6 +15,12 @@
    4.5:1 against the page and the sidebar backgrounds, so it can color text. */
 
 :root {
+  /* Baseline status, as web-features reports it (the web platform page's
+     table). Kept apart from the flavor hues, and 4.5:1 on the page. */
+  --baseline-widely: #17703f;
+  --baseline-newly: #1d5bd0;
+  --baseline-limited: #a8500a;
+
   --type-native: oklch(0.5 0.12 165);
   --type-native-2: oklch(0.72 0.14 165);
   --type-progressive: oklch(0.5 0.17 255);
@@ -24,6 +32,10 @@
 }
 
 .dark {
+  --baseline-widely: #6fd39a;
+  --baseline-newly: #8fb3ff;
+  --baseline-limited: #f2a766;
+
   --type-native: oklch(0.8 0.13 165);
   --type-native-2: oklch(0.88 0.09 165);
   --type-progressive: oklch(0.78 0.12 255);
@@ -35,65 +47,83 @@
 }
 
 /* Any element carrying `data-type` exposes its flavor: `--type-accent` for
-   color, and the shape of its mark. Custom properties inherit, so the nearest
-   `data-type` wins — a chip inside a card of another flavor keeps its own. */
+   color, and how much of its mark is filled. Custom properties inherit, so the
+   nearest `data-type` wins — a chip inside a card of another flavor keeps its
+   own. */
 [data-type='native'] {
   --type-accent: var(--type-native);
   --type-accent-2: var(--type-native-2);
-  --type-mark-fill: var(--type-accent);
-  --type-mark-radius: 50%;
-  --type-mark-clip: none;
-  --type-mark-scale: 1;
+  --type-mark-fill: transparent;
 }
 
 [data-type='progressive'] {
   --type-accent: var(--type-progressive);
   --type-accent-2: var(--type-progressive-2);
-  --type-mark-fill: radial-gradient(
-    circle,
-    var(--type-accent) 0 30%,
-    transparent 31% 52%,
-    var(--type-accent) 53% 70%,
-    transparent 71%
-  );
-  --type-mark-radius: 50%;
-  --type-mark-clip: none;
-  --type-mark-scale: 1;
+  --type-mark-fill: conic-gradient(var(--type-accent) 0 25%, transparent 0);
 }
 
 [data-type='custom'] {
   --type-accent: var(--type-custom);
   --type-accent-2: var(--type-custom-2);
-  --type-mark-fill: var(--type-accent);
-  --type-mark-radius: 0;
-  --type-mark-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  --type-mark-scale: 1.15;
+  --type-mark-fill: conic-gradient(var(--type-accent) 0 50%, transparent 0);
 }
 
 [data-type='shadow'] {
   --type-accent: var(--type-shadow);
   --type-accent-2: var(--type-shadow-2);
   --type-mark-fill: var(--type-accent);
-  --type-mark-radius: 22%;
-  --type-mark-clip: none;
-  --type-mark-scale: 0.9;
 }
 
-/* The mark: a shape per flavor, so the type never rests on color alone.
-   - native: a plain dot — the HTML element itself.
-   - progressive: a dot in a ring — a wrapper around native HTML.
-   - custom: a diamond — a brand-new tag.
-   - shadow: a filled square — a sealed box, its shadow root. */
+/* The mark: an "eclipse" that fills as Luxen owns more of the element's DOM,
+   so the flavor never rests on color alone.
+   - Native: an empty ring — the HTML element itself, CSS only.
+   - Enhanced (`progressive`): a quarter — a Luxen tag around your native HTML.
+   - Light (`custom`): a half — a new tag, still in the light DOM.
+   - Shadow: full — a new tag with its own shadow root. */
 .type-mark {
   --type-mark-size: 0.625rem;
 
   display: inline-block;
   flex: none;
+  box-sizing: border-box;
   inline-size: var(--type-mark-size);
   block-size: var(--type-mark-size);
+  border: max(1.5px, calc(var(--type-mark-size) * 0.14)) solid var(--type-accent, currentColor);
+  border-radius: 50%;
   background: var(--type-mark-fill, currentColor);
-  border-radius: var(--type-mark-radius, 50%);
-  clip-path: var(--type-mark-clip, none);
-  scale: var(--type-mark-scale, 1);
   vertical-align: middle;
+}
+
+/* The Baseline mark, by `data-status`: a shape per status, so it never rests
+   on color alone either.
+   - widely: a filled dot — safe everywhere.
+   - newly: a ring — in every major browser, recently.
+   - limited: a dashed ring — not everywhere yet. */
+.baseline-mark {
+  --baseline-mark-size: 0.625rem;
+
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--baseline-mark-size);
+  block-size: var(--baseline-mark-size);
+  border: 2px solid var(--baseline-color, currentColor);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.baseline-mark[data-status='widely'] {
+  --baseline-color: var(--baseline-widely);
+
+  background: var(--baseline-color);
+}
+
+.baseline-mark[data-status='newly'] {
+  --baseline-color: var(--baseline-newly);
+}
+
+.baseline-mark[data-status='limited'] {
+  --baseline-color: var(--baseline-limited);
+
+  border-style: dashed;
 }

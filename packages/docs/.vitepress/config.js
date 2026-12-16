@@ -43,9 +43,12 @@ function group(text, items) {
 
 export default defineConfig({
   title: 'Luxen UI',
+  // Light on a first visit, whatever the system prefers; the header's toggle
+  // switches, and the choice is kept in localStorage.
+  appearance: { initialValue: 'light' },
   titleTemplate: ':title — Luxen UI',
   description:
-    'Native HTML, modern CSS, progressive custom elements. Shadow DOM only when it pays off. Rename the l- prefix to white-label your design system.',
+    'HTML-first design system: accessible UI components built on native HTML, modern CSS and custom elements. Rename the l- prefix to make it yours.',
 
   sitemap: {
     hostname: 'https://luxen-ui.com',
@@ -144,6 +147,7 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: 'Introduction', link: '/overview/introduction' },
+          { text: 'Built on the web platform', link: '/overview/web-platform' },
           { text: 'Installation', link: '/overview/installation' },
           { text: 'Using with Tailwind', link: '/overview/using-with-tailwind' },
           { text: 'Using with AI ✧', link: '/resources/agent-skills' },
@@ -278,7 +282,7 @@ export default defineConfig({
       {
         property: 'og:description',
         content:
-          'Native HTML, modern CSS, progressive custom elements. Shadow DOM only when it pays off. Rename the l- prefix to white-label your design system.',
+          'HTML-first design system: accessible UI components built on native HTML, modern CSS and custom elements. Rename the l- prefix to make it yours.',
       },
     ],
     ['meta', { property: 'og:url', content: 'https://luxen-ui.com/' }],
@@ -300,7 +304,7 @@ export default defineConfig({
       {
         name: 'twitter:description',
         content:
-          'Native HTML, modern CSS, progressive custom elements. Rename the l- prefix to white-label your design system.',
+          'HTML-first design system: accessible UI components built on native HTML, modern CSS and custom elements. Rename the l- prefix to make it yours.',
       },
     ],
     ['meta', { name: 'twitter:image', content: 'https://luxen-ui.com/og.png' }],
