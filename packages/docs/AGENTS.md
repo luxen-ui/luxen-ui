@@ -218,11 +218,11 @@ The full checklist (registry, metadata, accessibility fixture, tests, README tab
 
 - `.vitepress/theme/tailwind.css` — add `@import 'luxen-ui/css/<name>';` for a light-DOM element. Without it the element renders unstyled on its page, and no check fails.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
-- `overview/introduction.md` — add the element to the list on the introduction page.
+- `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
 
 The element tables in `README.md` are generated (`node packages/ui/scripts/generate-readme-tables.mjs --write`), never edited by hand.
 
-The homepage "N custom elements" count and the marquee in `LandingTerminal.vue` are **not** hand-maintained — they derive from `luxen-ui/metadata` (the rail lists every top-level custom element, i.e. `isCustomElement && !subItemOf`). Adding or removing an element in `packages/ui/elements.json` and rebuilding metadata (`cd packages/ui && pnpm run metadata`) updates the count automatically. Don't reintroduce a hardcoded list or number.
+The homepage figures (the element count in the header and in the "Next" block) and the Introduction's spectrum are **not** hand-maintained. They all come from `.vitepress/components/element-kinds.js`, which reads `luxen-ui/metadata`. Adding or removing an element in `packages/ui/elements.json` and rebuilding metadata (`cd packages/ui && pnpm run metadata`) updates every one of them. Don't reintroduce a hardcoded list or number. The same goes for the web-feature count on the Introduction's web platform card, computed from `platform.data.js`.
 
 ## Checklist Before Merging Element Docs
 

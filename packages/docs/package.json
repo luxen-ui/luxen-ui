@@ -17,6 +17,7 @@
   "devDependencies": {
     "@luxen-ui/design-tokens": "workspace:*",
     "@tailwindcss/vite": "catalog:",
-    "tailwindcss": "catalog:"
+    "tailwindcss": "catalog:",
+    "web-features": "catalog:"
   }
 }

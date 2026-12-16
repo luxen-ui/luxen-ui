@@ -282,6 +282,9 @@ catalogs:
     vitepress:
       specifier: 2.0.0-alpha.21
       version: 2.0.0-alpha.21
+    web-features:
+      specifier: ^3.50.0
+      version: 3.50.0
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
@@ -359,6 +362,9 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
+      web-features:
+        specifier: 'catalog:'
+        version: 3.50.0
 
   packages/ui:
     dependencies:
@@ -5899,6 +5905,9 @@ packages:
 
   w3c-keyname@2.2.8:
     resolution: {integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==}
+
+  web-features@3.50.0:
+    resolution: {integrity: sha512-fCdpO289HrqPqVqJScta63XIu1MNXlSKK1luCy9M8so/GPfDchj4ZDBnYJoUKC2Tw4XlcWszo9eG/MhZA9a1Jw==}
 
   webidl-conversions@3.0.1:
     resolution: {integrity: sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==}
@@ -11845,6 +11854,8 @@ snapshots:
       typescript: 7.0.2
 
   w3c-keyname@2.2.8: {}
+
+  web-features@3.50.0: {}
 
   webidl-conversions@3.0.1: {}
 
