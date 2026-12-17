@@ -74,6 +74,13 @@ export default defineConfig({
     },
     build: {
       assetsInlineLimit: 0,
+      // Vite minifies CSS with Lightning CSS, which reads this target, not
+      // browserslist. Below light-dark() support, it rewrites light-dark()
+      // into variables resolved where they are declared: a `scheme-dark` pane
+      // reading an inherited token then stays light in the build while it is
+      // dark in dev. These are the first releases with light-dark(), which
+      // Luxen's tokens need anyway. (Tailwind's own pass leaves it alone.)
+      cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
     },
   },
 
