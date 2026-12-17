@@ -167,7 +167,6 @@ const bubbleStyle = computed(() => ({
       <details
         v-if="preview === 'icon-chevron-down'"
         class="l-disclosure w-36"
-        data-marker="arrow"
         :style="paint('marker')"
       >
         <!-- VitePress's unlayered `.vp-doc summary { margin: 1rem 0 }` outranks a
