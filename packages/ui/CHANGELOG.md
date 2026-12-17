@@ -1,5 +1,70 @@
 # luxen-ui
 
+## 0.34.0
+
+### Minor Changes
+
+- c0b5020: `.l-button` draws a caret with `data-with-caret`
+  
+  Add `data-with-caret` to a button that opens a menu or a popover: it draws the system chevron after the label, in the label color, with no `<l-icon>` to add. The chevron turns while the button has `aria-expanded="true"`, which `l-dropdown` and `l-popover` set on their trigger (any other toggle sets it itself), and it turns without animation when reduced motion is requested. It takes the label color, slightly muted, or `--caret-color` to change it; in forced colors it takes the label's system color, grayed out with a disabled trigger. It hides while the button has `aria-busy="true"`, keeping the button's width, and a `data-icon-only` button holding an icon widens to fit it. It follows `--l-icon-chevron-down`; set `--caret-icon` on a button to swap that chevron, or on an ancestor to swap every caret inside.
+  
+  The native `.l-select` now reads `--caret-icon` the same way: set on an ancestor, it re-skins the select chevrons inside too, not only when set on the select itself.
+- d6856f4: `l-dialog`, `l-alert-dialog`: the panel zooms in as it fades, and closes in 150ms
+  
+  The panel now grows from `96%` to full size as it fades in, and shrinks back as it fades out. Before, the panel and the backdrop faded together on the same curve and read as one flat fade. Now the panel stands out as its own surface above the backdrop.
+  
+  Closing is shorter than opening: `--hide-duration` defaults to `150ms` instead of `200ms`, since the reader has already decided to close. `l-drawer` keeps its slide with no zoom and still closes in `200ms`. `prefers-reduced-motion` still turns every transition off.
+- d51f596: `.l-disclosure` shows its arrow marker by default
+  
+  A disclosure without `data-marker` used to have no marker at all: the browser's own triangle is hidden, so nothing showed that the summary opens. The arrow is now the default, and `data-marker="arrow"` can be dropped. A disclosure nested in the panel of another one now keeps its own marker, turn and placement. To keep a disclosure without a marker, add `data-marker="none"`. A disclosure that draws its own `summary::after` now gets the arrow's mask, fill, size and turn on it: override them in your rule.
+- d56943f: `<l-input-group>` gives a search field a clear button
+  
+  A `type="search"` input inside `l-input-group` now gets a clear button, injected after the input: shown while the field has a value and hidden when it is empty, disabled or read-only, a value set by code or a form reset included. Hidden, it keeps its room, so the field never changes width as you type. Clicking it empties the field, fires bubbling `input` and `change` events, so `v-model` (`.lazy` included) and React state follow, and puts focus back in the field. Escape in a field with a value clears it the same way and goes no further, so an enclosing `l-dialog` or `l-drawer` stays open; on an empty field, or when another listener already handled that Escape (a suggestion list closing), it is left alone. Add `without-clear` to the group to leave the button out.
+  
+  This changes existing search fields in a group: they gain the button and a Tab stop after the input. Unlike the browser's own search clear, the button works in every browser, is named "Clear" in the page's language and can be reached with Tab. It replaces the native one while the script runs; with `without-clear`, or without the script, the native clear stays. It is the same square as the `l-select` and `l-combobox` clear, draws `--l-icon-clear`, and takes `--clear-icon` on the group to swap the glyph (the native search clear inside a group now follows it too). In forced colors the glyph takes the system button text color.
+  
+  When a framework replaces the input rather than updating it (`v-if` / `v-else`, a changed `:key`), the group now wires the clear button and the password toggle to the new input; they used to stay on the detached one.
+  
+  The group also leaves 8px (`--l-spacing-2`) instead of half a character between an adornment and the text, so a leading icon no longer sits closer to the text than to the border.
+- b07ccb4: **Breaking:** `l-input-otp` → `l-otp-input`, `l-input-stepper` → `l-number-input`
+  
+  Field elements now put the kind of field first, then "input". `<l-number-input>` names what it wraps, an `<input type="number">`. The name "stepper" is kept for a future multi-step element. Behavior and styling are unchanged. The old names have no alias, so rename every use:
+  
+  | Before                                                                                  | After                                                                              |
+  | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+  | `<l-input-otp>`                                                                         | `<l-otp-input>`                                                                    |
+  | `import 'luxen-ui/input-otp'`                                                           | `import 'luxen-ui/otp-input'`                                                      |
+  | `@import 'luxen-ui/css/input-otp'`                                                      | `@import 'luxen-ui/css/otp-input'`                                                 |
+  | `.l-input-otp-cells`, `-cell`, `-separator`                                             | `.l-otp-input-cells`, `-cell`, `-separator`                                        |
+  | `InputOtp` class                                                                        | `OtpInput`                                                                         |
+  | `<l-input-stepper>`                                                                     | `<l-number-input>`                                                                 |
+  | `import 'luxen-ui/input-stepper'`                                                       | `import 'luxen-ui/number-input'`                                                   |
+  | `@import 'luxen-ui/css/input-stepper/<name>'` (`default`, `rounded`, `pill`)            | `@import 'luxen-ui/css/number-input/<name>'`                                       |
+  | `.l-input-stepper-decrement`, `-increment`, `-value`, `-track`, `-track-display`        | `.l-number-input-decrement`, `-increment`, `-value`, `-track`, `-track-display`    |
+  | `InputStepper` class, `InputStepperSize` type                                           | `NumberInput`, `NumberInputSize`                                                   |
+  | `StepperChangeEvent` (`luxen-ui/events`)                                                | `NumberInputChangeEvent`                                                           |
+  | `luxen-ui/input-otp/element`, `luxen-ui/input-stepper/element` (type imports)           | `luxen-ui/otp-input/element`, `luxen-ui/number-input/element`                      |
+  | CDN `cdn/elements/input-otp/`, `cdn/elements/input-stepper/`                            | `cdn/elements/otp-input/`, `cdn/elements/number-input/`                            |
+  | CDN `cdn/styles/elements/input-otp.css`, `cdn/styles/elements/input-stepper/<name>.css` | `cdn/styles/elements/otp-input.css`, `cdn/styles/elements/number-input/<name>.css` |
+  
+  The docs pages move to `/elements/otp-input` and `/elements/number-input`.
+  
+  If the `emitTypes` option of `luxen-ui/vite-plugin` wrote a typings file for you, delete it (or set `emitTypes.force: true` once) so the plugin writes it again with the new names. Without `force`, the plugin never overwrites an existing file, so the old one keeps importing `luxen-ui/input-otp/element` and fails to type-check.
+- 7fcd11d: `<l-tab-nav>`: new element, links to the sections of a page styled as tabs
+  
+  Wrap a `<nav>` holding a `<ul>` of in-page links. As the reader scrolls, the element sets `aria-current="location"` on the link of the section in view, and an underline (or a pill with `variant="enclosed"`) slides to it with CSS anchor positioning. A link can point to a section or to its heading. A followed link is marked at once, without the indicator passing every section on the way. With links to other pages, set `aria-current="page"` yourself: the element leaves it alone. `l-tabs` still switches panels in place.
+  
+  Before the script runs, the links work as plain anchors and the indicator is already drawn. Firefox moves the indicator without sliding; browsers without anchor positioning get a static underline or pill. Restyle with `--indicator-color`, `--indicator-thickness`, `--track-color`, `--track-thickness`, `--hover-color`, `--hover-inset`, `--duration` and `--easing`.
+
+### Patch Changes
+
+- 241f45a: `l-avatar`: initials centered on their capitals, whatever the font
+  
+  The initials of `l-avatar` are now centered on the height of their capital letters rather than on the font's line box. With a font whose ascent and descent are uneven, the letters used to sit up to a few pixels low or high; they are now centered within a pixel.
+- 0bb8405: `l-dialog`, `l-drawer`: no focus ring around the panel after a tap or a click
+  
+  `l-dialog`, `l-drawer` and `l-alert-dialog` no longer draw a focus ring around the whole panel when they are opened with a tap or a click. Safari put one there on every opening on a phone. The ring stays when the dialog is opened from the keyboard, a shortcut pressed anywhere in the page included, and comes back on the first key press after a pointer opening.
+
 ## 0.33.0
 
 ### Minor Changes
