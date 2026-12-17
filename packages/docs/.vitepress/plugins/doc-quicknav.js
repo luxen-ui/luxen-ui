@@ -7,17 +7,27 @@
  * wrappers around the rendered tokens:
  *
  *   <div class="doc-intro">…title, description, hero snippet…</div>
- *   <nav class="doc-quicknav" aria-label="Page sections">
- *     <a href="#options" target="_self" data-section="examples">Examples</a>
- *     <a href="#accessibility" data-section="accessibility">Accessibility</a>
- *     <a href="#api-reference" data-section="api">API reference</a>
- *   </nav>
+ *   <l-tab-nav class="doc-quicknav vp-raw">
+ *     <nav aria-label="Page sections">
+ *       <span class="l-tab-nav-indicator" aria-hidden="true"></span>
+ *       <ul>
+ *         <li><a href="#options" target="_self" data-section="examples" aria-current="location">Examples</a></li>
+ *         <li><a href="#accessibility" target="_self" data-section="accessibility">Accessibility</a></li>
+ *         <li><a href="#api-reference" target="_self" data-section="api">API reference</a></li>
+ *       </ul>
+ *     </nav>
+ *   </l-tab-nav>
  *   …every section, unchanged…
  *
  * Each top-level `##` belongs to the section its heading names; everything
- * else is an example. A link points at the first heading of its section. The
- * nav sticks under the header; theme/support/doc-quicknav.js follows the
- * scroll and scrolls on click.
+ * else is an example. A link points at the first heading of its section.
+ * `<l-tab-nav>` marks the link of the section in view; the nav sticks under
+ * the header, and theme/support/doc-quicknav.js scrolls on click.
+ *
+ * - The indicator span is written here rather than left to the element: Vue
+ *   hydrates this markup, and finds no child it did not render.
+ * - `vp-raw` keeps the prose styles of `.vp-doc` (list markers, item spacing,
+ *   underlined links) off the element.
  */
 
 const SECTIONS = [
@@ -58,12 +68,14 @@ export function docQuicknavPlugin(md) {
     };
 
     // VitePress's anchor rule has already given every heading its id.
-    const links = used.map((tab) => {
+    const links = used.map((tab, index) => {
       const first = sections.find((section) => section.tab === tab.id);
       const id = tokens[first.index].attrGet('id');
       // `target="_self"` keeps VitePress's router off these links: it would
-      // jump to the section and cut the quick nav's smooth scroll short.
-      return `<a href="#${id}" target="_self" data-section="${tab.id}">${tab.label}</a>`;
+      // jump to the section and cut the quick nav's smooth scroll short. The
+      // first link is current until the element follows the scroll.
+      const current = index === 0 ? ' aria-current="location"' : '';
+      return `<li><a href="#${id}" target="_self" data-section="${tab.id}"${current}>${tab.label}</a></li>`;
     });
 
     const intro = tokens.slice(0, sections[0].index);
@@ -71,7 +83,11 @@ export function docQuicknavPlugin(md) {
       html('<div class="doc-intro">'),
       ...intro,
       html('</div>'),
-      html(`<nav class="doc-quicknav" aria-label="Page sections">${links.join('')}</nav>`),
+      html(
+        `<l-tab-nav class="doc-quicknav vp-raw"><nav aria-label="Page sections">` +
+          `<span class="l-tab-nav-indicator" aria-hidden="true"></span>` +
+          `<ul>${links.join('')}</ul></nav></l-tab-nav>`,
+      ),
       ...tokens.slice(sections[0].index),
     ];
   });
