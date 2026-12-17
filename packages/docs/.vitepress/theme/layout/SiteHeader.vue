@@ -65,14 +65,11 @@ function onMenuSelect(event) {
           <button
             slot="trigger"
             type="button"
-            class="l-button site-header-button site-version"
+            class="l-button site-header-button site-version after:size-3.5"
+            data-with-caret
             :aria-label="`Version ${menu.text}`"
           >
             {{ menu.text }}
-            <l-icon
-              name="lucide:chevron-down"
-              class="text-sm text-[var(--vp-c-text-3)]"
-            ></l-icon>
           </button>
           <l-dropdown-item
             v-for="entry in menu.items"

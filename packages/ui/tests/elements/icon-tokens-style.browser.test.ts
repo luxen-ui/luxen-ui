@@ -8,6 +8,7 @@ import { HAS_BASE_SELECT } from './support/features.js';
 // no CSS, so the tokens and the light-DOM skins are imported here; the
 // shadow-DOM elements carry their own styles.
 import '../../src/css/tokens.css';
+import '../../src/css/elements/button.css';
 import '../../src/css/elements/disclosure.css';
 import '../../src/css/elements/select.css';
 import '../../src/css/elements/input.css';
@@ -99,6 +100,14 @@ describe('A brand re-skins a system icon once, on :root', () => {
         'summary',
       );
       expect(maskOf(summary, '::after')).toContain(SENTINEL['chevron-down']);
+    });
+
+    it('paints the .l-button caret', async () => {
+      const button = await mount(
+        '<button class="l-button" data-with-caret>Options</button>',
+        'button',
+      );
+      expect(maskOf(button, '::after')).toContain(SENTINEL['chevron-down']);
     });
 
     it.runIf(HAS_BASE_SELECT)('paints the native select caret', async () => {
@@ -236,6 +245,27 @@ describe('An element-level icon property still beats the token', () => {
     );
     expect(maskOf(select, '::picker-icon')).toContain('own-caret');
   });
+
+  it('lets --caret-icon set on an ancestor re-skin the .l-button carets inside', async () => {
+    const button = await mount(
+      `<div style='--caret-icon: url("data:,own-caret")'><button class="l-button" data-with-caret>Options</button></div>`,
+      'button',
+    );
+    expect(maskOf(button, '::after')).toContain('own-caret');
+  });
+
+  // One name, one reach: --caret-icon set on a toolbar re-skins the select
+  // carets in it as well as the button carets.
+  it.runIf(HAS_BASE_SELECT)(
+    'lets --caret-icon set on an ancestor re-skin the native select carets inside',
+    async () => {
+      const select = await mount(
+        `<div style='--caret-icon: url("data:,own-caret")'><select class="l-select"><option>France</option></select></div>`,
+        'select',
+      );
+      expect(maskOf(select, '::picker-icon')).toContain('own-caret');
+    },
+  );
 
   it('lets --chevron-icon re-skin one l-select', async () => {
     const el = await mount<LitElement>(

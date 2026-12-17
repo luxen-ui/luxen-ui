@@ -52,4 +52,75 @@
     --height: var(--_button-size-xl);
     --padding-inline: 0.875rem;
   }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  Caret
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* A trailing chevron for a button that opens a menu or a popover. It is the
+     system chevron the select, combobox and disclosure draw, at the select's
+     size, painted in the label color so it follows every variant and hover.
+     Decorative: `content: ''` adds no accessible text — the trigger's
+     `aria-expanded` already tells whether the menu is open. */
+  .l-button[data-with-caret] {
+    &::after {
+      content: '';
+      flex-shrink: 0;
+      inline-size: var(--l-form-control-icon-size);
+      block-size: var(--l-form-control-icon-size);
+      /* The glyph is painted through `color`, so --caret-color tints it apart
+         from the label. Unset, it is the label color made partly transparent:
+         a hint that leaves the label in front, in every variant (white on the
+         primary fill, red on the destructive one). Read at the use site, like
+         --caret-icon, so an ancestor can set it too. */
+      color: var(--caret-color, color-mix(in oklab, currentColor 80%, transparent));
+      background-color: currentColor;
+      /* Read at the use site, so --caret-icon set on the button or on any
+         ancestor (a toolbar, a whole page) re-skins this one chevron. */
+      mask: var(--caret-icon, var(--l-icon-chevron-down)) center / contain no-repeat;
+      transition: rotate 150ms ease-out;
+      /* Forced colors would repaint the fill with Canvas, hiding the glyph.
+         `preserve-parent-color` keeps the fill, and makes `currentColor` read
+         the system color the label got (ButtonText, GrayText once disabled). */
+      forced-color-adjust: preserve-parent-color;
+    }
+
+    /* l-dropdown and l-popover set `aria-expanded` on their trigger: the
+       chevron turns while the menu is open, with no script of its own. */
+    &[aria-expanded='true']::after {
+      rotate: 180deg;
+    }
+
+    /* A busy button shows a spinner, which says "wait": a caret beside it
+       would still say "open me". `visibility` keeps its room, so the button
+       keeps its width when the work ends. */
+    &[aria-busy='true']::after {
+      visibility: hidden;
+    }
+
+    /* `data-icon-only` makes the button a square: an icon and a caret would
+       not fit. With content of its own, the button widens to hold both, never
+       narrower than it is tall. A button holding the caret alone (the second
+       half of a split button) stays square. */
+    &[data-icon-only]:has(> *) {
+      width: auto;
+      min-inline-size: var(--height);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        transition: none;
+      }
+    }
+
+    /* A brand --caret-color would bypass the user's palette: go back to the
+       label's system color. */
+    @media (forced-colors: active) {
+      &::after {
+        color: currentColor;
+      }
+    }
+  }
 }

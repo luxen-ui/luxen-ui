@@ -1,13 +1,16 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- ambient *.css module for the side-effect CSS imports below.
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { emulateForcedColors } from './support/media.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
+import { userEvent } from './support/user-event.js';
 
 // `.l-button` is CSS only. This suite measures what the stylesheet promises on
 // the docs page: sizes, contrast and the edge kept for forced colors. Component
 // suites load no CSS, so the tokens and the skin are imported here.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/button.css';
+import '../../src/html/elements/dropdown/index.js';
+import '../../src/html/elements/dropdown-item/index.js';
 
 // --- color plumbing: composite down to the page surface, then measure -------
 const canvas = document.createElement('canvas');
@@ -143,4 +146,153 @@ describe('A button keeps its edge in forced colors (WCAG 1.4.11)', () => {
         .toBeGreaterThan(0.5);
     },
   );
+});
+
+describe('A button that opens a menu shows a caret', () => {
+  const caret = (button: Element) => getComputedStyle(button, '::after');
+
+  it('draws the system chevron after the label, and only with data-with-caret', () => {
+    mount(`
+      <button class="l-button" data-with-caret>Options</button>
+      <button class="l-button">Save</button>
+    `);
+    const [withCaret, without] = host.querySelectorAll('button');
+    expect(caret(withCaret).maskImage).toContain('data:image/svg+xml');
+    expect(caret(withCaret).width).toBe(caret(withCaret).height);
+    expect(parseFloat(caret(withCaret).width)).toBeGreaterThan(0);
+    expect(caret(without).content).toBe('none');
+  });
+
+  for (const scheme of SCHEMES) {
+    it.each(VARIANTS)(
+      `mutes the label color for it, and keeps it at 4.5:1 on the fill — "%s", ${scheme} (WCAG 1.4.11)`,
+      (variant: string) => {
+        mount(
+          `<button class="l-button" data-with-caret data-variant="${variant}">Options</button>`,
+          scheme,
+        );
+        const button = host.querySelector('button')!;
+        const label = parse(getComputedStyle(button).color);
+        const glyph = parse(caret(button).backgroundColor);
+        // The label's own hue, made lighter on the fill by its alpha.
+        for (const channel of [0, 1, 2]) expect(glyph[channel]).toBeCloseTo(label[channel], -1);
+        expect(glyph[3]).toBeLessThan(label[3]);
+
+        const fill = over(
+          parse(getComputedStyle(button).backgroundColor),
+          token('--l-color-surface'),
+        );
+        // WCAG 1.4.11 asks 3:1 of a graphic. The chevron keeps the 4.5:1 of
+        // text: muted, it still reads as firmly as its label's own words do.
+        expect(contrast(over(glyph, fill), fill)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+  }
+
+  it('paints it in --caret-color, set on the button or on an ancestor', () => {
+    mount(`
+      <button class="l-button" data-with-caret style="--caret-color: rgb(255, 0, 0)">Options</button>
+      <div style="--caret-color: rgb(0, 0, 255)">
+        <button class="l-button" data-with-caret>Options</button>
+      </div>
+    `);
+    const [own, inherited] = host.querySelectorAll('button');
+    expect(caret(own).backgroundColor).toBe('rgb(255, 0, 0)');
+    expect(caret(inherited).backgroundColor).toBe('rgb(0, 0, 255)');
+    // The label keeps its own color.
+    expect(getComputedStyle(own).color).not.toBe('rgb(255, 0, 0)');
+  });
+
+  it('hides it while the button is busy, and keeps the button width', () => {
+    mount(`
+      <button class="l-button" data-with-caret>Options</button>
+      <button class="l-button" data-with-caret aria-busy="true">Options</button>
+    `);
+    const [idle, busy] = host.querySelectorAll('button');
+    expect(caret(idle).visibility).toBe('visible');
+    expect(caret(busy).visibility).toBe('hidden');
+    expect(busy.getBoundingClientRect().width).toBe(idle.getBoundingClientRect().width);
+  });
+
+  it('widens an icon-only button to hold its icon and the caret', () => {
+    mount(`
+      <button class="l-button" data-icon-only data-with-caret aria-label="Settings">
+        <span style="inline-size: 1em; block-size: 1em"></span>
+      </button>
+      <button class="l-button" data-icon-only data-with-caret aria-label="More options"></button>
+    `);
+    const [iconAndCaret, caretOnly] = host.querySelectorAll('button');
+    const box = (el: Element) => el.getBoundingClientRect();
+    // The icon, the gap and the caret all fit inside the padding.
+    const icon = box(iconAndCaret.querySelector('span')!);
+    const style = getComputedStyle(iconAndCaret);
+    expect(box(iconAndCaret).width).toBeGreaterThanOrEqual(
+      icon.width +
+        parseFloat(style.columnGap) +
+        parseFloat(caret(iconAndCaret).width) +
+        2 * parseFloat(style.paddingInlineStart),
+    );
+    // A button holding the caret alone (the split button) stays square.
+    expect(box(caretOnly).width).toBe(box(caretOnly).height);
+  });
+
+  it('turns it while the l-dropdown it opens is open', async () => {
+    mount(`
+      <l-dropdown>
+        <button slot="trigger" class="l-button" data-with-caret>Options</button>
+        <l-dropdown-item>Edit</l-dropdown-item>
+      </l-dropdown>
+    `);
+    const button = host.querySelector('button')!;
+    await customElements.whenDefined('l-dropdown');
+    expect(caret(button).rotate).toBe('none');
+
+    await userEvent.click(button);
+    await expect.poll(() => caret(button).rotate).toBe('180deg');
+  });
+
+  describe('with reduced motion', () => {
+    afterEach(() => emulateReducedMotion(false));
+
+    it('turns it without animation', async () => {
+      mount('<button class="l-button" data-with-caret>Options</button>');
+      const button = host.querySelector('button')!;
+      expect(parseFloat(caret(button).transitionDuration)).toBeGreaterThan(0);
+
+      await emulateReducedMotion(true);
+      await expect.poll(() => caret(button).transitionDuration).toBe('0s');
+    });
+  });
+
+  describe('in forced colors (WCAG 1.4.11)', () => {
+    afterEach(() => emulateForcedColors(false));
+
+    // WebKit has no forced colors mode. A disabled trigger is painted in the
+    // system's disabled color, and its caret has to follow the label there too.
+    it.skipIf(!CSS.supports('forced-color-adjust', 'none')).each(['', 'disabled'])(
+      'keeps it visible, in the system color of the label — "%s"',
+      async (state: string) => {
+        mount(`<button class="l-button" data-with-caret ${state}>Options</button>`);
+        const button = host.querySelector('button')!;
+
+        await emulateForcedColors(true);
+        await expect.poll(() => caret(button).backgroundColor).toBe(getComputedStyle(button).color);
+        expect(parse(caret(button).backgroundColor)[3]).toBe(1);
+      },
+    );
+
+    // A brand color would bypass the user's palette: the system color wins.
+    it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+      'ignores --caret-color for the system color of the label',
+      async () => {
+        mount(
+          '<button class="l-button" data-with-caret style="--caret-color: rgb(255, 0, 0)">Options</button>',
+        );
+        const button = host.querySelector('button')!;
+
+        await emulateForcedColors(true);
+        await expect.poll(() => caret(button).backgroundColor).toBe(getComputedStyle(button).color);
+      },
+    );
+  });
 });

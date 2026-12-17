@@ -140,7 +140,8 @@ onMounted(async () => {
       :title="
         unthemed ? 'This page shows token defaults, so showcase themes are off here' : undefined
       "
-      class="l-button site-header-button"
+      class="l-button site-header-button max-md:after:hidden"
+      data-with-caret
     >
       <l-icon
         name="lucide:palette"
@@ -159,10 +160,6 @@ onMounted(async () => {
           >{{ theme.name }}</span
         >
       </span>
-      <l-icon
-        name="lucide:chevron-down"
-        class="hidden text-sm text-[var(--vp-c-text-3)] md:block"
-      ></l-icon>
     </button>
 
     <l-dropdown-label>Showcase theme</l-dropdown-label>
