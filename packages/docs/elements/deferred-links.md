@@ -7,8 +7,6 @@ description: Link obfuscation that keeps every link accessible. Destinations sta
 
 Hides link URLs from crawlers, keeping every link accessible.
 
-Use it for links crawlers should skip: faceted filters, account and legal links repeated on every page, email addresses.
-
 <ElementSpec element="deferred-links" />
 
 ::: code-group
@@ -61,6 +59,8 @@ import 'luxen-ui/deferred-links';
 ### Deferring links
 
 The URL of the link, encoded in base64 in `data-deferred-to`, goes back in `href` as soon as someone hovers, focuses, taps or clicks the link. No element wraps the links, so the page's layout and markup stay as they are.
+
+Use it for links crawlers should skip: faceted filters, account and legal links repeated on every page, email addresses.
 
 Leave `href="#"` on the link: without an `href`, an `<a>` is not a link for the browser, so the keyboard skips it and a screen reader does not announce it.
 

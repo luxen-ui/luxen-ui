@@ -11,7 +11,7 @@ import withFieldExample from '../.vitepress/examples/radio/WithField.html?raw'
 
 # Radio <Badge type="tip">&lt;input&gt;</Badge>
 
-Radios let users pick a single option from a set of mutually exclusive choices.
+Picks one option from a set of mutually exclusive choices.
 
 <ElementSpec element="radio" />
 

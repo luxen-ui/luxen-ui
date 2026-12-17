@@ -13,7 +13,7 @@ import storiesShoppable from '../.vitepress/examples/stories/StoriesShoppable.ht
 
 # Stories <Badge type="tip">&lt;l-stories&gt; &lt;l-story&gt; &lt;l-stories-viewer&gt;</Badge>
 
-Instagram-style web stories. A horizontal row of clickable thumbnails opens a fullscreen viewer that plays each video with a segmented progress bar, previous/next navigation, mute toggle, and auto-advance.
+A row of video stories that open in a fullscreen player.
 
 <ElementSpec element="stories" />
 

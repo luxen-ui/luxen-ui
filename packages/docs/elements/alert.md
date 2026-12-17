@@ -12,7 +12,7 @@ import alertDismissible from '../.vitepress/examples/alert/AlertDismissible.html
 
 # Alert <Badge type="tip">&lt;l-alert&gt;</Badge>
 
-Alerts display a contextual message inline, drawing attention with a semantic color and a leading icon. Commonly used for form feedback, status banners, and inline warnings.
+Shows a short message inline, such as a warning or a success.
 
 ::: code-group
 

@@ -4,9 +4,7 @@ outline: deep
 
 # Tree item <Badge type="tip">&lt;l-tree-item&gt;</Badge>
 
-A single node inside [`<l-tree>`](/elements/tree). Nested `<l-tree-item>` children become sub-nodes. See [Tree](/elements/tree) for examples and selection modes, and [Tree › Accessibility](/elements/tree#accessibility) for the criteria and the keyboard interactions: an item is never used on its own, so they are stated once, for the tree and its items together.
-
-Roles and ARIA states are set on `ElementInternals` and mirrored to DOM attributes, so both `[role="treeitem"]` and `[aria-selected]`/`[aria-expanded]`/`[aria-disabled]` selectors match. See [Tree › Selectors & testing](/elements/tree#selectors-testing).
+A single node inside [`<l-tree>`](/elements/tree).
 
 <ElementSpec element="tree-item" />
 

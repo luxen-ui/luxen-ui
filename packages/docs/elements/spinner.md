@@ -10,7 +10,7 @@ import spinnerCustom from '../.vitepress/examples/spinner/SpinnerCustom.html?raw
 
 # Spinner <Badge type="tip">&lt;l-spinner&gt;</Badge>
 
-Spinners are used to indicate an indeterminate loading state. Commonly used inside buttons, forms, or content areas while waiting for an asynchronous operation to complete.
+Shows that something is loading, for an unknown time.
 
 <ElementSpec element="spinner" />
 

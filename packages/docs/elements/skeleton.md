@@ -10,7 +10,7 @@ import skeletonCard from '../.vitepress/examples/skeleton/SkeletonCardExample.ht
 
 # Skeleton <Badge type="tip">&lt;l-skeleton&gt;</Badge>
 
-Skeletons are used as animated placeholders that mimic the shape of content while it loads. Commonly used to reduce perceived loading time in lists, cards, and dashboards.
+A placeholder shaped like the content while it loads.
 
 <ElementSpec element="skeleton" />
 

@@ -15,7 +15,7 @@ import notDefinedCss from 'luxen-ui/css/slider?raw'
 
 # Slider <Badge type="tip">&lt;l-slider&gt;</Badge>
 
-Sliders let users pick a numeric value — or a min–max range — by dragging a thumb along a track.
+Picks a value, or a range, by dragging a thumb along a track.
 
 <ElementSpec element="slider" />
 

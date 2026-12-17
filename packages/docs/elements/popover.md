@@ -12,7 +12,7 @@ import popoverMegaMenu from '../.vitepress/examples/popover/PopoverMegaMenu.html
 
 # Popover <Badge type="tip">&lt;l-popover&gt;</Badge>
 
-Popovers are used to display rich interactive content in a floating panel anchored to a trigger element. Commonly used for mini forms, additional details, and contextual controls. Dismissed by clicking outside.
+A floating panel of interactive content, anchored to a trigger.
 
 <ElementSpec element="popover" />
 

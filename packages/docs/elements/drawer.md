@@ -12,7 +12,7 @@ import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
 
 # Drawer <Badge type="tip">&lt;l-drawer&gt;</Badge>
 
-Drawers display supplementary content in a panel that slides in from a screen edge. Commonly used for navigation menus, filters, and detail views without leaving the current page.
+A panel that slides in from an edge of the screen.
 
 <ElementSpec element="drawer" />
 

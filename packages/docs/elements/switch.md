@@ -11,7 +11,7 @@ import rtlExample from '../.vitepress/examples/switch/Rtl.html?raw'
 
 # Switch <Badge type="tip">&lt;input&gt;</Badge>
 
-Switches toggle a single setting on or off, taking effect immediately.
+Toggles a setting on or off, with immediate effect.
 
 <ElementSpec element="switch" />
 

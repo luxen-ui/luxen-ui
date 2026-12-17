@@ -14,7 +14,7 @@ import qrCodeSticker from '../.vitepress/examples/qr-code/QrCodeSticker.html?raw
 
 # QR Code <Badge type="tip">&lt;l-qr-code&gt;</Badge>
 
-Encodes a URL or short text into an image a phone camera reads, drawn as SVG in the browser.
+Encodes a URL or short text into a QR code.
 
 <ElementSpec element="qr-code" />
 
@@ -224,6 +224,8 @@ import 'luxen-ui/qr-code';
 <ApiTable element="qr-code" section="slots" />
 
 ### CSS parts
+
+The code is drawn as SVG in the browser.
 
 <ApiTable element="qr-code" section="cssParts" />
 

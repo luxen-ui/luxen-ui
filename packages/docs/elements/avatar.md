@@ -16,7 +16,7 @@ import avatarColors from '../.vitepress/examples/avatar/AvatarColors.html?raw'
 
 # Avatar <Badge type="tip">&lt;l-avatar&gt;</Badge>
 
-Avatars are used to represent a user or entity with a profile image, initials, or icon fallback. Commonly used in headers, comments, contact lists, and user cards.
+Represents a person or an entity with an image, initials or an icon.
 
 <ElementSpec element="avatar" />
 

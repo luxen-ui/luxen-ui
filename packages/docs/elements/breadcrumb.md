@@ -12,9 +12,7 @@ import breadcrumbCustomLinks from '../.vitepress/examples/breadcrumb/BreadcrumbC
 
 # Breadcrumb <Badge type="tip">&lt;nav&gt;</Badge>
 
-A breadcrumb shows the current page's position in the site hierarchy and lets users step back up the trail. Commonly used at the top of content pages, product categories, and settings sections.
-
-Built on native markup — a `<nav>` landmark wrapping an ordered list of links — following the [WAI-ARIA breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/). No JavaScript required.
+Shows where the current page sits in the site hierarchy.
 
 <ElementSpec element="breadcrumb" />
 

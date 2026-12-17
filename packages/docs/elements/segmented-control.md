@@ -12,7 +12,7 @@ import toolbar from '../.vitepress/examples/segmented-control/Toolbar.html?raw'
 
 # Segmented control <Badge type="tip">&lt;l-segmented-control&gt;</Badge>
 
-A hybrid between a button group, radio buttons, and tabs: pick one of a few closely related options or views, and **the selection applies immediately**. A sliding pill marks the active segment.
+Picks one of a few options and applies it immediately.
 
 <ElementSpec element="segmented-control" />
 

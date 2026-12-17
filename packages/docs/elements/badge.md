@@ -13,7 +13,7 @@ import badgePill from '../.vitepress/examples/badge/BadgePill.html?raw'
 
 # Badge <Badge type="tip">&lt;l-badge&gt;</Badge>
 
-Badges are used to draw attention and display statuses or counts. Commonly used in tabular data, lists, and navigation to indicate state or category.
+Shows a status or a count.
 
 ::: code-group
 

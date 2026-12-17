@@ -10,7 +10,7 @@ import progressBarVertical from '../.vitepress/examples/progress/ProgressBarVert
 
 # Progress <Badge type="tip">&lt;progress&gt;</Badge>
 
-Progress bars are used to indicate the completion status of a task. Commonly used for file uploads, multi-step processes, and loading indicators with a known duration.
+Shows how far a task has progressed.
 
 <ElementSpec element="progress" />
 

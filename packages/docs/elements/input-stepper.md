@@ -29,7 +29,7 @@ const notDefinedCss = [
 
 # Input stepper <Badge type="tip">&lt;l-input-stepper&gt;</Badge>
 
-A stepper control that enhances a native `<input type="number">` with decrement/increment buttons and an animated number track.
+A number input with decrement and increment buttons.
 
 <ElementSpec element="input-stepper" />
 

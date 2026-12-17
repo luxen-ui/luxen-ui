@@ -11,7 +11,7 @@ import closeButtonCircle from '../.vitepress/examples/close-button/CloseButtonCi
 
 # Close button <Badge type="tip">&lt;button&gt;</Badge>
 
-Close buttons are used to dismiss overlays such as dialogs, drawers, toasts, and popovers. They render a close icon without any visible label.
+Dismisses an overlay, such as a dialog, a drawer or a toast.
 
 <ElementSpec element="close-button" />
 

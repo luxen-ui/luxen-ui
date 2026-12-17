@@ -11,7 +11,7 @@ import dividerWithText from '../.vitepress/examples/divider/DividerWithText.html
 
 # Divider <Badge type="tip">&lt;l-divider&gt;</Badge>
 
-Dividers are used to visually separate groups of content with a horizontal or vertical line. They can include an optional text label.
+Separates groups of content with a line.
 
 <ElementSpec element="divider" />
 

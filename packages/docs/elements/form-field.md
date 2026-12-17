@@ -9,7 +9,7 @@ import stackedExample from '../.vitepress/examples/form-field/Stacked.html?raw'
 
 # Form Field <Badge type="tip">&lt;l-form-field&gt;</Badge>
 
-Wraps a label, a control and optional messages. It wires the accessibility (`id`/`for`, `aria-describedby`, `aria-invalid`, required indicator) and picks an inline or stacked layout from the control type.
+Wraps a label, a control and its messages.
 
 <ElementSpec element="form-field" />
 

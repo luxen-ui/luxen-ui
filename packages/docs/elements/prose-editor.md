@@ -12,7 +12,7 @@ import proseEditorForm from '../.vitepress/examples/prose-editor/ProseEditorForm
 
 # Prose Editor <Badge type="tip">&lt;l-prose-editor&gt;</Badge>
 
-A rich text editor built on [Tiptap](https://tiptap.dev) (ProseMirror). Form-associated — its value is the editor HTML, so it submits inside a `<form>` like a native field.
+A rich text editor.
 
 ::: code-group
 

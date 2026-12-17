@@ -12,7 +12,7 @@ import withFieldExample from '../.vitepress/examples/input/WithField.html?raw'
 
 # Input <Badge type="tip">&lt;input&gt;</Badge>
 
-Inputs let users enter and edit text, numbers, dates, and other single-line values.
+A single-line field for text, numbers, dates and other values.
 
 <ElementSpec element="input" />
 

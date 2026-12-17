@@ -40,7 +40,7 @@ onMounted(() => {
 
 # Rating <Badge type="tip">&lt;l-rating&gt;</Badge>
 
-Ratings are used to display or collect a score on a star-based scale. Commonly used for product reviews, feedback forms, and satisfaction surveys.
+Shows or collects a star rating.
 
 <ElementSpec element="rating" />
 

@@ -14,7 +14,7 @@ import treeExpandIcons from '../.vitepress/examples/tree/TreeExpandIcons.html?ra
 
 # Tree <Badge type="tip">&lt;l-tree&gt;</Badge>
 
-Tree views present hierarchical data like file explorers, navigation menus, and taxonomies. Each node expands/collapses to reveal nested items and can be selected in several ways.
+Shows hierarchical data as nodes that expand and collapse.
 
 <ElementSpec element="tree" />
 
