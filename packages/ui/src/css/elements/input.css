@@ -295,7 +295,10 @@
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    gap: 0.5ch;
+    /* The space between an adornment and the text: a step of the spacing
+       scale, so a leading icon does not sit closer to the text than to the
+       border (0.5ch left it at 5px against the 12px padding). */
+    gap: var(--l-spacing-2);
     inline-size: 100%;
     block-size: var(--height);
     padding-inline: var(--l-form-control-padding-inline);

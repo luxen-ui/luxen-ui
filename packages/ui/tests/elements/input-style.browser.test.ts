@@ -147,7 +147,7 @@ for (const [name, markup] of Object.entries(FIELDS)) {
   );
 }
 
-describe('The buttons of l-input-group', () => {
+describe('The adornments of l-input-group', () => {
   it('give the password toggle a square of 24px or more at the smallest size (WCAG 2.5.8)', async () => {
     mount(`
       <l-input-group password-toggle size="xs">
@@ -232,6 +232,17 @@ describe('The buttons of l-input-group', () => {
       expect(parse(glyph.backgroundColor)).toEqual(parse(getComputedStyle(button).color));
     },
   );
+
+  it('leave 8px between a leading icon and the text', () => {
+    mount(`
+      <l-input-group>
+        <l-icon name="lucide:search"></l-icon>
+        <input type="search" aria-label="Search machines" />
+      </l-input-group>`);
+    const icon = host.querySelector('l-icon')!.getBoundingClientRect();
+    const input = host.querySelector('input')!.getBoundingClientRect();
+    expect(input.left - icon.right).toBe(8);
+  });
 
   it('never let the group exceed a narrow container (WCAG 1.4.10 / RGAA 10.11)', () => {
     mount(`

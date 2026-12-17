@@ -3,8 +3,14 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { cls, tagName } from '../../registry.js';
 
-/** The platform's own `value` accessor, below any instance-level wrapper. */
-const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+/**
+ * The platform's own `value` accessor, below any instance-level wrapper. Read
+ * on first use, not at module scope: there is no `HTMLInputElement` on the
+ * server, and importing this module there must not throw.
+ */
+let nativeValueAccessor: PropertyDescriptor | undefined;
+const nativeValue = () =>
+  (nativeValueAccessor ??= Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!);
 
 /**
  * @summary Groups a text input with leading or trailing adornments — icons, units, buttons — inside one bordered field.
@@ -66,10 +72,18 @@ export class InputGroup extends LuxenElement {
   private _form: HTMLFormElement | null = null;
   private _setupTimer = 0;
   private _observer: MutationObserver | null = null;
+  /** Watches the group's children, so an input a framework swaps in gets set up. */
+  private _childObserver: MutationObserver | null = null;
 
   override connectedCallback() {
     super.connectedCallback();
     this.addEventListener('click', this._onGroupClick);
+    // A framework may replace the input rather than update it (`v-if` /
+    // `v-else`, a changed `:key`): the buttons would stay wired to the
+    // detached one. Our own button insertions fire this too; they leave the
+    // input unchanged, so they cost one query.
+    this._childObserver ??= new MutationObserver(() => this._onChildrenChange());
+    this._childObserver.observe(this, { childList: true, subtree: true });
     // Children may not be parsed yet when the element upgrades mid-parse: try
     // synchronously, then retry once on a macrotask. setTimeout, not rAF — rAF
     // is suspended in hidden documents, so the element would stay inert there.
@@ -82,11 +96,23 @@ export class InputGroup extends LuxenElement {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onGroupClick);
     clearTimeout(this._setupTimer);
+    this._childObserver?.disconnect();
+    this._teardownInput();
+  }
+
+  /** Drop every hook on the current input: its observer, buttons and listeners. */
+  private _teardownInput() {
     this._observer?.disconnect();
-    this._observer = null;
     this._teardownToggle();
     this._teardownClear();
     this._input = null;
+  }
+
+  private _onChildrenChange() {
+    if (this.querySelector('input') === this._input) return;
+    clearTimeout(this._setupTimer);
+    this._teardownInput();
+    this._trySetup();
   }
 
   /** @returns true when setup ran or was already done; false to schedule a retry. */
@@ -185,7 +211,9 @@ export class InputGroup extends LuxenElement {
       this._clearBtn = this._createClearButton();
       input.after(this._clearBtn);
       input.addEventListener('input', this._onInputValue);
-      input.addEventListener('keydown', this._onInputKeyDown);
+      // On the group, not the input: every listener on the input itself runs
+      // first, whenever it was added, so its `preventDefault()` is seen.
+      this.addEventListener('keydown', this._onKeyDown);
       this._form = input.form;
       this._form?.addEventListener('reset', this._onFormReset);
       this._watchValue(input);
@@ -223,9 +251,9 @@ export class InputGroup extends LuxenElement {
     this._clearBtn.removeEventListener('click', this._onClearClick);
     this._clearBtn.remove();
     this._clearBtn = null;
+    this.removeEventListener('keydown', this._onKeyDown);
     if (this._input) {
       this._input.removeEventListener('input', this._onInputValue);
-      this._input.removeEventListener('keydown', this._onInputKeyDown);
       this._unwatchValue(this._input);
     }
     this._form?.removeEventListener('reset', this._onFormReset);
@@ -240,7 +268,7 @@ export class InputGroup extends LuxenElement {
    */
   private _watchValue(input: HTMLInputElement) {
     this._valueBefore = Object.getOwnPropertyDescriptor(input, 'value');
-    const inner = this._valueBefore?.set ? this._valueBefore : nativeValue;
+    const inner = this._valueBefore?.set ? this._valueBefore : nativeValue();
     const onSet = () => this._syncClear();
     this._valueWatch = {
       configurable: true,
@@ -267,9 +295,12 @@ export class InputGroup extends LuxenElement {
   }
 
   /**
-   * Empty the input as a user edit: focus first (the button hides once the
-   * value is gone, and focus must not fall to the page), then a bubbling
-   * `input` so `v-model` and React state follow. The value goes through the
+   * Empty the input as a committed user edit: focus first (the button hides
+   * once the value is gone, and focus must not fall to the page), then a
+   * bubbling `input` so `v-model` and React state follow, then `change`, as
+   * `l-combobox`'s clear does: a value set by script is not a user edit, so the
+   * browser would never fire `change` for it on blur, and `v-model.lazy` or a
+   * `change` listener would keep the old text. The value goes through the
    * platform setter, below any instance wrapper: React's tracker would
    * otherwise record '' and drop the `input` as "no change".
    */
@@ -277,10 +308,11 @@ export class InputGroup extends LuxenElement {
     const input = this._input;
     if (!input) return;
     input.focus();
-    nativeValue.set!.call(input, '');
+    nativeValue().set!.call(input, '');
     input.dispatchEvent(
       new InputEvent('input', { bubbles: true, composed: true, inputType: 'deleteContent' }),
     );
+    input.dispatchEvent(new Event('change', { bubbles: true }));
     this._syncClear();
   }
 
@@ -296,11 +328,14 @@ export class InputGroup extends LuxenElement {
   /**
    * Escape clears a field that has a value, and goes no further: an enclosing
    * `l-dialog` or `l-drawer` stays open. On an empty field it is left alone, so
-   * the next Escape closes the dialog.
+   * the next Escape closes the dialog. An Escape another listener already
+   * handled (a suggestion list closing, `preventDefault()`) is left alone too:
+   * one key press, one action.
    */
-  private _onInputKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.isComposing || !this._input) return;
-    if (!this._canClear(this._input)) return;
+  private _onKeyDown = (event: KeyboardEvent) => {
+    const input = this._input;
+    if (event.key !== 'Escape' || event.target !== input || !input) return;
+    if (event.isComposing || event.defaultPrevented || !this._canClear(input)) return;
     event.preventDefault();
     event.stopPropagation();
     this._clear();

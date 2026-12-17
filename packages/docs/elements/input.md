@@ -76,12 +76,7 @@ Add `password-toggle` on `l-input-group` — a show/hide button is injected when
 
 ### Clear button
 
-A `type="search"` input in `l-input-group` gets a clear button when JavaScript loads. Add `without-clear` on the group to leave it out.
-
-- **Shown** while the field has a value, a value set by code included; hidden when it is empty, disabled or read-only.
-- **Clearing** empties the field, fires a bubbling `input` event (`v-model` and React state follow) and puts focus back in the field.
-- **Escape** in a field with a value clears it and goes no further, so an enclosing `l-dialog` stays open; on an empty field, Escape closes the dialog.
-- **With `without-clear`, or without JavaScript**, the field keeps the browser’s own clear button.
+A `type="search"` input in `l-input-group` gets a clear button while it has a value. Clearing fires `input` and `change`, so `v-model` follows. Add `without-clear` on the group to leave it out.
 
 <ComponentWrapper :html="searchClearExample" />
 

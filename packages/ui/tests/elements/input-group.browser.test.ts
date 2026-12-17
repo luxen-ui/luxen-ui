@@ -118,6 +118,60 @@ describe('l-input-group survives being moved in the DOM', () => {
   });
 });
 
+describe('l-input-group follows an input a framework swaps in', () => {
+  // What Vue does on `v-if` / `v-else` or a changed `:key`: the input node is
+  // replaced, not updated.
+  function swapInput(attrs: string) {
+    const next = document.createElement('div');
+    next.innerHTML = `<input ${attrs} />`;
+    input().replaceWith(next.firstElementChild!);
+  }
+
+  it('gives the new search input a working clear button', async () => {
+    await mount(SEARCH_GROUP());
+    swapInput('type="search" aria-label="Search serial numbers"');
+    await settle();
+
+    await userEvent.click(input());
+    await userEvent.keyboard('L-204');
+    await settle();
+    expect(clearOffered()).toBe(true);
+    expect(el().querySelectorAll('button')).toHaveLength(1);
+
+    await userEvent.click(clearBtn());
+    await settle();
+    expect(input().value).toBe('');
+    expect(deepActiveElement()).toBe(input());
+  });
+
+  it('clears the new input with Escape and keeps that Escape from an enclosing dialog', async () => {
+    await mount(SEARCH_GROUP());
+    swapInput('type="search" aria-label="Search serial numbers" value="L-204"');
+    await settle();
+    // Where an enclosing l-dialog listens: the browser's own search clear
+    // empties the field too, but lets the Escape through.
+    const escapes: KeyboardEvent[] = [];
+    host.addEventListener('keydown', (e) => e.key === 'Escape' && escapes.push(e));
+
+    await userEvent.click(input());
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(input().value).toBe('');
+    expect(escapes).toHaveLength(0);
+  });
+
+  it('wires the password toggle to the new input', async () => {
+    await mount(PASSWORD_GROUP);
+    swapInput('type="password" aria-label="New password" value="correct horse"');
+    await settle();
+
+    await userEvent.click(toggleBtn());
+    await settle();
+    expect(input().type).toBe('text');
+    expect(el().querySelectorAll('button')).toHaveLength(1);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Immediate-disconnect guard
 // ---------------------------------------------------------------------------
@@ -214,6 +268,21 @@ describe('A user can empty the field with the clear button', () => {
     expect(events[0].bubbles).toBe(true);
     expect(deepActiveElement()).toBe(input());
     expect(clearOffered()).toBe(false);
+  });
+
+  it('fires one change event, as a committed edit, and none more when the field loses focus', async () => {
+    await mount(`${SEARCH_GROUP('Lathe')}<button>Next</button>`);
+    const changes: Event[] = [];
+    host.addEventListener('change', (e) => changes.push(e));
+
+    await userEvent.click(clearBtn());
+    await settle();
+    expect(changes).toHaveLength(1);
+    expect(changes[0].target).toBe(input());
+
+    await userEvent.click(page.getByRole('button', { name: 'Next' }));
+    await settle();
+    expect(changes).toHaveLength(1);
   });
 
   it('injects no button with without-clear', async () => {
@@ -329,6 +398,31 @@ describe('Escape empties the field before it closes a dialog', () => {
     await settle();
     expect(input().value).toBe('');
     expect(events).toHaveLength(1);
+  });
+
+  it('leaves an Escape another listener already handled, such as a suggestion list closing', async () => {
+    await mount(SEARCH_GROUP('Lathe'));
+    // Added after the group upgraded, so it runs after any listener the group
+    // might have put on the input itself.
+    input().addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') e.preventDefault();
+    });
+    await userEvent.click(input());
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(input().value).toBe('Lathe');
+  });
+
+  it('fires change too when Escape clears the field', async () => {
+    await mount(SEARCH_GROUP('Lathe'));
+    const changes: Event[] = [];
+    host.addEventListener('change', (e) => changes.push(e));
+    await userEvent.click(input());
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(changes).toHaveLength(1);
   });
 
   it('closes the dialog when the field is already empty', async () => {
