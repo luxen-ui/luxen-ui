@@ -59,9 +59,9 @@ Visit https://luxen-ui.com to explore the documentation.
 | Icon              | `<l-icon>`              | ⬢ Custom HTML Element (with Shadow DOM) |
 | Input             | `<input>`               | ⏣ Native HTML Element                   |
 | Input group       | `<l-input-group>`       | ⬡ Progressive Custom HTML Element       |
-| Input OTP         | `<l-input-otp>`         | ⬡ Progressive Custom HTML Element       |
-| Input stepper     | `<l-input-stepper>`     | ⬡ Progressive Custom HTML Element       |
 | Kbd               | `<kbd>`                 | ⏣ Native HTML Element                   |
+| Number input      | `<l-number-input>`      | ⬡ Progressive Custom HTML Element       |
+| OTP input         | `<l-otp-input>`         | ⬡ Progressive Custom HTML Element       |
 | Popover           | `<l-popover>`           | ⬢ Custom HTML Element (with Shadow DOM) |
 | Progress          | `<progress>`            | ⏣ Native HTML Element                   |
 | Prose editor      | `<l-prose-editor>`      | ⬢ Custom HTML Element (with Shadow DOM) |

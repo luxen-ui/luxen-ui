@@ -213,13 +213,13 @@ const bubbleStyle = computed(() => ({
       :style="paint('close')"
     />
 
-    <l-input-stepper v-else-if="preview === 'icon-increment' || preview === 'icon-decrement'">
+    <l-number-input v-else-if="preview === 'icon-increment' || preview === 'icon-decrement'">
       <input
         type="number"
         value="2"
         aria-label="Quantity"
       />
-    </l-input-stepper>
+    </l-number-input>
 
     <!-- Tooltip: the bubble and its arrow above an icon-only button. -->
     <div

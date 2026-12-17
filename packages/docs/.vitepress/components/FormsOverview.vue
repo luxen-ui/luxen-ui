@@ -151,7 +151,7 @@ const attr = (on) => (on ? '' : null);
       </l-form-field>
 
       <!-- Number — a unit suffix inside l-input-group. Error tightens max so the
-           value (170) overflows, like the stepper. -->
+           value (170) overflows, like the number input. -->
       <l-form-field :invalid="attr(invalid)">
         <label>Input number</label>
         <l-input-group :size="size">
@@ -367,11 +367,11 @@ const attr = (on) => (on ? '' : null);
         </p>
       </fieldset>
 
-      <!-- Input stepper — value stays "5"; Error just tightens max so it is
+      <!-- Number input — value stays "5"; Error just tightens max so it is
            invalid (rangeOverflow), toggling only the styling, not the value. -->
       <l-form-field :invalid="attr(invalid)">
         <label>Quantity</label>
-        <l-input-stepper :size="size">
+        <l-number-input :size="size">
           <input
             type="number"
             min="0"
@@ -380,7 +380,7 @@ const attr = (on) => (on ? '' : null);
             :required="required"
             :disabled="disabled"
           />
-        </l-input-stepper>
+        </l-number-input>
         <p class="l-hint">{{ hint }}</p>
         <p class="l-error">{{ error }}</p>
       </l-form-field>

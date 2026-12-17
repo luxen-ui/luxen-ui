@@ -83,25 +83,25 @@ describe('postcss-plugin-prefix — @scope prelude rewriting (RFC custom-prefix)
   });
 
   it('rewrites every root in a comma-separated + attribute-qualified prelude', () => {
-    // The real `input-stepper/default.css` form.
+    // The real `number-input/default.css` form.
     const css =
-      "@scope (l-input-stepper:not([appearance]), l-input-stepper[appearance='default']) { :scope {} }";
+      "@scope (l-number-input:not([appearance]), l-number-input[appearance='default']) { :scope {} }";
     const out = run(css, { elementPrefix: 'po', cssPrefix: 'p' });
-    expect(out).toContain('po-input-stepper:not([appearance])');
-    expect(out).toContain("po-input-stepper[appearance='default']");
+    expect(out).toContain('po-number-input:not([appearance])');
+    expect(out).toContain("po-number-input[appearance='default']");
     // No `l-` element root survives anywhere in the prelude (catches a
     // partial rewrite where only the first comma-separated root is touched).
-    expect(out).not.toContain('l-input-stepper');
+    expect(out).not.toContain('l-number-input');
   });
 
   it('rewrites roots wrapped in `:not(:defined)` (unregistered-element guard form)', () => {
-    // The second `@scope` block in `input-stepper/default.css`.
+    // The second `@scope` block in `number-input/default.css`.
     const css =
-      "@scope (l-input-stepper:not(:defined):not([appearance]), l-input-stepper:not(:defined)[appearance='default']) { :scope {} }";
+      "@scope (l-number-input:not(:defined):not([appearance]), l-number-input:not(:defined)[appearance='default']) { :scope {} }";
     const out = run(css, { elementPrefix: 'po', cssPrefix: 'p' });
-    expect(out).toContain('po-input-stepper:not(:defined):not([appearance])');
-    expect(out).toContain("po-input-stepper:not(:defined)[appearance='default']");
-    expect(out).not.toContain('l-input-stepper');
+    expect(out).toContain('po-number-input:not(:defined):not([appearance])');
+    expect(out).toContain("po-number-input:not(:defined)[appearance='default']");
+    expect(out).not.toContain('l-number-input');
   });
 
   it('rewrites the root with the element prefix and a `.l-` limit with the css prefix', () => {

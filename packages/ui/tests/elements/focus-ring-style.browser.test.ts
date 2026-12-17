@@ -11,7 +11,7 @@ import { userEvent } from './support/user-event.js';
 // default).
 import '../../src/css/tokens.css';
 import '../../src/css/base/_base.css';
-import '../../src/css/elements/input-otp.css';
+import '../../src/css/elements/otp-input.css';
 import '../../src/css/elements/button.css';
 import '../../src/css/elements/checkbox.css';
 import '../../src/css/elements/disclosure.css';
@@ -22,7 +22,7 @@ import '../../src/html/elements/carousel/index.js';
 import '../../src/html/elements/carousel-item/index.js';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/input-otp/index.js';
+import '../../src/html/elements/otp-input/index.js';
 import '../../src/html/elements/dialog/index.js';
 import { deepActiveElement } from './support/a11y.js';
 
@@ -90,7 +90,7 @@ async function mount(markup: string, style = ''): Promise<void> {
   host.innerHTML = `<button type="button">Before</button>${markup}`;
   document.body.append(host);
   const elements = host.querySelectorAll<HTMLElement & { updateComplete?: Promise<unknown> }>(
-    'l-tag, l-slider, l-rating, l-carousel, l-select, l-combobox, l-input-otp',
+    'l-tag, l-slider, l-rating, l-carousel, l-select, l-combobox, l-otp-input',
   );
   await Promise.all(
     Array.from(elements, async (el) => {
@@ -239,14 +239,14 @@ describe('The active option of a listbox', () => {
   });
 });
 
-describe('The active cell of l-input-otp', () => {
+describe('The active cell of l-otp-input', () => {
   // The cell's border and halo fade in over 150ms.
   const settleTransition = () => new Promise((r) => setTimeout(r, 250));
 
   it('looks focused like a text field: ring-colored border and halo', async () => {
-    await mount('<l-input-otp><input aria-label="Code"></l-input-otp>');
+    await mount('<l-otp-input><input aria-label="Code"></l-otp-input>');
     await settleTransition();
-    const cell = host.querySelector<HTMLElement>('.l-input-otp-cell[data-active]')!;
+    const cell = host.querySelector<HTMLElement>('.l-otp-input-cell[data-active]')!;
     const cs = getComputedStyle(cell);
     expect(cs.borderTopColor).toBe('rgb(217, 70, 31)');
     expect(cs.boxShadow).toMatch(/ 0px 0px 0px 3px$/);
@@ -254,11 +254,11 @@ describe('The active cell of l-input-otp', () => {
 
   it('follows the focus stroke token', async () => {
     await mount(
-      '<l-input-otp><input aria-label="Code"></l-input-otp>',
+      '<l-otp-input><input aria-label="Code"></l-otp-input>',
       '--l-form-control-focus-border-width: 2px',
     );
     await settleTransition();
-    const cs = getComputedStyle(host.querySelector<HTMLElement>('.l-input-otp-cell[data-active]')!);
+    const cs = getComputedStyle(host.querySelector<HTMLElement>('.l-otp-input-cell[data-active]')!);
     expect([cs.outlineStyle, cs.outlineWidth, cs.outlineOffset]).toEqual(['solid', '2px', '-2px']);
   });
 });

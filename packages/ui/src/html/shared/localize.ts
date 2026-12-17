@@ -52,7 +52,7 @@ export interface LuxenTranslation {
   // input-group
   showPassword?: string;
 
-  // input-stepper
+  // number-input
   increaseValue: string;
   decreaseValue: string;
 

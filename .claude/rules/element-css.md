@@ -93,7 +93,7 @@ Reference: the show/hide block in `src/css/elements/toast.css`.
 A light-DOM element that **builds its own subtree of generic tags** (`<button>`,
 `<input>`, `<div>`, `<span>`…) inherits the user-agent default chrome on those
 tags. Wrap such an element in `@scope` plus a zero-specificity reset (live
-examples: `input-stepper`, `toast`, `input-otp`, `story`): `@scope` keeps the
+examples: `number-input`, `toast`, `otp-input`, `story`): `@scope` keeps the
 rules from leaking **out**, and `all: unset` strips the UA defaults so the
 element styles from a clean slate.
 
@@ -130,9 +130,9 @@ trade-off.
 When to apply it:
 
 - ✅ **Generates its own scaffolding and content** (`createElement` or a Lit
-  template into light DOM — `toast`, `input-otp`, `story`, the `+`/`−` buttons
-  and track of `input-stepper`). A wrapped native fallback it restyles end to
-  end (`input-stepper`'s `<input>`) may be included in the reset. `@keyframes`
+  template into light DOM — `toast`, `otp-input`, `story`, the `+`/`−` buttons
+  and track of `number-input`). A wrapped native fallback it restyles end to
+  end (`number-input`'s `<input>`) may be included in the reset. `@keyframes`
   and `::-webkit-*` pseudo-elements stay **outside** `@scope` (Safari ignores
   spin-button rules nested in it).
 - ❌ **Single styled node** (`badge`, `divider`) — nothing to protect.
