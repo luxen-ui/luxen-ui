@@ -150,6 +150,7 @@ One-line description.
 ### `sub-element` Slots      ← sub-elements (input-group…) after the main element, same order
 ````
 
+- **Description** is one short sentence that says what the element is or does: "Links to the sections of a page, styled as tabs." No usage advice ("Commonly used for…"), no visual or implementation detail, no cross-reference to another element. A fact the reader needs goes to its Options subsection or API reference subsection, not to the description.
 - **Hero snippet** (optional) shows the most common usage (1-3 lines of HTML). Leave it out when the first Options example already shows that usage, or when a figure (an anatomy diagram) follows the description: it would only repeat what comes next.
 - **Options** subsections each have a one-line description explaining the "how" (e.g., "Add `data-variant=\"primary\"`.", "Native `disabled` attribute."), followed by `<ComponentWrapper>` + `::: details Code`
 - **Examples** shows realistic compositions (icon+text, button group, form actions...)
@@ -226,6 +227,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 
 ## Checklist Before Merging Element Docs
 
+- [ ] Description is one short sentence: what the element is or does
 - [ ] Hero code snippet below description, unless the first example already shows the basic usage
 - [ ] Follows standardized structure: Options → Examples → Accessibility → API reference
 - [ ] Each Options subsection has a one-line "how" description
