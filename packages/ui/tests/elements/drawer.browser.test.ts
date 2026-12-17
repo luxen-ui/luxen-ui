@@ -187,6 +187,24 @@ describe('Drawer inset', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Motion
+// ---------------------------------------------------------------------------
+
+describe('The drawer only slides, without the dialog zoom', () => {
+  it('keeps the closing panel at full size while it slides out', async () => {
+    await mount(`<l-drawer title="Navigation"><p>Drawer content</p></l-drawer>`);
+    // The closed state is where a closing panel heads: a shrink there would
+    // apply at once, under the slide.
+    expect(getComputedStyle(nativeDialog()).scale).toBe('none');
+  });
+
+  it('closes in 200ms, long enough for a slide to read as motion', async () => {
+    await mount(`<l-drawer title="Navigation"><p>Drawer content</p></l-drawer>`);
+    expect(getComputedStyle(nativeDialog()).transitionDuration).toBe('0.2s');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Inherited event sequence
 // ---------------------------------------------------------------------------
 
