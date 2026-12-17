@@ -128,12 +128,21 @@ describe('Detecting the encoding of a value', () => {
   });
 
   it('reads xor only as an absolute URL or a path that starts with /, #, ? or .', () => {
-    // The key is random, so run it several times. A bare path in xor falls back
-    // to base64, which for a few keys still decodes to printable text: the
-    // contract is only that it never comes back as the path.
-    for (let i = 0; i < 50; i++) {
-      expect(decodeSafeUrl(encode('page', 'xor'))).not.toBe('page');
-      expect(decodeSafeUrl(encode('./page', 'xor'))).toBe('./page');
+    // A xor value starts with a key picked at random by `encode`. To check
+    // every case, the value is built here by hand under each of the 255 keys.
+    //
+    // `./page` is always read back as xor. `page`, with no leading `./`, is
+    // not: the decoder then tries to read the same value as base64 instead.
+    // Under most keys that gives unreadable bytes, so no link; under a few it
+    // happens to give readable text (key 0xa0 gives `kGtsW;s`). The rule tested
+    // is that `page` itself never comes back.
+    const xorWithKey = (text: string, key: number) =>
+      [key, ...Buffer.from(text).map((byte) => byte ^ key)]
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
+    for (let key = 1; key <= 255; key++) {
+      expect(decodeSafeUrl(xorWithKey('page', key))).not.toBe('page');
+      expect(decodeSafeUrl(xorWithKey('./page', key))).toBe('./page');
     }
   });
 });
