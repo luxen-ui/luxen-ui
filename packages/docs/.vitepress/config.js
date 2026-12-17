@@ -219,6 +219,7 @@ export default defineConfig({
             el('Stories viewer', 'l-stories-viewer', 'stories-viewer'),
           ],
         },
+        el('Tab nav', 'l-tab-nav', 'tab-nav'),
         el('Table', 'table', 'table'),
         el('Tabs', 'l-tabs', 'tabs'),
         el('Tag', 'l-tag', 'tag'),

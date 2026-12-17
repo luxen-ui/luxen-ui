@@ -33,6 +33,7 @@ export type ElementBaseName =
   | 'stories'
   | 'story'
   | 'stories-viewer'
+  | 'tab-nav'
   | 'tabs'
   | 'tag'
   | 'color-scheme-icon'
