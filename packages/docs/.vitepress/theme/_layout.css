@@ -393,12 +393,13 @@
 
 /* Quick nav --------------------------------------------------------------- */
 
-/* Links to the page's sections (plugins/doc-quicknav.js), stuck under the
-   header. Line tabs to the eye, anchors underneath: the section in view gets
-   `aria-current` and the underline, in the element's flavor. Like the band
-   above it, the bar runs the width of the page while its links stay in line
-   with the content: its background is a pseudo-element bleeding out to both
-   edges (.site-main clips the overflow). */
+/* Links to the page's sections (plugins/doc-quicknav.js): an <l-tab-nav>,
+   stuck under the header. The element draws the links, the hover pill and the
+   indicator; these rules add what is the docs' own. Like the band above it,
+   the bar runs the width of the page while its links stay in line with the
+   content: its background is a pseudo-element bleeding out to both edges
+   (.site-main clips the overflow), and it draws the line under the links in
+   place of the element's track. */
 :root:has(.doc-quicknav) {
   --doc-quicknav-height: 3rem;
   /* Between the nav and what follows it: the first heading, the outline. */
@@ -406,11 +407,12 @@
 }
 
 .vp-doc .doc-quicknav {
+  --indicator-color: var(--type-accent, var(--vp-c-brand-1));
+  --track-color: transparent;
+
   position: sticky;
   top: var(--vp-nav-height);
   z-index: 10;
-  display: flex;
-  gap: 0.25rem;
   height: var(--doc-quicknav-height);
 }
 
@@ -425,49 +427,16 @@
   box-shadow: inset 0 -1px 0 var(--vp-c-divider);
 }
 
-.vp-doc .doc-quicknav a {
-  position: relative;
-  display: flex;
+/* The full height of the bar, so that the indicator lands on its line; the
+   first label in line with the content. */
+.vp-doc .doc-quicknav > nav {
+  height: 100%;
+  margin-inline-start: calc(-1 * var(--l-spacing-3));
+}
+
+.vp-doc .doc-quicknav > nav > ul {
+  height: 100%;
   align-items: center;
-  padding-inline: 0.875rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--vp-c-text-2);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.15s;
-}
-
-.vp-doc .doc-quicknav a:first-child {
-  margin-inline-start: -0.875rem;
-}
-
-.vp-doc .doc-quicknav a:hover {
-  color: var(--vp-c-text-1);
-}
-
-.vp-doc .doc-quicknav a::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0.875rem;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background-color: transparent;
-  transition: background-color 0.15s;
-}
-
-.vp-doc .doc-quicknav a[aria-current] {
-  color: var(--vp-c-text-1);
-}
-
-.vp-doc .doc-quicknav a[aria-current]::after {
-  background-color: var(--type-accent, var(--vp-c-brand-1));
-}
-
-.vp-doc .doc-quicknav a:focus-visible {
-  outline-offset: -6px;
-  border-radius: 0.625rem;
 }
 
 /* The first section opens right under the nav; the outline column starts
@@ -615,8 +584,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vp-doc .doc-quicknav a,
-  .vp-doc .doc-quicknav a::after,
   .pager-link {
     transition: none;
   }

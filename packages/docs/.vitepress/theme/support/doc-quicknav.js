@@ -1,9 +1,8 @@
-// The quick nav of an element page (`.doc-quicknav`, written by
-// plugins/doc-quicknav.js): three links to the page's sections, stuck under
-// the header.
+// The quick nav of an element page (`<l-tab-nav class="doc-quicknav">`,
+// written by plugins/doc-quicknav.js): three links to the page's sections,
+// stuck under the header. The element marks the link of the section in view;
+// this script adds what is the docs' own:
 //
-// - The link of the section in view is marked `aria-current="location"`;
-//   none while the title band is still in view.
 // - A click scrolls smoothly, whatever the distance: a far section is first
 //   jumped close to, then the last stretch glides in, so a long page never
 //   means a long ride. With reduced motion, it jumps.
@@ -29,21 +28,6 @@ export function setupDocQuicknav() {
   const offset = (target) =>
     (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) +
     (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
-
-  // No section is current while the reader is still in the band above them.
-  function update() {
-    let current = -1;
-    targets.forEach((target, index) => {
-      if (target && target.getBoundingClientRect().top - offset(target) <= 8) current = index;
-    });
-    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) {
-      current = targets.length - 1;
-    }
-    links.forEach((link, index) => {
-      if (index === current) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-  }
 
   function scrollToTarget(target) {
     const top = target.getBoundingClientRect().top + window.scrollY - offset(target);
@@ -79,13 +63,10 @@ export function setupDocQuicknav() {
   resizeObserver.observe(intro);
 
   nav.addEventListener('click', onClick);
-  window.addEventListener('scroll', update, { passive: true });
-  update();
 
   return () => {
     resizeObserver.disconnect();
     nav.removeEventListener('click', onClick);
-    window.removeEventListener('scroll', update);
     root.style.removeProperty('--doc-intro-offset');
   };
 }
