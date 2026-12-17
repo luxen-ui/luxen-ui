@@ -67,6 +67,19 @@ async function openDialog() {
 const dialog = () => host.querySelector<Dialog>('l-dialog')!;
 const nativeDialog = () => dialog().shadowRoot!.querySelector('dialog')!;
 
+/**
+ * Freezes an opening that lasts 1000ms at its halfway point. Sampling it after
+ * a few frames is a race: on a busy runner it has not advanced yet, or is
+ * already over. Every transition is frozen, the backdrop's included: WebKit
+ * leaves its `pseudoElement` empty, so it cannot be picked out.
+ */
+function freezeOpeningHalfway() {
+  for (const animation of nativeDialog().getAnimations({ subtree: true })) {
+    animation.pause();
+    animation.currentTime = 500;
+  }
+}
+
 const FIXTURE = `
   <button id="invoker" commandfor="dlg" command="--show">Open dialog</button>
   <l-dialog id="dlg" title="Hello" style="--show-duration: 0ms; --hide-duration: 0ms">
@@ -133,7 +146,7 @@ describe('Opening and closing the dialog', () => {
     await mount(`<l-dialog title="Fade" style="--show-duration: 1000ms"><p>Body</p></l-dialog>`);
     dialog().open = true;
     await settle();
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    freezeOpeningHalfway();
     const opacity = Number(getComputedStyle(nativeDialog(), '::backdrop').opacity);
     expect(opacity).toBeGreaterThan(0);
     expect(opacity).toBeLessThan(1);
@@ -143,9 +156,9 @@ describe('Opening and closing the dialog', () => {
     await mount(`<l-dialog title="Zoom" style="--show-duration: 1000ms"><p>Body</p></l-dialog>`);
     dialog().open = true;
     await settle();
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    freezeOpeningHalfway();
     const scale = Number(getComputedStyle(nativeDialog()).scale);
-    expect(scale).toBeGreaterThanOrEqual(0.96);
+    expect(scale).toBeGreaterThan(0.96);
     expect(scale).toBeLessThan(1);
   });
 
