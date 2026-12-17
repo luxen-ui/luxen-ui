@@ -191,10 +191,10 @@ function onAction(event, product) {
             type="button"
             class="l-button"
             data-size="sm"
+            data-with-caret
             :aria-label="`Actions for ${product.name}`"
           >
             Actions
-            <l-icon name="lucide:chevron-down"></l-icon>
           </button>
           <l-dropdown-item value="duplicate">Duplicate</l-dropdown-item>
           <l-dropdown-item

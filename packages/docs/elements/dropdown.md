@@ -29,6 +29,8 @@ A menu of actions or options that opens from a button.
 
 Click the trigger to open the menu. Click outside or press <kbd>Escape</kbd> to close.
 
+Add [`data-with-caret`](./button#caret) to a button trigger to draw a chevron that turns while the menu is open.
+
 <ComponentWrapper :html="dropdownBasic" />
 
 ::: details Code

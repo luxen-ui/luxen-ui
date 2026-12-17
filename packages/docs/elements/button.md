@@ -14,6 +14,7 @@ import buttonGroup from '../.vitepress/examples/button/ButtonGroup.html?raw'
 import buttonFormActions from '../.vitepress/examples/button/ButtonFormActions.html?raw'
 import buttonDestructive from '../.vitepress/examples/button/ButtonDestructive.html?raw'
 import buttonLoading from '../.vitepress/examples/button/ButtonLoading.html?raw'
+import buttonCaret from '../.vitepress/examples/button/ButtonCaret.html?raw'
 </script>
 
 # Button <Badge type="tip">&lt;button&gt;</Badge>
@@ -103,13 +104,26 @@ Add `data-press-effect` attribute.
 
 ### Loading
 
-Add an `<l-spinner>` inside the button. The spinner inherits the button's text color.
+Add an `<l-spinner>` inside the button, and `aria-busy="true"` on it. The spinner inherits the button's text color, and the [caret](#caret) hides.
 
 <ComponentWrapper :html="buttonLoading" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/button/ButtonLoading.html [HTML]
+:::
+
+### Caret
+
+Add `data-with-caret` to a button that opens a menu or a popover. The chevron turns while the button has `aria-expanded="true"`, which [`<l-dropdown>`](./dropdown) and [`<l-popover>`](./popover) set on their trigger.
+
+The chevron takes the label color, slightly muted. Set `--caret-color` to change it.
+
+<ComponentWrapper :html="buttonCaret" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/button/ButtonCaret.html [HTML]
 :::
 
 ## Examples

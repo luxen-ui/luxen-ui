@@ -215,21 +215,9 @@ export default defineNuxtPlugin(async () =&gt; {
               slot="trigger"
               class="ds-button"
               data-variant="primary"
+              data-with-caret
             >
               Actions
-              <svg
-                viewBox="0 0 24 24"
-                class="ml-1 size-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  d="M6 9l6 6 6-6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
             </button>
             <ds-dropdown-item value="edit">Edit</ds-dropdown-item>
             <ds-dropdown-item value="duplicate">Duplicate</ds-dropdown-item>
@@ -240,6 +228,7 @@ export default defineNuxtPlugin(async () =&gt; {
             <button
               slot="trigger"
               class="ds-button"
+              data-with-caret
             >
               Bottom end
             </button>

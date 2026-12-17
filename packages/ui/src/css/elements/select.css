@@ -29,11 +29,6 @@
     --height: var(--l-form-control-height);
     --border-radius: var(--l-form-control-border-radius);
     --caret-color: var(--l-form-control-placeholder-color);
-    /* The system chevron — the same glyph as l-select, l-combobox and the
-       l-disclosure arrow. Override with any url()/image to re-skin this select
-       alone (pairs with --caret-color); re-skin --l-icon-chevron-down on :root
-       to change them all. */
-    --caret-icon: var(--l-icon-chevron-down);
     /* The chevron takes a square as tall as the field inside its borders, like
        the l-select / l-combobox chevron and the native input actions. */
     --_action-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
@@ -177,7 +172,14 @@
       inline-size: var(--_action-size);
       margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
       background-color: var(--caret-color);
-      mask: var(--caret-icon) center / var(--l-form-control-icon-size) no-repeat;
+      /* --caret-icon defaults to the system chevron, the same glyph as
+         l-select, l-combobox and the l-disclosure arrow. Read here, not declared
+         on the select, so it re-skins this select when set on it, and every
+         caret inside when set on an ancestor, the .l-button[data-with-caret]
+         chevrons included (pairs with --caret-color). Re-skin
+         --l-icon-chevron-down on :root to change every chevron. */
+      mask: var(--caret-icon, var(--l-icon-chevron-down)) center / var(--l-form-control-icon-size)
+        no-repeat;
       transition: rotate 150ms ease;
     }
     &:open::picker-icon {
