@@ -5,7 +5,9 @@
   --header-padding: var(--padding);
   --footer-padding: var(--padding);
   --show-duration: 200ms;
-  --hide-duration: 200ms;
+  /* Closing is shorter: the reader has already decided, so the exit must not
+     make them wait. */
+  --hide-duration: 150ms;
   /* Fast start, soft landing: the surface is nearly in place early, the
      tail only settles it. */
   --easing: cubic-bezier(0.32, 0.72, 0, 1);
@@ -62,9 +64,12 @@ dialog {
   }
 
   /* EXIT STATE */
+  /* The panel grows slightly as it fades in, so it reads as its own surface
+     rising over the backdrop rather than one flat fade. */
   opacity: 0;
+  scale: 0.96;
 
-  transition-property: opacity, display, overlay;
+  transition-property: opacity, scale, display, overlay;
   transition-duration: var(--hide-duration);
   transition-timing-function: var(--easing);
   transition-behavior: allow-discrete;
@@ -88,6 +93,9 @@ dialog {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     opacity: 1;
+    /* `none`, not `1`: any other value makes the open panel the containing
+       block of fixed-position content inside it, after the zoom is over. */
+    scale: none;
     transition-duration: var(--show-duration);
   }
 
@@ -101,6 +109,10 @@ dialog {
     &[open],
     &[open]::backdrop {
       opacity: 0;
+    }
+
+    &[open] {
+      scale: 0.96;
     }
   }
 }

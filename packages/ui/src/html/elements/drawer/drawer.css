@@ -5,6 +5,9 @@
   --shadow: var(--l-shadow-lg);
   /* A slide travels much further than the dialog's fade. */
   --show-duration: 300ms;
+  /* Still shorter than the opening, but a slide needs more than the
+     dialog's 150ms to read as motion. */
+  --hide-duration: 200ms;
 }
 
 /* Restated: this sheet comes after dialog.css, so the default above would
@@ -26,6 +29,9 @@ dialog {
   max-block-size: 100dvh;
   border-radius: 0 var(--border-radius) var(--border-radius) 0;
   opacity: 1;
+  /* No zoom: the panel only slides, and the closed state would otherwise
+     shrink it at once under the slide. */
+  scale: none;
   translate: -100% 0;
   transition-property: translate, display, overlay;
 }

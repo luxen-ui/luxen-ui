@@ -139,6 +139,39 @@ describe('Opening and closing the dialog', () => {
     expect(opacity).toBeLessThan(1);
   });
 
+  it('the panel grows into place as it fades in', async () => {
+    await mount(`<l-dialog title="Zoom" style="--show-duration: 1000ms"><p>Body</p></l-dialog>`);
+    dialog().open = true;
+    await settle();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const scale = Number(getComputedStyle(nativeDialog()).scale);
+    expect(scale).toBeGreaterThanOrEqual(0.96);
+    expect(scale).toBeLessThan(1);
+  });
+
+  it('closes faster than it opens, panel and backdrop alike', async () => {
+    await mount(`<l-dialog title="Timing"><p>Body</p></l-dialog>`);
+    const durations = () => [
+      getComputedStyle(nativeDialog()).transitionDuration,
+      getComputedStyle(nativeDialog(), '::backdrop').transitionDuration,
+    ];
+    // Closed, the transitions run with the closing duration; open, with the
+    // opening one.
+    expect(durations()).toEqual(['0.15s', '0.15s']);
+    await openDialog();
+    expect(durations()).toEqual(['0.2s', '0.2s']);
+  });
+
+  it('leaves fixed-position content tied to the viewport once open', async () => {
+    await mount(`<l-dialog title="Fixed" style="--show-duration: 0ms; --hide-duration: 0ms">
+      <p>Body</p>
+      <div id="pinned" style="position: fixed; inset-block-start: 0; inset-inline-start: 0">Help</div>
+    </l-dialog>`);
+    await openDialog();
+    const rect = host.querySelector('#pinned')!.getBoundingClientRect();
+    expect([rect.left, rect.top]).toEqual([0, 0]);
+  });
+
   it('the open attribute reflects: mounting with open attribute opens the dialog', async () => {
     // Attach the listener BEFORE mount so we don't miss the event that fires
     // during the first Lit update triggered by the reflected `open` attribute.
