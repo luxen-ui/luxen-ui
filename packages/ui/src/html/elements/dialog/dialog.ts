@@ -140,11 +140,35 @@ export class Dialog extends LuxenElement {
     handleEvent: (e: Event) => this._onCommand(e as CommandEventLike),
   };
 
+  // Safari and Firefox do not look into slots for a first control: when every
+  // control is slotted, `showModal()` focuses the panel itself. Safari counts
+  // that focus as visible after a tap or a click, which focuses no button
+  // there, so the panel drew its ring on every opening on a phone. The last
+  // input before opening decides instead: a panel opened by a pointer carries
+  // `data-pointer-opened`, and dialog.css draws no ring on it until a key is
+  // pressed. A keyboard opening keeps the ring, a shortcut pressed with the
+  // focus on the page included. Listened on the document in the capture
+  // phase, so a handler that stops the event still counts.
+  private _lastInput: 'keyboard' | 'pointer' = 'pointer';
+
+  private _onDocumentKeyDown = (e: KeyboardEvent) => {
+    // A modifier alone is no keyboard use: it may start a pointer gesture.
+    if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+    this._lastInput = 'keyboard';
+    this.dialog?.removeAttribute('data-pointer-opened');
+  };
+
+  private _onDocumentPointerDown = () => {
+    this._lastInput = 'pointer';
+  };
+
   // --- Lifecycle ---
 
   connectedCallback() {
     super.connectedCallback();
     this.addEventListener('command', this._commandListener);
+    document.addEventListener('keydown', this._onDocumentKeyDown, true);
+    document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
     // Reconnected after a move in the DOM: the observer was dropped on
     // disconnect, and `firstUpdated()` does not run again.
     if (this.hasUpdated) this._observeBody();
@@ -153,6 +177,8 @@ export class Dialog extends LuxenElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('command', this._commandListener);
+    document.removeEventListener('keydown', this._onDocumentKeyDown, true);
+    document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
     this._bodyObserver?.disconnect();
     this._bodyObserver = undefined;
   }
@@ -181,6 +207,7 @@ export class Dialog extends LuxenElement {
         return;
       }
       this.setAttribute('data-modal', this._modalKind);
+      this.dialog.toggleAttribute('data-pointer-opened', this._lastInput === 'pointer');
       this.dialog.showModal();
       this._focusInitial();
       void this._emitAfter('after-show');

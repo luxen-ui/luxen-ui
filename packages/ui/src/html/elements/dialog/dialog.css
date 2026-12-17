@@ -49,6 +49,18 @@ dialog {
     outline-offset: calc(var(--l-focus-ring-width) * -1);
   }
 
+  /* Opened by a tap or a click (dialog.ts): Safari would ring the whole panel.
+     The ring comes back with the first key press, which drops the attribute;
+     the forced-colors edge stays. */
+  &[data-pointer-opened]:focus-visible {
+    outline: none;
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+      outline-offset: 0;
+    }
+  }
+
   /* EXIT STATE */
   opacity: 0;
 
