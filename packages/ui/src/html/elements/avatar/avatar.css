@@ -40,6 +40,12 @@ img {
 
 .initials {
   margin: auto;
+  /* Initials are capitals, so centre the capitals rather than the line box: the
+     font's ascent and descent are not symmetrical around the cap height, which
+     sits the letters a pixel or more off-centre — up to several with a brand
+     font. The span is a flex item, hence a block container: on the host
+     (`inline-flex`) the declaration would be ignored. */
+  text-box: trim-both cap alphabetic;
 }
 
 .icon {

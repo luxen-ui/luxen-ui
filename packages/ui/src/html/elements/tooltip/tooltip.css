@@ -15,7 +15,13 @@
   box-sizing: border-box;
   width: max-content;
   max-width: var(--max-width);
-  padding: 4px 8px;
+  /* Even padding around trimmed text (`text-box` below): the box runs from the
+     cap height of the first line to the baseline of the last, so the padding
+     alone is the visible air above and below, whatever the font. Without the
+     trim, the line box adds the half-leading and the font's uneven ascent and
+     descent — the old `4px 8px` hid that gap and still sat the text low or high
+     depending on the font. Same height as before, to within a pixel. */
+  padding: 8px;
   border: 0;
   border-radius: var(--border-radius);
   background: var(--background-color);
@@ -44,6 +50,7 @@
   color: var(--text-color, rgb(from var(--background-color) var(--_on) var(--_on) var(--_on)));
   font-size: 0.8125rem;
   line-height: 1.4;
+  text-box: trim-both cap alphabetic;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 16%));
   pointer-events: none;
 }
