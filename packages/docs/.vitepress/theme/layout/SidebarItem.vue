@@ -33,7 +33,6 @@ const childrenId = useId();
   <details
     v-if="depth === 0 && collapsible"
     class="l-disclosure sidebar-group"
-    data-marker="arrow"
     :open="!collapsed"
     @toggle="collapsed = !$event.target.open"
   >

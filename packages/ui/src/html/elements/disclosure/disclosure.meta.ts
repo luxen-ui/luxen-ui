@@ -13,7 +13,7 @@
  *
  * @attribute open - Native attribute — starts the disclosure expanded.
  * @attribute name - Native attribute — groups disclosures into an exclusive accordion.
- * @attribute data-marker - arrow | plus — Marker icon: `arrow` (the `--l-icon-chevron-down` token) rotates 180° when open; `plus` rotates 45° into a cross.
+ * @attribute data-marker - arrow | plus | none — Marker icon. Defaults to `arrow` (the `--l-icon-chevron-down` token), which rotates 180° when open; `plus` rotates 45° into a cross; `none` hides it.
  * @attribute data-marker-placement - start | end — Marker side. Defaults to `end`.
  * @attribute data-variant - bordered — Adds border, background, and border-radius.
  * @attribute disabled - Disables interaction (set on `<details>` or `<summary>`).
@@ -25,8 +25,8 @@
  * @cssproperty [--marker-size=20px] - Marker icon size.
  * @cssproperty --marker-color - Marker icon color (default `var(--l-color-text-tertiary)`).
  *
- * @example Bordered with arrow marker
- * <details class="l-disclosure" data-variant="bordered" data-marker="arrow">
+ * @example Bordered
+ * <details class="l-disclosure" data-variant="bordered">
  *   <summary>Details</summary>
  *   <div>Content</div>
  * </details>

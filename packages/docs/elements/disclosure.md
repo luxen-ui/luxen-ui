@@ -42,7 +42,10 @@ Native `open` attribute.
 
 ### Markers
 
-Add `data-marker="arrow"` or `data-marker="plus"` for an animated icon indicator.
+Every disclosure shows an animated arrow. Pick another marker with `data-marker`:
+
+- `plus`: a plus that turns 45° into a cross when open.
+- `none`: no marker. The summary text alone must then say that it opens.
 
 <ComponentWrapper vertical :html="disclosureMarkers" />
 

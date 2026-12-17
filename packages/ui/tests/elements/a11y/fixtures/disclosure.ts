@@ -7,12 +7,12 @@ export default defineA11yFixture({
   name: 'disclosure',
   states: {
     collapsed: `
-      <details class="l-disclosure" data-marker="arrow">
+      <details class="l-disclosure">
         <summary>Shipping details</summary>
         <div>Ships in 2–3 business days.</div>
       </details>`,
     expanded: `
-      <details class="l-disclosure" data-marker="arrow" open>
+      <details class="l-disclosure" open>
         <summary>Shipping details</summary>
         <div>Ships in 2–3 business days.</div>
       </details>`,

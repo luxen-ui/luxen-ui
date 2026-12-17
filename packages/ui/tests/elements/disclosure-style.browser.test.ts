@@ -15,10 +15,14 @@ afterEach(async () => {
   await emulateForcedColors(false);
 });
 
-function mount(marker: 'arrow' | 'plus'): void {
+type Marker = 'arrow' | 'plus' | 'none';
+
+/** Without `marker`, the `<details>` carries no `data-marker` at all. */
+function mount(marker?: Marker, open = false): void {
   host = document.createElement('div');
+  const attribute = marker ? ` data-marker="${marker}"` : '';
   host.innerHTML = `
-    <details class="l-disclosure" data-marker="${marker}">
+    <details class="l-disclosure"${attribute}${open ? ' open' : ''}>
       <summary>Shipping details</summary>
       <div>Ships in 2–3 business days.</div>
     </details>`;
@@ -46,6 +50,31 @@ describe('The marker is decoration', () => {
   });
 });
 
+describe('The marker defaults to the arrow', () => {
+  it('draws the arrow when data-marker is absent', () => {
+    mount('arrow');
+    const arrow = marker().maskImage;
+    host.remove();
+
+    mount();
+
+    expect(marker().maskImage).toBe(arrow);
+    expect(marker().display).toBe('block');
+  });
+
+  it('turns the default arrow when open', () => {
+    mount(undefined, true);
+
+    expect(marker().rotate).toBe('180deg');
+  });
+
+  it('draws no marker with data-marker="none"', () => {
+    mount('none');
+
+    expect(marker().display).toBe('none');
+  });
+});
+
 describe('.l-disclosure honours the system display settings', () => {
   it('turns the marker without a transition under reduced motion (WCAG 2.3.3)', async () => {
     mount('arrow');
@@ -68,13 +97,65 @@ describe('.l-disclosure honours the system display settings', () => {
   });
 
   // WebKit has no forced colors mode.
-  it.skipIf(!CSS.supports('forced-color-adjust', 'none')).each(['arrow', 'plus'] as const)(
-    'paints the %s marker in the system text color in forced colors (WCAG 1.4.11 / RGAA 3.3)',
-    async (kind: 'arrow' | 'plus') => {
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none')).each([
+    { name: 'default', kind: undefined },
+    { name: 'arrow', kind: 'arrow' },
+    { name: 'plus', kind: 'plus' },
+  ] as const)(
+    'paints the $name marker in the system text color in forced colors (WCAG 1.4.11 / RGAA 3.3)',
+    async ({ kind }: { kind?: Marker }) => {
       await emulateForcedColors(true);
       mount(kind);
 
       expect(marker().backgroundColor).toBe(systemColor('CanvasText'));
     },
   );
+});
+
+describe('A nested disclosure keeps its own marker', () => {
+  function mountNested(outer: string): HTMLElement {
+    host = document.createElement('div');
+    host.innerHTML = `
+      <details class="l-disclosure" ${outer} open>
+        <summary>Billing</summary>
+        <div>
+          <details class="l-disclosure">
+            <summary>Refunds</summary>
+            <div>Within 30 days.</div>
+          </details>
+        </div>
+      </details>`;
+    document.body.append(host);
+    return host.querySelector('details details summary')!;
+  }
+
+  const inner = (summary: HTMLElement) => getComputedStyle(summary, '::after');
+
+  it('stays turned down while the outer disclosure is open', () => {
+    expect(inner(mountNested('')).rotate).toBe('0deg');
+  });
+
+  it('keeps the arrow under an outer plus or none', () => {
+    mount('arrow');
+    const arrow = marker().maskImage;
+    host.remove();
+
+    expect(inner(mountNested('data-marker="plus"')).maskImage).toBe(arrow);
+    host.remove();
+    expect(inner(mountNested('data-marker="none"')).display).toBe('block');
+  });
+
+  it('gives no marker to a plain details inside the panel', () => {
+    host = document.createElement('div');
+    host.innerHTML = `
+      <details class="l-disclosure" open>
+        <summary>Billing</summary>
+        <div><details><summary>Plain</summary>Text</details></div>
+      </details>`;
+    document.body.append(host);
+
+    expect(
+      getComputedStyle(host.querySelector('details details summary')!, '::after').content,
+    ).toBe('none');
+  });
 });

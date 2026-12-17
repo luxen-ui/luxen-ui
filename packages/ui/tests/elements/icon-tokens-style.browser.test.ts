@@ -95,7 +95,7 @@ describe('A brand re-skins a system icon once, on :root', () => {
   describe('the downward chevron', () => {
     it('paints the l-disclosure arrow marker', async () => {
       const summary = await mount(
-        '<details class="l-disclosure" data-marker="arrow"><summary>Shipping</summary><p>Free.</p></details>',
+        '<details class="l-disclosure"><summary>Shipping</summary><p>Free.</p></details>',
         'summary',
       );
       expect(maskOf(summary, '::after')).toContain(SENTINEL['chevron-down']);
