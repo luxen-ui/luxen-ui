@@ -13,7 +13,7 @@ import toastPlacement from '../.vitepress/examples/toast/ToastPlacement.html?raw
 
 # Toast <Badge type="tip">&lt;l-toast&gt;</Badge>
 
-Toasts are used to display brief, non-blocking notifications that auto-dismiss. Commonly used to confirm actions, report errors, or surface system messages without interrupting the user's workflow.
+A short notification that doesn't block the page.
 
 <ElementSpec element="toast" />
 

@@ -18,7 +18,7 @@ onMounted(() => {
 
 # Checkbox <Badge type="tip">&lt;input&gt;</Badge>
 
-Checkboxes let users select one or more options, or toggle a single setting on or off.
+Selects one or more options, or toggles a single setting.
 
 <ElementSpec element="checkbox" />
 

@@ -4,7 +4,7 @@ outline: deep
 
 # Story <Badge type="tip">&lt;l-story&gt;</Badge>
 
-A single story declaration inside [`<l-stories>`](/elements/stories). Renders the clickable thumbnail; the [viewer](/elements/stories-viewer) reads its `src`, `poster`, `label`, `chapters`, and `tracks` to play it. See [Stories](/elements/stories) for examples and the row layout, and [Stories › Accessibility](/elements/stories#accessibility) for what the thumbnail guarantees and what is left to you.
+A single story inside [`<l-stories>`](/elements/stories): its thumbnail and its video.
 
 <ElementSpec element="story" />
 
@@ -25,6 +25,8 @@ import 'luxen-ui/story';
 :::
 
 ### Attributes & Properties
+
+The story renders the clickable thumbnail; the [viewer](/elements/stories-viewer) reads its `src`, `poster`, `label`, `chapters` and `tracks` to play it.
 
 <ApiTable element="story" section="properties" />
 

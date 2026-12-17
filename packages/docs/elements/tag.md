@@ -16,7 +16,7 @@ import tagTheming from '../.vitepress/examples/tag/TagTheming.html?raw'
 
 # Tag <Badge type="tip">&lt;l-tag&gt;</Badge>
 
-Tags are compact chips for tokens, filters, and selected values, with an optional remove button.
+A compact chip for a token, a filter or a selected value.
 
 ::: code-group
 

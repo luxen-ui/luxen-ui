@@ -26,12 +26,7 @@ onMounted(async () => {
 
 # Select <Badge type="tip">&lt;l-select&gt;</Badge>
 
-Build a select two ways:
-
-| Need                                                      | Use                                                                           |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| A simple single select                                    | A native `<select>` with `class="l-select"`: zero-JS, the recommended default |
-| In-popover search, multi-select with chips, async options | The `<l-select>` custom element                                               |
+Picks one or more options from a list.
 
 <ElementSpec
   tag="select"
@@ -51,7 +46,7 @@ Build a select two ways:
 
 ## Basic
 
-Add `class="l-select"` to a native `<select>` — its `<option>`s are styled automatically. Built on the [Customizable Select API](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) (`appearance: base-select`), degrading to a native `<select>` where unsupported — so always keep meaningful text in each `<option>`.
+Add `class="l-select"` to a native `<select>` — its `<option>`s are styled automatically. No JavaScript: the recommended default for a simple single select. Built on the [Customizable Select API](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) (`appearance: base-select`), degrading to a native `<select>` where unsupported — so always keep meaningful text in each `<option>`.
 
 <ComponentWrapper :html="selectNative" />
 

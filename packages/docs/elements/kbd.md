@@ -9,7 +9,7 @@ import kbdShortcuts from '../.vitepress/examples/kbd/KbdShortcuts.html?raw'
 
 # Kbd <Badge type="tip">&lt;kbd&gt;</Badge>
 
-Kbd elements are used to display keyboard keys or shortcuts inline with text. Commonly used in documentation, tooltips, and help panels to indicate key bindings.
+Shows a keyboard key or shortcut inline with text.
 
 <ElementSpec element="kbd" />
 

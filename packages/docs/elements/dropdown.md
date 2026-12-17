@@ -19,7 +19,7 @@ import dropdownThemeItem from '../.vitepress/examples/dropdown/DropdownThemeItem
 
 # Dropdown <Badge type="tip">&lt;l-dropdown&gt;</Badge>
 
-Dropdowns are used to present a list of actions or options in a floating menu anchored to a trigger button. Commonly used for overflow menus, contextual actions, and navigation.
+A menu of actions or options that opens from a button.
 
 <ElementSpec element="dropdown" />
 

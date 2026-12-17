@@ -11,7 +11,7 @@ import iconAccessible from '../.vitepress/examples/icon/IconAccessible.html?raw'
 
 # Icon <Badge type="tip">&lt;l-icon&gt;</Badge>
 
-Renders icons from any Iconify icon set. Icons are loaded on demand from the Iconify CDN. By default all icons are scaled to `1em` height — use `font-size` to control icon size.
+Renders an icon from any Iconify icon set.
 
 <ElementSpec element="icon" />
 
@@ -30,7 +30,7 @@ Renders icons from any Iconify icon set. Icons are loaded on demand from the Ico
 
 ### Sizes
 
-Icons scale with `font-size`: use Tailwind `text-*` classes.
+Icons are `1em` tall by default and scale with `font-size`: use Tailwind `text-*` classes.
 
 - **Centring**: make the icon `flex` (`flex size-6`) to centre it in a larger box. A `block` icon is centred vertically only.
 - **Inside text**: never set `inline` or `contents` on the icon, it breaks the line.
@@ -44,7 +44,7 @@ Icons scale with `font-size`: use Tailwind `text-*` classes.
 
 ### Icon sets
 
-Use any icon from the Iconify library with the `prefix:name` format.
+Use any icon from the Iconify library with the `prefix:name` format. Icons are loaded on demand from the Iconify CDN.
 
 <ComponentWrapper :html="iconSets" />
 

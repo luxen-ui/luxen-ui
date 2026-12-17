@@ -15,7 +15,7 @@ import tooltipButtonGroup from '../.vitepress/examples/tooltip/TooltipButtonGrou
 
 # Tooltip <Badge type="tip">&lt;l-tooltip&gt;</Badge>
 
-Tooltips are used to display a short text label on hover or focus to describe an element. Commonly used on icon buttons, truncated text, and controls that need additional context.
+A short text label shown on hover or focus.
 
 <ElementSpec element="tooltip" />
 

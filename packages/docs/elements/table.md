@@ -11,7 +11,7 @@ import striped from '../.vitepress/examples/table/Striped.html?raw'
 
 # Table <Badge type="tip">&lt;table&gt;</Badge>
 
-Tables display data in rows and columns, so it is easy to scan and compare. Commonly used for lists of records, reports, and settings.
+Shows data in rows and columns.
 
 <ElementSpec element="table" />
 

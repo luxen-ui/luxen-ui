@@ -25,7 +25,7 @@ onMounted(async () => {
 
 # Combobox <Badge type="tip">&lt;l-combobox&gt;</Badge>
 
-A text input paired with a filterable list of options — type to narrow the list, then pick a match.
+A text input with a list of options that filters as you type.
 
 <ElementSpec element="combobox" />
 

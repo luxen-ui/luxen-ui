@@ -15,7 +15,7 @@ import tabsHiddenUntilFound from '../.vitepress/examples/tabs/TabsHiddenUntilFou
 
 # Tabs <Badge type="tip">&lt;l-tabs&gt;</Badge>
 
-Tabs organize content into panels, showing one at a time. Progressive enhancement — plain HTML is enhanced with ARIA roles, keyboard navigation, and an animated indicator. Mark the initially-active tab with `aria-selected="true"` so it is styled as selected before the script loads.
+Switches between panels of content, one at a time.
 
 <ElementSpec element="tabs" />
 
@@ -69,7 +69,7 @@ Add `full-width` to stretch tabs across the container.
 
 ### Default active tab
 
-Set `value="1"` to activate a specific tab on load (0-based index).
+Set `value="1"` to activate a specific tab on load (0-based index). Mark that tab with `aria-selected="true"` so it is styled as selected before the script loads.
 
 <ComponentWrapper :html="tabsDefaultValue" />
 

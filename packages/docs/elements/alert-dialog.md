@@ -26,7 +26,7 @@ onMounted(() => {
 
 # Alert dialog <Badge type="tip">&lt;l-alert-dialog&gt;</Badge>
 
-An interruptive confirmation dialog built on [`<l-dialog>`](./dialog). It renders its own cancel/confirm actions, exposes `role="alertdialog"`, and closes when the user picks an action — unless you cancel the event. Use it to confirm a consequential action, not for generic content.
+A dialog that asks the user to confirm an action.
 
 <ElementSpec element="alert-dialog" />
 
@@ -212,6 +212,8 @@ import 'luxen-ui/alert-dialog';
 :::
 
 ### Attributes & Properties
+
+Built on [`<l-dialog>`](./dialog): its attributes and properties apply too.
 
 <ApiTable element="alert-dialog" section="properties" />
 

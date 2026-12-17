@@ -12,7 +12,7 @@ import disclosureFaq from '../.vitepress/examples/disclosure/DisclosureFaq.html?
 
 # Disclosure <Badge type="tip">&lt;details&gt;</Badge>
 
-Disclosures are used to show and hide content sections on demand. Commonly used for FAQs, collapsible panels, and progressive disclosure of secondary information.
+Shows and hides a section of content.
 
 <ElementSpec element="disclosure" />
 

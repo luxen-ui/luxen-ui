@@ -40,12 +40,7 @@ import stickyBarBasic from '../.vitepress/examples/sticky-bar/StickyBarBasic.htm
 
 # Sticky Bar <Badge type="tip">&lt;l-sticky-bar&gt;</Badge>
 
-A bar docked to the viewport edge, painted in the document's **top layer**.
-
-- **With `for="<id>"`**: the bar tracks that element and reveals when it scrolls out of view, such as an Add to cart button on a mobile product page.
-- **Without `for`**: the bar stays visible.
-
-Common use cases: mobile product Add to cart, sticky save action on long forms, post-form newsletter signup, cookie banners, environment indicators, promo announcements.
+A bar docked to an edge of the viewport.
 
 <ElementSpec element="sticky-bar" />
 
@@ -137,6 +132,9 @@ import 'luxen-ui/sticky-bar';
 :::
 
 ### Attributes & Properties
+
+- **With `for="<id>"`**: the bar tracks that element and reveals when it scrolls out of view.
+- **Without `for`**: the bar stays visible.
 
 <ApiTable element="sticky-bar" section="properties" />
 

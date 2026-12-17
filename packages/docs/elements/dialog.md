@@ -14,7 +14,7 @@ import dialogWithoutHeader from '../.vitepress/examples/dialog/DialogWithoutHead
 
 # Dialog <Badge type="tip">&lt;l-dialog&gt;</Badge>
 
-Dialogs display critical information or request user input in a modal overlay that blocks interaction with the rest of the page. Commonly used for confirmations, forms, and alerts.
+Shows content in a modal window that blocks the rest of the page.
 
 <ElementSpec element="dialog" />
 

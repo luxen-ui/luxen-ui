@@ -4,7 +4,7 @@ outline: deep
 
 # Data table <Badge type="tip">&lt;l-data-table&gt;</Badge>
 
-Data tables display records and let users sort, filter and select them, choose columns, expand sub-rows and page through them.
+Shows records in a table that users can sort, filter and select.
 
 <ElementSpec element="data-table" />
 

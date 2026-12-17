@@ -14,7 +14,7 @@ import notDefinedCss from 'luxen-ui/css/input-otp?raw'
 
 # Input OTP <Badge type="tip">&lt;input&gt;</Badge>
 
-A single native `<input>` with visual digit cells for one-time passcode entry. The `<l-input-otp>` wrapper renders individual bordered cells over a hidden input that handles keyboard, paste, and autocomplete.
+An input for one-time passcodes, shown as one cell per digit.
 
 <ElementSpec element="input-otp" />
 

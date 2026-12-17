@@ -18,7 +18,7 @@ import buttonLoading from '../.vitepress/examples/button/ButtonLoading.html?raw'
 
 # Button <Badge type="tip">&lt;button&gt;</Badge>
 
-Buttons are used to trigger actions such as submitting forms, confirming dialogs, or navigating. They are the primary interactive control in any interface.
+Triggers an action.
 
 <ElementSpec element="button" />
 

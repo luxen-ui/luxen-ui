@@ -12,7 +12,7 @@ import sizes from '../.vitepress/examples/button-group/Sizes.html?raw'
 
 # Button group <Badge type="tip">&lt;l-button-group&gt;</Badge>
 
-A wrapper for multiple related buttons, joined into a single unit with shared borders. Buttons keep their own state; the group never manages the selection — for a single choice, see [segmented control](./segmented-control.md) when it applies immediately, or [radio group](./radio-group.md) when the value is submitted with a form.
+Joins related buttons into a single unit.
 
 <ElementSpec element="button-group" />
 

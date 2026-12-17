@@ -4,7 +4,7 @@ outline: deep
 
 # Stories viewer <Badge type="tip">&lt;l-stories-viewer&gt;</Badge>
 
-The fullscreen modal that plays a sequence of [`<l-story>`](/elements/story) videos. Linked to one or more [`<l-stories>`](/elements/stories) rows via matching `id` ↔ `for`. See [Stories](/elements/stories) for the full composition pattern and examples, and [Stories › Accessibility](/elements/stories#accessibility) for the viewer’s criteria and keys.
+The fullscreen player for the videos of [`<l-stories>`](/elements/stories).
 
 <ElementSpec element="stories-viewer" />
 
@@ -21,6 +21,8 @@ import 'luxen-ui/stories-viewer';
 :::
 
 ### Attributes & Properties
+
+Give the viewer an `id` and point the `for` of one or more [`<l-stories>`](/elements/stories) rows at it.
 
 <ApiTable element="stories-viewer" section="properties" />
 

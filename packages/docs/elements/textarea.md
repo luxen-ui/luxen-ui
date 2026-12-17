@@ -11,7 +11,7 @@ import defaultExample from '../.vitepress/examples/textarea/Default.html?raw'
 
 # Textarea <Badge type="tip">&lt;textarea&gt;</Badge>
 
-Textareas let users enter and edit multi-line text.
+A field for multi-line text.
 
 <ElementSpec element="textarea" />
 

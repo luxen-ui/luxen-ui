@@ -12,7 +12,7 @@ import disabled from '../.vitepress/examples/radio-group/Disabled.html?raw'
 
 # Radio group <Badge type="tip">&lt;fieldset&gt;</Badge>
 
-A set of native radios, shown as the classic dot or as joined buttons — the form counterpart of a [segmented control](./segmented-control.md).
+Picks one option from a set of radios, submitted with a form.
 
 <ElementSpec element="radio-group" />
 

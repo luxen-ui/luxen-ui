@@ -16,7 +16,7 @@ import carouselPeek from '../.vitepress/examples/carousel/CarouselPeek.html?raw'
 
 # Carousel <Badge type="tip">&lt;l-carousel&gt;</Badge>
 
-Carousels are used to cycle through a set of content slides in a horizontal scrollable area. Commonly used for image galleries, product showcases, and featured content. Powered by [Embla Carousel v9](https://www.embla-carousel.com/).
+Scrolls through a set of slides horizontally.
 
 <ElementSpec element="carousel" />
 
@@ -24,7 +24,7 @@ Carousels are used to cycle through a set of content slides in a horizontal scro
 
 ### Basic
 
-Slides are `<l-carousel-item>` children. Set `--slide-size` and `--slide-gap` to control layout. Add `drag-free` for momentum scrolling.
+Slides are `<l-carousel-item>` children. Set `--slide-size` and `--slide-gap` to control layout. Add `drag-free` for momentum scrolling. Powered by [Embla Carousel v9](https://www.embla-carousel.com/).
 
 <ComponentWrapper vertical :html="carouselBasic" />
 
