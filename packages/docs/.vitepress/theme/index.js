@@ -39,8 +39,8 @@ export default {
       void import('luxen-ui/popover');
       void import('luxen-ui/tooltip');
       void import('luxen-ui/input-group');
-      void import('luxen-ui/input-otp');
-      void import('luxen-ui/input-stepper');
+      void import('luxen-ui/otp-input');
+      void import('luxen-ui/number-input');
       void import('luxen-ui/divider');
       void import('luxen-ui/icon');
       void import('luxen-ui/rating');

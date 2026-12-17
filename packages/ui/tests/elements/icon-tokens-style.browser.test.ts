@@ -13,13 +13,13 @@ import '../../src/css/elements/disclosure.css';
 import '../../src/css/elements/select.css';
 import '../../src/css/elements/input.css';
 import '../../src/css/elements/close-button/ring.css';
-import '../../src/css/elements/input-stepper/default.css';
+import '../../src/css/elements/number-input/default.css';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/combobox/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
 import '../../src/html/elements/tree/index.js';
 import '../../src/html/elements/tree-item/index.js';
-import '../../src/html/elements/input-stepper/index.js';
+import '../../src/html/elements/number-input/index.js';
 import '../../src/html/elements/input-group/index.js';
 import type { LitElement } from 'lit';
 
@@ -71,16 +71,16 @@ async function mount<T extends Element = HTMLElement>(
   return host.querySelector(selector) as T;
 }
 
-/** Mounts an l-input-stepper and returns a getter for its generated buttons. */
-async function mountStepper(attrs = '') {
-  const stepper = await mount(
-    `<l-input-stepper ${attrs}><input type="number" min="0" max="10" value="5" /></l-input-stepper>`,
-    'l-input-stepper',
+/** Mounts an l-number-input and returns a getter for its generated buttons. */
+async function mountNumberInput(attrs = '') {
+  const numberInput = await mount(
+    `<l-number-input ${attrs}><input type="number" min="0" max="10" value="5" /></l-number-input>`,
+    'l-number-input',
   );
-  // The buttons are built once the stepper finds its input, possibly a task later.
+  // The buttons are built once the number input finds its input, possibly a task later.
   await new Promise((r) => setTimeout(r, 0));
   return (name: 'decrement' | 'increment') =>
-    stepper.querySelector(`.l-input-stepper-${name}`) as HTMLElement;
+    numberInput.querySelector(`.l-number-input-${name}`) as HTMLElement;
 }
 
 /** The mask image painted on an element or one of its pseudo-elements. */
@@ -227,15 +227,15 @@ describe('A brand re-skins a system icon once, on :root', () => {
   });
 
   describe('the increment icon', () => {
-    it('paints the l-input-stepper increment button', async () => {
-      const button = await mountStepper();
+    it('paints the l-number-input increment button', async () => {
+      const button = await mountNumberInput();
       expect(maskOf(button('increment'), '::before')).toContain(SENTINEL.increment);
     });
   });
 
   describe('the decrement icon', () => {
-    it('paints the l-input-stepper decrement button', async () => {
-      const button = await mountStepper();
+    it('paints the l-number-input decrement button', async () => {
+      const button = await mountNumberInput();
       expect(maskOf(button('decrement'), '::before')).toContain(SENTINEL.decrement);
     });
   });
@@ -290,21 +290,21 @@ describe('An element-level icon property still beats the token', () => {
     expect(maskOf(chevron, '::before')).toContain('own-chevron');
   });
 
-  it('lets --decrement-icon and --increment-icon re-skin one l-input-stepper', async () => {
-    const button = await mountStepper(
+  it('lets --decrement-icon and --increment-icon re-skin one l-number-input', async () => {
+    const button = await mountNumberInput(
       'style=\'--decrement-icon: url("data:,own-minus"); --increment-icon: url("data:,own-plus")\'',
     );
     expect(maskOf(button('decrement'), '::before')).toContain('own-minus');
     expect(maskOf(button('increment'), '::before')).toContain('own-plus');
   });
 
-  it('lets --decrement-icon set on an ancestor reach the l-input-stepper inside', async () => {
+  it('lets --decrement-icon set on an ancestor reach the l-number-input inside', async () => {
     const wrapper = await mount(
-      `<div style='--decrement-icon: url("data:,area-minus")'><l-input-stepper><input type="number" value="5" /></l-input-stepper></div>`,
+      `<div style='--decrement-icon: url("data:,area-minus")'><l-number-input><input type="number" value="5" /></l-number-input></div>`,
       'div',
     );
     await new Promise((r) => setTimeout(r, 0));
-    const decrement = wrapper.querySelector('.l-input-stepper-decrement') as HTMLElement;
+    const decrement = wrapper.querySelector('.l-number-input-decrement') as HTMLElement;
     expect(maskOf(decrement, '::before')).toContain('area-minus');
   });
 });

@@ -213,16 +213,16 @@
       "subItemOf": "input"
     },
     {
-      "name": "input-otp",
-      "displayName": "Input OTP",
-      "kind": "element",
-      "type": "progressive",
+      "name": "kbd",
+      "displayName": "Kbd",
+      "kind": "native",
+      "type": "native",
       "inSkill": true,
-      "inMockups": true
+      "inMockups": false
     },
     {
-      "name": "input-stepper",
-      "displayName": "Input stepper",
+      "name": "number-input",
+      "displayName": "Number input",
       "kind": "element",
       "type": "progressive",
       "inSkill": true,
@@ -230,12 +230,12 @@
       "appearances": ["default", "rounded", "pill"]
     },
     {
-      "name": "kbd",
-      "displayName": "Kbd",
-      "kind": "native",
-      "type": "native",
+      "name": "otp-input",
+      "displayName": "OTP input",
+      "kind": "element",
+      "type": "progressive",
       "inSkill": true,
-      "inMockups": false
+      "inMockups": true
     },
     {
       "name": "popover",

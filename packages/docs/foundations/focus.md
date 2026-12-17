@@ -37,12 +37,12 @@ An invalid field takes `--l-form-control-border-color-invalid` for its halo, bor
 The same three tokens, three placements.
 </FocusFigure>
 
-| Placement     | Drawn                                                        | Used by                                                                                                                                                         |
-| ------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Outside       | `outline-offset: var(--l-focus-ring-offset)`                 | Button, link, checkbox, radio, switch, tag, avatar, breadcrumb, slider thumb, rating star, carousel buttons                                                     |
-| Inside        | `outline-offset: calc(var(--l-focus-ring-width) * -1)`       | Menu item, tabs, segmented control, disclosure summary, input stepper, carousel dots — items set edge to edge, where an outside ring would overlap the neighbor |
-| Field         | Border recolored, stroke inward, halo outside (`box-shadow`) | Input, textarea, select, `l-input-group`, `l-select` and its search box, `l-combobox`, `l-prose-editor`, the active `l-input-otp` cell                          |
-| Active option | Inside ring, once the arrow keys moved it                    | `l-select` and `l-combobox` options                                                                                                                             |
+| Placement     | Drawn                                                        | Used by                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Outside       | `outline-offset: var(--l-focus-ring-offset)`                 | Button, link, checkbox, radio, switch, tag, avatar, breadcrumb, slider thumb, rating star, carousel buttons                                                    |
+| Inside        | `outline-offset: calc(var(--l-focus-ring-width) * -1)`       | Menu item, tabs, segmented control, disclosure summary, number input, carousel dots — items set edge to edge, where an outside ring would overlap the neighbor |
+| Field         | Border recolored, stroke inward, halo outside (`box-shadow`) | Input, textarea, select, `l-input-group`, `l-select` and its search box, `l-combobox`, `l-prose-editor`, the active `l-otp-input` cell                         |
+| Active option | Inside ring, once the arrow keys moved it                    | `l-select` and `l-combobox` options                                                                                                                            |
 
 In a listbox, DOM focus stays on the field and `aria-activedescendant` points at the option. The browser draws no focus there, so the option draws the ring itself when the keyboard moved it. A mouse-driven highlight stays a tint, like a hover.
 
@@ -122,7 +122,7 @@ Deliberate departures from the three tokens, each for a reason:
 | Tree row, prose editor toolbar button | Half the offset                                                    | Rows and buttons sit edge to edge; a full gap reaches the neighbor |
 | Carousel buttons                      | Gap filled with `--l-color-surface`                                | They float over slides: the ring always sits next to a known color |
 | Stories viewer buttons                | Light ring edged with a dark band                                  | They float over video, whose brightness is unknown                 |
-| `l-input-otp`, `l-prose-editor`       | `--cell-focus-color`, `--border-color-focus`                       | Per-element color override, defaulting to `--l-focus-ring-color`   |
+| `l-otp-input`, `l-prose-editor`       | `--cell-focus-color`, `--border-color-focus`                       | Per-element color override, defaulting to `--l-focus-ring-color`   |
 
 ## Your own controls
 

@@ -55,7 +55,7 @@ For tag `<l-foo>`:
 
 ### Light-DOM elements need an extra CSS link
 
-A few light-DOM elements (`l-badge`, `l-divider`, `l-toast`, `l-input-stepper`, `l-tabs`) ship their styles as separate CSS rather than inlined in JS. Add the per-element CSS too:
+A few light-DOM elements (`l-badge`, `l-divider`, `l-toast`, `l-number-input`, `l-tabs`) ship their styles as separate CSS rather than inlined in JS. Add the per-element CSS too:
 
 - `https://cdn.jsdelivr.net/npm/luxen-ui@<version>/cdn/styles/elements/badge.css`
 - `https://cdn.jsdelivr.net/npm/luxen-ui@<version>/cdn/styles/elements/divider.css`
@@ -64,7 +64,7 @@ A few light-DOM elements (`l-badge`, `l-divider`, `l-toast`, `l-input-stepper`, 
 Some have appearance-variant subdirectories (load the variant you use):
 
 - `cdn/styles/elements/close-button/{ring,square,circle}.css`
-- `cdn/styles/elements/input-stepper/{default,rounded,pill}.css`
+- `cdn/styles/elements/number-input/{default,rounded,pill}.css`
 - `cdn/styles/elements/tabs/{line,enclosed}.css`
 
 If unsure which elements need a CSS link, fetch the authoritative file listing:
@@ -79,7 +79,7 @@ Returns JSON `{"files":[{"name":"/cdn/styles/elements/badge.css", ...}, ...]}`. 
 
 <!-- generated:l-tags — edit packages/ui/elements.json and run the skill build to update -->
 
-`l-alert`, `l-alert-dialog`, `l-avatar`, `l-badge`, `l-button-group`, `l-carousel`, `l-carousel-item`, `l-combobox`, `l-dialog`, `l-divider`, `l-drawer`, `l-dropdown`, `l-dropdown-item`, `l-dropdown-label`, `l-form-field`, `l-icon`, `l-input-group`, `l-input-otp`, `l-input-stepper`, `l-popover`, `l-prose-editor`, `l-qr-code`, `l-rating`, `l-segmented-control`, `l-select`, `l-skeleton`, `l-slider`, `l-spinner`, `l-sticky-bar`, `l-tab-nav`, `l-tabs`, `l-tag`, `l-toast`, `l-tooltip`, `l-tree`, `l-tree-item`.
+`l-alert`, `l-alert-dialog`, `l-avatar`, `l-badge`, `l-button-group`, `l-carousel`, `l-carousel-item`, `l-combobox`, `l-dialog`, `l-divider`, `l-drawer`, `l-dropdown`, `l-dropdown-item`, `l-dropdown-label`, `l-form-field`, `l-icon`, `l-input-group`, `l-number-input`, `l-otp-input`, `l-popover`, `l-prose-editor`, `l-qr-code`, `l-rating`, `l-segmented-control`, `l-select`, `l-skeleton`, `l-slider`, `l-spinner`, `l-sticky-bar`, `l-tab-nav`, `l-tabs`, `l-tag`, `l-toast`, `l-tooltip`, `l-tree`, `l-tree-item`.
 
 <!-- /generated:l-tags -->
 
@@ -103,5 +103,5 @@ Use this when writing tag attributes — don't invent attribute names.
 ## Notes for specific elements
 
 - **`<l-icon>`** proxies to `iconify-icon`, which fetches icon sets at runtime from `api.iconify.design`. Works in artifacts, requires network egress.
-- **Form elements** (`l-input-otp`, `l-input-stepper`) render correctly but don't submit data without a custom form handler. Fine for visual mockups, not form-logic prototypes.
+- **Form elements** (`l-otp-input`, `l-number-input`) render correctly but don't submit data without a custom form handler. Fine for visual mockups, not form-logic prototypes.
 - **Dark mode**: tokens use `light-dark()`. To force a mode in a mockup, set `color-scheme: dark` (or `light`) on `<html>`.

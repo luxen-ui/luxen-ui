@@ -404,7 +404,7 @@ export class Slider extends LuxenFormAssociatedElement {
 }
 
 // Types `addEventListener('input' | 'change', …)` on this element (the global
-// event map can't be augmented for the colliding names). See input-stepper.ts
+// event map can't be augmented for the colliding names). See number-input.ts
 // for the full rationale.
 export interface Slider {
   addEventListener<K extends keyof SliderEventMap>(

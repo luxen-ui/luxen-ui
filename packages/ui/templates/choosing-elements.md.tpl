@@ -82,8 +82,8 @@ the platform genuinely can't express the behavior (a modal, a combobox, a toast)
 | ---------------------------------------------------- | ---------------------------------------- |
 | One line of text                                     | `.l-input`                               |
 | Multiple lines                                       | `.l-textarea`                            |
-| A number with increment/decrement                    | `<l-input-stepper>`                      |
-| A one-time code / PIN                                | `<l-input-otp>`                          |
+| A number with increment/decrement                    | `<l-number-input>`                       |
+| A one-time code / PIN                                | `<l-otp-input>`                          |
 | A value within a range                               | `<l-slider>`                             |
 | A star/score rating                                  | `<l-rating>`                             |
 | Rich text                                            | `<l-prose-editor>`                       |

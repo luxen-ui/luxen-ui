@@ -66,7 +66,7 @@
      the helper text would end up more prominent than the label it explains.
 
      Matches a native control anywhere in the field, not just a direct child —
-     `l-input-group`, `l-input-stepper` and `l-input-otp` keep the real `<input>`
+     `l-input-group`, `l-number-input` and `l-otp-input` keep the real `<input>`
      one level down — plus a form-associated element carrying `disabled` on the
      host (`l-segmented-control`). Placed after the layout block so it outranks
      the inline label rule at equal specificity. */

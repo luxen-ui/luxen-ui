@@ -310,7 +310,7 @@
     transition-duration: 150ms;
 
     /* Size — `size` (reflected) maps the height to the shared scale, like the
-       other custom controls (`l-input-stepper`, `l-input-otp`). */
+       other custom controls (`l-number-input`, `l-otp-input`). */
     &[size='xs'] {
       --height: var(--l-size-control-xs);
     }
@@ -381,7 +381,7 @@
       background: transparent;
     }
 
-    /* Stepping UI inside a group is the adornments' job (`l-input-stepper`
+    /* Stepping UI inside a group is the adornments' job (`l-number-input`
        exists for that) — native spinners would sit between value and unit. */
     & > input[type='number'] {
       appearance: textfield;
@@ -400,7 +400,7 @@
     /* Interactive adornment (authored or the injected password toggle): a
        full-height 1:1 square hit area with a hover wash, bleeding into the
        group's inline padding so it sits flush against the edge — mirrors the
-       stepper's buttons. */
+       number input's buttons. */
     & > button {
       align-self: stretch;
       aspect-ratio: 1;
@@ -451,7 +451,7 @@
 
       /* A bare adornment carries nothing but a currentColor icon (no fill, no
          border), so the disabled ink token is the whole treatment — same as the
-         stepper's buttons. `l-input-group` mirrors the input's `disabled` onto
+         number input's buttons. `l-input-group` mirrors the input's `disabled` onto
          the injected toggle, so this fires exactly when the group around it
          greys out; an opacity fade there left a token-greyed field wrapping an
          opacity-faded icon. Note this rule does NOT reach an authored

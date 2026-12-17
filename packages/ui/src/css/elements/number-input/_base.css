@@ -1,0 +1,303 @@
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../_layers.css';
+
+@layer components {
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🅸🅽🅿🆄🆃 🆂🆃🅴🅿🅿🅴🆁
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  - https://www.nngroup.com/articles/input-steppers/
+
+  @scope keeps these rules from leaking OUT, and the reset below strips UA default
+  chrome off the generated buttons / input / track divs so the component styles from
+  a clean slate. Caveat: this lives in @layer components, so it only shields the
+  internals from UA defaults and lower-layer rules — *unlayered* host-page rules (a
+  CSS reset, Tailwind preflight, naked `button {}`) still outrank every cascade layer
+  and are NOT neutralized here.
+  */
+
+  @scope (l-number-input) {
+    /* Reset — :where() keeps specificity at (0,0,0) so the component rules below win
+       over it. Strips UA default styling off the generated internals for a clean
+       slate. Custom properties are NOT affected by `all` — design tokens cascade
+       through. :scope is excluded — the host is a unique custom element name and gets
+       its styles from the base + appearance :scope blocks without interference. */
+    *:where(:not(img, svg, l-icon):not(svg *)),
+    *::before,
+    *::after {
+      all: unset;
+      display: revert;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅷🅾🆂🆃
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    :scope {
+      --_button-size: var(--l-size-control-md);
+      --border-color: var(--l-form-control-border-color);
+      --border-radius: var(--l-form-control-border-radius);
+      --_button-bg-hover: var(--l-color-bg-fill-neutral-soft);
+      --_button-bg-active: var(--l-color-bg-fill-neutral-subtle);
+
+      display: inline-flex;
+      align-items: stretch;
+      white-space: nowrap;
+      box-sizing: border-box;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅵🅾🆄🅲🅴 🅿🆁🅴🆅🅴🅽🆃🅸🅾🅽
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    Reserve button space before JS loads to avoid layout shift when buttons mount.
+    */
+
+    :scope:not(:defined) {
+      padding-inline: var(--_button-size);
+    }
+
+    :scope:defined {
+      padding-inline: 0;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🆂🅸🆉🅴🆂
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    :scope[size='xs'] {
+      --_button-size: var(--l-size-control-xs);
+    }
+    :scope[size='sm'] {
+      --_button-size: var(--l-size-control-sm);
+    }
+    :scope[size='lg'] {
+      --_button-size: var(--l-size-control-lg);
+    }
+    :scope[size='xl'] {
+      --_button-size: var(--l-size-control-xl);
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅱🆄🆃🆃🅾🅽🆂
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    /*
+    Appearance files re-style these internals, and each of them `@import`s this file,
+    so a page loading two appearances ends up with two copies of the block below —
+    the second one sitting *after* the first appearance's own rules. Element selectors
+    like `button` carry no extra specificity from the `@scope` prelude, so that later
+    copy would win on source order and strip the first appearance's skin.
+
+    Contract: an appearance file qualifies every rule that targets a shared internal
+    with `:scope ` (`:scope button`, not `button`). That single pseudo-class puts it
+    permanently above this block, whatever order the imports land in.
+    */
+
+    button {
+      padding: 0;
+      appearance: none;
+      background: none;
+      border: 0;
+      font-family: inherit;
+      font-size: inherit;
+      width: var(--_button-size);
+      aspect-ratio: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* The icon: a 1em mask painted in the button's color, so the disabled and
+       hover inks below reach it with no extra rule. Out-specifies the reset's
+       `*::before`. */
+    button::before {
+      content: '';
+      inline-size: 1em;
+      block-size: 1em;
+      background-color: currentColor;
+      mask: var(--_icon) center / contain no-repeat;
+      /* Forced colors would repaint the fill with Canvas, hiding the icon:
+         opt out, and paint it in the system button text color instead. */
+      forced-color-adjust: none;
+    }
+
+    @media (forced-colors: active) {
+      button::before {
+        background-color: ButtonText;
+      }
+
+      button:disabled::before {
+        background-color: GrayText;
+      }
+    }
+
+    /* Read at the use site, so --decrement-icon / --increment-icon set on any
+       ancestor reach the number input too. */
+    .l-number-input-decrement {
+      --_icon: var(--decrement-icon, var(--l-icon-decrement));
+    }
+
+    .l-number-input-increment {
+      --_icon: var(--increment-icon, var(--l-icon-increment));
+    }
+
+    button:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: calc(var(--l-focus-ring-width) * -1);
+      z-index: 1;
+    }
+
+    /* The buttons hold nothing but a currentColor icon, so the disabled ink
+       token does the whole job — and undiluted, unlike the opacity fade it
+       replaces, which also dimmed the border token the `rounded` appearance
+       sets on this same state. Matches `input:disabled` below. */
+    button:disabled {
+      cursor: not-allowed;
+      color: var(--l-form-control-text-color-disabled);
+    }
+
+    @media (hover: hover) {
+      button:hover:not(:disabled) {
+        background-color: var(--_button-bg-hover);
+      }
+    }
+
+    button:active:not(:disabled) {
+      background-color: var(--_button-bg-active);
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅸🅽🅿🆄🆃
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    input {
+      appearance: textfield;
+      box-sizing: border-box;
+      font-family: inherit;
+      font-size: inherit;
+      font-variant-numeric: tabular-nums;
+      border: 0;
+      text-align: center;
+      width: calc(3ch + var(--_button-size) * 2 / 3);
+      min-width: 0;
+      padding-inline: calc(var(--_button-size) / 3);
+      align-self: stretch;
+      background: transparent;
+      color: inherit;
+      caret-shape: underscore;
+    }
+
+    /* The reset above strips the UA outline, and the field has no border of its
+       own to recolor: it draws the same inset ring as the buttons next to it. */
+    input:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: calc(var(--l-focus-ring-width) * -1);
+    }
+
+    input:disabled {
+      cursor: not-allowed;
+      color: var(--l-color-text-disabled);
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🆃🆁🅰🅲🅺 (animated number display)
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    .l-number-input-value {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    /* No background: the overlay REPLACES the input's digits (see the opacity rule
+       below) instead of masking them behind an opaque fill, so whatever the host
+       paints — the form-control fill in `default`, nothing at all in `rounded` —
+       shows through untouched. A fill here would composite a second time over the
+       host's own and read as a tinted rectangle over the value area wherever either
+       one is translucent, e.g. --l-form-control-background-color-disabled. */
+    .l-number-input-track-display {
+      position: absolute;
+      inset: 0;
+      height: var(--_button-size);
+      overflow: hidden;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .l-number-input-track {
+      transition: translate 0.26s ease-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .l-number-input-track {
+        transition: none;
+      }
+    }
+
+    .l-number-input-track div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--_button-size);
+    }
+
+    /* Hide the real digits while the roller is the thing on screen. `opacity`, NOT
+       `visibility`/`display` — those drop the input out of the tab order, so the
+       :focus-within rule below could never fire to swap the two back. Gated on both
+       the attribute and the overlay's presence because the overlay is built once at
+       setup: toggling `with-roller` afterwards must not blank the value. */
+    :scope[with-roller]
+      .l-number-input-value:has(.l-number-input-track-display):not(:focus-within)
+      input {
+      opacity: 0;
+    }
+
+    .l-number-input-value:focus-within .l-number-input-track-display {
+      visibility: hidden;
+    }
+
+    :scope:not([with-roller]) .l-number-input-track-display {
+      display: none;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅳🅸🆂🅰🅱🅻🅴🅳
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    :scope:has(input:disabled) {
+      color: var(--l-color-text-disabled);
+    }
+
+    /* Invalid — mirror the shared form control invalid border (set by
+       `l-form-field` via `aria-invalid`, or authored directly). */
+    :scope:has(input[aria-invalid='true']) {
+      --border-color: var(--l-form-control-border-color-invalid);
+    }
+  }
+
+  /* Hide native spinners — kept outside @scope because Safari ignores
+     ::-webkit-*-spin-button rules nested inside @scope blocks. */
+  l-number-input input::-webkit-inner-spin-button,
+  l-number-input input::-webkit-outer-spin-button {
+    appearance: none;
+    display: none;
+    margin: 0;
+  }
+}

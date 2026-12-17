@@ -171,15 +171,15 @@ export const COMPONENT_TOKEN_SPEC = {
   '--l-icon-increment': {
     preview: 'icon-increment',
     highlight: HL_ICON,
-    // No color paint: both stepper buttons share the host color.
+    // No color paint: both step buttons share the host color.
     legend: 'lucide:plus',
-    touches: 'Stepper increment',
+    touches: 'Number input increment',
   },
   '--l-icon-decrement': {
     preview: 'icon-decrement',
     highlight: HL_ICON,
-    // No color paint: both stepper buttons share the host color.
+    // No color paint: both step buttons share the host color.
     legend: 'lucide:minus',
-    touches: 'Stepper decrement',
+    touches: 'Number input decrement',
   },
 };

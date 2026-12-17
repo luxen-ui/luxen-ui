@@ -110,7 +110,7 @@ Conventions:
   event under a native name (`input`, `change`) and also renders a native
   control that fires that event, its handler calls `e.stopPropagation()` on the
   native one before dispatching the typed one (`l-combobox`'s and `<l-select>`'s
-  `input`, `l-input-stepper`'s `change`). This matters most in a shadow root:
+  `input`, `l-number-input`'s `change`). This matters most in a shadow root:
   native `input` is `composed`, so it reaches the host retargeted, without the
   typed payload. Two limits to keep in mind and to document: capture-phase
   listeners on the host or its ancestors run before the handler and still see

@@ -31,8 +31,8 @@ describe('A consumer who rebrands the prefix', () => {
     await import('../../src/html/elements/tree-item/index.js');
     await import('../../src/html/elements/story/index.js');
     await import('../../src/html/elements/alert-dialog/index.js');
-    await import('../../src/html/elements/input-otp/index.js');
-    await import('../../src/html/elements/input-stepper/index.js');
+    await import('../../src/html/elements/otp-input/index.js');
+    await import('../../src/html/elements/number-input/index.js');
     await import('../../src/html/elements/form-field/index.js');
     await import('../../src/html/elements/stories-viewer/index.js');
     await import('../../src/html/elements/tag/index.js');
@@ -42,8 +42,8 @@ describe('A consumer who rebrands the prefix', () => {
       <x-tree selection="multiple"><x-tree-item>Item</x-tree-item></x-tree>
       <x-story label="Story"></x-story>
       <x-alert-dialog loading></x-alert-dialog>
-      <x-input-otp digits="4"><input /></x-input-otp>
-      <x-input-stepper with-roller><input type="number" value="1" /></x-input-stepper>
+      <x-otp-input digits="4"><input /></x-otp-input>
+      <x-number-input with-roller><input type="number" value="1" /></x-number-input>
       <x-form-field>
         <label for="e">Email</label>
         <input id="e" type="email" />
@@ -84,17 +84,17 @@ describe('A consumer who rebrands the prefix', () => {
       expect(story.querySelector('.x-story-thumb')).toBeTruthy();
       expect(story.querySelector('.l-story-trigger')).toBeNull();
 
-      // Light DOM, imperative className: src/css/elements/input-otp.css
-      const otp = await settle(host.querySelector('x-input-otp')!);
-      expect(otp.querySelector('.x-input-otp-cells')).toBeTruthy();
-      expect(otp.querySelector('.x-input-otp-cell')).toBeTruthy();
-      expect(otp.querySelector('.l-input-otp-cells')).toBeNull();
+      // Light DOM, imperative className: src/css/elements/otp-input.css
+      const otp = await settle(host.querySelector('x-otp-input')!);
+      expect(otp.querySelector('.x-otp-input-cells')).toBeTruthy();
+      expect(otp.querySelector('.x-otp-input-cell')).toBeTruthy();
+      expect(otp.querySelector('.l-otp-input-cells')).toBeNull();
 
-      // Light DOM, imperative className: src/css/elements/input-stepper/_base.css
-      const stepper = await settle(host.querySelector('x-input-stepper')!);
-      expect(stepper.querySelector('.x-input-stepper-value')).toBeTruthy();
-      expect(stepper.querySelector('.x-input-stepper-track')).toBeTruthy();
-      expect(stepper.querySelector('.l-input-stepper-value')).toBeNull();
+      // Light DOM, imperative className: src/css/elements/number-input/_base.css
+      const numberInput = await settle(host.querySelector('x-number-input')!);
+      expect(numberInput.querySelector('.x-number-input-value')).toBeTruthy();
+      expect(numberInput.querySelector('.x-number-input-track')).toBeTruthy();
+      expect(numberInput.querySelector('.l-number-input-value')).toBeNull();
 
       // Consumer-authored `.x-hint` / `.x-error` must still be found and wired.
       const field = await settle(host.querySelector('x-form-field')!);

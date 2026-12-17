@@ -44,7 +44,7 @@ export {
   RowsChangeEvent,
 } from '../elements/data-table/events.js';
 export { DropdownSelectEvent } from '../elements/dropdown/events.js';
-export { StepperChangeEvent } from '../elements/input-stepper/events.js';
+export { NumberInputChangeEvent } from '../elements/number-input/events.js';
 export { EditorChangeEvent, AddFileEvent } from '../elements/prose-editor/events.js';
 export { RatingChangeEvent } from '../elements/rating/events.js';
 export { SegmentChangeEvent } from '../elements/segmented-control/events.js';

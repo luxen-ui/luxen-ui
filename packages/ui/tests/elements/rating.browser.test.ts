@@ -48,7 +48,7 @@ const el = () => host.querySelector<Rating>('l-rating')!;
 // (position:absolute; clip:rect(0,0,0,0); width:1px; height:1px).
 // page.getByRole('radio') only matches visible elements and returns [];
 // locate the icon-wrapper labels and radios structurally instead — same wall
-// as l-input-otp, same documented workaround.
+// as l-otp-input, same documented workaround.
 const iconWrappers = () =>
   Array.from(el().shadowRoot!.querySelectorAll<HTMLLabelElement>('.icon-wrapper'));
 const radios = () =>

@@ -22,7 +22,7 @@ A consumer building `acme-ds` ends up with `<acme-story>` in the DOM but `LuxenS
 
 ```
 Avatar, Badge, Carousel, CarouselItem, Dialog, Divider, Drawer, Dropdown,
-DropdownItem, Icon, InputOtp, InputStepper, Popover, Rating, Skeleton,
+DropdownItem, Icon, NumberInput, OtpInput, Popover, Rating, Skeleton,
 Spinner, Tabs, Toast, ToastItem, Tooltip, Tree, TreeItem
 ```
 

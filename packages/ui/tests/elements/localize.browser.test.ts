@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/html/elements/spinner/index.js';
-import '../../src/html/elements/input-stepper/index.js';
+import '../../src/html/elements/number-input/index.js';
 import '../../src/html/elements/rating/index.js';
 import '../../src/html/translations/fr.js';
 
@@ -21,7 +21,7 @@ afterEach(() => {
 async function mount(html: string): Promise<HTMLElement> {
   // Collect the custom-element tags authored in the markup (before upgrade), so
   // we don't accidentally await elements an upgrade generates internally (e.g.
-  // the stepper's buttons render <l-icon>, which this suite never imports).
+  // the number input's buttons render <l-icon>, which this suite never imports).
   const authored = new Set(
     [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('*')]
       .map((el) => el.tagName.toLowerCase())
@@ -93,14 +93,14 @@ describe('Built-in strings re-render when the document language changes at runti
     expect(spinnerLabel()).toBe('Chargement');
   });
 
-  it('re-labels an imperatively-built element (input-stepper) on a language switch', async () => {
+  it('re-labels an imperatively-built element (number-input) on a language switch', async () => {
     await mount(
-      `<l-input-stepper><input type="number" min="0" max="9" value="2" /></l-input-stepper>`,
+      `<l-number-input><input type="number" min="0" max="9" value="2" /></l-number-input>`,
     );
-    // The stepper builds its buttons imperatively in light DOM; query them
+    // The number input builds its buttons imperatively in light DOM; query them
     // structurally and read the aria-label set on each.
     const labels = () =>
-      [...host.querySelectorAll('l-input-stepper button')].map((b) => b.getAttribute('aria-label'));
+      [...host.querySelectorAll('l-number-input button')].map((b) => b.getAttribute('aria-label'));
     expect(labels()).toContain('Increase value');
     expect(labels()).toContain('Decrease value');
 

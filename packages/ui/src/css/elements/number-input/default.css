@@ -1,0 +1,39 @@
+@import './_base.css';
+
+@layer components {
+  @scope (l-number-input:not([appearance]), l-number-input[appearance='default']) {
+    :scope {
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      background-color: var(--l-form-control-background-color);
+      min-height: var(--_button-size);
+    }
+
+    button:first-of-type {
+      border-radius: var(--border-radius) 0 0 var(--border-radius);
+    }
+
+    button:last-of-type {
+      border-radius: 0 var(--border-radius) var(--border-radius) 0;
+    }
+
+    /* Uses the form-control disabled tokens, not the generic aliases: a number input
+       is a text control and must grey out identically to the input next to it. */
+    :scope:has(input:disabled) {
+      border-color: var(--l-form-control-border-color-disabled);
+      background-color: var(--l-form-control-background-color-disabled);
+    }
+  }
+
+  /* FOUCE: match visual appearance before JS loads.
+     min-height adds 2px to account for the 1px border on each side,
+     since no buttons exist to push the content area beyond min-height. */
+  @scope (l-number-input:not(:defined):not([appearance]), l-number-input:not(:defined)[appearance='default']) {
+    :scope {
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      background-color: var(--l-form-control-background-color);
+      min-height: calc(var(--_button-size) + 2px);
+    }
+  }
+}
