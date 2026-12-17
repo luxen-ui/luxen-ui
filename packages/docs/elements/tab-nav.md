@@ -1,0 +1,155 @@
+---
+outline: deep
+---
+
+<script setup>
+import { onMounted, onBeforeUnmount } from 'vue'
+import { inPage } from '../.vitepress/examples/tab-nav/in-page.js'
+import tabNav from '../.vitepress/examples/tab-nav/TabNav.html?raw'
+import tabNavEnclosed from '../.vitepress/examples/tab-nav/TabNavEnclosed.html?raw'
+import tabNavColors from '../.vitepress/examples/tab-nav/TabNavColors.html?raw'
+import tabNavRtl from '../.vitepress/examples/tab-nav/TabNavRtl.html?raw'
+
+// Each preview puts the example in a small scrolling page.
+const basicPreview = inPage(tabNav, { id: 'basic' })
+const enclosedPreview = inPage(tabNavEnclosed, { id: 'enclosed' })
+const overflowPreview = inPage(tabNav, { id: 'overflow', narrow: true })
+const colorsPreview = inPage(tabNavColors, { id: 'colors' })
+const rtlPreview = inPage(tabNavRtl, { id: 'rtl' })
+
+// A click scrolls that page only, not the docs page nor its URL.
+function onClick(event) {
+  const link = event.target.closest('.vp-raw [data-preview-page] nav a')
+  if (!link) return
+  event.preventDefault()
+  const page = link.closest('[data-preview-page]')
+  const section = document.getElementById(link.hash.slice(1))
+  const offset = parseFloat(getComputedStyle(section).scrollMarginTop)
+  const top = page.scrollTop + section.getBoundingClientRect().top - page.getBoundingClientRect().top
+  page.scrollTo({ top: top - offset, behavior: 'smooth' })
+}
+onMounted(() => document.addEventListener('click', onClick))
+onBeforeUnmount(() => document.removeEventListener('click', onClick))
+</script>
+
+# Tab nav <Badge type="tip">&lt;l-tab-nav&gt;</Badge>
+
+Links to the sections of a page, styled as tabs.
+
+<ElementSpec element="tab-nav" />
+
+## Options
+
+### Basic
+
+Wrap a `<nav>` of in-page links. The element marks the link of the section in view with `aria-current="location"`, and the indicator slides to it. Scroll the preview, or click a link.
+
+<ComponentWrapper :html="basicPreview" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tab-nav/TabNav.html [HTML]
+:::
+
+- **Before the script**: mark the first link with `aria-current="location"`. Without it, no indicator shows until the script runs.
+- **Headings**: a link can point to the heading of a section instead of the section itself. The section stays marked while the reader is in it, until the next heading reaches the middle of the view.
+- **Firefox**: the indicator moves without sliding. Firefox does not animate anchor positioning yet ([Mozilla bug 1924226](https://bugzilla.mozilla.org/show_bug.cgi?id=1924226)).
+- **No [anchor positioning](https://web-platform-dx.github.io/web-features-explorer/features/anchor-positioning/)**: the current link gets a fixed underline or pill, which does not slide.
+
+### Enclosed
+
+Add `variant="enclosed"` for a pill sliding on a tinted rail.
+
+<ComponentWrapper :html="enclosedPreview" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tab-nav/TabNavEnclosed.html [HTML]
+:::
+
+### Long rows
+
+The row never wraps: when it is wider than its container, the nav scrolls sideways, and the indicator with it.
+
+<ComponentWrapper :html="overflowPreview" />
+
+### Custom colors
+
+Restyle each part with a CSS custom property:
+
+- `--indicator-color`, `--indicator-thickness`: the underline.
+- `--track-color`, `--track-thickness`: the static bottom border.
+- `--hover-color`, `--hover-inset`: the hover pill, and its gap.
+- `--duration`, `--easing`: the slide.
+
+<ComponentWrapper :html="colorsPreview" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tab-nav/TabNavColors.html [HTML]
+:::
+
+### Right to left
+
+The row and the indicator follow the writing direction: set `dir="rtl"` on the element or an ancestor.
+
+<ComponentWrapper :html="rtlPreview" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tab-nav/TabNavRtl.html [HTML]
+:::
+
+## Accessibility
+
+### Criteria
+
+You write a named navigation landmark and a list of links; the element marks the current one. It is not the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/): links take no tab roles and no arrow keys.
+
+<AccessibilityTable :data="[
+  { Check: 'Current section exposed', Description: 'The link of the section in view gets `aria-current=&quot;location&quot;`, the others none', Note: 'A followed link is marked at once', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Focus ring on keyboard focus', Description: 'A focused link draws an outline inside its box via `:focus-visible`', Note: 'Inside, so the scrolling nav does not clip it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Long row scrolls on its own line', Description: 'A row wider than its container scrolls sideways inside the nav, with `overflow-x: auto`; the page itself gets no wider', Note: 'Moving focus to a link brings it into view', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Check: 'Text contrast passes', Description: 'Links and the current link reach 4.5:1 on the page background, and on the rail of the enclosed variant', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Current link marked by more than color', Description: 'An underline as wide as the link, or a raised pill behind it in the enclosed variant', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Check: '24px minimum target', Description: 'Each link is 44px tall, 36px in the enclosed variant, with 12px of padding on each side', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: 'Reduced motion respected', Description: 'The indicator moves without sliding, and colors change at once, under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Current link visible in forced-colors mode', Description: 'The indicator is painted in `Highlight`; on the enclosed pill, the label turns `HighlightText`', Note: 'Forced colors erase every other background, the indicator included', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+]" :rules="[
+  { Check: 'Wrap the links in a named `<nav>`', Description: 'Give it an `aria-label` that says what the links cover, such as “Guide sections”, in the page’s language', Note: 'It is announced as a navigation region, and its name tells it apart from the main menu', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.2)' },
+  { Check: 'Use a single `<ul>` of links', Description: 'One `<li><a href>` per destination', Note: 'A screen reader announces the number of links', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.3)' },
+  { Check: 'Don’t add tab roles', Description: 'Leave out `role=&quot;tablist&quot;` and `role=&quot;tab&quot;`', Note: 'Tab roles promise a panel switched in place and arrow keys, which links do not have', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
+  { Check: 'Check custom color pairs', Description: 'A custom `--indicator-color` keeps 3:1 against the page background', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+]" />
+
+### Keyboard interactions
+
+<KeyboardTable :data="[
+  { Key: 'Tab', Description: 'Moves focus to the next link, the current one included' },
+  { Key: 'Shift + Tab', Description: 'Moves focus to the previous link' },
+  { Key: 'Enter', Description: 'Scrolls to the section of the focused link, and marks the link' },
+]" />
+
+## API reference
+
+### Importing
+
+::: code-group
+
+```js [JS]
+import 'luxen-ui/tab-nav';
+```
+
+```css [CSS]
+@import 'luxen-ui/css/tab-nav';
+```
+
+:::
+
+### Attributes & Properties
+
+<ApiTable element="tab-nav" section="properties" />
+
+### CSS custom properties
+
+<ApiTable element="tab-nav" section="cssProperties" />

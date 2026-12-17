@@ -57,6 +57,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   stories: 'LuxenStories',
   'stories-viewer': 'LuxenStoriesViewer',
   story: 'LuxenStory',
+  'tab-nav': 'TabNav',
   tabs: 'Tabs',
   tag: 'Tag',
   toast: 'Toast',

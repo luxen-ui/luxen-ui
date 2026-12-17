@@ -382,6 +382,14 @@
       "selector": ".l-switch"
     },
     {
+      "name": "tab-nav",
+      "displayName": "Tab nav",
+      "kind": "element",
+      "type": "progressive",
+      "inSkill": true,
+      "inMockups": true
+    },
+    {
       "name": "table",
       "displayName": "Table",
       "kind": "native",

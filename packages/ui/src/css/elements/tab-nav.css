@@ -1,0 +1,269 @@
+/*
+ * Tab nav — `<l-tab-nav>` around a native <nav> wrapping a <ul> of links.
+ *
+ * Progressive element: these rules style the markup before the script runs
+ * too. Navigation links that look like `l-tabs`: the current link carries
+ * `aria-current`, and one indicator (an underline, or a pill with
+ * `variant="enclosed"`) slides to it. Tabs switch panels in place; a tab nav
+ * moves the reader to another point on the page, or another URL.
+ *
+ * Markup contract:
+ *   <l-tab-nav>
+ *     <nav aria-label="Guide sections">
+ *       <ul>
+ *         <li><a href="#overview" aria-current="location">Overview</a></li>
+ *         <li><a href="#anchors">Anchors</a></li>
+ *       </ul>
+ *     </nav>
+ *   </l-tab-nav>
+ *
+ * - The indicator is anchored to the current link with CSS anchor positioning
+ *   and transitions its insets, so it slides when `aria-current` moves.
+ * - The script inserts the `.l-tab-nav-indicator` span; until then, the list's
+ *   `::before` draws the same indicator (see "The indicator" below).
+ * - The nav never wraps: it scrolls sideways, scrollbar hidden. It is the
+ *   scroller and the indicator's containing block, so the indicator scrolls
+ *   and clips with the links.
+ */
+
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../_layers.css';
+
+@layer components {
+  l-tab-nav {
+    display: block;
+  }
+
+  l-tab-nav > nav {
+    --_duration: var(--duration, 150ms);
+    --_easing: var(--easing, cubic-bezier(0.25, 0.1, 0.25, 1));
+
+    position: relative;
+    display: block;
+    /* Keeps the anchor name below to this nav. Not strictly needed: the
+       indicator's containing block is this nav, and only an anchor inside it
+       can be picked. A safety net for a nav nested in another. */
+    anchor-scope: --tab-nav-current;
+
+    /* Never wrap: scroll sideways with momentum on touch, no scrollbar. */
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Static, as wide as its links and at least the nav: the indicator is
+       positioned against the nav, and the track runs under every link. */
+    & > ul {
+      box-sizing: border-box;
+      display: flex;
+      inline-size: max-content;
+      min-inline-size: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      /* The track is an inset shadow, not a border: a border would sit
+         outside the padding box, where the indicator (at the bottom edge)
+         could not cover it without overflowing the scroller. */
+      box-shadow: inset 0 calc(-1 * var(--track-thickness, 1px)) 0 0
+        var(--track-color, var(--l-color-border));
+    }
+
+    & li {
+      display: flex;
+      flex: none;
+    }
+
+    & a {
+      /* A link is content-box by default (the buttons of l-tabs are
+         border-box): without this the padding adds to the height. */
+      box-sizing: border-box;
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      height: var(--l-size-control-xl);
+      padding: var(--l-spacing-2) var(--l-spacing-3);
+      font-size: var(--l-text-sm);
+      font-weight: var(--l-font-weight-medium);
+      line-height: 1;
+      white-space: nowrap;
+      color: var(--l-color-text-secondary);
+      text-decoration: none;
+      transition: color var(--_duration) var(--_easing);
+      -webkit-tap-highlight-color: transparent;
+
+      /* Hover pill, detached from the track (same as l-tabs line). */
+      &::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset-block: var(--hover-inset, var(--l-spacing-1));
+        inset-inline: 0;
+        border-radius: var(--l-radius-md);
+        transition: background-color var(--_duration) var(--_easing);
+      }
+
+      /* Inset: the scroller would clip an outer ring. */
+      &:focus-visible {
+        outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+        outline-offset: calc(var(--l-focus-ring-width) * -1);
+        border-radius: var(--l-radius-sm);
+      }
+    }
+
+    @media (hover: hover) {
+      & a:hover {
+        color: var(--l-color-text-primary);
+      }
+
+      & a:hover::after {
+        background: var(--hover-color, var(--l-color-bg-state-hover));
+      }
+    }
+
+    & a[aria-current]:not([aria-current='false']) {
+      anchor-name: --tab-nav-current;
+      color: var(--l-color-text-primary);
+    }
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   The indicator
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* A real element when the markup has one, else the list's ::before. Safari
+     drops the transition of an anchored pseudo-element some of the time and
+     transitions a real element every time:
+     https://bugs.webkit.org/show_bug.cgi?id=332060
+     https://bugs.webkit.org/show_bug.cgi?id=314641 */
+  l-tab-nav > nav > ul::before,
+  l-tab-nav > nav > .l-tab-nav-indicator {
+    content: '';
+    position: absolute;
+    position-anchor: --tab-nav-current;
+    /* Logical insets with self-start/self-end follow the indicator's own
+       writing mode (RTL inside an LTR page). Not position-area: it cannot be
+       transitioned.
+       With no current link the anchor is missing and the fallbacks apply: start
+       at 0, end at 100%, a zero-wide box. Not a `:not(:has(…))` rule on the nav:
+       a :has() re-evaluated in the same update as the anchor change is what
+       makes Safari drop the transition (bug 332060 above). */
+    inset-inline-start: anchor(self-start, 0px);
+    inset-inline-end: anchor(self-end, 100%);
+    inset-block-end: 0;
+    block-size: var(--indicator-thickness, 2px);
+    background: var(--indicator-color, var(--l-color-text-primary));
+    border-radius: var(--l-radius-full);
+    pointer-events: none;
+    /* Chromium and Safari animate anchor() values; Firefox does not yet, and
+       the indicator jumps there: https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
+    transition: inset var(--_duration) var(--_easing);
+  }
+
+  /* The span comes before the list so that a sibling selector, not a :has(),
+     turns the fallback off. */
+  l-tab-nav > nav > .l-tab-nav-indicator + ul::before {
+    content: none;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   Variant: enclosed
+   A pill on a rail, like l-tabs variant="enclosed".
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  l-tab-nav[variant='enclosed'] > nav {
+    & > ul {
+      gap: var(--l-spacing-1);
+      padding: var(--l-spacing-1);
+      background: var(--l-color-bg-fill-neutral-subtle);
+      border-radius: var(--l-radius-lg);
+      box-shadow: inset 0 0 0 1px var(--l-color-divider);
+    }
+
+    & > ul::before,
+    & > .l-tab-nav-indicator {
+      /* Zero-high as well with no current link, so the shadow draws nothing. */
+      inset-block-start: anchor(self-start, 0px);
+      inset-block-end: anchor(self-end, 100%);
+      block-size: auto;
+      background: var(--l-color-surface);
+      border-radius: var(--l-radius-md);
+      box-shadow:
+        0 1px 3px 0 rgb(0 0 0 / 0.08),
+        0 1px 2px -1px rgb(0 0 0 / 0.08);
+    }
+
+    /* Above the pill. */
+    & a {
+      z-index: 1;
+      height: calc(var(--l-size-control-xl) - 2 * var(--l-spacing-1));
+      border-radius: var(--l-radius-md);
+
+      &::after {
+        inset-block: 0;
+      }
+    }
+
+    /* The links sit above the pill, so a hover fill on the current link would
+       paint over it and grey it out. The pill already marks that link. */
+    & a[aria-current]:not([aria-current='false'])::after {
+      background: none;
+    }
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   Fallbacks
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* No anchor positioning: no moving box, a static mark on the current link. */
+  @supports not (anchor-name: --tab-nav-current) {
+    l-tab-nav > nav > ul::before,
+    l-tab-nav > nav > .l-tab-nav-indicator {
+      display: none;
+    }
+
+    l-tab-nav > nav a[aria-current]:not([aria-current='false']) {
+      box-shadow: inset 0 calc(-1 * var(--indicator-thickness, 2px)) 0 0
+        var(--indicator-color, var(--l-color-text-primary));
+    }
+
+    l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
+      background: var(--l-color-surface);
+      box-shadow:
+        0 1px 3px 0 rgb(0 0 0 / 0.08),
+        0 1px 2px -1px rgb(0 0 0 / 0.08);
+    }
+  }
+
+  /* After the rules above: same specificity, so source order decides. */
+  @media (prefers-reduced-motion: reduce) {
+    l-tab-nav > nav {
+      --_duration: 0ms;
+    }
+  }
+
+  /* Forced colors repaint every background with Canvas, which would erase the
+     indicator, the one cue of the current link that is not a text color. A
+     system color is kept as written. */
+  @media (forced-colors: active) {
+    /* :is() takes the enclosed selector's specificity, so this beats its
+       surface fill too. */
+    l-tab-nav:is(*, [variant]) > nav > ul::before,
+    l-tab-nav:is(*, [variant]) > nav > .l-tab-nav-indicator {
+      background: Highlight;
+    }
+
+    l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
+      color: HighlightText;
+    }
+  }
+}
