@@ -11,7 +11,7 @@
    replaced `<input>`, so wrap the control in `<l-input-group>`: the group owns
    the border and the inner input becomes borderless. Layout is pure CSS (DOM
    order = visual order); the element's JS only adds behavior on top
-   (`password-toggle`, click-to-focus).
+   (the search clear button, `password-toggle`, click-to-focus).
 
    Native date/time pickers and the search clear button are restyled in place:
    the `::-webkit-calendar-picker-indicator` and `::-webkit-search-cancel-button`
@@ -288,11 +288,17 @@
     /* Public knobs (mirror the input) */
     --height: var(--l-form-control-height);
     --border-radius: var(--l-form-control-border-radius);
+    /* The system clear icon: the injected clear button and the inner input's
+       native search clear both read it. */
+    --clear-icon: var(--l-icon-clear);
 
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    gap: 0.5ch;
+    /* The space between an adornment and the text: a step of the spacing
+       scale, so a leading icon does not sit closer to the text than to the
+       border (0.5ch left it at 5px against the 12px padding). */
+    gap: var(--l-spacing-2);
     inline-size: 100%;
     block-size: var(--height);
     padding-inline: var(--l-form-control-padding-inline);
@@ -327,6 +333,7 @@
       /* Follow the group's height (its `size` or `--height`), not the input
          default: the native date/search action is sized from it. */
       --height: inherit;
+      --clear-icon: inherit;
       flex: 1 1 auto;
       min-inline-size: 0;
       inline-size: auto;
@@ -464,6 +471,37 @@
       font-size: var(--l-form-control-icon-size);
     }
 
+    /* The injected clear button: the box is the shared square adornment above
+       (as tall as the field inside its borders, like the l-select / l-combobox
+       clear), the glyph is masked from --clear-icon at
+       --l-form-control-icon-size, like theirs. */
+    & > .l-input-group-clear::before {
+      content: '';
+      inline-size: var(--l-form-control-icon-size);
+      block-size: var(--l-form-control-icon-size);
+      background-color: currentColor;
+      mask: var(--clear-icon) center / contain no-repeat;
+
+      /* Forced colors would repaint the fill with the background color and
+         erase the glyph: paint it in the system button text color instead. */
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: ButtonText;
+      }
+    }
+
+    /* With nothing to clear (the script sets `inert` while the field is
+       empty, disabled or read-only), the clear button is invisible but keeps
+       its square, as the native search clear does: the field never changes
+       width when a value appears, in a shrink-to-fit container too (a flex
+       toolbar). A click on the blank square reaches the group, which focuses
+       the input. The `:has()` also covers a `<fieldset disabled>`, which sets
+       no attribute the script sees. */
+    & > .l-input-group-clear[inert],
+    &:has(> input:is(:disabled, [readonly])) > .l-input-group-clear {
+      visibility: hidden;
+    }
+
     @media (hover: hover) {
       &:hover:where(:not(:has(> input:disabled))) {
         border-color: var(--l-form-control-border-color-hover);
@@ -533,6 +571,12 @@
     appearance: none;
     display: none;
     margin: 0;
+  }
+
+  /* Once the script has injected the clear button, the native search clear
+     would duplicate it. Without the script, the native one stays. */
+  l-input-group:has(> .l-input-group-clear) > input::-webkit-search-cancel-button {
+    display: none;
   }
 
   /* Edge's native password reveal would duplicate the injected toggle. */

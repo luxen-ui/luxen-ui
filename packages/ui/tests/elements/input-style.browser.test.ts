@@ -147,7 +147,7 @@ for (const [name, markup] of Object.entries(FIELDS)) {
   );
 }
 
-describe('The buttons of l-input-group', () => {
+describe('The adornments of l-input-group', () => {
   it('give the password toggle a square of 24px or more at the smallest size (WCAG 2.5.8)', async () => {
     mount(`
       <l-input-group password-toggle size="xs">
@@ -159,6 +159,89 @@ describe('The buttons of l-input-group', () => {
     const box = host.querySelector('button')!.getBoundingClientRect();
     expect(box.width).toBeGreaterThanOrEqual(24);
     expect(box.height).toBeGreaterThanOrEqual(24);
+  });
+
+  it('give the clear button a square of 24px or more at the smallest size (WCAG 2.5.8)', async () => {
+    mount(`
+      <l-input-group size="xs">
+        <input type="search" aria-label="Search machines" value="Lathe" />
+      </l-input-group>`);
+    await customElements.whenDefined('l-input-group');
+    await new Promise((r) => setTimeout(r, 0));
+
+    const box = host.querySelector('button')!.getBoundingClientRect();
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  });
+
+  it('keep the field width when the clear button appears, in a shrink-to-fit container', async () => {
+    // Tailwind's preflight, unlayered: it must not collapse the hidden button.
+    const preflight = document.createElement('style');
+    preflight.textContent = `[hidden] { display: none !important; }`;
+    document.head.append(preflight);
+    try {
+      mount(`
+        <div style="display: inline-block">
+          <l-input-group>
+            <input type="search" aria-label="Search machines" />
+          </l-input-group>
+        </div>`);
+      await customElements.whenDefined('l-input-group');
+      await new Promise((r) => setTimeout(r, 0));
+      const group = host.querySelector('l-input-group')!;
+      const empty = group.getBoundingClientRect().width;
+      expect(getComputedStyle(host.querySelector('button')!).visibility).toBe('hidden');
+
+      host.querySelector('input')!.value = 'Lathe';
+      expect(getComputedStyle(host.querySelector('button')!).visibility).toBe('visible');
+      expect(group.getBoundingClientRect().width).toBe(empty);
+    } finally {
+      preflight.remove();
+    }
+  });
+
+  it('hide the clear button in a disabled fieldset', async () => {
+    mount(`
+      <fieldset disabled>
+        <l-input-group>
+          <input type="search" aria-label="Search machines" value="Lathe" />
+        </l-input-group>
+      </fieldset>`);
+    await customElements.whenDefined('l-input-group');
+    await new Promise((r) => setTimeout(r, 0));
+    // The fieldset sets no attribute on the input: only the stylesheet sees it.
+    host.querySelector<HTMLButtonElement>('button')!.inert = false;
+
+    expect(getComputedStyle(host.querySelector('button')!).visibility).toBe('hidden');
+  });
+
+  // WebKit has no forced colors mode.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'keep the clear glyph in the button text color in forced colors (WCAG 1.4.11 / RGAA 3.3)',
+    async () => {
+      await emulateForcedColors(true);
+      mount(`
+        <l-input-group>
+          <input type="search" aria-label="Search machines" value="Lathe" />
+        </l-input-group>`);
+      await customElements.whenDefined('l-input-group');
+      await new Promise((r) => setTimeout(r, 0));
+
+      const button = host.querySelector('button')!;
+      const glyph = getComputedStyle(button, '::before');
+      expect(parse(glyph.backgroundColor)).toEqual(parse(getComputedStyle(button).color));
+    },
+  );
+
+  it('leave 8px between a leading icon and the text', () => {
+    mount(`
+      <l-input-group>
+        <l-icon name="lucide:search"></l-icon>
+        <input type="search" aria-label="Search machines" />
+      </l-input-group>`);
+    const icon = host.querySelector('l-icon')!.getBoundingClientRect();
+    const input = host.querySelector('input')!.getBoundingClientRect();
+    expect(input.left - icon.right).toBe(8);
   });
 
   it('never let the group exceed a narrow container (WCAG 1.4.10 / RGAA 10.11)', () => {

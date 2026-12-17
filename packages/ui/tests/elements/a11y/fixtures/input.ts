@@ -2,8 +2,8 @@ import { defineA11yFixture } from '../../support/a11y-fixture.js';
 
 // Native CSS-only element (.l-input on a text-like <input>) plus its
 // progressive adornment wrapper <l-input-group> (covered here — same anatomy,
-// the group only adds layout chrome and the injected password toggle, which
-// names itself via a localized aria-label).
+// the group only adds layout chrome and the injected password toggle and clear
+// button, which name themselves via a localized aria-label).
 export default defineA11yFixture({
   name: 'input',
   covers: ['input-group'],
@@ -28,5 +28,12 @@ export default defineA11yFixture({
       <l-input-group password-toggle>
         <input type="password" value="hunter2" aria-label="Password" autocomplete="current-password">
       </l-input-group>`,
+    'group-search-clear': `
+      <search>
+        <l-input-group>
+          <l-icon name="test:check"></l-icon>
+          <input type="search" value="Lathe" aria-label="Search machines">
+        </l-input-group>
+      </search>`,
   },
 });
