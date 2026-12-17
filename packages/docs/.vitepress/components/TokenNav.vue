@@ -163,10 +163,6 @@ async function refresh() {
 
 watch(tokenQuery, refresh);
 
-function onKeydown(event) {
-  if (event.key === 'Escape') tokenQuery.value = '';
-}
-
 function onResize() {
   measureStickyTop();
   observeHeadings();
@@ -244,7 +240,6 @@ onBeforeUnmount(() => {
         type="search"
         placeholder="Filter tokens…"
         aria-label="Filter tokens by name"
-        @keydown="onKeydown"
       />
     </l-input-group>
 

@@ -6,6 +6,7 @@ outline: deep
 import typesExample from '../.vitepress/examples/input/Types.html?raw'
 import adornmentsExample from '../.vitepress/examples/input/Adornments.html?raw'
 import passwordExample from '../.vitepress/examples/input/Password.html?raw'
+import searchClearExample from '../.vitepress/examples/input/SearchClear.html?raw'
 import statesExample from '../.vitepress/examples/input/States.html?raw'
 import withFieldExample from '../.vitepress/examples/input/WithField.html?raw'
 </script>
@@ -37,7 +38,7 @@ A single-line field for text, numbers, dates and other values.
 
 ### Type
 
-`.l-input` styles every text-like type. `date` and `time` get a custom picker icon; `search` gets a custom clear button — all with zero JavaScript.
+`.l-input` styles every text-like type. `date` and `time` get a custom picker icon; `search` gets a custom clear button — all with zero JavaScript. That clear button is the browser’s own: in an `l-input-group`, a search field gets one that works in every browser and from the keyboard, see [Clear button](#clear-button).
 
 <ComponentWrapper :html="typesExample" />
 
@@ -73,6 +74,21 @@ Add `password-toggle` on `l-input-group` — a show/hide button is injected when
 <<< @/.vitepress/examples/input/Password.html [HTML]
 :::
 
+### Clear button
+
+A `type="search"` input in `l-input-group` gets a clear button when JavaScript loads. Add `without-clear` on the group to leave it out.
+
+- **Shown** while the field has a value, a value set by code included; hidden when it is empty, disabled or read-only.
+- **Clearing** empties the field, fires a bubbling `input` event (`v-model` and React state follow) and puts focus back in the field.
+- **Escape** in a field with a value clears it and goes no further, so an enclosing `l-dialog` stays open; on an empty field, Escape closes the dialog.
+- **With `without-clear`, or without JavaScript**, the field keeps the browser’s own clear button.
+
+<ComponentWrapper :html="searchClearExample" />
+
+::: details Code
+<<< @/.vitepress/examples/input/SearchClear.html [HTML]
+:::
+
 ## Examples
 
 ### Icons & units
@@ -100,11 +116,13 @@ A replaced `<input>` can't hold children, so wrap it in `l-input-group`: the gro
 ### Criteria
 
 <AccessibilityTable :data="[
+  { Check: 'Clear button named', Description: 'The button added to a search field is named `Clear`, translated to the language of the page', Note: 'It is hidden, and so skipped by Tab and screen readers, while there is nothing to clear', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Check: 'Password toggle named, its state exposed', Description: 'The button added by `password-toggle` keeps one name, `Show password`, and reports shown or hidden with `aria-pressed`', Note: 'The name is translated to the language of the page (`<html lang>`): English, French or Korean', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'toggle' },
   { Check: 'Focus ring on keyboard focus', Description: 'The border takes the focus color and thickens to 2px, with a soft halo around it; an adornment button draws its own 2px outline', Note: 'In forced-colors mode, where the border color is not ours to set, a 2px outline set off the field replaces it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Check: 'Field cleared from the keyboard', Description: 'The clear button follows the field in the Tab order, and Escape in the field clears it too; focus then goes back to the field', Note: 'On an empty field Escape is left alone, so an enclosing dialog still closes on it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Border contrast passes', Description: 'The resting border keeps at least 3:1 against the surface: 3.3:1 in light mode, 3.7:1 in dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Placeholder contrast passes', Description: 'Placeholder text keeps at least 4.5:1 against the field in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Check: '24px minimum target', Description: 'The password toggle and the browser’s date, time and clear buttons are squares as tall as the field: 26px at the smallest size', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Check: '24px minimum target', Description: 'The password toggle, the clear button and the browser’s date, time and clear buttons are squares as tall as the field: 26px at the smallest size', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Check: 'Field readable at 400% zoom', Description: 'The field takes the width of its container and never more, so it fits a 320px wide screen', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Check: 'Field grows with the text size', Description: 'Its height is set in `rem`, so it follows the font size chosen in the browser', WCAG: '[WCAG 1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text), [RGAA 10.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.4)' },
   { Check: 'Typed text contrast passes', Description: 'The value keeps 4.5:1 or more on the field, in light and dark mode', Note: 'A disabled field is greyed below that ratio, as the criterion allows', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
@@ -118,7 +136,7 @@ A replaced `<input>` can't hold children, so wrap it in `l-input-group`: the gro
   { Check: 'Link errors to the field', Description: 'When your own validation fails, set `aria-invalid=&quot;true&quot;` on the input and link a visible text message with `aria-describedby`; `l-form-field` does both', Note: 'The red border is a color cue only: the text is what identifies the error', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Check: 'Use `readonly` for a value to read', Description: 'A `disabled` field leaves the Tab order, is not submitted, and its value is greyed', Details: 'readonly' },
   { Check: 'Don’t put the label in an adornment icon', Description: 'An `<l-icon>` adornment is hidden from screen readers unless it has a `label`' },
-  { Check: 'Label icon-only buttons', Description: 'Give every adornment button you add an `aria-label`', Note: 'The injected password toggle names itself', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Label icon-only buttons', Description: 'Give every adornment button you add an `aria-label`', Note: 'The injected password toggle and clear button name themselves', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
 ]">
 
 <template #toggle>
@@ -166,8 +184,8 @@ The skin gives `readonly` no look of its own: the field is drawn like an editabl
 <KeyboardTable :data="[
   { Key: 'Tab', Description: 'Moves focus to the input, then to each adornment button' },
   { Key: 'Shift + Tab', Description: 'Moves focus back' },
-  { Key: 'Enter, Space', Description: 'On the password toggle: shows or hides the password' },
-  { Key: 'Escape', Description: 'On `type=&quot;search&quot;`: clears the field in Chrome, Edge and Firefox (browser behavior)' },
+  { Key: 'Enter, Space', Description: 'On the password toggle: shows or hides the password. On the clear button: empties the field' },
+  { Key: 'Escape', Description: 'In a search field with a value: empties the field. In an `l-input-group`, an enclosing dialog stays open; elsewhere, Chrome, Edge and Firefox clear the field themselves (browser behavior)' },
 ]" />
 
 ## API reference
@@ -186,7 +204,7 @@ import 'luxen-ui/input-group';
 
 :::
 
-The CSS covers everything except the password toggle; the JS import upgrades `l-input-group` with its behavior.
+The CSS covers everything except the password toggle and the clear button; the JS import upgrades `l-input-group` with its behavior.
 
 ### Attributes & Properties
 

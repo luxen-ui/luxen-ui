@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/input-group/index.js';
+import '../../src/html/elements/dialog/index.js';
+import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
 import { userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
+import { waitForEvent } from './support/events.js';
 
 // These tests drive l-input-group the way a person would — tabbing to the
 // password toggle and activating it — and assert what a user (or their screen
@@ -32,6 +35,21 @@ async function settle() {
 const el = () => host.querySelector('l-input-group')!;
 const input = () => el().querySelector<HTMLInputElement>('input')!;
 const toggleBtn = () => page.getByRole('button', { name: 'Show password' });
+
+const clearBtn = () => page.getByRole('button', { name: 'Clear' });
+/** The clear button is offered: named, and not `inert` (which takes it out of
+    the Tab order and the accessibility tree; the locator does not model it). */
+const clearOffered = () => {
+  const btn = clearBtn().query() as HTMLButtonElement | null;
+  return btn !== null && !btn.inert;
+};
+
+const SEARCH_GROUP = (value = '') => `
+  <l-input-group>
+    <l-icon name="lucide:search"></l-icon>
+    <input type="search" aria-label="Search machines" value="${value}" />
+  </l-input-group>
+`;
 
 const PASSWORD_GROUP = `
   <l-input-group password-toggle>
@@ -64,7 +82,7 @@ describe('l-input-group injects the password toggle at upgrade time', () => {
   it('does not inject a button for a non-text control', async () => {
     await mount(`
       <l-input-group password-toggle>
-        <input type="search" aria-label="Search" />
+        <input type="date" aria-label="Delivery date" />
       </l-input-group>
     `);
     expect(el().querySelectorAll('button')).toHaveLength(0);
@@ -165,6 +183,167 @@ describe('A user can reveal and re-mask the password', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Clear button (type="search")
+// ---------------------------------------------------------------------------
+
+describe('A user can empty the field with the clear button', () => {
+  it('shows the button only once the field has a value', async () => {
+    await mount(SEARCH_GROUP());
+    expect(clearOffered()).toBe(false);
+
+    await userEvent.type(input(), 'lathe');
+    await settle();
+    expect(clearOffered()).toBe(true);
+
+    await userEvent.clear(input());
+    await settle();
+    expect(clearOffered()).toBe(false);
+  });
+
+  it('empties the field, fires one bubbling input event and puts focus back in the field', async () => {
+    await mount(SEARCH_GROUP('Lathe'));
+    const events: Event[] = [];
+    host.addEventListener('input', (e) => events.push(e));
+
+    await userEvent.click(clearBtn());
+    await settle();
+
+    expect(input().value).toBe('');
+    expect(events).toHaveLength(1);
+    expect(events[0].target).toBe(input());
+    expect(events[0].bubbles).toBe(true);
+    expect(deepActiveElement()).toBe(input());
+    expect(clearOffered()).toBe(false);
+  });
+
+  it('injects no button with without-clear', async () => {
+    await mount(`
+      <l-input-group without-clear>
+        <input type="search" aria-label="Search machines" value="Lathe" />
+      </l-input-group>
+    `);
+    expect(el().querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('injects no button for an input other than type="search"', async () => {
+    await mount(`
+      <l-input-group>
+        <input type="text" aria-label="Machine name" value="Lathe" />
+      </l-input-group>
+    `);
+    expect(el().querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('hides the button while the field is disabled or read-only', async () => {
+    await mount(SEARCH_GROUP('Lathe'));
+    expect(clearOffered()).toBe(true);
+
+    input().disabled = true;
+    await settle();
+    expect(clearOffered()).toBe(false);
+
+    input().disabled = false;
+    input().readOnly = true;
+    await settle();
+    expect(clearOffered()).toBe(false);
+
+    input().readOnly = false;
+    await settle();
+    expect(clearOffered()).toBe(true);
+  });
+
+  it('follows a value set by code, as a framework resetting its model does', async () => {
+    await mount(SEARCH_GROUP());
+    input().value = 'Lathe';
+    await settle();
+    expect(clearOffered()).toBe(true);
+
+    input().value = '';
+    await settle();
+    expect(clearOffered()).toBe(false);
+  });
+
+  it('follows a form reset', async () => {
+    await mount(`<form>${SEARCH_GROUP()}</form>`);
+    await userEvent.type(input(), 'lathe');
+    await settle();
+    expect(clearOffered()).toBe(true);
+
+    host.querySelector('form')!.reset();
+    await settle();
+    expect(input().value).toBe('');
+    expect(clearOffered()).toBe(false);
+  });
+
+  it('removes the button when without-clear is set later', async () => {
+    await mount(SEARCH_GROUP('Lathe'));
+    el().setAttribute('without-clear', '');
+    await settle();
+    expect(el().querySelectorAll('button')).toHaveLength(0);
+
+    // The field keeps working on its own.
+    input().value = 'Drill';
+    expect(input().value).toBe('Drill');
+  });
+});
+
+describe('Escape empties the field before it closes a dialog', () => {
+  const DIALOG = (value: string) => `
+    <l-dialog title="Find a machine" style="--show-duration: 0ms; --hide-duration: 0ms">
+      ${SEARCH_GROUP(value)}
+    </l-dialog>
+  `;
+  const dialog = () => host.querySelector<Dialog>('l-dialog')!;
+
+  async function openDialog() {
+    const afterShow = waitForEvent(dialog(), 'after-show');
+    dialog().open = true;
+    await afterShow;
+    await settle();
+  }
+
+  afterEach(() => {
+    const d = host?.querySelector<Dialog>('l-dialog');
+    if (d?.open) d.open = false;
+  });
+
+  it('empties a field that has a value and keeps the modal dialog open', async () => {
+    await mount(DIALOG('Lathe'));
+    await openDialog();
+    await userEvent.click(input());
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+
+    expect(input().value).toBe('');
+    expect(dialog().open).toBe(true);
+    expect(deepActiveElement()).toBe(input());
+  });
+
+  it('fires a single input event, though the browser would clear a search field too', async () => {
+    await mount(SEARCH_GROUP('Lathe'));
+    const events: Event[] = [];
+    host.addEventListener('input', (e) => events.push(e));
+    await userEvent.click(input());
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(input().value).toBe('');
+    expect(events).toHaveLength(1);
+  });
+
+  it('closes the dialog when the field is already empty', async () => {
+    await mount(DIALOG(''));
+    await openDialog();
+    await userEvent.click(input());
+
+    const afterHide = waitForEvent(dialog(), 'after-hide');
+    await userEvent.keyboard('{Escape}');
+    await afterHide;
+    expect(dialog().open).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Accessibility
 // ---------------------------------------------------------------------------
 
@@ -178,6 +357,11 @@ describe('Accessibility', () => {
       // …and the toggle is a named button with a pressed state.
       const btn = toggleBtn().element() as HTMLButtonElement;
       expect(btn.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('names the clear button "Clear" (WCAG 4.1.2 / RGAA 11.9)', async () => {
+      await mount(SEARCH_GROUP('Lathe'));
+      expect(clearBtn().query()).toBeInstanceOf(HTMLButtonElement);
     });
   });
 
@@ -201,7 +385,64 @@ describe('Accessibility', () => {
     });
   });
 
+  describe('Keyboard interaction (clear button)', () => {
+    it('clears with Enter on the clear button (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(SEARCH_GROUP('Lathe'));
+      await userEvent.click(input());
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      expect(input().value).toBe('');
+    });
+
+    it('clears with Space on the clear button (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(SEARCH_GROUP('Lathe'));
+      await userEvent.click(input());
+      await userEvent.tab();
+      await userEvent.keyboard(' ');
+      await settle();
+      expect(input().value).toBe('');
+    });
+
+    it('clears with Escape in the field (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(SEARCH_GROUP('Lathe'));
+      const events: Event[] = [];
+      host.addEventListener('input', (e) => events.push(e));
+      await userEvent.click(input());
+      await userEvent.keyboard('{Escape}');
+      await settle();
+      expect(input().value).toBe('');
+      expect(events).toHaveLength(1);
+    });
+  });
+
   describe('Focus management', () => {
+    it('reaches the clear button right after the field (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(SEARCH_GROUP('Lathe'));
+      await userEvent.click(input());
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(clearBtn().element());
+    });
+
+    it('puts focus back in the field after clearing from the keyboard (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(SEARCH_GROUP('Lathe'));
+      await userEvent.click(input());
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      expect(deepActiveElement()).toBe(input());
+    });
+
+    it('skips the hidden clear button while the field is empty', async () => {
+      await mount(`
+        ${SEARCH_GROUP()}
+        <button>Next</button>
+      `);
+      await userEvent.click(input());
+      await userEvent.tab();
+      expect(deepActiveElement()?.textContent).toBe('Next');
+    });
+
     it('keeps focus on the toggle button after activating it (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(PASSWORD_GROUP);
       await userEvent.click(input());

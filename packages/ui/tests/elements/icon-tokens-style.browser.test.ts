@@ -20,6 +20,7 @@ import '../../src/html/elements/dropdown-item/index.js';
 import '../../src/html/elements/tree/index.js';
 import '../../src/html/elements/tree-item/index.js';
 import '../../src/html/elements/input-stepper/index.js';
+import '../../src/html/elements/input-group/index.js';
 import type { LitElement } from 'lit';
 
 const SENTINEL = {
@@ -209,6 +210,19 @@ describe('A brand re-skins a system icon once, on :root', () => {
       // getComputedStyle cannot read ::-webkit-search-cancel-button: assert the
       // property its mask reads (input.css) instead.
       expect(getComputedStyle(input).getPropertyValue('--clear-icon')).toContain(SENTINEL.clear);
+    });
+  });
+
+  describe('the l-input-group clear button', () => {
+    it('paints the button injected for a search field', async () => {
+      const group = await mount(
+        `<l-input-group>
+          <input type="search" value="Lathe" aria-label="Search machines" />
+        </l-input-group>`,
+        'l-input-group',
+      );
+      await new Promise((r) => setTimeout(r, 0));
+      expect(maskOf(group.querySelector('button')!, '::before')).toContain(SENTINEL.clear);
     });
   });
 
