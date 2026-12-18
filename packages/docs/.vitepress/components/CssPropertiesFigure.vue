@@ -12,8 +12,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
  * the element's shadow root, then in its light DOM; the first match is used),
  * `side` (`start` or `end`: the column of the name) and `at` (the point of the
  * target the line ends on: `start`, `end`, `top`, `bottom`, `center`,
- * `top-start`, `top-end`, or `text-end`, just after the target's text; defaults
- * to the edge facing the name).
+ * `top-start`, `top-end`, `bottom-start`, `bottom-end`, or `text-end`, just
+ * after the target's text; defaults to the edge facing the name). Optional
+ * `dy`: pixels to set the name below (or, negative, above) its part, so its
+ * line comes in at an angle instead of running level beside a neighbor's.
  *
  * The element is `inert`: a click would change its state and move the parts.
  */
@@ -65,6 +67,10 @@ function point(rect, at) {
       return [x.start, y.top];
     case 'top-end':
       return [x.end, y.top];
+    case 'bottom-start':
+      return [x.start, y.bottom];
+    case 'bottom-end':
+      return [x.end, y.bottom];
     case 'end':
       return [x.end, y.center];
     default:
@@ -72,16 +78,34 @@ function point(rect, at) {
   }
 }
 
-/** Spreads the names of one column so none overlaps, keeping each close to its part. */
+/**
+ * Spreads the names of one column so none overlaps, keeping each close to its
+ * part. Names that would overlap form a group, SPACING apart, centered on the
+ * mean of their parts: the lines of a group tilt a little each way, where
+ * pushing the names down only would leave the last line steep.
+ */
 function spread(items, height) {
-  const sorted = items.toSorted((a, b) => a.y - b.y);
-  for (let i = 1; i < sorted.length; i++) {
-    sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + SPACING);
+  const groups = [];
+  const place = (group) => {
+    const ideal =
+      group.items.reduce((sum, item, i) => sum + item.y - i * SPACING, 0) / group.items.length;
+    const last = height - SPACING / 2 - (group.items.length - 1) * SPACING;
+    group.top = Math.min(Math.max(ideal, SPACING / 2), last);
+  };
+  for (const item of items.toSorted((a, b) => a.y - b.y)) {
+    groups.push({ items: [item] });
+    place(groups.at(-1));
+    // Merge with the group above while the two overlap.
+    while (groups.length > 1) {
+      const [above, group] = groups.slice(-2);
+      if (above.top + above.items.length * SPACING <= group.top) break;
+      above.items.push(...group.items);
+      groups.pop();
+      place(above);
+    }
   }
-  const overflow = sorted.length ? sorted.at(-1).y - (height - SPACING / 2) : 0;
-  if (overflow > 0) for (const item of sorted) item.y -= overflow;
-  for (let i = sorted.length - 2; i >= 0; i--) {
-    sorted[i].y = Math.min(sorted[i].y, sorted[i + 1].y - SPACING);
+  for (const group of groups) {
+    group.items.forEach((item, i) => (item.y = group.top + i * SPACING));
   }
 }
 
@@ -119,13 +143,13 @@ function measure() {
       rect = range.getBoundingClientRect();
     }
     const [x, y] = point(rect, at === 'text-end' ? 'end' : at);
-    if (at === 'text-end') return { x: x - box.left + 4, y: y - box.top };
+    if (at === 'text-end') return { x: x - box.left + 6, y: y - box.top };
     return { x: x - box.left, y: y - box.top };
   });
 
   const placed = rows.value.map((row, i) => ({
     side: row.side === 'end' ? 'end' : 'start',
-    y: anchors.value[i]?.y ?? 0,
+    y: (anchors.value[i]?.y ?? 0) + (rows.value[i].dy ?? 0),
     edge: row.side === 'end' ? spec.right - box.left + GAP : spec.left - box.left - GAP,
   }));
   for (const side of ['start', 'end']) {
@@ -161,6 +185,8 @@ const OFFSET = {
   bottom: [0, 10],
   'top-start': [-7, -7],
   'top-end': [7, -7],
+  'bottom-start': [-7, 7],
+  'bottom-end': [7, 7],
   center: [0, 0],
 };
 
@@ -171,13 +197,16 @@ function badge(row) {
   return { left: `${anchor.x + dx}px`, top: `${anchor.y + dy}px` };
 }
 
-/** The leader line: level with the name up to the element, then straight to the part. */
+/**
+ * The leader line: one straight stroke from the name to its part, the shortest
+ * path. It runs level when the name sits at the part's height; no elbow, which
+ * would add a hook beside the name and a stroke along the element.
+ */
 function path(i) {
   const anchor = anchors.value[i];
   const label = labels.value[i];
   if (!anchor || !label) return '';
-  const elbow = label.side === 'end' ? label.edge - GAP / 2 : label.edge + GAP / 2;
-  return `M ${label.edge} ${label.y} H ${elbow} L ${anchor.x} ${anchor.y}`;
+  return `M ${label.edge} ${label.y} L ${anchor.x} ${anchor.y}`;
 }
 </script>
 

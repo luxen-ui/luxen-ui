@@ -195,7 +195,7 @@ One-line description.
 - **Appearance** (optional) — for elements with multiple visual themes via `data-appearance`. List each appearance as an `####` subheading with a `<ComponentWrapper>` preview and a `::: code-group` CSS import block. See `close-button.md` for reference.
 - **Accessibility** (required for interactive elements) — a **Criteria** checklist (`<AccessibilityTable>`) and a **Keyboard interactions** table (`<KeyboardTable>`). The writing rules and the audit procedure live in their own file: read `.claude/rules/docs-accessibility.md` (repository root) before touching this section. Claude Code loads it automatically on element docs and Foundations guides; other agents must open it.
 - **API reference** tables are **generated from the element source**, not hand-written. Use `<ApiTable element="<name>" section="<section>" />` (sections: `properties`, `attributes`, `events`, `methods`, `slots`, `cssClasses`, `cssParts`, `cssStates`, `cssProperties`, `commands`) and `<ElementSpec element="<name>" />`. The data comes from the element's JSDoc / native `*.meta.ts` sidecar via `luxen-ui/metadata` — to add or fix a row, edit the **source**, not the doc (see `packages/ui/AGENTS.md` → "Element Reference Metadata"). The `metadata` build check fails if a referenced section is empty or mis-routed, and if the `###` headings drift from the order and spelling above (a heading not in that list, like `ToastOptions`, is allowed and stays right below the section it belongs to). Rows inside each table are sorted at build time — alphabetically, except the default slot first and the overlay lifecycle events (`show`, `after-show`, `hide`, `after-hide`) in firing order — so JSDoc tag order doesn't matter. Inline `<ApiTable :data="[…]" />` remains only for data that isn't code-derived (e.g. a function's options object).
-- **CSS custom properties figure** (optional): when the names alone don't tell which part each property styles, add a `<PropertiesFigure>` under the heading, before the table: the real element with each property named beside its part. How to choose the state, the selectors and the sides: `.claude/skills/properties-figure/SKILL.md`. Reference: `elements/calendar.md`.
+- **CSS custom properties figure**: an element with two or more CSS custom properties that style a visible part gets a `<CssPropertiesFigure>` under the heading, before the table: the real element with each property named beside its part. Leave it out only when the names alone tell the part (`--width`, `--height`) or no property has a visible part (durations, easings). Build it with the `css-properties-figure` skill (`.claude/skills/css-properties-figure/SKILL.md`): groups, state, sides, and the audit that checks the lines. Reference: `elements/rating.md`.
 
 ### Examples over explanations
 
@@ -259,6 +259,7 @@ The full checklist (registry, metadata, accessibility fixture, tests, README tab
 - `.vitepress/theme/tailwind.css` — add `@import 'luxen-ui/css/<name>';` for a light-DOM element. Without it the element renders unstyled on its page, and no check fails.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
 - `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
+- `elements/<name>.md` → CSS custom properties — add the figure with the `css-properties-figure` skill when the element has two or more properties that style a visible part (see "Element doc structure").
 
 The element tables in `README.md` are generated (`node packages/ui/scripts/generate-readme-tables.mjs --write`), never edited by hand.
 
@@ -280,6 +281,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 - [ ] Has `outline: deep` frontmatter
 - [ ] Accessibility section (for interactive elements) follows `.claude/rules/docs-accessibility.md`: the element was audited, every Built in row is backed by the source and a test, references come from `packages/ui/scripts/a11y-criteria.json`
 - [ ] API reference uses `<ApiTable element section>` / `<ElementSpec element>` (metadata-driven) — and the underlying element source (JSDoc / `*.meta.ts`) actually exposes every referenced section
+- [ ] CSS custom properties: a `<CssPropertiesFigure>` built with the `css-properties-figure` skill, its audit clean, when two or more properties style a visible part
 - [ ] No inline styles — use Tailwind CSS utility classes instead
 - [ ] No time-sensitive language
 - [ ] Tested: run `cd packages/ui && node scripts/prepare-skill-templates.mjs` and inspect the output in `dist/templates/elements/`

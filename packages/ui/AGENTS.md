@@ -84,6 +84,7 @@ Every step below is needed; the ones marked ⛔ fail the build or CI when skippe
    - add `@import 'luxen-ui/css/<name>';` to `.vitepress/theme/tailwind.css` for a light-DOM element — without it the page renders the element unstyled, and nothing fails;
    - add the sidebar entry in `.vitepress/config.js` (`el('Name', 'l-name', 'name')`);
    - add the element to the list in `overview/introduction.md`.
+   - add the CSS custom properties figure with the `css-properties-figure` skill (`.claude/skills/css-properties-figure/SKILL.md`) when two or more properties style a visible part — a reviewer looks for it, nothing fails without it.
 7. **README tables** ⛔ — `node scripts/generate-readme-tables.mjs --write` (root `README.md` and `packages/ui/README.md`; never edit them by hand).
 8. **Changeset** — `minor` for `luxen-ui`.
 

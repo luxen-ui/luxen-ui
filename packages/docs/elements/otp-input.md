@@ -204,4 +204,14 @@ import 'luxen-ui/otp-input';
 
 Set `--digits` on `<l-otp-input>` to change the digit count.
 
+<CssPropertiesFigure :parts="[
+  { property: '--cell-border-radius', target: '.l-otp-input-cell:first-child', side: 'start', at: 'top-start' },
+  { property: '--cell-size', target: '.l-otp-input-cell:first-child', side: 'start' },
+  { property: '--cell-gap', target: '.l-otp-input-cell:first-child', side: 'start', at: 'bottom-end' },
+  { property: '--cell-border-color', target: '.l-otp-input-cell:nth-child(4)', side: 'end', at: 'top-end' },
+  { property: '--cell-bg-color', target: '.l-otp-input-cell:nth-child(4)', side: 'end', at: 'center' },
+]">
+<l-otp-input class="[--digits:4]"><input value="48" aria-label="Code" /></l-otp-input>
+</CssPropertiesFigure>
+
 <ApiTable element="otp-input" section="cssProperties" />
