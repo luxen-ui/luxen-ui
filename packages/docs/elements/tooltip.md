@@ -4,8 +4,6 @@ outline: deep
 
 <script setup>
 import tooltipBasic from '../.vitepress/examples/tooltip/TooltipBasic.html?raw'
-import tooltipPlacement from '../.vitepress/examples/tooltip/TooltipPlacement.html?raw'
-import tooltipAllPlacements from '../.vitepress/examples/tooltip/TooltipAllPlacements.html?raw'
 import tooltipNoArrow from '../.vitepress/examples/tooltip/TooltipNoArrow.html?raw'
 import tooltipClick from '../.vitepress/examples/tooltip/TooltipClick.html?raw'
 import tooltipDelay from '../.vitepress/examples/tooltip/TooltipDelay.html?raw'
@@ -34,14 +32,9 @@ Reference a trigger element by ID using the `for` attribute.
 
 ### Placement
 
-Set `placement` to control position: `top` (default), `bottom`, `left`, `right`.
+Set `placement` to `top`, `right`, `bottom` or `left`, plus `-start` or `-end` if needed. Default is `top`.
 
-<ComponentWrapper :html="tooltipPlacement" />
-
-::: details Code
-::: code-group
-<<< @/.vitepress/examples/tooltip/TooltipPlacement.html [HTML]
-:::
+<PlacementDemo element="tooltip" />
 
 ### Trigger
 
@@ -105,17 +98,6 @@ Keep an `aria-label` on each button: the tooltip supplements the accessible name
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/tooltip/TooltipButtonGroup.html [HTML]
-:::
-
-### All placements
-
-All 12 placement options with aligned variants (`-start`, `-end`).
-
-<ComponentWrapper :html="tooltipAllPlacements" />
-
-::: details Code
-::: code-group
-<<< @/.vitepress/examples/tooltip/TooltipAllPlacements.html [HTML]
 :::
 
 ## Accessibility
