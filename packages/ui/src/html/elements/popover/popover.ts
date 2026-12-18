@@ -1,13 +1,15 @@
 import { html, nothing, unsafeCSS, type PropertyValues } from 'lit';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
-import type { Placement } from '@floating-ui/dom';
+import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { uniqueId } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './popover.css?inline';
 
 const styles = unsafeCSS(rawStyles);
+
+export type { Placement };
 
 /**
  * @summary A popover that displays interactive content anchored to a trigger.

@@ -7,6 +7,8 @@ import rawDrawerStyles from './drawer.css?inline';
 
 const drawerStyles = unsafeCSS(rawDrawerStyles);
 
+export type DrawerPlacement = 'start' | 'end' | 'top' | 'bottom';
+
 /**
  * A drawer that slides in from a screen edge. Extends `<l-dialog>`.
  *
@@ -52,7 +54,7 @@ export class Drawer extends Dialog {
 
   /** Edge the drawer slides in from; `start` is the inline-start edge. Default `start`. */
   @property({ reflect: true })
-  placement?: 'start' | 'end' | 'top' | 'bottom';
+  placement?: DrawerPlacement;
 
   /** Detach the drawer from the viewport edges, floating it with a uniform gap and rounded corners. */
   @property({ type: Boolean, reflect: true })

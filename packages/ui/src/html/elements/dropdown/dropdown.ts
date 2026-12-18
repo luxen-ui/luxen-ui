@@ -1,7 +1,7 @@
 import { html, unsafeCSS, type PropertyValues } from 'lit';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
-import type { Placement } from '@floating-ui/dom';
+import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { tagName } from '../../registry.js';
 import {
@@ -20,6 +20,8 @@ import { DropdownSelectEvent } from './events.js';
 export { DropdownSelectEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
+
+export type { Placement };
 
 /** Keys that decide nothing on their own — pressing one must not drop a pending hover. */
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta']);
@@ -74,6 +76,8 @@ function ownsVerticalArrows(e: KeyboardEvent, boundary: Element): boolean {
 interface DropdownEventMap {
   select: DropdownSelectEvent;
 }
+
+export type DropdownMinWidth = 'trigger';
 
 /**
  * A dropdown menu anchored to a trigger element.
@@ -137,7 +141,7 @@ export class Dropdown extends LuxenElement {
    * while open.
    */
   @property({ attribute: 'min-width' })
-  accessor minWidth: 'trigger' | undefined;
+  accessor minWidth: DropdownMinWidth | undefined;
 
   private get _triggerEl(): HTMLElement | null {
     const slot = this.shadowRoot!.querySelector<HTMLSlotElement>('.trigger slot');
