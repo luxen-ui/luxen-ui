@@ -3,7 +3,9 @@ base = "."
 # Netlify clones without tags; the Changelog page dates each release from its
 # `v<version>` tag. `--depth=1` keeps the fetch to the tagged commits. A failed
 # fetch only leaves the dates out, so it never fails the build.
-command = "(git fetch --quiet --depth=1 \"$REPOSITORY_URL\" '+refs/tags/*:refs/tags/*' || echo 'Could not fetch tags: the Changelog shows no dates.') && pnpm install --frozen-lockfile && pnpm --filter 'luxen-ui...' run build && pnpm --filter @luxen-ui/docs run build:docs"
+# The clone is shallow too: VitePress dates each page (sitemap <lastmod>) from
+# `git log`, so fetch the full history, or every page gets the boundary's date.
+command = "(git fetch --quiet --depth=1 \"$REPOSITORY_URL\" '+refs/tags/*:refs/tags/*' || echo 'Could not fetch tags: the Changelog shows no dates.') && (git fetch --quiet --unshallow \"$REPOSITORY_URL\" || echo 'Could not fetch the history: the sitemap dates are off.') && pnpm install --frozen-lockfile && pnpm --filter 'luxen-ui...' run build && pnpm --filter @luxen-ui/docs run build:docs"
 publish = "packages/docs/.vitepress/dist"
 # Production deploys only on release, never on a plain push to main — so the live
 # docs always match the last published package. Cancel any production-context build
