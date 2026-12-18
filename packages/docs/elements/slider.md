@@ -208,4 +208,14 @@ import 'luxen-ui/slider';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--track-size', target: '.track', side: 'start', at: 'top' },
+  { property: '--track-color', target: '.track', side: 'start' },
+  { property: '--indicator-color', target: '.indicator', side: 'start' },
+  { property: '--thumb-size', target: '.thumb', side: 'end', at: 'top' },
+  { property: '--thumb-color', target: '.thumb', side: 'end' },
+]">
+<l-slider orientation="vertical" value="20" label="Volume"></l-slider>
+</CssPropertiesFigure>
+
 <ApiTable element="slider" section="cssProperties" />

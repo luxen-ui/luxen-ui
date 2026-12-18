@@ -253,4 +253,14 @@ import 'luxen-ui/rating';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--icon-size', target: '.icon-wrapper:first-child .icon', side: 'start', at: 'top-start' },
+  { property: '--icon', target: '.icon-wrapper:first-child .icon', side: 'start' },
+  { property: '--spacing', target: '.icon-wrapper:first-child', side: 'start', at: 'bottom-end' },
+  { property: '--inactive-color', target: '.icon-wrapper:last-child .icon', side: 'end', at: 'top' },
+  { property: '--active-color', target: '.icon-wrapper:nth-child(4) .icon', side: 'end', at: 'bottom', dy: 18 },
+]">
+<l-rating :edit-mode="true" value="4" class="[--icon-size:32px] [--spacing:6px]"></l-rating>
+</CssPropertiesFigure>
+
 <ApiTable element="rating" section="cssProperties" />

@@ -252,15 +252,15 @@ import 'luxen-ui/calendar';
 
 ### CSS custom properties
 
-<PropertiesFigure :parts="[
+<CssPropertiesFigure :parts="[
   { property: '--cell-border-radius', target: 'td[data-start] .day', side: 'start', at: 'top-start' },
-  { property: '--mark-color', target: '.day[data-mark]', side: 'start', at: 'bottom' },
-  { property: '--cell-size', target: 'tbody tr:nth-child(5) td:first-child', side: 'start' },
-  { property: '--range-color', target: 'tbody tr:nth-child(2) td:last-child', side: 'end' },
-  { property: '--selected-color', target: 'td[data-end] .day', side: 'end', at: 'top' },
+  { property: '--cell-size', target: 'tbody tr:nth-child(4) td:first-child', side: 'start' },
+  { property: '--range-color', target: 'tbody tr:nth-child(2) td:last-child', side: 'end', at: 'top-end' },
+  { property: '--selected-color', target: 'td[data-end] .day', side: 'end', at: 'top-end' },
   { property: '--selected-text-color', target: 'td[data-end] .day', side: 'end', at: 'text-end' },
+  { property: '--mark-color', target: '.day[data-mark]', side: 'end', at: 'bottom' },
 ]">
-<l-calendar selection="range" month="2026-12" value="2026-12-06/2026-12-19" :marks="['2026-12-20']"></l-calendar>
-</PropertiesFigure>
+<l-calendar selection="range" month="2026-12" value="2026-12-06/2026-12-19" :marks="['2026-12-26']"></l-calendar>
+</CssPropertiesFigure>
 
 <ApiTable element="calendar" section="cssProperties" />
