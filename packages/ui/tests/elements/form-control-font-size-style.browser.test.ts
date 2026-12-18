@@ -23,6 +23,7 @@ import '../../src/html/elements/number-input/index.js';
 import '../../src/html/elements/otp-input/index.js';
 import '../../src/html/elements/file-input/index.js';
 import '../../src/html/elements/data-table/index.js';
+import '../../src/html/elements/period-picker/index.js';
 
 /** Each field, and the node that draws its text. */
 const FIELDS: { name: string; markup: string; text: (root: HTMLElement) => Element }[] = [
@@ -80,6 +81,11 @@ const FIELDS: { name: string; markup: string; text: (root: HTMLElement) => Eleme
     name: 'the search field of l-data-table',
     markup: `<l-data-table label="Products" with-search></l-data-table>`,
     text: (root) => root.querySelector('l-data-table')!.shadowRoot!.querySelector('.search')!,
+  },
+  {
+    name: 'the name of the period in l-period-picker',
+    markup: `<l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker>`,
+    text: (root) => root.querySelector('l-period-picker')!.shadowRoot!.querySelector('.label')!,
   },
 ];
 
@@ -195,6 +201,11 @@ describe('A text field keeps its height', () => {
       name: 'the field of l-number-input',
       markup: `<l-number-input><input type="number" aria-label="Seats" value="2" /></l-number-input>`,
       box: (root) => root.querySelector('input')!,
+    },
+    {
+      name: 'the trigger of l-period-picker',
+      markup: `<l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker>`,
+      box: (root) => root.querySelector('l-period-picker')!.shadowRoot!.querySelector('.trigger')!,
     },
   ];
 

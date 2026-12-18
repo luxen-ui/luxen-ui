@@ -46,6 +46,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   'input-group': 'InputGroup',
   'number-input': 'NumberInput',
   'otp-input': 'OtpInput',
+  'period-picker': 'PeriodPicker',
   popover: 'Popover',
   'prose-editor': 'ProseEditor',
   'qr-code': 'QrCode',

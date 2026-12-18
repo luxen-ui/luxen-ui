@@ -64,6 +64,7 @@ Visit https://luxen-ui.com to explore the documentation.
 | Kbd               | `<kbd>`                 | ⏣ Native HTML Element                   |
 | Number input      | `<l-number-input>`      | ⬡ Progressive Custom HTML Element       |
 | OTP input         | `<l-otp-input>`         | ⬡ Progressive Custom HTML Element       |
+| Period picker     | `<l-period-picker>`     | ⬢ Custom HTML Element (with Shadow DOM) |
 | Popover           | `<l-popover>`           | ⬢ Custom HTML Element (with Shadow DOM) |
 | Progress          | `<progress>`            | ⏣ Native HTML Element                   |
 | Prose editor      | `<l-prose-editor>`      | ⬢ Custom HTML Element (with Shadow DOM) |

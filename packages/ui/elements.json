@@ -254,6 +254,14 @@
       "inMockups": true
     },
     {
+      "name": "period-picker",
+      "displayName": "Period picker",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true
+    },
+    {
       "name": "popover",
       "displayName": "Popover",
       "kind": "element",

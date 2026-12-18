@@ -148,6 +148,26 @@ export interface LuxenTranslation {
   week?: string;
   weekAbbr?: string;
   weekNumber?: (number: number) => string;
+
+  // period-picker
+  period?: string;
+  choosePeriod?: string;
+  wholeYear?: (year: string) => string;
+  yearShort?: string;
+  periodType?: string;
+  periodCalendar?: string;
+  periodRolling?: string;
+  exactDates?: string;
+  rangeFrom?: string;
+  rangeTo?: string;
+  analyzed?: string;
+  toDate?: string;
+  rollingPeriods?: string;
+  quarterShort?: (n: number) => string;
+  halfShort?: (n: number) => string;
+  quarterOfYear?: (n: number, year: number) => string;
+  halfOfYear?: (n: number, year: number) => string;
+  lastDuration?: (amount: number, unit: 'day' | 'week' | 'month' | 'year') => string;
 }
 
 /** A localizable term key — every `LuxenTranslation` field except the metadata ones. */

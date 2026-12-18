@@ -1,0 +1,93 @@
+<div class="period-comparison flex w-full flex-col gap-3">
+  <!-- The header bar: when at the start, what at the end. -->
+  <div
+    class="flex flex-wrap items-center gap-2 rounded-[var(--l-radius-md)] border border-divider bg-[var(--l-color-bg-fill-neutral-soft)] px-4 py-3"
+  >
+    <!-- When: the period and what it is compared with. -->
+    <div class="flex flex-wrap items-center gap-2">
+      <l-period-picker
+        value="2026-Q4"
+        max="2026-12-17"
+        class="w-auto max-w-full [&::part(label)]:font-semibold [&::part(trigger)]:bg-[var(--l-color-bg-fill-secondary)] [&::part(trigger)]:transition-colors [&::part(trigger):hover]:bg-[color-mix(in_oklab,var(--l-color-bg-fill-secondary)_90%,var(--l-color-text-primary))]"
+      ></l-period-picker>
+      <!-- “vs” wraps with the comparison, never alone. -->
+      <div class="flex items-center gap-2">
+        <span class="compare-versus text-sm text-secondary">vs</span>
+        <l-dropdown>
+          <button
+            slot="trigger"
+            class="compare l-button max-w-full justify-start after:ms-auto"
+            data-with-caret
+          >
+            <l-icon
+              class="compare-icon text-[var(--l-form-control-placeholder-color)]"
+              name="lucide:arrow-right-left"
+            ></l-icon>
+            <span class="truncate">
+              <span class="compare-prefix sr-only">Compared with</span>
+              <span class="compare-text">Compare</span>
+            </span>
+          </button>
+          <l-dropdown-item
+            type="radio"
+            value="none"
+            checked
+          >
+            Don’t compare
+          </l-dropdown-item>
+          <l-dropdown-item
+            type="radio"
+            value="previous-year"
+          >
+            Previous year
+            <span
+              slot="suffix"
+              class="text-xs text-secondary"
+            ></span>
+          </l-dropdown-item>
+          <l-dropdown-item
+            type="radio"
+            value="previous-period"
+          >
+            <span class="previous-label">Previous period</span>
+            <span
+              slot="suffix"
+              class="text-xs text-secondary"
+            ></span>
+          </l-dropdown-item>
+        </l-dropdown>
+      </div>
+    </div>
+    <!-- An action, so a button, not a field. -->
+    <button class="filters-button l-button ms-auto">
+      <l-icon name="lucide:sliders-horizontal"></l-icon>
+      Filters
+      <span
+        class="filters-dot size-[7px] rounded-full bg-[var(--l-color-bg-fill-brand)]"
+        aria-hidden="true"
+      ></span>
+      <span class="filters-on sr-only">(active)</span>
+    </button>
+  </div>
+  <!-- What the data covers, under the bar. -->
+  <div class="flex flex-col gap-2 px-4">
+    <p class="compare-days m-0 text-xs text-secondary"></p>
+    <div class="filters-applied flex flex-wrap items-center gap-2">
+      <span class="text-xs text-secondary">Filtered by</span>
+      <l-tag removable>
+        <l-icon
+          slot="prefix"
+          name="lucide:building-2"
+        ></l-icon>
+        Head office
+      </l-tag>
+      <l-tag removable>
+        <l-icon
+          slot="prefix"
+          name="lucide:palette"
+        ></l-icon>
+        Color
+      </l-tag>
+    </div>
+  </div>
+</div>

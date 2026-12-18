@@ -28,6 +28,7 @@ import 'luxen-ui/badge';
 // import 'luxen-ui/dropdown-label';
 // import 'luxen-ui/icon';
 // import 'luxen-ui/input-group';
+// import 'luxen-ui/period-picker';
 // import 'luxen-ui/popover';
 // import 'luxen-ui/rating';
 // import 'luxen-ui/select';

@@ -22,6 +22,7 @@ export type ElementBaseName =
   | 'input-group'
   | 'number-input'
   | 'otp-input'
+  | 'period-picker'
   | 'popover'
   | 'prose-editor'
   | 'qr-code'

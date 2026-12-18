@@ -36,6 +36,7 @@ export default {
       void import('luxen-ui/stories');
       void import('luxen-ui/story');
       void import('luxen-ui/stories-viewer');
+      void import('luxen-ui/period-picker');
       void import('luxen-ui/popover');
       void import('luxen-ui/tooltip');
       void import('luxen-ui/file-input');
