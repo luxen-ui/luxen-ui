@@ -207,6 +207,15 @@ HTML examples must use Tailwind CSS utility classes for layout and spacing. Neve
 
 This is a **docs-site convention**, not a Luxen requirement. Luxen elements work in projects without Tailwind (consumers can substitute equivalent CSS or use Luxen's `var(--l-color-*)`/`var(--l-size-control-*)` tokens directly). Keep examples Tailwind-flavored anyway — copy-pasteability for the largest consumer base, and the patterns translate cleanly.
 
+**Use only the colors the bridge defines.** The bridge resets Tailwind's palette and keeps five families, with gaps in their steps:
+
+- `gray`: 50 to 900, every step.
+- `blue`, `green`: 50, 100, 300, 500, 600, 700, 900, 950.
+- `red`: 50, 100, 300, 600, 700, 900, 950.
+- `yellow`: 50, 100, 300, 400, 500, 600, 700, 900, 950.
+
+Prefer the semantic utilities (`text-warning`, `bg-surface`, `border-interactive`…). Any other color (`purple-*`, `amber-*`, `sky-*`, `zinc-*`, even `blue-200`) silently resolves to nothing: a `bg-*` class has no effect, and a `var(--color-*)` handed to an element's CSS custom property invalidates the declaration that reads it (`l-rating` then paints no stars). No check fails, so look at the page.
+
 Good:
 
 ```html

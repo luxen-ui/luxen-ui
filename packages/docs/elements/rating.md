@@ -13,7 +13,6 @@ import ratingCustomShape from '../.vitepress/examples/rating/RatingCustomShape.h
 import ratingDisabled from '../.vitepress/examples/rating/RatingDisabled.html?raw'
 import ratingMax from '../.vitepress/examples/rating/RatingMax.html?raw'
 import ratingValueBasedShapes from '../.vitepress/examples/rating/RatingValueBasedShapes.html?raw'
-import ratingSocialProof from '../.vitepress/examples/rating/RatingSocialProof.html?raw'
 
 onMounted(() => {
   customElements.whenDefined('l-rating').then(() => {
@@ -143,19 +142,6 @@ Assign the `getIcon` property — a function returning a CSS `url()` per positio
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/rating/RatingValueBasedShapes.html [HTML]
-:::
-
-## Examples
-
-### Social proof
-
-Avatar group + star rating as a trust badge.
-
-<ComponentWrapper :html="ratingSocialProof" />
-
-::: details Code
-::: code-group
-<<< @/.vitepress/examples/rating/RatingSocialProof.html [HTML]
 :::
 
 ## Accessibility

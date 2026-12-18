@@ -103,7 +103,7 @@ Both icons below look identical; the difference exists only in the accessibility
 
 ### In a menu row
 
-Put it in a `type="checkbox"` [dropdown item](/elements/dropdown#theme-row) and the row is the control: whole row clickable, `menuitemcheckbox` role, menu stays open. The icon stays decorative.
+Put it in a `type="checkbox"` [dropdown item](/elements/dropdown#checkbox-items) and the row is the control: whole row clickable, `menuitemcheckbox` role, menu stays open. The icon stays decorative.
 
 Add `check-placement="end"` so the check moves to the trailing edge and leaves the leading column free — the glyph then lines up with every other row's icon.
 
