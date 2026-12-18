@@ -507,6 +507,23 @@ const attr = (on) => (on ? '' : null);
         <p class="l-hint">{{ hint }}</p>
         <p class="l-error">{{ error }}</p>
       </l-form-field>
+
+      <!-- Period picker — a shadow-DOM field that names the period. `max` pins
+           the latest day, so the field reads the same whatever the date.
+           Error empties a required picker (valueMissing), like the select. -->
+      <l-form-field :invalid="attr(invalid)">
+        <label>Period</label>
+        <l-period-picker
+          name="period"
+          max="2026-12-17"
+          :value="invalid ? '' : '2026-Q4'"
+          :size="size"
+          :required="attr(required || invalid)"
+          :disabled="attr(disabled)"
+        ></l-period-picker>
+        <p class="l-hint">{{ hint }}</p>
+        <p class="l-error">{{ error }}</p>
+      </l-form-field>
     </form>
   </div>
 </template>

@@ -101,6 +101,25 @@ const en: LuxenTranslation = {
   week: 'Week',
   weekAbbr: 'Wk',
   weekNumber: (number) => `Week ${number}`,
+
+  wholeYear: (year) => `Year ${year}`,
+  yearShort: 'Year',
+  period: 'Period',
+  choosePeriod: 'Choose a period',
+  periodType: 'Period type',
+  periodCalendar: 'Calendar',
+  periodRolling: 'Rolling',
+  exactDates: 'Exact dates',
+  rangeFrom: 'From',
+  rangeTo: 'To',
+  analyzed: 'Analyzed',
+  toDate: 'to date',
+  rollingPeriods: 'Rolling periods',
+  quarterShort: (n) => `Q${n}`,
+  halfShort: (n) => `H${n}`,
+  quarterOfYear: (n, year) => `Q${n} ${year}`,
+  halfOfYear: (n, year) => `H${n} ${year}`,
+  lastDuration: (amount, unit) => (amount === 1 ? `Last ${unit}` : `Last ${amount} ${unit}s`),
 };
 
 export default en;

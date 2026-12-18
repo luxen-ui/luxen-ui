@@ -1,0 +1,624 @@
+/*
+ * A grid is `role="grid"` laid out with CSS grid; its rows are `display:
+ * contents`, so the cells place themselves and a half-year spans two rows.
+ * A cell says its selection state with `data-range`:
+ * - `edge`: the selected cell: filled;
+ * - `middle`: a cell the selection covers: tinted.
+ */
+
+:host {
+  /* The same accent as l-calendar inside it, and as checkboxes and switches. */
+  --_selected: var(--selected-color, var(--l-form-control-activated-color));
+  --_on-selected: var(--selected-text-color, var(--l-form-control-activated-content-color));
+  /* `--_band`, not `--_range`: the calendar inside defines its own `--_range`
+     from `--range-color`, which the picker hands it below. */
+  --_band: var(--range-color, color-mix(in oklab, var(--_selected) 22%, transparent));
+  /* Text on the band: the accent, darkened enough to read on its own tint. */
+  --_band-text: color-mix(in oklab, var(--_selected) 65%, var(--l-color-text-primary));
+}
+
+/* — Field: the button that opens the panel. Its frame, focus ring, chevron
+   and the disabled look come from picker-core.css, as in l-select. — */
+
+.trigger {
+  gap: 0.5rem;
+  inline-size: 100%;
+  /* Fixed, as l-input: one line of text, never taller than its size token
+     (picker-core leaves it a minimum for l-select’s wrapping chips). */
+  block-size: var(--height);
+  padding-block: 0;
+  color: var(--l-form-control-value-color);
+  font: inherit;
+  /* The text size of every field (14px, 16px on a touch screen), not the
+     page’s: the panel sets its own. */
+  font-size: var(--l-form-control-font-size);
+  /* `font` also takes the page’s line-height: a tall one (1.75 on a docs page)
+     would grow the field past --height, beside fields that keep it. */
+  line-height: normal;
+  text-align: start;
+  cursor: pointer;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  color: var(--l-form-control-placeholder-color);
+  font-size: var(--l-form-control-icon-size);
+}
+
+/* The name and “to date” share one line. In a narrow field, “to date” wraps
+   to a second line, which is never shown, then the name shortens: the
+   period stays readable longest, and “to date” is never cut. */
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  min-inline-size: 0;
+  block-size: 1lh;
+  overflow: hidden;
+}
+
+.label {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeholder {
+  color: var(--l-form-control-placeholder-color);
+}
+
+.status {
+  flex: none;
+  color: var(--l-color-text-secondary);
+  font-size: var(--l-text-xs);
+  white-space: nowrap;
+}
+
+/* The chevron keeps to the end, however short the name. */
+.chevron {
+  margin-inline-start: auto;
+}
+
+.trigger[aria-expanded='true'] .chevron::before {
+  rotate: 180deg;
+}
+
+/* The panel is as wide as its content: no cap from the popover. */
+.popover {
+  --max-width: none;
+}
+
+/* — Panel — */
+
+.content {
+  container-type: inline-size;
+  inline-size: var(--width, 20rem);
+  max-inline-size: calc(100vw - 1rem);
+  color: var(--l-color-text-primary);
+  font-size: var(--l-text-sm);
+  line-height: var(--l-leading-normal);
+  display: flex;
+  flex-direction: column;
+  gap: var(--l-spacing-2);
+  padding: var(--l-spacing-3);
+}
+
+button {
+  font: inherit;
+}
+
+/* — Tabs: calendar periods, rolling periods, exact dates. The look of
+   l-segmented-control, a light-DOM element whose stylesheet cannot reach this
+   shadow root: the same rail, and a pill that slides to the open tab. The
+   tabs are equal, so the pill moves by whole tabs (`--_index`). — */
+
+.tabs {
+  --_pad: 0.1875rem;
+  --_gap: var(--l-spacing-0_5);
+  --_count: 3;
+  --_index: 0;
+  --_direction: 1;
+
+  position: relative;
+  display: flex;
+  gap: var(--_gap);
+  padding: var(--_pad);
+  border-radius: var(--l-radius-lg);
+  background: var(--l-color-bg-fill-neutral-subtle);
+  box-shadow: inset 0 0 0 1px var(--l-color-border);
+
+  &[data-tab='rolling'] {
+    --_index: 1;
+  }
+
+  &[data-tab='days'] {
+    --_index: 2;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--_pad);
+    inset-inline-start: var(--_pad);
+    inline-size: calc((100% - 2 * var(--_pad) - (var(--_count) - 1) * var(--_gap)) / var(--_count));
+    translate: calc(var(--_direction) * var(--_index) * (100% + var(--_gap))) 0;
+    border-radius: var(--l-radius-md);
+    background: var(--l-color-surface);
+    box-shadow:
+      0 1px 3px 0 rgb(0 0 0 / 0.08),
+      0 1px 2px -1px rgb(0 0 0 / 0.08);
+    transition: translate 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+}
+
+:host(:dir(rtl)) .tabs {
+  --_direction: -1;
+}
+
+/* Positioned, so the tabs paint above the pill. */
+.tab {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 30px;
+  padding-inline: var(--l-spacing-1);
+  border: 0;
+  border-radius: var(--l-radius-md);
+  background: transparent;
+  color: var(--l-color-text-secondary);
+  font-weight: var(--l-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms;
+
+  &[aria-selected='true'] {
+    color: var(--l-color-text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs::before,
+  .tab {
+    transition-duration: 0ms;
+  }
+}
+
+@media (hover: hover) {
+  .tab:not([aria-selected='true']):hover {
+    color: var(--l-color-text-primary);
+  }
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--l-spacing-2);
+}
+
+button:focus-visible {
+  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+  outline-offset: var(--l-focus-ring-offset);
+}
+
+/* — Header: ‹ title › — */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--l-spacing-2);
+}
+
+.nav,
+.title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 32px;
+  border: 0;
+  border-radius: var(--l-radius-md);
+  background: transparent;
+  color: var(--l-color-text-primary);
+}
+
+.nav {
+  inline-size: 32px;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.title {
+  gap: var(--l-spacing-1);
+  padding-inline: var(--l-spacing-2);
+  font-weight: var(--l-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom {
+  background: var(--l-color-bg-fill-neutral-subtle);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .nav:not(:disabled):hover,
+  .zoom:hover {
+    background: var(--l-color-bg-state-hover);
+  }
+}
+
+.glyph {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+  background-color: currentColor;
+  mask: var(--l-icon-chevron-right) center / contain no-repeat;
+}
+
+.zoom .glyph {
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--l-color-text-secondary);
+  mask-image: var(--l-icon-chevron-down);
+}
+
+.zoom[aria-expanded='true'] .glyph {
+  rotate: 180deg;
+}
+
+/* Over the year list the arrows hide, and keep their place so the title stays put. */
+.nav[data-hidden] {
+  visibility: hidden;
+}
+
+.prev .glyph {
+  scale: -1 1;
+}
+
+:host(:dir(rtl)) .nav .glyph {
+  scale: -1 1;
+}
+
+:host(:dir(rtl)) .prev .glyph {
+  scale: 1;
+}
+
+/* — Grids — */
+
+.grid {
+  display: grid;
+  gap: var(--l-spacing-1);
+}
+
+.row {
+  display: contents;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 40px;
+  padding: 0 var(--l-spacing-1);
+  border: 0;
+  border-radius: var(--l-radius-md);
+  background: transparent;
+  color: var(--l-color-text-primary);
+  font-size: var(--l-text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:focus-visible {
+    z-index: 1;
+  }
+
+  &[aria-current='date']:not([data-range]) {
+    box-shadow: inset 0 0 0 1px var(--l-color-border-control);
+  }
+
+  &[data-range='middle'] {
+    background: var(--_band);
+    color: var(--_band-text);
+    font-weight: var(--l-font-weight-medium);
+  }
+
+  &[data-range='edge'] {
+    background: var(--_selected);
+    color: var(--_on-selected);
+    font-weight: var(--l-font-weight-semibold);
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--l-color-text-disabled);
+    cursor: not-allowed;
+  }
+}
+
+@media (hover: hover) {
+  .cell:not([data-range], [aria-disabled='true']):hover {
+    background: var(--l-color-bg-state-hover);
+  }
+}
+
+/* — Year view: the year, half-years, quarters and months — */
+
+.periods {
+  grid-template-columns: 3.25rem 2.25rem 2.25rem repeat(3, minmax(0, 1fr));
+
+  .head:not([data-range]) {
+    /* Between the subtle fill and the divider: the titles read as cells next
+       to the selection's fill, without competing with it. */
+    background: color-mix(in oklab, var(--l-color-bg-fill-neutral-subtle), var(--l-color-divider));
+    color: var(--l-color-text-secondary);
+  }
+
+  .head {
+    font-size: var(--l-text-xs);
+    font-weight: var(--l-font-weight-semibold);
+  }
+
+  [aria-rowspan='2'] {
+    grid-row: span 2;
+  }
+
+  [aria-rowspan='4'] {
+    grid-row: span 4;
+  }
+}
+
+/* — Years view — */
+
+/* The year list scrolls, from `min` or a century back: no page of years to read
+   as a limit. It covers the tab below the header: the room of the year grid
+   (four rows of cells) and the summary, which keeps its place out of sight,
+   so the panel keeps its size. */
+.view[data-view='years'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto calc(4 * 40px + 3 * var(--l-spacing-1)) auto;
+
+  & .below {
+    grid-area: 3 / 1;
+    visibility: hidden;
+  }
+}
+
+/* The padding keeps the focus ring of the edge cells inside the scroll box.
+   No height of its own, and at least its whole area: the hundred rows never
+   size the panel, the list takes the area it covers. (`contain: size` alone
+   does not keep WebKit from growing the auto row with them.) */
+.years {
+  --_ring: calc(var(--l-focus-ring-width) + var(--l-focus-ring-offset));
+
+  grid-area: 2 / 1 / 4 / 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 40px;
+  block-size: 0;
+  min-block-size: 100%;
+  contain: size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: var(--_ring);
+  margin: calc(var(--_ring) * -1);
+}
+
+/* — Exact dates. The calendar inherits --selected-color and
+   --selected-text-color from the host: setting them here would loop with its
+   own private --_selected. It gets the picker's band, a stronger tint than its
+   own default. — */
+
+.calendar {
+  /* Seven columns across the panel, like the grids of the other views. */
+  --cell-size: calc(100cqi / 7);
+  --range-color: var(--_band);
+
+  display: block;
+}
+
+/* — Exact dates: the From and To fields, the skin of a text field — */
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--l-spacing-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--l-spacing-1);
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--l-color-text-secondary);
+  font-size: var(--l-text-xs);
+  font-weight: var(--l-font-weight-medium);
+}
+
+/* The field of the end the next click in the calendar sets. */
+.field[data-active] {
+  .field-label {
+    color: var(--_band-text);
+  }
+
+  /* Focus keeps its own ring: the active end shows once focus has moved on. */
+  .date:not(:focus-visible) {
+    border-color: var(--_selected);
+    box-shadow: inset 0 0 0 1px var(--_selected);
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--l-color-text-secondary);
+  font-size: var(--l-text-xs);
+}
+
+.date {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--l-form-control-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--l-spacing-2);
+  border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-radius: var(--l-form-control-border-radius);
+  background-color: var(--l-form-control-background-color);
+  color: var(--l-form-control-value-color);
+  font: inherit;
+  font-size: var(--l-text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: normal;
+
+  /* The calendar below is the picker: the field's own one would repeat it. */
+  &::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--l-form-control-border-color-hover);
+    }
+  }
+
+  &:focus-visible {
+    border-color: var(--l-focus-ring-color);
+    outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
+    outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
+    /* The halo of a text field: on top of the indicator, never in its place. */
+    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+
+    @media (forced-colors: active) {
+      outline: var(--l-focus-ring-width) solid transparent;
+      outline-offset: var(--l-focus-ring-offset);
+    }
+  }
+}
+
+/* — Rolling periods: one row each, with the days it covers — */
+
+.durations {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.duration {
+  display: flex;
+  align-items: center;
+  gap: var(--l-spacing-2);
+  block-size: 40px;
+  padding-inline: var(--l-spacing-2);
+  border: 0;
+  border-radius: var(--l-radius-md);
+  background: transparent;
+  color: var(--l-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--_band);
+    color: var(--_band-text);
+    font-weight: var(--l-font-weight-semibold);
+  }
+}
+
+@media (hover: hover) {
+  .duration:not([aria-pressed='true']):hover {
+    background: var(--l-color-bg-state-hover);
+  }
+}
+
+.duration-name {
+  white-space: nowrap;
+}
+
+.duration-days {
+  margin-inline-start: auto;
+  color: var(--l-color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: var(--l-font-weight-normal);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  [aria-pressed='true'] > & {
+    color: inherit;
+  }
+}
+
+/* — Summary: what the value analyses — */
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--l-spacing-1) var(--l-spacing-2);
+  margin: 0;
+  padding: var(--l-spacing-2);
+  border: 1px solid var(--l-color-divider);
+  border-radius: var(--l-radius-md);
+  background: var(--l-color-bg-fill-neutral-soft);
+  font-size: var(--l-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-label {
+  color: var(--l-color-text-secondary);
+  font-size: 0.625rem;
+  font-weight: var(--l-font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.summary-range {
+  font-weight: var(--l-font-weight-medium);
+  white-space: nowrap;
+}
+
+.summary-status {
+  margin-inline-start: auto;
+  padding: 0 var(--l-spacing-1);
+  border: 1px solid var(--l-color-divider);
+  border-radius: var(--l-radius-full);
+  background: var(--l-color-bg-fill-neutral-subtle);
+  color: var(--l-color-text-secondary);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .field[data-active] .date {
+    border-color: Highlight;
+    box-shadow: none;
+  }
+
+  .glyph {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  .tab[aria-selected='true'] {
+    outline: 2px solid ButtonText;
+  }
+
+  .cell[data-range],
+  .duration[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .cell[aria-disabled='true'] {
+    color: GrayText;
+  }
+}

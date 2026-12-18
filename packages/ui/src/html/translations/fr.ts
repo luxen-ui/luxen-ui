@@ -104,6 +104,36 @@ const fr: LuxenTranslation = {
   week: 'Semaine',
   weekAbbr: 'Sem.',
   weekNumber: (number) => `Semaine ${number}`,
+
+  wholeYear: (year) => `Année ${year}`,
+  yearShort: 'Année',
+  period: 'Période',
+  choosePeriod: 'Choisissez une période',
+  periodType: 'Type de période',
+  periodCalendar: 'Calendrier',
+  periodRolling: 'Glissant',
+  exactDates: 'Sur mesure',
+  rangeFrom: 'Du',
+  rangeTo: 'Au',
+  analyzed: 'Analysé',
+  toDate: 'à date',
+  rollingPeriods: 'Périodes glissantes',
+  quarterShort: (n) => `T${n}`,
+  halfShort: (n) => `S${n}`,
+  quarterOfYear: (n, year) => `T${n} ${year}`,
+  halfOfYear: (n, year) => `S${n} ${year}`,
+  lastDuration: (amount, unit) => {
+    const feminine = unit === 'week';
+    const [one, many] = {
+      day: ['jour', 'jours'],
+      week: ['semaine', 'semaines'],
+      month: ['mois', 'mois'],
+      year: ['an', 'ans'],
+    }[unit];
+    return amount === 1
+      ? `${feminine ? 'La dernière' : 'Le dernier'} ${one}`
+      : `${amount} ${feminine ? 'dernières' : 'derniers'} ${many}`;
+  },
 };
 
 registerTranslation(fr);

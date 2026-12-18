@@ -254,6 +254,7 @@ export default defineConfig({
         el('Input', 'input', 'input'),
         el('Number input', 'l-number-input', 'number-input'),
         el('OTP input', 'l-otp-input', 'otp-input'),
+        el('Period picker', 'l-period-picker', 'period-picker'),
         el('Radio', 'input', 'radio'),
         el('Radio group', 'fieldset', 'radio-group'),
         el('Rating', 'l-rating', 'rating'),

@@ -1,0 +1,26 @@
+<form class="period-form flex w-72 max-w-full flex-col gap-4">
+  <l-form-field>
+    <label>Period</label>
+    <l-period-picker
+      name="period"
+      value="2026-Q4"
+      max="2026-12-17"
+      required
+    ></l-period-picker>
+  </l-form-field>
+  <button
+    class="l-button self-start"
+    data-variant="primary"
+  >
+    Submit
+  </button>
+  <!-- What the form sent, in place of leaving the page. -->
+  <div class="flex flex-col gap-1">
+    <span class="text-xs text-secondary">Form data</span>
+    <output
+      class="form-data rounded-[var(--l-radius-md)] bg-[var(--l-color-bg-fill-neutral-soft)] px-3 py-2 font-mono text-sm"
+    >
+      Submit the form to see it.
+    </output>
+  </div>
+</form>
