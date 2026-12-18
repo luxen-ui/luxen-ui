@@ -23,6 +23,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
  * replaces that coordinate of `at`.
  *
  * The element is `inert`: a click would change its state and move the parts.
+ * Its box is `vp-raw`, like the examples: the page's prose rules (`li + li`
+ * margins, `li` line height) would otherwise shift the items of a list-based
+ * element.
  */
 const props = defineProps({
   parts: { type: Array, required: true },
@@ -229,7 +232,7 @@ function path(i) {
     <div
       ref="specimen"
       inert
-      class="rounded-xl border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] p-3"
+      class="vp-raw rounded-xl border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] p-3"
     >
       <slot />
     </div>

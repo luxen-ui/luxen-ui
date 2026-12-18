@@ -174,4 +174,12 @@ The stylesheet guarantees this between crumbs, and keeps 4px of padding above an
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--gap', target: 'li:first-child', side: 'start', at: 'bottom-end', dy: 14 },
+  { property: '--separator', target: 'li:last-child', side: 'end', at: 'top-start', dy: -10 },
+  { property: '--separator-color', target: 'li:last-child', side: 'end', at: 'bottom-start', dy: 10 },
+]">
+<nav class="l-breadcrumb [--gap:0.75rem]" aria-label="Breadcrumb"><ol><li><a href="#">Home</a></li><li><a href="#">Products</a></li><li><a href="#" aria-current="page">Bags</a></li></ol></nav>
+</CssPropertiesFigure>
+
 <ApiTable element="breadcrumb" section="cssProperties" />

@@ -70,7 +70,9 @@ mkdirSync(outdir, { recursive: true });
 
 /** Runs in the page: reads the figure's names and lines. */
 function measure(figure) {
-  const names = [...figure.querySelectorAll('li')].map((li) => li.textContent.trim());
+  // The figure's own list: an element made of a list (a breadcrumb, a tab nav)
+  // has `li`s of its own in the slot.
+  const names = [...figure.querySelectorAll(':scope > ol > li')].map((li) => li.textContent.trim());
   const paths = [...figure.querySelectorAll(':scope > svg path')];
   if (!paths.length) return { form: 'numbers', names };
   const lines = paths.map((path, i) => {
