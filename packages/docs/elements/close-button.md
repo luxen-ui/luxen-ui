@@ -140,4 +140,12 @@ A plain `Close` is enough inside a modal dialog: the page behind is inert, so it
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--size', target: ':scope', side: 'start' },
+  { property: '--icon-color', target: ':scope', side: 'end', x: 0.66, y: 0.34 },
+  { property: '--icon-size', target: ':scope', side: 'end', at: 'bottom-end', x: 0.773, y: 0.773 },
+]">
+<button type="button" class="l-close" data-appearance="circle" aria-label="Close"></button>
+</CssPropertiesFigure>
+
 <ApiTable element="close-button" section="cssProperties" />

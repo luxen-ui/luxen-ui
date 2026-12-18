@@ -215,4 +215,13 @@ import 'luxen-ui/avatar';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--appearance', target: ':scope', side: 'start', at: 'top-start', x: 0.146, y: 0.146 },
+  { property: '--size', target: ':scope', side: 'start', at: 'bottom-start', x: 0.146, y: 0.854, dy: 18 },
+  { property: '--color', target: ':scope', side: 'end', at: 'top-end', x: 0.75, y: 0.25 },
+  { property: '--text-color', target: '.initials', side: 'end', at: 'text-end', dy: 18 },
+]">
+<l-avatar name="Jane Cooper" class="[--size:64px] [--appearance:circle] [--color:#2f489a]"></l-avatar>
+</CssPropertiesFigure>
+
 <ApiTable element="avatar" section="cssProperties" />

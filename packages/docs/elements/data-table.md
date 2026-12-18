@@ -360,4 +360,19 @@ import 'luxen-ui/data-table';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--sub-row-indent', target: 'tbody tr:nth-child(3) .expander-space', side: 'start' },
+  { property: '--sub-row-background-color', target: 'tbody tr:nth-child(3) th', side: 'start', y: 0.75 },
+  { property: '--border-radius', target: '.scroller', side: 'start', at: 'bottom-start' },
+  { property: '--border-color', target: '.scroller', side: 'start', at: 'bottom', x: 0.1, dy: 18 },
+  { property: '--header-background-color', target: 'thead th:last-child', side: 'end', at: 'top-end', x: 0.97, y: 0.12 },
+  { property: '--header-color', target: 'thead th:last-child button', side: 'end', at: 'text-end' },
+  { property: '--background-color', target: 'tbody tr:nth-child(1) td', side: 'end' },
+  { property: '--row-stripe-color', target: 'tbody tr:nth-child(2) td', side: 'end' },
+  { property: '--divider-color', target: 'tbody tr:nth-child(2) td', side: 'end', at: 'bottom-end' },
+  { property: '--row-height', target: 'tbody tr:nth-child(4) td', side: 'end' },
+]">
+<l-data-table label="Stock" row-key="sku" sub-rows-key="variants" :columns.prop="[{ accessorKey: 'name', header: 'Product', meta: { rowHeader: true } }, { accessorKey: 'stock', header: 'In stock', meta: { align: 'end' } }]" :data.prop="[{ sku: 'SKU-1042', name: 'Desk lamp', stock: '4,210' }, { sku: 'SKU-2087', name: 'Office chair', stock: '12,004', variants: [{ sku: 'SKU-2087-B', name: 'Black', stock: '9,000' }] }, { sku: 'SKU-3310', name: 'Bookshelf', stock: '87' }]" :expanded.prop="{ 'SKU-2087': true }" class="w-64 [--row-stripe-color:var(--l-color-bg-fill-neutral-subtle)] [--sub-row-indent:1.5rem]"></l-data-table>
+</CssPropertiesFigure>
+
 <ApiTable element="data-table" section="cssProperties" />

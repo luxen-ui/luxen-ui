@@ -32,6 +32,22 @@ mistake this order prevents.
    the table still lists them. When every property left styles the whole
    element, with no part to tell apart (the spinner's `--size` and
    `--indicator-color`, on one spinning glyph), the page gets no figure.
+   - **A property of another mode** (the carousel's `--slide-height`, only
+     with `axis="y"`) and **a property that paints nothing** (the carousel's
+     `--button-color`) stay out; report the second one, it is a bug.
+   - **A panel in the top layer** (a picker, a popover's panel) shows only
+     while open, out of the figure. A shadow element whose panel is a part
+     is drawn closed and in flow with docs-only `::part()` classes
+     (`[&::part(panel)]:static [&::part(panel)]:block` on the dropdown,
+     `[&::part(dialog)]:static [&::part(dialog)]:grid
+     [&::part(dialog)]:scale-none [&::part(dialog)]:opacity-100` on the
+     dialog). It can't be when an animation holds it hidden (`fill:
+     forwards`, the popover and the tooltip), when it is modal (the stories
+     viewer) or when its geometry follows the viewport (the drawer): those
+     pages get no figure, and the report says what the element would need.
+   - **Too many parts** for two columns (the prose editor's sixteen): no
+     figure, with the reason in the report. Twelve still read on the
+     carousel, at the price of ⚠ lines.
 
 2. **Write the groups down** before anything else, one line each, and keep
    them in your reply or your notes. A group is a set of properties the reader
@@ -59,7 +75,8 @@ mistake this order prevents.
    keeps its pair (`--indicator-thickness` with `--indicator-color`,
    `--track-thickness` with `--track-color`), one part per side, mirrored:
    the first tab selected brings the indicator to the start edge and leaves
-   the track at the end (`tabs.md`, `tab-nav.md`).
+   the track at the end (`tabs.md`, `tab-nav.md`). The stories' rings are
+   the same: the seen ring on the first story, the fresh one on the last.
 
 3. **Pick a state that brings each group's parts side by side near one
    edge**, and shows every part at once. Change the state before you split a
@@ -94,10 +111,38 @@ mistake this order prevents.
      (`l-divider`, `div:first-child`).
    - **Fit 343px.** At 375px the element must fit in the figure, or its badges
      are cut at the edge: drop to fewer items (`--digits: 4` on the OTP input,
-     not six cells).
+     not six cells). Set a width (`w-64`) on an element that would take the
+     whole line: the longest name needs room beside it.
+   - **Show what a default hides**: a property whose default paints nothing
+     gets a visible value (`[--shadow:var(--l-shadow-lg)]` on the dialog,
+     `[--sub-row-indent:1.5rem]` on the data table, `--row-stripe-color` on
+     the table, which then ends on a plain row so both colors sit at the
+     bottom edge).
+   - **Pick the appearance that paints the part**: the close button's
+     `circle` shows a fill, its default ring does not.
+   - **Enlarge a small part** until its dot hides nothing
+     (`[--l-form-control-icon-size:1.25rem]` on a chevron), and fix the size
+     of a part that loads late (`[&>.l-alert-icon]:size-5`): until its icon
+     arrives, an `iconify-icon` is 0×0 and two points fall on one.
+   - **Dark mode**: an element default that ignores it (the carousel's
+     `#111827` active dot) vanishes in dark. Override it in the figure with a
+     token and report the bug.
+   - **Prefer a state that needs no index**: the first item, the default.
+     `:start-index="11"` left the carousel on its first slide.
+   - **Two of one element** go in a wrapper, the targets then select inside
+     it (`l-tag:first-child`). Split a long list over two of them so each
+     group sits on one (the button: the plain one carries the border
+     and the text, the one with a caret the height and the caret).
 
 4. **Find a selector for each part.** It is looked up in the element's shadow
    root, then in its light DOM; the first match is used.
+   - **A part of a nested element** takes an array: each selector is looked
+     up in the previous match's shadow root, then its light DOM
+     (`['l-tree-item[selected]', '.item']`).
+   - **A host with `display: contents`** (the data table) has no box: target
+     its inner part. A sortable header's text is its `button`.
+   - **Text with no element of its own** (a native button's label) goes in a
+     `<span>`, which the selector then finds.
    - Prefer the element's own state attributes (`td[data-start] .day`,
      `.day[data-mark]`) to classes that may be renamed.
    - **No quoted attribute values**: the `:parts` attribute is already in
@@ -112,6 +157,12 @@ mistake this order prevents.
      with `at` (the calendar's mark dot is the `bottom` of `.day[data-mark]`).
      A glyph at the start of its box is pinched between the box's
      `top-start` and `bottom-start` (the breadcrumb separator, `li::before`).
+   - **A round box** has empty corners: a point on its arc is at 45°,
+     `x`/`y` 0.146 or 0.854 (the avatar's circle, a pill's radius). Use
+     `start` or `top` rather than a corner.
+   - **A shadow** is a point just past the box's edge (`y: 1.03`).
+   - **A padding** point holds only where the content sits at the padding:
+     the icon's `top-start` in the alert, not a centered label.
    - **A part inside a box, off its edges** (a progress fill that ends at
      80%, a badge's fill beside its text, a checkmark drawn as a background
      image): place the point with `x` and `y`, fractions of the target's
@@ -138,7 +189,9 @@ mistake this order prevents.
      `summary::after` chevron) takes its color just past a tip of the
      stroke, and its size at a corner of its box, off the glyph: a dot on
      the stroke hides it. Give the element a fixed width (`w-64`) so the
-     fractions hold.
+     fractions hold. Work the tips out from the mask's SVG and the box the
+     CSS gives it (`--l-form-control-icon-size`, the chevron's inset), not
+     from a screenshot.
    - **A gap has no box**: point at the corner of a part beside it, on the
      side away from the content. `--cell-gap` is the `bottom-end` of the first
      cell: the line comes from below and ends at the gap without crossing the
@@ -156,7 +209,13 @@ mistake this order prevents.
    - **No two level strokes side by side**: two neighbors of a column that
      both run level read as a pair of rails. Set the one that reaches farther
      in off its part with `dy` (pixels; positive puts the name lower), so its
-     line comes in at an angle: `--active-color` takes `dy: 18`.
+     line comes in at an angle: `--active-color` takes `dy: 18`. The audit
+     does not flag them: look. A line from below to a gap under a label (the
+     stories' `--gap`) takes `dy` too, about 16, to pass clear of the text.
+   - **A number goes the way of `at`**, not toward the point: `top-end`
+     pushes it up and right. To keep a point and send its number the other
+     way, name the opposite corner and set the coordinate
+     (`at: 'top-start', x: 1`).
    - **No crossing**: lines never cross each other, a label, or a part they
      don't point at. Names of a column are stacked in the order of their
      points, so two points of one part (the thumb's `top` and `end`) keep
@@ -173,7 +232,9 @@ mistake this order prevents.
    - Vue sets a custom element's properties, not its attributes: a property
      that takes an array needs an array (`:marks="['2026-12-20']"`, not
      `marks="…"`), and a boolean needs `true` (a bare `edit-mode` sets
-     `editMode` to `""`, which is false; write `:edit-mode="true"`).
+     `editMode` to `""`, which is false; write `:edit-mode="true"`). Same for
+     a number (`:start-index="2"`). A property with no attribute takes
+     `.prop` (`:columns.prop="[…]"`, `:expanded.prop="{ … }"`).
    - A CSS custom property goes in a Tailwind arbitrary property, never a
      `style` attribute (`packages/docs/AGENTS.md`):
      `class="[--icon-size:32px] [--spacing:6px]"`.
@@ -208,7 +269,9 @@ each line's length and slope (`--cell-gap 75px 5°`), marks with ✗ a crossing
 and with ⚠ a line past 70px or 35°. It exits 1 on any ✗. Fix every ✗, and
 every ⚠ that step 5 does not allow. Don't pipe it through `head`: that ends
 the run before the 375px captures, so the narrow PNGs on disk stay from the
-previous run. Redirect to a file and read that instead.
+previous run. Redirect to a file and read that instead. It reads only the
+first figure of a page. A helper script of your own goes in a folder of its
+own: batches that run side by side share the scratchpad.
 Then **look at every PNG** and answer each question; one "no" sends you back
 to the step named:
 

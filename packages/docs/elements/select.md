@@ -344,4 +344,14 @@ import 'luxen-ui/select';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: '.trigger', side: 'start', at: 'top-start' },
+  { property: '--height', target: '.trigger', side: 'start', at: 'bottom-start', dy: 14 },
+  { property: '--clear-icon', target: '.clear-button', side: 'end', at: 'top-end', x: 0.68, y: 0.32 },
+  { property: '--chevron-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.37 },
+  { property: '--l-form-control-icon-size', target: '.chevron', side: 'end', at: 'bottom-end', x: 0.76, y: 0.83, dy: 14 },
+]">
+<l-select label="Country" size="lg" :with-clear="true" class="w-56 [--l-form-control-icon-size:1.25rem]"><datalist><option value="fr" selected>France</option><option value="de">Germany</option></datalist></l-select>
+</CssPropertiesFigure>
+
 <ApiTable element="select" section="cssProperties" />

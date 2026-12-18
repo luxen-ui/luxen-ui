@@ -176,4 +176,12 @@ import 'luxen-ui/alert';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: ':scope', side: 'start', at: 'top-start' },
+  { property: '--padding', target: '.l-alert-icon', side: 'start', at: 'top-start' },
+  { property: '--gap', target: '.l-alert-icon', side: 'start', at: 'bottom-end' },
+]">
+<l-alert variant="success" class="w-72 [--gap:1.5rem] [&>.l-alert-icon]:size-5"><span class="l-alert-title">Payment successful</span>Your order ships tomorrow.</l-alert>
+</CssPropertiesFigure>
+
 <ApiTable element="alert" section="cssProperties" />

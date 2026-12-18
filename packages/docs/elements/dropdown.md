@@ -316,6 +316,15 @@ import 'luxen-ui/dropdown-label';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--padding', target: 'l-dropdown-item:first-of-type', side: 'start' },
+  { property: '--border-radius', target: '[part=panel]', side: 'start', at: 'bottom-start' },
+  { property: '--background', target: '[part=panel]', side: 'end', at: 'end', x: 0.85 },
+  { property: '--shadow', target: '[part=panel]', side: 'end', at: 'bottom-end', x: 0.8, y: 1.08 },
+]">
+<l-dropdown class="[&::part(panel)]:static [&::part(panel)]:mt-1 [&::part(panel)]:block [&::part(panel)]:min-w-40"><button slot="trigger" class="l-button" data-with-caret>Options</button><l-dropdown-item value="edit">Edit</l-dropdown-item><l-dropdown-item value="duplicate">Duplicate</l-dropdown-item><l-dropdown-item value="archive">Archive</l-dropdown-item></l-dropdown>
+</CssPropertiesFigure>
+
 <ApiTable element="dropdown" section="cssProperties" />
 
 ### `dropdown-label` Slots

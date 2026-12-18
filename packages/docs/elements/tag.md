@@ -270,4 +270,19 @@ import 'luxen-ui/tag';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: 'l-tag:first-child', side: 'start', at: 'top', x: 0.064, y: 0.147, dy: -12 },
+  { property: '--padding-inline', target: 'l-tag:first-child', side: 'start', x: 0.093, y: 0.5 },
+  { property: '--font-size', target: 'l-tag:last-child', side: 'start', at: 'top-start', x: 0.14, y: 0.26 },
+  { property: '--height', target: 'l-tag:last-child', side: 'start', at: 'bottom', x: 0.3, dy: 18 },
+  { property: '--border-color', target: 'l-tag:first-child', side: 'end', at: 'top', x: 0.8 },
+  { property: '--text-color', target: 'l-tag:first-child', side: 'end', at: 'text-end' },
+  { property: '--background-color', target: 'l-tag:first-child', side: 'end', at: 'bottom', x: 0.8, y: 0.85 },
+  { property: '--selected-border-color', target: 'l-tag:last-child', side: 'end', at: 'top', x: 0.8 },
+  { property: '--selected-text-color', target: 'l-tag:last-child', side: 'end', at: 'text-end' },
+  { property: '--selected-background-color', target: 'l-tag:last-child', side: 'end', at: 'bottom', x: 0.8, y: 0.85 },
+]">
+<div class="flex flex-col items-start gap-12 [--font-size:1rem] [--height:2.5rem] [--padding-inline:1rem]"><l-tag :selectable="true">Remote</l-tag><l-tag :selectable="true" :selected="true">Hybrid</l-tag></div>
+</CssPropertiesFigure>
+
 <ApiTable element="tag" section="cssProperties" />

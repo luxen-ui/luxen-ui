@@ -212,6 +212,16 @@ The CSS covers everything except the password toggle and the clear button; the J
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: 'input:first-child', side: 'start', at: 'top-start' },
+  { property: '--height', target: 'input:first-child', side: 'start', dy: 16 },
+  { property: '--l-form-control-icon-size', target: 'input:first-child', side: 'end', at: 'top-end', x: 0.949, y: 0.25 },
+  { property: '--calendar-icon', target: 'input:first-child', side: 'end', x: 0.957, y: 0.6 },
+  { property: '--clock-icon', target: 'input:last-child', side: 'end', x: 0.959, y: 0.5 },
+]">
+<div class="flex w-64 flex-col gap-3 [--l-form-control-icon-size:1.5rem]"><input type="date" class="l-input [--height:3rem]" value="2026-12-18" aria-label="Delivery date" /><input type="time" class="l-input [--height:3rem]" value="09:30" aria-label="Delivery time" /></div>
+</CssPropertiesFigure>
+
 <ApiTable element="input" section="cssProperties" />
 
 ### `input-group` Attributes & Properties

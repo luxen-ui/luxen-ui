@@ -254,4 +254,13 @@ import 'luxen-ui/number-input';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: ':scope', side: 'start', at: 'top-start' },
+  { property: '--border-color', target: ':scope', side: 'start' },
+  { property: '--decrement-icon', target: '.l-number-input-decrement', side: 'start', at: 'bottom', y: 0.62, dy: 14 },
+  { property: '--increment-icon', target: '.l-number-input-increment', side: 'end', x: 0.72 },
+]">
+<l-number-input size="lg"><input type="number" value="2" min="1" max="10" aria-label="Guests" /></l-number-input>
+</CssPropertiesFigure>
+
 <ApiTable element="number-input" section="cssProperties" />
