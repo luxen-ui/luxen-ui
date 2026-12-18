@@ -321,11 +321,14 @@ function renderSectionBullet(section, it) {
     if (it.returns) head += ` → \`${it.returns}\``;
   } else if (section === 'properties') {
     name = `**${it.attribute ?? it.name}**`;
-    if (it.type) head += `: \`${it.type}\``;
+    // A string union reads as the values to write, not as its type's name.
+    if (it.values?.length) head += `: \`${it.values.join(' | ')}\``;
+    else if (it.type) head += `: \`${it.type}\``;
     if (it.default != null && it.default !== "''") tail += ` (default: \`${it.default}\`)`;
   } else if (section === 'attributes') {
     name = `**${it.name}**`;
     if (it.values?.length) head += `: \`${it.values.join(' | ')}\``;
+    if (it.default != null) tail += ` (default: \`${it.default}\`)`;
   } else if (section === 'events') {
     name = `**${it.name}**`;
     if (it.cancelable) tail += ' (cancelable)';

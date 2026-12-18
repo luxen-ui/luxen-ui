@@ -11,7 +11,7 @@ import { cls } from '../../registry.js';
  * @summary Stripe-style OTP input with visual digit cells over a hidden native input.
  * @customElement l-otp-input
  *
- * @attribute size - sm | lg — Cell size. Default is md.
+ * @attribute size - sm | lg — Cell size. Default `md`.
  *
  * @cssproperty --digits - Number of digit boxes (default: 6). Must match input's maxlength.
  * @cssproperty --cell-size - Cell width and height (default: 2.75rem). Font size scales automatically.

@@ -50,7 +50,7 @@ export class Drawer extends Dialog {
   // which would otherwise push the drawer off the actual viewport edge.
   protected override _modalKind = 'edge' as const;
 
-  /** Edge the drawer slides in from. Defaults to the start (inline-start) edge. */
+  /** Edge the drawer slides in from; `start` is the inline-start edge. Default `start`. */
   @property({ reflect: true })
   placement?: 'start' | 'end' | 'top' | 'bottom';
 

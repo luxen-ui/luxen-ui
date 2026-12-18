@@ -32,37 +32,87 @@ const parseInlineMarkdown = (text) => {
 };
 
 // --- Metadata mode: turn a section array into uniform display rows ----------
-// Each row: { name, annotations: { label?, value? }[], description }
+// Each row: { name, alias, badges, facts, description }, the same in every
+// section:
+//   alias   the JavaScript name of a property whose attribute differs
+//           (`without-header` → `withoutHeader`), muted next to the name.
+//   badges  flags next to the name: `JS only` on a property with no
+//           attribute, `reflects`, `cancelable` on an event.
+//   facts   labelled line under the description: { label, value, muted? },
+//           or { label, values, default } for the members of a union. A
+//           default value, a type or a return type always sits there.
+// Visual order: the name with what names it (alias, badges), then the
+// description, then the default (or the values), then the type, muted.
+const JS_ONLY = 'No HTML attribute: set it from JavaScript.';
+const REFLECTS = 'The element writes the property back to the attribute: CSS can select it.';
+const CANCELABLE = 'A listener can call preventDefault() to stop what the event announces.';
+
+const unquote = (v) => String(v).replace(/^'(.*)'$/, '$1');
+// `| SelectFilter | undefined` → `SelectFilter`: an unset property needs no type.
+const cleanType = (t) => t.replace(/^\|\s*/, '').replace(/\s*\|\s*undefined$/, '');
+
+function propertyFacts(it) {
+  const facts = [];
+  const values = it.values ?? [];
+  const type = it.type ? cleanType(it.type) : null;
+  // An absent boolean attribute is false by HTML's own rule: nothing to say.
+  const def =
+    it.default == null ||
+    it.default === "''" ||
+    it.default === 'undefined' ||
+    (type === 'boolean' && it.default === 'false')
+      ? null
+      : it.default;
+  const defaultValue = def == null ? null : unquote(def);
+  if (values.length) {
+    facts.push({
+      label: 'Values',
+      values,
+      default: values.includes(defaultValue) ? defaultValue : null,
+    });
+  }
+  if (def != null && !values.includes(defaultValue)) facts.push({ label: 'Default', value: def });
+  if (!values.length && type) facts.push({ label: 'Type', value: type, muted: true });
+  return facts;
+}
+
 function sectionToRows(section, items) {
   return items.map((it) => {
-    const annotations = [];
+    const badges = [];
+    let alias = null;
+    let facts = [];
     let name = it.name;
     let description = it.description ?? '';
 
-    // Each annotation is { label?, value? }: `value` renders as a code chip,
-    // `label` as muted inline text (e.g. "default:" before the chip).
     if (section === 'properties') {
       name = it.attribute ?? it.name;
-      if (it.type) annotations.push({ value: it.type });
-      if (it.default != null && it.default !== "''")
-        annotations.push({ label: 'default:', value: it.default });
+      if (it.attribute && it.attribute !== it.name) alias = it.name;
+      if (!it.attribute) badges.push({ text: 'JS only', title: JS_ONLY });
+      if (it.reflects) badges.push({ text: 'reflects', title: REFLECTS });
+      facts = propertyFacts(it);
     } else if (section === 'attributes') {
-      if (it.values?.length) annotations.push({ value: it.values.join(' | ') });
+      // Every row of this section is an HTML attribute: no badge to say so.
+      // Its default is the value the attribute's absence stands for.
+      const inValues = it.values?.includes(it.default);
+      if (it.values?.length) {
+        facts.push({ label: 'Values', values: it.values, default: inValues ? it.default : null });
+      }
+      if (it.default != null && !inValues) facts.push({ label: 'Default', value: it.default });
     } else if (section === 'cssProperties') {
-      if (it.default != null) annotations.push({ label: 'default:', value: it.default });
+      if (it.default != null) facts.push({ label: 'Default', value: it.default });
     } else if (section === 'methods') {
       const sig = (it.params ?? []).map((p) => `${p.name}: ${p.type ?? 'unknown'}`).join(', ');
       name = `${it.name}(${sig})`;
-      if (it.returns) annotations.push({ label: '→', value: it.returns });
+      if (it.returns) facts.push({ label: 'Returns', value: it.returns });
     } else if (section === 'cssStates') {
       // The selector a consumer writes, not the bare state name.
       name = `:state(${it.name})`;
     } else if (section === 'slots') {
       if (name === '') name = '(default)';
     } else if (section === 'events') {
-      if (it.cancelable) annotations.push({ label: 'cancelable' });
+      if (it.cancelable) badges.push({ text: 'cancelable', title: CANCELABLE });
     }
-    return { name, annotations, description };
+    return { name, alias, badges, facts, description };
   });
 }
 
@@ -79,7 +129,12 @@ const rows = computed(() => {
         const keys = Object.keys(row);
         const nameKey = keys[0];
         const descKey = keys.find((c) => c === 'Description') ?? keys[1];
-        return { name: row[nameKey], annotations: [], description: row[descKey] };
+        return {
+          name: row[nameKey],
+          badges: [],
+          facts: [],
+          description: row[descKey],
+        };
       })
       .filter((r) => r.name != null && r.name !== '');
   }
@@ -97,22 +152,65 @@ const rows = computed(() => {
       <dt>
         <code>{{ row.name }}</code>
         <span
-          v-for="(a, j) in row.annotations"
-          :key="j"
-          class="api-list-annotation"
+          v-if="row.alias"
+          title="JavaScript property"
+          class="text-xs text-(--vp-c-text-3)"
+          >property <span class="font-mono text-(--vp-c-text-2)">{{ row.alias }}</span></span
         >
-          <span
-            v-if="a.label"
-            class="api-list-annotation-label"
-            >{{ a.label }}</span
-          >
-          <code v-if="a.value">{{ a.value }}</code>
-        </span>
+        <span
+          v-for="b in row.badges"
+          :key="b.text"
+          :title="b.title"
+          class="rounded-full border border-(--vp-c-divider) px-2 py-px text-xs font-medium text-(--vp-c-text-3)"
+          >{{ b.text }}</span
+        >
       </dt>
       <dd
         v-if="row.description"
         v-html="parseInlineMarkdown(row.description)"
       />
+      <dd
+        v-if="row.facts.length"
+        class="api-list-facts flex flex-wrap items-baseline gap-x-4 gap-y-1"
+      >
+        <span
+          v-for="f in row.facts"
+          :key="f.label"
+          class="flex min-w-0 items-baseline gap-1.5"
+        >
+          <span class="shrink-0 text-xs text-(--vp-c-text-3)">{{ f.label }}:</span>
+          <span
+            v-if="f.values"
+            class="flex min-w-0 flex-wrap items-baseline gap-x-1.5"
+          >
+            <!-- A `|` after each value but the last, kept on its value's line,
+                 so `sm lg xl` doesn't read as one value with spaces. -->
+            <span
+              v-for="(v, k) in f.values"
+              :key="v"
+              class="whitespace-nowrap"
+            >
+              <code :class="{ 'api-list-default': v === f.default }">{{ v }}</code>
+              <span
+                v-if="k < f.values.length - 1"
+                class="ms-1.5 text-xs text-(--vp-c-text-3)"
+                >|</span
+              >
+            </span>
+            <span
+              v-if="f.default != null"
+              class="text-xs text-(--vp-c-text-3)"
+              >· default {{ f.default }}</span
+            >
+          </span>
+          <code
+            v-else
+            :class="{ 'api-list-muted': f.muted }"
+            class="[overflow-wrap:anywhere]"
+            >{{ f.value }}</code
+          >
+        </span>
+      </dd>
     </div>
   </dl>
 </template>
