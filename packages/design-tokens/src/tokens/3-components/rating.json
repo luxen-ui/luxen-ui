@@ -1,0 +1,28 @@
+{
+  "$description": "Rating component tokens: the fill of the rated and the empty icons of `<l-rating>`. A gold and a neutral grey that no semantic intent covers — tying the stars to the warning fill or to the border color would recolor them whenever those are re-themed.",
+  "$extensions": {
+    "com.luxen-ui": {
+      "tier": "component"
+    }
+  },
+  "rating": {
+    "$extensions": {
+      "com.luxen-ui": {
+        "component": "rating"
+      }
+    },
+    "active-color": {
+      "$type": "color",
+      "$value": {
+        "light": "color-mix(in oklab, {color.yellow.600} 90%, {color.yellow.700})",
+        "dark": "{color.yellow.400}"
+      },
+      "$description": "Fill of the rated icons (the filled stars). A graphical object, so it aims at 3:1 against the page (WCAG 1.4.11): 3.1:1 on white in light mode — yellow 600 alone gives 2.9:1, the 10% of yellow 700 lifts it over the line while it still reads as gold — and 11.3:1 on the surface, 9.3:1 on the overlay surface in dark mode. Override globally to re-skin every rating, or use the per-instance --active-color custom property on a single `<l-rating>`."
+    },
+    "inactive-color": {
+      "$type": "color",
+      "$value": { "light": "{color.gray.300}", "dark": "{color.gray.600}" },
+      "$description": "Fill of the empty icons (the unrated stars). Faint on purpose so the rated icons stand out, yet visible enough to show the scale: 1.5:1 on white, 2.3:1 on the dark surface. The rated fill differs from it by 2.1:1 in light mode and 4.8:1 in dark mode, so filled and empty differ in lightness, not only in hue. Override globally, or use the per-instance --inactive-color custom property on a single `<l-rating>`."
+    }
+  }
+}

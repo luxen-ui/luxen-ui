@@ -30,7 +30,7 @@ describe('luxen-ui/css/tokens splits into primitives, aliases and components', (
 
   it('ships every component token family in tokens/components', () => {
     const components = [...tokensOf('tokens/components.css')];
-    for (const family of ['form-control', 'tooltip', 'popover', 'menu-item', 'button']) {
+    for (const family of ['form-control', 'tooltip', 'popover', 'menu-item', 'button', 'rating']) {
       expect(
         components.some((token) => token.startsWith(`--l-${family}-`)),
         family,

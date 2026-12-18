@@ -24,8 +24,8 @@ interface RatingEventMap {
  * @csspart label - The label element shown in edit mode.
  *
  * @cssproperty --icon-size - The size of each icon. Defaults to `20px`.
- * @cssproperty --active-color - The fill color for rated icons. Defaults to `gold`.
- * @cssproperty --inactive-color - The fill color for empty icons. Defaults to `#ddd`.
+ * @cssproperty --active-color - The fill color for rated icons. Defaults to `--l-rating-active-color`.
+ * @cssproperty --inactive-color - The fill color for empty icons. Defaults to `--l-rating-inactive-color`.
  * @cssproperty --spacing - The spacing between icons. Defaults to `0px`.
  * @cssproperty --icon - Custom SVG shape as a `url()`. Defaults to a 5-pointed star.
  *

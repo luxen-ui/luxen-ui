@@ -37,6 +37,10 @@
       "style": "./dist/css/qr-code.css",
       "import": "./dist/css/qr-code.css"
     },
+    "./css/rating": {
+      "style": "./dist/css/rating.css",
+      "import": "./dist/css/rating.css"
+    },
     "./css/popover": {
       "style": "./dist/css/popover.css",
       "import": "./dist/css/popover.css"

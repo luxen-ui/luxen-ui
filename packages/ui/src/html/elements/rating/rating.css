@@ -1,7 +1,7 @@
 :host {
   --icon-size: 20px;
-  --active-color: gold;
-  --inactive-color: #ddd;
+  --active-color: var(--l-rating-active-color);
+  --inactive-color: var(--l-rating-inactive-color);
   --spacing: 0px;
   --_icon: var(
     --icon,
@@ -77,8 +77,9 @@
 
 /* One ring, around the focused star — the radio the keyboard is on. On the
    label, not the star: the star is drawn by a mask, which would clip its own
-   outline away. The global ring color, not --active-color: gold is ~1.6:1 on
-   white, under the 3:1 a focus indicator needs (WCAG 1.4.11). */
+   outline away. The global ring color, not --active-color: one ring color
+   across every control, and a consumer's star color carries no 3:1 promise
+   (WCAG 1.4.11). */
 .icon-wrapper:has(input:focus-visible) {
   outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
   outline-offset: var(--l-focus-ring-offset);

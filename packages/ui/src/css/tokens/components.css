@@ -3,7 +3,8 @@
    --l-form-control-* (form controls, l-form-field), --l-tooltip-*,
    --l-popover-* and --l-menu-item-* (anchored panels and their rows),
    --l-button-* (every `.l-button`), --l-qr-code-* (`<l-qr-code>` colors,
-   the one family that is deliberately the same in light and dark mode).
+   the one family that is deliberately the same in light and dark mode),
+   --l-rating-* (the star fills of `<l-rating>`).
 
    Needs the semantic aliases ('luxen-ui/css/tokens/aliases' or your own copy).
 */
@@ -16,3 +17,4 @@
 @import '@luxen-ui/design-tokens/css/popover';
 @import '@luxen-ui/design-tokens/css/button';
 @import '@luxen-ui/design-tokens/css/qr-code';
+@import '@luxen-ui/design-tokens/css/rating';
