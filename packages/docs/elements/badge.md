@@ -175,4 +175,13 @@ import 'luxen-ui/badge';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: ':scope', side: 'start', at: 'top-start' },
+  { property: '--border-color', target: ':scope', side: 'end', at: 'top', x: 0.92 },
+  { property: '--background-color', target: ':scope', side: 'end', at: 'end', x: 0.92 },
+  { property: '--text-color', target: ':scope', side: 'end', at: 'text-end', dy: 20 },
+]">
+<l-badge variant="success" appearance="filled-outlined" size="lg" class="w-32 justify-center">Shipped</l-badge>
+</CssPropertiesFigure>
+
 <ApiTable element="badge" section="cssProperties" />

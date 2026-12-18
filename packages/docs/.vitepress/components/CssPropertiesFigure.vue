@@ -9,13 +9,18 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
  * when a name would not fit beside the element.
  *
  * Each part: `property` (the name shown), `target` (a CSS selector looked up in
- * the element's shadow root, then in its light DOM; the first match is used),
+ * the element's shadow root, then in its light DOM; the first match is used;
+ * `:scope` is the element itself, for a property that styles its own box),
  * `side` (`start` or `end`: the column of the name) and `at` (the point of the
  * target the line ends on: `start`, `end`, `top`, `bottom`, `center`,
  * `top-start`, `top-end`, `bottom-start`, `bottom-end`, or `text-end`, just
  * after the target's text; defaults to the edge facing the name). Optional
  * `dy`: pixels to set the name below (or, negative, above) its part, so its
  * line comes in at an angle instead of running level beside a neighbor's.
+ * Optional `x` and `y`: where the point sits in the target, as fractions of its
+ * width from the left edge and of its height from the top (`x: 0.7`), for a
+ * part with no box of its own (a progress fill, a background image); each one
+ * replaces that coordinate of `at`.
  *
  * The element is `inert`: a click would change its state and move the parts.
  */
@@ -50,6 +55,8 @@ function element() {
 function find(selector) {
   const el = element();
   if (!el) return null;
+  // `querySelector` only searches descendants: the element's own box is asked for by name.
+  if (selector === ':scope') return el;
   return el.shadowRoot?.querySelector(selector) ?? el.querySelector(selector);
 }
 
@@ -142,8 +149,12 @@ function measure() {
       range.selectNodeContents(target);
       rect = range.getBoundingClientRect();
     }
-    const [x, y] = point(rect, at === 'text-end' ? 'end' : at);
-    if (at === 'text-end') return { x: x - box.left + 6, y: y - box.top };
+    let [x, y] = point(rect, at === 'text-end' ? 'end' : at);
+    if (at === 'text-end') x += 6;
+    // A part drawn inside a box, with no box of its own (a pseudo-element's
+    // fill, a background image): `x` and `y` place the point in the box.
+    if (row.x !== undefined) x = rect.left + rect.width * row.x;
+    if (row.y !== undefined) y = rect.top + rect.height * row.y;
     return { x: x - box.left, y: y - box.top };
   });
 

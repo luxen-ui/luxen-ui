@@ -160,4 +160,12 @@ The size is `1.25em` of the control’s own font size. A browser gives form cont
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--size', target: ':scope', side: 'start', at: 'top-start' },
+  { property: '--checkmark', target: ':scope', side: 'end', x: 0.9, y: 0.16 },
+  { property: '--accent', target: ':scope', side: 'end', x: 0.78, y: 0.8 },
+]">
+<input type="checkbox" class="l-checkbox [--size:2rem]" checked aria-label="Subscribe" />
+</CssPropertiesFigure>
+
 <ApiTable element="checkbox" section="cssProperties" />
