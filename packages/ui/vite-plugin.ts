@@ -28,6 +28,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   avatar: 'Avatar',
   badge: 'Badge',
   'button-group': 'ButtonGroup',
+  calendar: 'Calendar',
   carousel: 'Carousel',
   'carousel-item': 'CarouselItem',
   'color-scheme-icon': 'ColorSchemeIcon',

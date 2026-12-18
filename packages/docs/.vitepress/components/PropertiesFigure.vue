@@ -1,0 +1,278 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+
+/**
+ * Which CSS custom property styles which part of an element: the real element,
+ * in the default slot, with each property named beside it and a leader line to
+ * its part. Below WIDE pixels the lines give way to numbers on the parts,
+ * matched in the list under the element. The figure takes that narrow form too
+ * when a name would not fit beside the element.
+ *
+ * Each part: `property` (the name shown), `target` (a CSS selector looked up in
+ * the element's shadow root, then in its light DOM; the first match is used),
+ * `side` (`start` or `end`: the column of the name) and `at` (the point of the
+ * target the line ends on: `start`, `end`, `top`, `bottom`, `center`,
+ * `top-start`, `top-end`, or `text-end`, just after the target's text; defaults
+ * to the edge facing the name).
+ *
+ * The element is `inert`: a click would change its state and move the parts.
+ */
+const props = defineProps({
+  parts: { type: Array, required: true },
+});
+
+/** Gap between the element and a column of names. */
+const GAP = 16;
+/** Least space between a name and the figure's edge. */
+const MARGIN = 4;
+/** Minimum distance between two names of one column. */
+const SPACING = 30;
+
+const figure = ref(null);
+const specimen = ref(null);
+const names = ref([]);
+const narrow = ref(false);
+const active = ref(-1);
+const anchors = ref([]);
+const labels = ref([]);
+const size = ref({ width: 0, height: 0 });
+
+const rows = computed(() =>
+  props.parts.map((part, index) => Object.assign({}, part, { index, number: index + 1 })),
+);
+
+function element() {
+  return specimen.value?.firstElementChild ?? null;
+}
+
+function find(selector) {
+  const el = element();
+  if (!el) return null;
+  return el.shadowRoot?.querySelector(selector) ?? el.querySelector(selector);
+}
+
+function point(rect, at) {
+  const x = { start: rect.left, end: rect.right, center: rect.left + rect.width / 2 };
+  const y = { top: rect.top, bottom: rect.bottom, center: rect.top + rect.height / 2 };
+  switch (at) {
+    case 'top':
+      return [x.center, y.top];
+    case 'bottom':
+      return [x.center, y.bottom];
+    case 'center':
+      return [x.center, y.center];
+    case 'top-start':
+      return [x.start, y.top];
+    case 'top-end':
+      return [x.end, y.top];
+    case 'end':
+      return [x.end, y.center];
+    default:
+      return [x.start, y.center];
+  }
+}
+
+/** Spreads the names of one column so none overlaps, keeping each close to its part. */
+function spread(items, height) {
+  const sorted = items.toSorted((a, b) => a.y - b.y);
+  for (let i = 1; i < sorted.length; i++) {
+    sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + SPACING);
+  }
+  const overflow = sorted.length ? sorted.at(-1).y - (height - SPACING / 2) : 0;
+  if (overflow > 0) for (const item of sorted) item.y -= overflow;
+  for (let i = sorted.length - 2; i >= 0; i--) {
+    sorted[i].y = Math.min(sorted[i].y, sorted[i + 1].y - SPACING);
+  }
+}
+
+function measure() {
+  if (!figure.value || !specimen.value) return;
+  const box = figure.value.getBoundingClientRect();
+  const spec = specimen.value.getBoundingClientRect();
+  // The widest name of each side must fit between the element and the figure's edge.
+  const widest = (side) =>
+    Math.max(
+      0,
+      ...rows.value
+        .filter((row) => (row.side === 'end') === (side === 'end'))
+        .map((row) => names.value[row.index]?.offsetWidth ?? 0),
+    );
+  const room = Math.min(spec.left - box.left, box.right - spec.right) - GAP - MARGIN;
+  const wasNarrow = narrow.value;
+  narrow.value = Math.max(widest('start'), widest('end')) > room;
+  if (narrow.value !== wasNarrow) {
+    // The list moves under the element: measure again once it has.
+    nextTick(measure);
+  }
+  size.value = { width: box.width, height: box.height };
+
+  anchors.value = rows.value.map((row) => {
+    const target = find(row.target);
+    if (!target) return null;
+    const at = row.at ?? (row.side === 'end' ? 'end' : 'start');
+    let rect = target.getBoundingClientRect();
+    if (at === 'text-end') {
+      // The text's own box, not the target's: a line to a color of text ends
+      // beside the letters instead of hiding them.
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      rect = range.getBoundingClientRect();
+    }
+    const [x, y] = point(rect, at === 'text-end' ? 'end' : at);
+    if (at === 'text-end') return { x: x - box.left + 4, y: y - box.top };
+    return { x: x - box.left, y: y - box.top };
+  });
+
+  const placed = rows.value.map((row, i) => ({
+    side: row.side === 'end' ? 'end' : 'start',
+    y: anchors.value[i]?.y ?? 0,
+    edge: row.side === 'end' ? spec.right - box.left + GAP : spec.left - box.left - GAP,
+  }));
+  for (const side of ['start', 'end']) {
+    spread(
+      placed.filter((label) => label.side === side),
+      box.height,
+    );
+  }
+  labels.value = placed;
+}
+
+let observer;
+
+onMounted(async () => {
+  const el = element();
+  if (el?.localName.includes('-')) await customElements.whenDefined(el.localName);
+  await el?.updateComplete;
+  await nextTick();
+  measure();
+  observer = new ResizeObserver(measure);
+  observer.observe(figure.value);
+  observer.observe(specimen.value);
+});
+
+onBeforeUnmount(() => observer?.disconnect());
+
+/** Pushes a number off its part, toward the point the line would end on, so it hides no text. */
+const OFFSET = {
+  start: [-10, 0],
+  end: [10, 0],
+  'text-end': [10, 0],
+  top: [0, -10],
+  bottom: [0, 10],
+  'top-start': [-7, -7],
+  'top-end': [7, -7],
+  center: [0, 0],
+};
+
+function badge(row) {
+  const anchor = anchors.value[row.index];
+  if (!anchor) return null;
+  const [dx, dy] = OFFSET[row.at ?? (row.side === 'end' ? 'end' : 'start')];
+  return { left: `${anchor.x + dx}px`, top: `${anchor.y + dy}px` };
+}
+
+/** The leader line: level with the name up to the element, then straight to the part. */
+function path(i) {
+  const anchor = anchors.value[i];
+  const label = labels.value[i];
+  if (!anchor || !label) return '';
+  const elbow = label.side === 'end' ? label.edge - GAP / 2 : label.edge + GAP / 2;
+  return `M ${label.edge} ${label.y} H ${elbow} L ${anchor.x} ${anchor.y}`;
+}
+</script>
+
+<template>
+  <figure
+    ref="figure"
+    class="relative my-6 flex flex-col items-center gap-5 rounded-xl bg-[var(--vp-c-bg-soft)] px-4 py-8"
+  >
+    <div
+      ref="specimen"
+      inert
+      class="rounded-xl border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] p-3"
+    >
+      <slot />
+    </div>
+
+    <svg
+      v-if="!narrow"
+      class="pointer-events-none absolute inset-0 overflow-visible"
+      :width="size.width"
+      :height="size.height"
+      aria-hidden="true"
+    >
+      <g
+        v-for="row in rows"
+        :key="row.property"
+        :class="active === row.index ? 'text-[var(--vp-c-brand-1)]' : 'text-[var(--vp-c-text-3)]'"
+      >
+        <path
+          :d="path(row.index)"
+          fill="none"
+          stroke="currentColor"
+          :stroke-width="active === row.index ? 1.5 : 1"
+        />
+        <circle
+          v-if="anchors[row.index]"
+          :cx="anchors[row.index].x"
+          :cy="anchors[row.index].y"
+          r="3.5"
+          class="fill-[var(--vp-c-brand-1)] stroke-[var(--vp-c-bg)]"
+          stroke-width="1.5"
+        />
+      </g>
+    </svg>
+
+    <template v-if="narrow">
+      <span
+        v-for="row in rows"
+        v-show="anchors[row.index]"
+        :key="row.property"
+        aria-hidden="true"
+        class="pointer-events-none absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--vp-c-brand-1)] text-[0.6875rem] font-bold text-[var(--vp-c-white)] ring-2 ring-[var(--vp-c-bg)]"
+        :style="badge(row)"
+      >
+        {{ row.number }}
+      </span>
+    </template>
+
+    <ol
+      class="m-0 list-none p-0"
+      :class="narrow ? 'flex flex-col gap-1.5 self-stretch' : 'contents'"
+    >
+      <li
+        v-for="row in rows"
+        :key="row.property"
+        class="m-0 flex items-center gap-2"
+        :class="
+          narrow ? '' : ['absolute -translate-y-1/2', row.side === 'end' ? '' : '-translate-x-full']
+        "
+        :style="
+          narrow || !labels[row.index]
+            ? null
+            : { left: `${labels[row.index].edge}px`, top: `${labels[row.index].y}px` }
+        "
+        @pointerenter="active = row.index"
+        @pointerleave="active = -1"
+      >
+        <span
+          v-if="narrow"
+          aria-hidden="true"
+          class="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--vp-c-brand-1)] text-[0.6875rem] font-bold text-[var(--vp-c-white)]"
+        >
+          {{ row.number }}
+        </span>
+        <span
+          :ref="(el) => (names[row.index] = el)"
+          class="font-mono text-xs whitespace-nowrap"
+          :class="[
+            active === row.index ? 'text-[var(--vp-c-brand-1)]' : 'text-[var(--vp-c-text-1)]',
+            narrow ? '' : row.side === 'end' ? 'ps-1.5' : 'pe-1.5',
+          ]"
+        >
+          {{ row.property }}
+        </span>
+      </li>
+    </ol>
+  </figure>
+</template>

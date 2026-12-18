@@ -82,6 +82,18 @@ const fr: LuxenTranslation = {
   pause: 'Pause',
 
   ratingStars: (count) => (count === 1 ? '1 étoile' : `${count} étoiles`),
+
+  previousMonth: 'Mois précédent',
+  nextMonth: 'Mois suivant',
+  previousYear: 'Année précédente',
+  nextYear: 'Année suivante',
+  chooseMonth: 'choisir un mois',
+  chooseYear: 'choisir une année',
+  chooseEndDate: 'Choisissez la date de fin',
+  marked: 'marqué',
+  week: 'Semaine',
+  weekAbbr: 'Sem.',
+  weekNumber: (number) => `Semaine ${number}`,
 };
 
 registerTranslation(fr);

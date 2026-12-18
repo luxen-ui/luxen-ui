@@ -81,6 +81,18 @@ const ko: LuxenTranslation = {
   pause: '일시정지',
 
   ratingStars: (count) => `별 ${count}개`,
+
+  previousMonth: '이전 달',
+  nextMonth: '다음 달',
+  previousYear: '이전 연도',
+  nextYear: '다음 연도',
+  chooseMonth: '월 선택',
+  chooseYear: '연도 선택',
+  chooseEndDate: '종료 날짜를 선택하세요',
+  marked: '표시됨',
+  week: '주',
+  weekAbbr: '주',
+  weekNumber: (number) => `${number}주`,
 };
 
 registerTranslation(ko);

@@ -81,6 +81,18 @@ const en: LuxenTranslation = {
   pause: 'Pause',
 
   ratingStars: (count) => (count === 1 ? '1 star' : `${count} stars`),
+
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  previousYear: 'Previous year',
+  nextYear: 'Next year',
+  chooseMonth: 'choose a month',
+  chooseYear: 'choose a year',
+  chooseEndDate: 'Choose the end date',
+  marked: 'marked',
+  week: 'Week',
+  weekAbbr: 'Wk',
+  weekNumber: (number) => `Week ${number}`,
 };
 
 export default en;

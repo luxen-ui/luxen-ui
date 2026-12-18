@@ -189,6 +189,7 @@ export default defineConfig({
         },
         el('Button', 'button', 'button'),
         el('Button group', 'l-button-group', 'button-group'),
+        el('Calendar', 'l-calendar', 'calendar'),
         el('Close button', 'button', 'close-button'),
         el('Color scheme icon', 'l-color-scheme-icon', 'color-scheme-icon'),
         el('Data table', 'l-data-table', 'data-table'),

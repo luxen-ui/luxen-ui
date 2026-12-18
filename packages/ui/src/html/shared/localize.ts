@@ -127,6 +127,19 @@ export interface LuxenTranslation {
 
   // rating
   ratingStars?: (count: number) => string;
+
+  // calendar
+  previousMonth?: string;
+  nextMonth?: string;
+  previousYear?: string;
+  nextYear?: string;
+  chooseMonth?: string;
+  chooseYear?: string;
+  chooseEndDate?: string;
+  marked?: string;
+  week?: string;
+  weekAbbr?: string;
+  weekNumber?: (number: number) => string;
 }
 
 /** A localizable term key — every `LuxenTranslation` field except the metadata ones. */

@@ -1,0 +1,388 @@
+:host {
+  --_cell: var(--cell-size, var(--l-size-control-lg));
+  /* Height of the weekday row. */
+  --_head: var(--l-spacing-6);
+  --_radius: var(--cell-border-radius, var(--l-radius-md));
+  /* A picked day reads like a checked box: the same accent as the other form controls. */
+  --_selected: var(--selected-color, var(--l-form-control-activated-color));
+  --_on-selected: var(--selected-text-color, var(--l-form-control-activated-content-color));
+  --_range: var(--range-color, color-mix(in oklab, var(--_selected) 14%, transparent));
+  --_mark: var(--mark-color, var(--_selected));
+
+  display: inline-block;
+  inline-size: calc(7 * var(--_cell));
+  color: var(--l-color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The week column comes on top of the seven days, which keep their size. */
+:host([with-week-numbers]) {
+  inline-size: calc(7 * var(--_cell) + var(--l-spacing-8));
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--l-spacing-2);
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ Header: ‹ December 2026 ›
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--l-spacing-1);
+}
+
+.header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--l-spacing-1);
+  block-size: var(--l-size-control-lg);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--l-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+    outline-offset: var(--l-focus-ring-offset);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    &:not([aria-disabled='true']):hover {
+      background-color: var(--l-color-bg-state-hover);
+    }
+  }
+}
+
+.nav {
+  inline-size: var(--l-size-control-lg);
+  color: var(--l-color-text-secondary);
+
+  &::before {
+    content: '';
+    inline-size: 1rem;
+    block-size: 1rem;
+    background-color: currentColor;
+    mask: var(--l-icon-chevron-right) center / contain no-repeat;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.4;
+  }
+}
+
+/* The token's chevron points to the inline end: flip it for "previous", and
+   both of them in a right-to-left layout. */
+.prev::before {
+  scale: -1 1;
+}
+
+:host(:dir(rtl)) .prev::before {
+  scale: 1;
+}
+
+:host(:dir(rtl)) .next::before {
+  scale: -1 1;
+}
+
+/* Over the year list: the arrows keep their room, so the titles don't move. */
+.nav[data-hidden] {
+  visibility: hidden;
+}
+
+/* The month and year buttons, side by side. */
+.titles {
+  display: flex;
+  min-inline-size: 0;
+  gap: var(--l-spacing-1);
+}
+
+/* `.header .title` outranks the reset in `.header button`. */
+.header .title {
+  padding-inline: var(--l-spacing-3) var(--l-spacing-2);
+  font-weight: var(--l-font-weight-semibold);
+  white-space: nowrap;
+
+  /* Open: the button stays pressed, and its chevron points up. A second click closes it. */
+  &[aria-expanded='true'] {
+    background-color: var(--l-color-bg-fill-neutral-subtle);
+  }
+
+  &[aria-expanded='true'] .chevron {
+    rotate: 180deg;
+  }
+}
+
+.chevron {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--l-color-text-tertiary);
+  background-color: currentColor;
+  mask: var(--l-icon-chevron-down) center / contain no-repeat;
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ Grid
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  /* No spacing between cells: each cell pads its day instead, so a range
+     reads as one continuous band. */
+  border-spacing: 0;
+}
+
+th {
+  box-sizing: border-box;
+  padding-block-end: var(--l-spacing-1);
+  color: var(--l-color-text-secondary);
+  font-size: var(--l-text-xs);
+  font-weight: var(--l-font-weight-medium);
+  text-align: center;
+}
+
+td {
+  box-sizing: border-box;
+  min-inline-size: var(--_cell);
+  /* An empty cell keeps its height: the six weeks never collapse. */
+  block-size: var(--_cell);
+  /* The day sits 2px inside its cell, so two highlighted days never touch.
+     The band is clipped to the same height and stays continuous across cells. */
+  padding: 2px 0;
+  background-clip: content-box;
+  text-align: center;
+
+  &[tabindex] {
+    cursor: pointer;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* Inside the cell: its neighbours would paint over a ring drawn outside. */
+  &:focus-visible {
+    outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+    outline-offset: calc(var(--l-focus-ring-width) * -1);
+    border-radius: var(--_radius);
+  }
+}
+
+.day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: 2px;
+  block-size: calc(var(--_cell) - 4px);
+  border: 1px solid transparent;
+  border-radius: var(--_radius);
+  font-size: var(--l-text-sm);
+}
+
+/* The week numbers: a narrow column on its own strip, apart from the days. */
+.week {
+  inline-size: var(--l-spacing-8);
+  padding: 0;
+  color: var(--l-color-text-secondary);
+  font-size: var(--l-text-xs);
+  font-weight: var(--l-font-weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+thead .week {
+  padding-block-end: var(--l-spacing-1);
+  padding-inline-end: var(--l-spacing-1);
+  font-weight: var(--l-font-weight-medium);
+}
+
+/* One strip down the column: each number fills its row, and the two ends are rounded. */
+.week-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-end: var(--l-spacing-1);
+  block-size: var(--_cell);
+  background-color: var(--l-color-bg-fill-neutral-subtle);
+
+  &[data-first] {
+    border-start-start-radius: var(--_radius);
+    border-start-end-radius: var(--_radius);
+  }
+
+  &[data-last] {
+    border-end-start-radius: var(--_radius);
+    border-end-end-radius: var(--_radius);
+  }
+}
+
+.zoomed .day {
+  block-size: calc(var(--_cell) * 1.25 - 4px);
+}
+
+/* The weekday row has a fixed height, so a chooser can be exactly as tall as the days. */
+thead th {
+  block-size: var(--_head);
+}
+
+.chooser {
+  block-size: calc(var(--_head) + 6 * var(--_cell));
+}
+
+/* The year list scrolls, from `min` to `max` or a century each way: no page of years to read as a limit. */
+.years {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.zoomed td {
+  block-size: calc(var(--_cell) * 1.25);
+}
+
+@media (hover: hover) {
+  td[tabindex]:not([aria-disabled='true']):hover .day:not([data-selected]) {
+    background-color: var(--l-color-bg-state-hover);
+  }
+}
+
+/* With `with-outside-days`: the days of the previous and next months are
+   dimmed, and the days of this month gain weight to stand apart from them. */
+:host([with-outside-days]) td:not([data-outside]) .day {
+  font-weight: var(--l-font-weight-medium);
+}
+
+td[data-outside] .day {
+  color: var(--l-color-text-tertiary);
+}
+
+/* Struck through as well as lighter: lightness alone reads like a day of
+   another month, and is no cue at all for a reader who can't tell the grays apart. */
+[aria-disabled='true'] .day {
+  color: var(--l-color-text-disabled);
+  text-decoration: line-through;
+}
+
+.day[data-today] {
+  border-color: var(--l-color-border-control);
+  font-weight: var(--l-font-weight-semibold);
+}
+
+/* Range band: full cells in between, half cells under the two ends. */
+td[data-band] {
+  background-color: var(--_range);
+}
+
+td[data-start],
+td[data-end] {
+  background-color: transparent;
+}
+
+td[data-start] {
+  background-image: linear-gradient(to right, transparent 50%, var(--_range) 50%);
+}
+
+td[data-end] {
+  background-image: linear-gradient(to left, transparent 50%, var(--_range) 50%);
+}
+
+:host(:dir(rtl)) td[data-start] {
+  background-image: linear-gradient(to left, transparent 50%, var(--_range) 50%);
+}
+
+:host(:dir(rtl)) td[data-end] {
+  background-image: linear-gradient(to right, transparent 50%, var(--_range) 50%);
+}
+
+.day[data-selected] {
+  border-color: var(--_selected);
+  background-color: var(--_selected);
+  color: var(--_on-selected);
+  font-weight: var(--l-font-weight-semibold);
+}
+
+/* A mark: a dot under the day number. */
+.day[data-mark]::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background-color: var(--_mark);
+}
+
+.day[data-selected][data-mark]::after {
+  background-color: var(--_on-selected);
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ Forced colors: fills are dropped, so selection, range, marks and today are
+ redrawn with system colors.
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+@media (forced-colors: active) {
+  .nav::before,
+  .chevron {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  /* The pressed fill is dropped: an outline marks the open chooser's button. */
+  .header .title[aria-expanded='true'] {
+    outline: 1px solid ButtonText;
+  }
+
+  .day {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    color: CanvasText;
+  }
+
+  .day[data-today] {
+    border-color: CanvasText;
+  }
+
+  [aria-disabled='true'] .day {
+    color: GrayText;
+  }
+
+  td[data-band] .day:not([data-selected]) {
+    border-style: dashed;
+    border-color: Highlight;
+  }
+
+  .day[data-selected] {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .day[data-mark]::after {
+    background-color: currentColor;
+  }
+}
