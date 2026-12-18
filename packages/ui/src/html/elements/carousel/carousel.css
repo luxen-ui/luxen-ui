@@ -5,20 +5,19 @@
 
   --button-size: 48px;
   --button-arrow-size: 20px;
-  --button-arrow-color: #4b5563;
+  --button-arrow-color: var(--l-color-text-secondary);
   --button-offset: 8px;
-  --button-border-color: #e5e7eb;
+  --button-border-color: var(--l-color-border);
   --button-border-radius: 8px;
-  --button-bg: rgba(255, 255, 255, 0.8);
-  --button-color: inherit;
-  --button-box-shadow-hover: 0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  --button-bg: color-mix(in oklab, var(--l-color-surface) 80%, transparent);
+  --button-box-shadow-hover: var(--l-shadow-md);
 
-  --dot-color: #6b7280;
-  --dot-color-active: #111827;
+  --dot-color: var(--l-color-text-tertiary);
+  --dot-color-active: var(--l-color-text-primary);
   --dot-margin: 0.5rem 0;
   --dot-edge-scale: 0.5;
 
-  --scrollbar-color: #d1d5db transparent;
+  --scrollbar-color: var(--l-color-border) transparent;
 
   display: block;
   /* Note: moving this elsewhere (e.g wrapper) may bug the container translate position */
@@ -113,7 +112,6 @@
   width: var(--button-size);
   height: var(--button-size);
   background-color: var(--button-bg);
-  color: var(--button-color);
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: rgba(49, 49, 49, 0.5);

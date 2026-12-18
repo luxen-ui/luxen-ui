@@ -69,7 +69,6 @@ export type CarouselScrollButtonsPosition = 'inside' | 'outside';
  * @cssproperty --button-border-color - Border color of buttons.
  * @cssproperty --button-border-radius - Border radius of buttons.
  * @cssproperty --button-bg - Background color of buttons.
- * @cssproperty --button-color - Text/icon color of buttons.
  * @cssproperty --dot-color - Color of inactive dots.
  * @cssproperty --dot-color-active - Color of active dot.
  * @cssproperty --dot-margin - Margin around dots container.
