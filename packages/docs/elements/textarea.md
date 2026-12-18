@@ -164,4 +164,11 @@ The textarea is CSS-only — no JavaScript import.
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: ':scope', side: 'start', at: 'top-start' },
+  { property: '--height', target: ':scope', side: 'start', dy: 16 },
+]">
+<textarea class="l-textarea w-64 [--height:3rem]" rows="1" aria-label="Delivery notes">Leave it at the front door</textarea>
+</CssPropertiesFigure>
+
 <ApiTable element="textarea" section="cssProperties" />
