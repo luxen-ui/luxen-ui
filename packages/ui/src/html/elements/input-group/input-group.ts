@@ -12,6 +12,8 @@ let nativeValueAccessor: PropertyDescriptor | undefined;
 const nativeValue = () =>
   (nativeValueAccessor ??= Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!);
 
+export type InputGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
 /**
  * @summary Groups a text input with leading or trailing adornments — icons, units, buttons — inside one bordered field.
  *
@@ -58,7 +60,7 @@ export class InputGroup extends LuxenElement {
 
   /** Control size — maps the height to the shared `--l-size-control-*` scale (default `md`). */
   @property({ reflect: true })
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: InputGroupSize;
 
   private _input: HTMLInputElement | null = null;
   private _toggleBtn: HTMLButtonElement | null = null;

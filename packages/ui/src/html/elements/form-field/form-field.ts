@@ -11,6 +11,8 @@ type FormControl =
 
 const CONTROL_SELECTOR = 'input, select, textarea';
 
+export type FormFieldLayout = 'inline' | 'stacked';
+
 /**
  * @summary Progressively enhances a label + control + messages group: wires the
  * accessibility plumbing (`id`/`for`, `aria-describedby`, `aria-invalid`,
@@ -46,7 +48,7 @@ export class FormField extends LuxenElement {
 
   /** Layout, derived from the control type (`inline` for checkbox/radio/switch, otherwise `stacked`). Set one to force it. */
   @property({ reflect: true })
-  layout?: 'inline' | 'stacked';
+  layout?: FormFieldLayout;
 
   /** Reflected when the control is required. Drives the label marker. */
   @property({ type: Boolean, reflect: true })

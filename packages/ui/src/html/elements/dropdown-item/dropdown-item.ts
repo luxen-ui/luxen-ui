@@ -10,6 +10,10 @@ import rawStyles from './dropdown-item.css?inline';
 
 const styles = unsafeCSS(rawStyles);
 
+export type DropdownItemType = 'normal' | 'checkbox' | 'radio';
+export type DropdownItemVariant = 'destructive';
+export type DropdownItemCheckPlacement = 'start' | 'end';
+
 /**
  * A menu item for use inside `<l-dropdown>`.
  *
@@ -51,11 +55,11 @@ export class DropdownItem extends LuxenElement {
    * (`<l-dropdown-label>`).
    */
   @property()
-  accessor type: 'normal' | 'checkbox' | 'radio' = 'normal';
+  accessor type: DropdownItemType = 'normal';
 
   /** Visual variant. `destructive` renders the item in red, for a delete-style action. */
   @property({ reflect: true })
-  accessor variant: 'destructive' | undefined = undefined;
+  accessor variant: DropdownItemVariant | undefined = undefined;
 
   /**
    * Whether the checkbox or radio item is checked. Checking a radio item
@@ -85,7 +89,7 @@ export class DropdownItem extends LuxenElement {
    * item can show its own icon alongside the state.
    */
   @property({ reflect: true, attribute: 'check-placement' })
-  accessor checkPlacement: 'start' | 'end' = 'start';
+  accessor checkPlacement: DropdownItemCheckPlacement = 'start';
 
   @state()
   private accessor _hasSubmenu = false;

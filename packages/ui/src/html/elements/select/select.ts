@@ -2,7 +2,7 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { property, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import type { Placement } from '@floating-ui/dom';
+import type { Placement } from '../../shared/placement.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
@@ -23,6 +23,8 @@ import { SelectChangeEvent, SelectInputEvent } from './events.js';
 export { SelectChangeEvent, SelectInputEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
+
+export type { Placement };
 
 export type SelectSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 

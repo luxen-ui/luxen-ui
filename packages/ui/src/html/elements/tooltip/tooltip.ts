@@ -1,13 +1,15 @@
 import { html, nothing, unsafeCSS, type PropertyValues } from 'lit';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
-import type { Placement } from '@floating-ui/dom';
+import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { uniqueId } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './tooltip.css?inline';
 
 const styles = unsafeCSS(rawStyles);
+
+export type { Placement };
 
 /**
  * Module-level registry of connected tooltips. A tooltip behaves like a label,

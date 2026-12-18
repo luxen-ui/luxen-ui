@@ -230,6 +230,9 @@ function domId(prefix: string, rowId: string): string {
 
 const STORAGE_VERSION = 1;
 
+export type DataTablePager = 'pages' | 'show-more' | 'none';
+export type DataTableSelection = 'single' | 'multiple' | 'none';
+
 /**
  * @summary Data tables render records in a native table and add sorting, filtering, selection, column management, sub-rows and paging, on TanStack Table.
  *
@@ -357,7 +360,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
    * adds a page of rows instead of replacing them; `none`, nothing, to turn pages through `table`.
    */
   @property()
-  accessor pager: 'pages' | 'show-more' | 'none' = 'pages';
+  accessor pager: DataTablePager = 'pages';
 
   /** Shows a button that opens the column manager: show, hide and reorder columns. */
   @property({ type: Boolean, attribute: 'with-column-manager' })
@@ -369,7 +372,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
 
   /** How rows are selected, with a checkbox: `single`, one at a time; `multiple`, several, with select all and Shift ranges; `none`. */
   @property()
-  accessor selection: 'single' | 'multiple' | 'none' = 'none';
+  accessor selection: DataTableSelection = 'none';
 
   /** Rows can be selected. */
   private get _selecting() {

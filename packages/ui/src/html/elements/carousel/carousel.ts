@@ -1,7 +1,6 @@
 import type { EmblaCarouselType, EmblaOptionsType, EmblaPluginType } from 'embla-carousel';
 import EmblaCarousel from 'embla-carousel';
 
-type AxisOptionType = 'x' | 'y';
 type AlignmentOptionType =
   | 'start'
   | 'center'
@@ -41,6 +40,10 @@ const setSlideState = (slide: Element, name: CarouselItemState, on: boolean) => 
 interface CarouselEventMap {
   select: CarouselSelectEvent;
 }
+
+export type CarouselAxis = 'x' | 'y';
+export type CarouselDotAppearance = 'circle' | 'bar';
+export type CarouselScrollButtonsPosition = 'inside' | 'outside';
 
 /**
  * Carousel custom element based on Embla Carousel.
@@ -106,7 +109,7 @@ export class Carousel extends LuxenElement {
    * @link https://www.embla-carousel.com/docs/api/options#axis
    */
   @property()
-  accessor axis: AxisOptionType = 'x';
+  accessor axis: CarouselAxis = 'x';
 
   /**
    * Align the slides relative to the carousel viewport.
@@ -191,7 +194,7 @@ export class Carousel extends LuxenElement {
   accessor withFullscreen = false;
 
   @property({ type: String, attribute: 'dot-appearance' })
-  accessor dotAppearance: 'circle' | 'bar' = 'bar';
+  accessor dotAppearance: CarouselDotAppearance = 'bar';
 
   /**
    * Maximum number of dots rendered at once. When the snap count exceeds this,
@@ -202,7 +205,7 @@ export class Carousel extends LuxenElement {
   accessor maxVisibleDots = 0;
 
   @property({ type: String, attribute: 'scroll-buttons-position' })
-  accessor scrollButtonsPosition: 'inside' | 'outside' = 'inside';
+  accessor scrollButtonsPosition: CarouselScrollButtonsPosition = 'inside';
 
   @state() private accessor _selectedSnap = 0;
 

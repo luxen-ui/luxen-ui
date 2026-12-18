@@ -91,6 +91,9 @@ const TOOLBAR_PRESETS: Record<'default' | 'minimal', ToolbarCommandName[]> = {
   ],
 };
 
+export type ProseEditorToolbarPreset = 'default' | 'minimal';
+export type ProseEditorToolbarPlacement = 'top' | 'bottom';
+
 /**
  * @summary A rich text editor built on Tiptap (ProseMirror). Form-associated: its value is the editor HTML.
  *
@@ -182,11 +185,11 @@ export class ProseEditor extends LuxenFormAssociatedElement {
 
   /** Built-in toolbar layout used when `toolbar` is not set. */
   @property({ attribute: 'toolbar-preset' })
-  accessor toolbarPreset: 'default' | 'minimal' = 'default';
+  accessor toolbarPreset: ProseEditorToolbarPreset = 'default';
 
   /** Where the toolbar sits relative to the content. */
   @property({ attribute: 'toolbar-placement', reflect: true })
-  accessor toolbarPlacement: 'top' | 'bottom' = 'top';
+  accessor toolbarPlacement: ProseEditorToolbarPlacement = 'top';
 
   /** Focus the editor on creation. */
   @property({ type: Boolean, reflect: true })

@@ -24,6 +24,8 @@ export { ConfirmEvent, CancelEvent } from './events.js';
 // re-prefixes, and a static literal would desync from it (see button-core.css).
 const alertStyles = unsafeCSS(rawAlertStyles);
 
+export type AlertDialogTone = 'danger';
+
 /**
  * An interruptive confirmation dialog built on `<l-dialog>`. Renders its own
  * cancel/confirm actions and exposes `role="alertdialog"`. Use it to confirm a
@@ -83,7 +85,7 @@ export class AlertDialog extends Dialog {
 
   /** Visual tone. `danger` renders the confirm action as destructive. */
   @property({ reflect: true })
-  tone?: 'danger';
+  tone?: AlertDialogTone;
 
   /** Show a busy state on the confirm action (spinner + `aria-disabled`); the
    *  cancel action stays operable as an escape hatch. */

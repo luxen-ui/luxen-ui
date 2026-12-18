@@ -10,6 +10,8 @@ import rawStyles from './sticky-bar.css?inline';
 
 const styles = unsafeCSS(rawStyles);
 
+export type StickyBarPlacement = 'bottom' | 'top';
+
 /**
  * @summary A bar docked to the viewport edge, revealed in the top layer when a referenced element scrolls out of view.
  * @customElement l-sticky-bar
@@ -45,7 +47,7 @@ export class StickyBar extends LuxenElement {
 
   /** Edge to dock against. */
   @property({ reflect: true })
-  accessor placement: 'bottom' | 'top' = 'bottom';
+  accessor placement: StickyBarPlacement = 'bottom';
 
   private _io?: IntersectionObserver;
   private _observed?: Element;
