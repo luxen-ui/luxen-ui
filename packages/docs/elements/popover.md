@@ -4,7 +4,6 @@ outline: deep
 
 <script setup>
 import popoverBasic from '../.vitepress/examples/popover/PopoverBasic.html?raw'
-import popoverPlacement from '../.vitepress/examples/popover/PopoverPlacement.html?raw'
 import popoverWithoutArrow from '../.vitepress/examples/popover/PopoverWithoutArrow.html?raw'
 import popoverHover from '../.vitepress/examples/popover/PopoverHover.html?raw'
 import popoverMegaMenu from '../.vitepress/examples/popover/PopoverMegaMenu.html?raw'
@@ -33,14 +32,9 @@ The popover adds no padding: wrap the slotted content in a container with the sp
 
 ### Placement
 
-Set `placement` to control position: `bottom` (default), `top`, `left`, `right`.
+Set `placement` to `top`, `right`, `bottom` or `left`, plus `-start` or `-end` if needed. Default is `bottom`.
 
-<ComponentWrapper :html="popoverPlacement" />
-
-::: details Code
-::: code-group
-<<< @/.vitepress/examples/popover/PopoverPlacement.html [HTML]
-:::
+<PlacementDemo element="popover" />
 
 ### Without arrow
 
