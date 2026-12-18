@@ -152,4 +152,13 @@ import 'luxen-ui/tab-nav';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--indicator-thickness', target: '.l-tab-nav-indicator', side: 'start', at: 'bottom-start' },
+  { property: '--indicator-color', target: '.l-tab-nav-indicator', side: 'start', at: 'bottom', dy: 18 },
+  { property: '--track-thickness', target: 'ul', side: 'end', at: 'bottom-end' },
+  { property: '--track-color', target: 'li:last-child a', side: 'end', at: 'bottom', dy: 18 },
+]">
+<l-tab-nav><nav aria-label="Guide sections"><ul><li><a href="/guide/usage" aria-current="page">Usage</a></li><li><a href="/guide/options">Options</a></li><li><a href="/guide/api">API</a></li></ul></nav></l-tab-nav>
+</CssPropertiesFigure>
+
 <ApiTable element="tab-nav" section="cssProperties" />

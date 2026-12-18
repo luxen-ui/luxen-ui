@@ -53,6 +53,14 @@ mistake this order prevents.
    another group in a column. When two groups share a column, one ends before
    the next begins.
 
+   **Two parts on one line**: a tab underline and its track lie on the same
+   level stroke, so no state puts both at one edge with short lines (the
+   track shows only beyond the indicator, a whole tab away). There each part
+   keeps its pair (`--indicator-thickness` with `--indicator-color`,
+   `--track-thickness` with `--track-color`), one part per side, mirrored:
+   the first tab selected brings the indicator to the start edge and leaves
+   the track at the end (`tabs.md`, `tab-nav.md`).
+
 3. **Pick a state that brings each group's parts side by side near one
    edge**, and shows every part at once. Change the state before you split a
    group: the rating is set to 4 out of 5, so its last active star sits next
@@ -64,7 +72,10 @@ mistake this order prevents.
      an edge. The slider stands vertical (`orientation="vertical"`): its rail,
      fill and thumb sit one above the other, so every line stays short.
    - **Fix every input that changes with time** (`month="2026-12"` on the
-     calendar), or the figure moves from one day to the next.
+     calendar), or the figure moves from one day to the next. The same goes
+     for scroll: a tab nav of in-page anchors moves its current link as the
+     reader scrolls, so the figure links to other pages and sets
+     `aria-current="page"` itself.
    - **Spread the parts so the numbered form reads.** On a narrow screen each
      part gets a number badge, 20px wide: two parts closer than that overlap
      (the slider's thumb at 30% put its badge on the rail's). Move the value.
@@ -74,7 +85,9 @@ mistake this order prevents.
      outer edge (`top-end` of the last column), whose badge falls outside.
    - **A gap narrower than a number** (16px) puts the gap's badge on the
      part beside it: widen the gap in the figure (`[--spacing:1.5rem]` on
-     the divider).
+     the divider). The same for a corner between two words, whose badge
+     lands on the letters (`[--gap:0.75rem]` on the breadcrumb keeps the
+     separator's badges off "Products").
    - **An element that needs neighbors to show a property** (a divider's
      `--spacing`) goes in a wrapper: the slot's first element is the one
      the targets are looked up in, so they then select inside the wrapper
@@ -97,6 +110,8 @@ mistake this order prevents.
      `{ property: '--border-radius', target: ':scope', side: 'start', at: 'top-start' }`.
    - A pseudo-element can't be selected: target its box and pick the point
      with `at` (the calendar's mark dot is the `bottom` of `.day[data-mark]`).
+     A glyph at the start of its box is pinched between the box's
+     `top-start` and `bottom-start` (the breadcrumb separator, `li::before`).
    - **A part inside a box, off its edges** (a progress fill that ends at
      80%, a badge's fill beside its text, a checkmark drawn as a background
      image): place the point with `x` and `y`, fractions of the target's
@@ -118,7 +133,12 @@ mistake this order prevents.
      letters, where `center` would hide them.
    - **A drawn mark** (a checkmark image) is the same: work out where its
      tip falls in the box from the image's geometry and end the line just
-     past it, along its stroke (`--checkmark` at `x: 0.9, y: 0.16`).
+     past it, along its stroke (`--checkmark` at `x: 0.9, y: 0.16`). A
+     masked icon drawn by a pseudo-element (the disclosure's
+     `summary::after` chevron) takes its color just past a tip of the
+     stroke, and its size at a corner of its box, off the glyph: a dot on
+     the stroke hides it. Give the element a fixed width (`w-64`) so the
+     fractions hold.
    - **A gap has no box**: point at the corner of a part beside it, on the
      side away from the content. `--cell-gap` is the `bottom-end` of the first
      cell: the line comes from below and ends at the gap without crossing the

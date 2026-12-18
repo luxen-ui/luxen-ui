@@ -139,4 +139,11 @@ A native [`<details>`](https://html.spec.whatwg.org/multipage/interactive-elemen
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--marker-color', target: 'summary', side: 'end', at: 'top-end', x: 0.917, y: 0.42 },
+  { property: '--marker-size', target: 'summary', side: 'end', at: 'bottom-end', x: 0.9375, y: 0.75 },
+]">
+<details class="l-disclosure w-64 [--marker-size:24px]"><summary>Shipping</summary><div>Ships within two days.</div></details>
+</CssPropertiesFigure>
+
 <ApiTable element="disclosure" section="cssProperties" />

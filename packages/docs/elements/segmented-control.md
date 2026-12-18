@@ -191,4 +191,11 @@ import 'luxen-ui/segmented-control';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--indicator-color', target: 'button[aria-checked=true]', side: 'start' },
+  { property: '--border-radius', target: ':scope', side: 'end', at: 'top-end' },
+]">
+<l-segmented-control label="View" value="list"><button value="list">List</button><button value="board">Board</button><button value="calendar">Calendar</button></l-segmented-control>
+</CssPropertiesFigure>
+
 <ApiTable element="segmented-control" section="cssProperties" />
