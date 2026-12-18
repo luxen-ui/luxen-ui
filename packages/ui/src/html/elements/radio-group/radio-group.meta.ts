@@ -17,7 +17,7 @@
  *
  * @attribute aria-label - Names the group when no visible `<legend>` fits — a view switcher in a toolbar, say. Prefer a `<legend>`: it is the technique WCAG H71 and RGAA 11.6 ask for.
  * @attribute data-appearance - button — Renders the items as joined buttons: put `.l-button` on each label. Omit it for the radio primitive: put `.l-radio` on each input.
- * @attribute data-orientation - horizontal | vertical — Stacks the items. Defaults to horizontal.
+ * @attribute data-orientation - horizontal | vertical — Stacks the items. Default `horizontal`.
  *
  * @example Default appearance
  * <fieldset class="l-radio-group" data-orientation="vertical">

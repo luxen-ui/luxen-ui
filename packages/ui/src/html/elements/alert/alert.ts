@@ -46,7 +46,7 @@ export class Alert extends LuxenElement {
     return this;
   }
 
-  /** Semantic variant: `info`, `success`, `warning`, or `danger`. Default is neutral. */
+  /** Semantic variant. Without it, the alert is neutral. */
   @property({ reflect: true })
   variant?: AlertVariant;
 

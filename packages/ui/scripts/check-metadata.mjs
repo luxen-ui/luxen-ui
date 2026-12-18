@@ -210,6 +210,23 @@ async function main() {
       if (!p.description)
         warnings.push(`${el.name}: CSS custom property ${p.name} has no description`);
     }
+    // A default stated only in prose ("Default is md.", "`neutral` (default)",
+    // "Defaults to horizontal.") never reaches the API table: write it as
+    // "Default `md`." so normalize-metadata extracts it. Prose that repeats an
+    // extracted default (an initializer) is fine.
+    const PROSE_DEFAULT = /\bdefault is\b|\(default\)|\bdefaults? to [\w-]+\.?$/i;
+    const noDefault = (d) => d == null || d === "''" || d === 'undefined';
+    for (const [kind, list] of [
+      ['property', el.properties],
+      ['attribute', el.attributes],
+    ]) {
+      for (const p of list) {
+        if (noDefault(p.default) && PROSE_DEFAULT.test(p.description ?? ''))
+          errors.push(
+            `${el.name}: ${kind} ${p.attribute ?? p.name} states its default in prose; write "Default \`value\`."`,
+          );
+      }
+    }
     if (el.type === 'native' && reg.inSkill && !sidecarPresent.get(el.name)) {
       errors.push(`${el.name}: native inSkill element is missing its ${el.name}.meta.ts sidecar`);
     }

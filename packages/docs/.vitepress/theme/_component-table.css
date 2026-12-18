@@ -43,6 +43,26 @@
   border-radius: 4px;
 }
 
+/* The facts line under the description (default, values, type…) reads as
+   plain monospace text, a step below the description and its code chips:
+   the name stays the only chip on its row. */
+.api-list dd.api-list-facts code {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--vp-c-text-2);
+  background-color: transparent;
+  padding: 0;
+}
+
+.api-list dd.api-list-facts code.api-list-muted {
+  color: var(--vp-c-text-3);
+}
+
+.api-list dd.api-list-facts code.api-list-default {
+  font-weight: 500;
+  color: var(--vp-c-brand-1);
+}
+
 .api-list dd a {
   font-weight: 500;
   color: var(--vp-c-brand-1);
@@ -51,31 +71,4 @@
   transition:
     color 0.25s,
     opacity 0.25s;
-}
-
-/* Inline metadata annotations (type, default, allowed values, return type…)
-   rendered by ApiTable in metadata mode after the name.
-   The wrapper is transparent: a muted text label (e.g. "default:") precedes the
-   value, which renders as a branded code chip matching the name chip. */
-.api-list-annotation {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.api-list-annotation-label {
-  font-size: 0.6875rem;
-  color: var(--vp-c-text-3);
-}
-
-/* Scoped under `dt` to outweigh `.api-list dt code` (the name chip), keeping
-   annotation values small and neutral instead of brand-colored. */
-.api-list dt .api-list-annotation code {
-  font-weight: 500;
-  font-size: 0.6875rem;
-  line-height: 1;
-  color: var(--vp-c-text-2);
-  background-color: var(--vp-c-default-soft);
-  padding: 2px 5px;
-  border-radius: 5px;
 }

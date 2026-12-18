@@ -19,8 +19,8 @@
  * @attribute disabled - Disables the button.
  * @attribute command - Invoker command (`show-modal`, `close`, `show-popover`, etc.).
  * @attribute commandfor - ID of the target element for `command`.
- * @attribute data-variant - primary | destructive — Visual variant. Default is the secondary style.
- * @attribute data-size - sm | lg | xl — Control size. Default is md.
+ * @attribute data-variant - primary | destructive — Visual variant. Without it, the button takes the secondary style.
+ * @attribute data-size - sm | lg | xl — Control size. Default `md`.
  * @attribute data-icon-only - Icon-only mode (square button, width equals height). Set it on a button whose only content is an icon.
  * @attribute data-press-effect - Press effect (scale + translate on active).
  * @attribute data-with-caret - Trailing chevron for a button that opens a menu or a popover. It turns while the button has `aria-expanded="true"`: l-dropdown and l-popover set it on their trigger, any other toggle (a native `popovertarget` button included) must set it itself. Hidden while `aria-busy="true"`. With `data-icon-only`, a button holding an icon widens to fit the caret.

@@ -14,6 +14,7 @@ import { eventsPlugin } from './scripts/cem-plugins/events.js';
 import { cssClassPlugin } from './scripts/cem-plugins/css-class.js';
 import { nativeMetaPlugin } from './scripts/cem-plugins/native-meta.js';
 import { inheritedCssStatesPlugin } from './scripts/cem-plugins/inherited-css-states.js';
+import { unionValuesPlugin } from './scripts/cem-plugins/union-values.js';
 import { filterPrivatePlugin } from './scripts/cem-plugins/filter-private.js';
 
 export default {
@@ -31,6 +32,7 @@ export default {
     cssClassPlugin(),
     nativeMetaPlugin(),
     inheritedCssStatesPlugin(),
+    unionValuesPlugin(),
     // Runs last so it strips private members the other plugins may have read.
     filterPrivatePlugin(),
   ],

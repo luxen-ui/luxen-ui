@@ -50,15 +50,15 @@ export class Badge extends LuxenElement {
     return this;
   }
 
-  /** Style variant: `info`, `success`, `warning`, `danger`, or `neutral` (default) */
+  /** Style variant. Default `neutral`. */
   @property({ reflect: true }) variant?: BadgeVariant;
 
   /** Display as pill shape */
   @property({ type: Boolean, reflect: true }) pill = false;
 
-  /** Badge size: `sm`, `lg`. Default is md. */
+  /** Badge size. Default `md`. */
   @property({ reflect: true }) size?: BadgeSize;
 
-  /** Visual appearance: `filled`, `filled-outlined`, `accent`. Default is outlined. */
+  /** Visual appearance. Default `outlined`. */
   @property({ reflect: true }) appearance?: BadgeAppearance;
 }

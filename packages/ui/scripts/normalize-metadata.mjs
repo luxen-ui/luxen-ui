@@ -18,8 +18,10 @@
  *   }
  *
  * `properties` are reactive custom-element properties (each with its reflected
- * `attribute`); `attributes` are author-set HTML/`data-*` attributes from
- * `@attribute` tags (native attrs like `disabled` plus `data-*` knobs).
+ * `attribute`, and the `values` of a string-union type, resolved by
+ * scripts/cem-plugins/union-values.js); `attributes` are author-set
+ * HTML/`data-*` attributes from `@attribute` tags (native attrs like `disabled`
+ * plus `data-*` knobs).
  *
  * Sources of truth:
  *   - WC props/events/slots/parts/states/cssprops/commands/examples → element JSDoc
@@ -51,9 +53,13 @@ async function exists(p) {
 }
 
 // "Dialog width. Default `31rem`." → { default: "31rem", description: "Dialog width." }
+// "Marker color (default `x`)." → { default: "x", description: "Marker color." }:
+// parentheses around the phrase go with it.
 // Leaves description untouched (minus the matched phrase) when no default found.
 function splitDefault(description = '') {
-  const m = description.match(/\s*Defaults?\s+(?:to\s+)?`([^`]+)`\.?/i);
+  const m =
+    description.match(/\s*\(\s*defaults?\s+(?:to\s+)?`([^`]+)`\s*\)/i) ??
+    description.match(/\s*Defaults?\s+(?:to\s+)?`([^`]+)`\.?/i);
   if (!m) return { default: undefined, description: description.trim() };
   const cleaned = (description.slice(0, m.index) + description.slice(m.index + m[0].length)).trim();
   return { default: m[1], description: cleaned };
@@ -67,6 +73,8 @@ function isQueryRef(member) {
   return member.attribute == null && t.endsWith('Element');
 }
 
+// `values` lists a string union's members in source order (`SelectSize` →
+// xs, sm, md, lg, xl), empty for any other type.
 function normalizeProperties(members = []) {
   return members
     .filter((m) => m.kind === 'field' && !isQueryRef(m))
@@ -76,6 +84,7 @@ function normalizeProperties(members = []) {
         name: m.name,
         attribute: m.attribute ?? null,
         type: m.type?.text ?? null,
+        values: m._values ?? [],
         default: m.default ?? def ?? null,
         reflects: Boolean(m.reflects),
         description,
@@ -157,13 +166,19 @@ function normalizeEvents(list = []) {
 // HTML attributes a consumer can set: native HTML attrs (disabled, command…)
 // and `data-*` styling knobs (data-variant…). The `data` flag distinguishes
 // them so a consumer can group/style if desired.
+// An attribute's default is the value its absence stands for, stated in the
+// description as "Default `md`." (a native `data-size` has no initializer).
 function normalizeAttributes(list = []) {
-  return list.map((a) => ({
-    name: a.name,
-    data: a.name.startsWith('data-'),
-    values: a.values ?? [],
-    description: a.description ?? '',
-  }));
+  return list.map((a) => {
+    const { default: def, description } = splitDefault(a.description ?? '');
+    return {
+      name: a.name,
+      data: a.name.startsWith('data-'),
+      values: a.values ?? [],
+      default: def ?? null,
+      description,
+    };
+  });
 }
 
 function normalizeExamples(list = []) {
