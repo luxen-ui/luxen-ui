@@ -1,6 +1,6 @@
 ---
 title: Changelog archive
-description: Older versions of luxen-ui
+description: 'Older versions of luxen-ui: the release notes of earlier releases, with the new elements, features, fixes and breaking changes of each one.'
 outline: [2, 3]
 ---
 

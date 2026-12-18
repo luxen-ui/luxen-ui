@@ -1,4 +1,5 @@
 ---
+description: 'A short text label shown on hover or focus, with placement, trigger, delay, color and an optional arrow. An accessible custom element for any framework.'
 outline: deep
 ---
 

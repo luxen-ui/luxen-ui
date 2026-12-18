@@ -1,4 +1,5 @@
 ---
+description: 'A number input with decrement and increment buttons, min and max bounds, sizes and a roller style. A progressive custom element around a native input.'
 outline: deep
 ---
 

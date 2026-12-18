@@ -1,4 +1,5 @@
 ---
+description: 'Represents a person or an entity with an image, initials or an icon, in any size, with a badge and avatar groups. A custom element for any framework.'
 outline: deep
 ---
 

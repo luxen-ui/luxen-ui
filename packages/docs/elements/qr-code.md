@@ -1,4 +1,5 @@
 ---
+description: 'Encodes a URL or short text into a QR code, with a label, colors, size, a center logo and an error correction level. A custom element for any framework.'
 outline: deep
 ---
 

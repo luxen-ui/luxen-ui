@@ -1,4 +1,5 @@
 ---
+description: 'Scrolls through a set of slides horizontally, with a thumbnail gallery, dot indicators, responsive breakpoints and autoplay. A custom element for any framework.'
 outline: deep
 ---
 

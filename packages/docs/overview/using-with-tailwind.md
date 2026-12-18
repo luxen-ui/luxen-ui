@@ -1,4 +1,5 @@
 ---
+description: 'Use Luxen UI with Tailwind CSS: the luxen-ui/tailwind/preset bridge maps the Luxen design tokens to Tailwind utility classes. Luxen also works without it.'
 outline: deep
 ---
 

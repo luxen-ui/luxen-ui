@@ -1,4 +1,5 @@
 ---
+description: 'Install Luxen UI and set it up in your project, with step-by-step guides for Vite, Nuxt and TanStack Start, and the list of supported browsers.'
 outline: false
 ---
 

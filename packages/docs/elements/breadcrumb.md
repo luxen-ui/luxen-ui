@@ -1,4 +1,5 @@
 ---
+description: 'Shows where the current page sits in the site hierarchy, with icons, custom separators and long trails. A native <nav> styled with CSS, no JavaScript.'
 outline: deep
 ---
 

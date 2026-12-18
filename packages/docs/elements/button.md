@@ -1,4 +1,5 @@
 ---
+description: 'Triggers an action: primary and destructive variants, sizes, icon-only, loading state and links styled as buttons. A native <button> styled with CSS.'
 outline: deep
 ---
 

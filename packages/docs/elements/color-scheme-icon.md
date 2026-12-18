@@ -1,4 +1,5 @@
 ---
+description: 'A sun that morphs into a moon to show the light or dark color scheme, at any size and color, with an accessible name. A custom element for any framework.'
 outline: deep
 ---
 

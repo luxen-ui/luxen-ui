@@ -8,6 +8,7 @@ import { headScript } from './theme/themes/registry.js';
 import { version } from '../../ui/package.json' with { type: 'json' };
 import elementRegistry from '../../ui/elements.json' with { type: 'json' };
 import { changelogSearchMarkdown } from './components/changelog.data.js';
+import { ORIGIN, seoPageData } from './seo.js';
 
 const CHANGELOG_PAGES = {
   'resources/changelog.md': 'recent',
@@ -18,9 +19,13 @@ const CHANGELOG_PAGES = {
 // registry, so the sidebar mark can't drift from the element's real type.
 const TYPES = Object.fromEntries(elementRegistry.elements.map((e) => [e.name, e.type]));
 
+// Filled by el(): the name and tag of each element page, for its <title>.
+const ELEMENT_PAGES = {};
+
 function el(name, tag, link) {
   const type = TYPES[link];
   if (!type) throw new Error(`Sidebar: "${link}" is not in packages/ui/elements.json`);
+  ELEMENT_PAGES[link] = { name, tag, type };
   return {
     text:
       `<span class="sidebar-el" data-type="${type}">` +
@@ -50,16 +55,24 @@ export default defineConfig({
   description:
     'HTML-first design system: accessible UI components built on native HTML, modern CSS and custom elements. Rename the l- prefix to make it yours.',
 
+  // Agent instructions and the README files under public/ are not pages.
+  srcExclude: ['**/AGENTS.md', '**/CLAUDE.md', 'public/**'],
+
+  // Internal links already drop `.html`: the sitemap and canonical URLs must
+  // name the same URLs.
+  cleanUrls: true,
+
+  // Gives each sitemap entry its <lastmod>, and each page's JSON-LD its
+  // dateModified. The theme shows no "last updated" line.
+  lastUpdated: true,
+
   sitemap: {
-    hostname: 'https://luxen-ui.com',
-    transformItems: (items) =>
-      items.filter(
-        (item) =>
-          !item.url.startsWith('_internal/') &&
-          !item.url.endsWith('AGENTS.html') &&
-          !item.url.endsWith('CLAUDE.html'),
-      ),
+    hostname: ORIGIN,
+    transformItems: (items) => items.filter((item) => !item.url.startsWith('_internal/')),
   },
+
+  // Canonical URL, title, description, Open Graph and JSON-LD of each page.
+  transformPageData: seoPageData({ elements: ELEMENT_PAGES, version }),
 
   vite: {
     plugins: [tailwindcss(), luxenCdnPlugin(), themeScopePlugin()],
@@ -275,62 +288,15 @@ export default defineConfig({
     // Re-apply the saved showcase theme (and load its fonts) before first
     // paint, so a themed visitor never sees the default flash in.
     ['script', {}, headScript],
-    ['link', { rel: 'canonical', href: 'https://luxen-ui.com/' }],
-    ['meta', { property: 'og:type', content: 'website' }],
+    // Site-wide: the same on every page. Everything that names one page
+    // (canonical, og:url, og:title, descriptions, JSON-LD) comes from seo.js.
     ['meta', { property: 'og:site_name', content: 'Luxen UI' }],
-    [
-      'meta',
-      {
-        property: 'og:title',
-        content: 'Luxen UI — HTML-first UI library of custom elements',
-      },
-    ],
-    [
-      'meta',
-      {
-        property: 'og:description',
-        content:
-          'HTML-first design system: accessible UI components built on native HTML, modern CSS and custom elements. Rename the l- prefix to make it yours.',
-      },
-    ],
-    ['meta', { property: 'og:url', content: 'https://luxen-ui.com/' }],
-    ['meta', { property: 'og:image', content: 'https://luxen-ui.com/og.png' }],
+    ['meta', { property: 'og:image', content: `${ORIGIN}/og.png` }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
     ['meta', { property: 'og:image:type', content: 'image/png' }],
     ['meta', { property: 'og:image:alt', content: 'Luxen UI — HTML-first design system' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    [
-      'meta',
-      {
-        name: 'twitter:title',
-        content: 'Luxen UI — HTML-first UI library of custom elements',
-      },
-    ],
-    [
-      'meta',
-      {
-        name: 'twitter:description',
-        content:
-          'HTML-first design system: accessible UI components built on native HTML, modern CSS and custom elements. Rename the l- prefix to make it yours.',
-      },
-    ],
-    ['meta', { name: 'twitter:image', content: 'https://luxen-ui.com/og.png' }],
-    [
-      'script',
-      { type: 'application/ld+json' },
-      JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareSourceCode',
-        name: 'Luxen UI',
-        description:
-          'Native HTML, modern CSS, progressive custom elements. Shadow DOM only when it pays off.',
-        url: 'https://luxen-ui.com/',
-        codeRepository: 'https://github.com/luxen-ui/luxen-ui',
-        programmingLanguage: ['HTML', 'CSS', 'TypeScript'],
-        license: 'https://github.com/luxen-ui/luxen-ui/blob/main/LICENSE',
-        author: { '@type': 'Organization', name: 'Luxen UI', url: 'https://luxen-ui.com/' },
-      }),
-    ],
+    ['meta', { name: 'twitter:image', content: `${ORIGIN}/og.png` }],
   ],
 });

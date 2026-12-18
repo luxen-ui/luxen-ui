@@ -1,4 +1,5 @@
 ---
+description: 'Picks one option from a set of mutually exclusive choices, with selected, disabled and invalid states, size and accent color. A native radio styled with CSS.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'Wraps a label, a control and its messages, with layouts, a required marker, a hint and an error. A progressive custom element around native form controls.'
 outline: deep
 ---
 

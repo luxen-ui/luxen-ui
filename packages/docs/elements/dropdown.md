@@ -1,4 +1,5 @@
 ---
+description: 'A menu of actions or options that opens from a button, with checkbox and radio items, section labels, submenus and placement. Keyboard-accessible custom element.'
 outline: deep
 ---
 

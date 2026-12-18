@@ -1,4 +1,5 @@
 ---
+description: 'The fullscreen player for the videos of <l-stories>, the video stories custom element of Luxen UI: its attributes, methods, events, slots and CSS parts.'
 outline: deep
 ---
 

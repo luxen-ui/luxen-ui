@@ -1,4 +1,5 @@
 ---
+description: 'Switches between panels of content, one at a time, with enclosed and line variants, full width, disabled tabs and searchable panels. A progressive custom element.'
 outline: deep
 ---
 

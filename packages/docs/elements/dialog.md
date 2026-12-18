@@ -1,4 +1,5 @@
 ---
+description: 'Shows content in a modal window that blocks the rest of the page, with light dismiss, scrollable content, forms and a blurred backdrop. Built on native <dialog>.'
 outline: deep
 ---
 

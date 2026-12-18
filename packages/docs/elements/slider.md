@@ -1,4 +1,5 @@
 ---
+description: 'Picks a value, or a range, by dragging a thumb along a track, with sizes, colors, vertical orientation and a value tooltip. A custom element for any framework.'
 outline: deep
 ---
 

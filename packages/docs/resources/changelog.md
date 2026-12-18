@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Version history of luxen-ui
+description: 'Version history of luxen-ui: the new elements, features, fixes and breaking changes of each recent release, newest first.'
 outline: [2, 3]
 ---
 

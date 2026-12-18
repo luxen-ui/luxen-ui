@@ -1,4 +1,5 @@
 ---
+description: 'How Luxen UI draws the keyboard focus indicator: every element uses the same three tokens, on :focus-visible, as an outline you can restyle once.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'The design tokens of Luxen UI, shown on real UI: each token at its default light and dark values, then highlighted to reveal everything it touches.'
 outline: false
 aside: false
 ---

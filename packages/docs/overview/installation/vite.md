@@ -1,4 +1,5 @@
 ---
+description: 'Set up Luxen UI in a Vite project, step by step: install the package, configure the prefix, import the CSS and the custom elements, then use them.'
 outline: deep
 ---
 

@@ -108,6 +108,7 @@ Every element doc follows this standardized structure:
 
 ````
 ---
+description: '…'             ← required: the page's search and AI-answer summary
 outline: deep                ← always include this frontmatter
 ---
 
@@ -150,6 +151,7 @@ One-line description.
 ### `sub-element` Slots      ← sub-elements (input-group…) after the main element, same order
 ````
 
+- **`description` frontmatter** is what search results and AI answers show: one or two sentences, 120 to 160 characters — what the element does, its main options (only ones the page documents), and its kind ("A native `<table>` styled with CSS", "A custom element for any framework"). The docs build fails on a page without one. The page `<title>` is generated from the sidebar entry (`Badge web component <l-badge>`), so don't add a `title`.
 - **Description** is one short sentence that says what the element is or does: "Links to the sections of a page, styled as tabs." No usage advice ("Commonly used for…"), no visual or implementation detail, no cross-reference to another element. A fact the reader needs goes to its Options subsection or API reference subsection, not to the description.
 - **Hero snippet** (optional) shows the most common usage (1-3 lines of HTML). Leave it out when the first Options example already shows that usage, or when a figure (an anatomy diagram) follows the description: it would only repeat what comes next.
 - **Options** subsections each have a one-line description explaining the "how" (e.g., "Add `data-variant=\"primary\"`.", "Native `disabled` attribute."), followed by `<ComponentWrapper>` + `::: details Code`
@@ -237,7 +239,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 - [ ] Consistent terminology (see list above)
 - [ ] Options section covers each feature in isolation with `<ComponentWrapper>`
 - [ ] Examples section shows real-world patterns and compositions
-- [ ] Has `outline: deep` frontmatter
+- [ ] Has `description` (120–160 characters) and `outline: deep` frontmatter
 - [ ] Accessibility section (for interactive elements) follows `.claude/rules/docs-accessibility.md`: the element was audited, every Built in row is backed by the source and a test, references come from `packages/ui/scripts/a11y-criteria.json`
 - [ ] API reference uses `<ApiTable element section>` / `<ElementSpec element>` (metadata-driven) — and the underlying element source (JSDoc / `*.meta.ts`) actually exposes every referenced section
 - [ ] No inline styles — use Tailwind CSS utility classes instead

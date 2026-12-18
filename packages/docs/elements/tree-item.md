@@ -1,4 +1,5 @@
 ---
+description: 'A single node inside <l-tree>: its label, its icon and its child nodes, expanded or collapsed, selected or disabled, loaded upfront or lazily.'
 outline: deep
 ---
 

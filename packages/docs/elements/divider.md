@@ -1,4 +1,5 @@
 ---
+description: 'Separates groups of content with a horizontal or vertical line, of any thickness, with optional text. A lightweight custom element for any framework.'
 outline: deep
 ---
 

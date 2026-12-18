@@ -1,4 +1,5 @@
 ---
+description: 'Shows records in a table users can sort, filter, search, page and select, with totals, sub-rows, detail rows and server data. A custom element for any framework.'
 outline: deep
 ---
 

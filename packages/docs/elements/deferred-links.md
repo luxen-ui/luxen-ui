@@ -1,4 +1,5 @@
 ---
+title: 'Deferred links: accessible link obfuscation'
 outline: deep
 description: Link obfuscation that keeps every link accessible. Destinations stay out of the HTML until someone hovers, focuses, taps or clicks the link.
 ---

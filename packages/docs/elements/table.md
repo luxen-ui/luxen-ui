@@ -1,4 +1,5 @@
 ---
+description: 'Shows data in rows and columns, with sizes, striped rows and sortable columns. A native HTML <table> styled with CSS, no framework needed.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'Renders an icon from any Iconify icon set, or from your own, at any size, decorative or with an accessible label. A custom element for any framework.'
 outline: deep
 ---
 

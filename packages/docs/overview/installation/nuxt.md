@@ -1,4 +1,5 @@
 ---
+description: 'Set up Luxen UI in a Nuxt app, step by step: install the package, configure the prefix and Nuxt, import the CSS and the custom elements, then use them.'
 outline: deep
 ---
 

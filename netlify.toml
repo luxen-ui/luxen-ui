@@ -27,6 +27,14 @@ for = "/*.html"
 [headers.values]
 Cache-Control = "public, max-age=0, must-revalidate"
 
+# The Netlify subdomain served a second copy of the site, which search engines
+# can index as a duplicate. Deploy previews use other subdomains and still build.
+[[redirects]]
+from = "https://luxen-ui.netlify.app/*"
+to = "https://luxen-ui.com/:splat"
+status = 301
+force = true
+
 [[redirects]]
 from = "/overview/getting-started"
 to = "/overview/installation"

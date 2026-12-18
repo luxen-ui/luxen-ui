@@ -1,4 +1,5 @@
 ---
+description: 'A field for multi-line text, with rows, resize control, states, size and radius. A native <textarea> styled with CSS, no JavaScript needed.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'A panel that slides in from any edge of the screen, inset or flush, with light dismiss. A custom element that works in any framework or in plain HTML.'
 outline: deep
 ---
 

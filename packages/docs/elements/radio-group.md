@@ -1,4 +1,5 @@
 ---
+description: 'Picks one option from a set of radios submitted with a form, with a group name, orientation, sizes and appearances. A native <fieldset> styled with CSS.'
 outline: deep
 ---
 

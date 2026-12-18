@@ -1,4 +1,5 @@
 ---
+description: 'A compact chip for a token, a filter or a selected value: removable, selectable or a checkbox, with sizes and leading content. A custom element for any framework.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'A single entry inside <l-dropdown>: an action, a checkbox or radio item, a destructive or disabled item, or the trigger of a submenu.'
 outline: deep
 ---
 

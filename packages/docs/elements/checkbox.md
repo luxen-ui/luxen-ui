@@ -1,4 +1,5 @@
 ---
+description: 'Selects one or more options, or toggles a single setting, with checked, disabled and invalid states, size and accent color. A native checkbox styled with CSS.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'Dismisses an overlay, such as a dialog, a drawer or a toast, in several appearances. A native <button> styled with CSS, no JavaScript needed.'
 outline: deep
 ---
 

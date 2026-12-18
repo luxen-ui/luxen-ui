@@ -1,4 +1,5 @@
 ---
+description: 'How Luxen UI builds on the web platform: the native HTML, CSS and browser APIs each element relies on, instead of re-creating them in JavaScript.'
 aside: false
 outline: deep
 ---
