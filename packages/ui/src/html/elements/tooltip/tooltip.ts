@@ -178,7 +178,13 @@ export class Tooltip extends LuxenElement {
         void this._repositionToTrigger();
       }
     }
-    if (changed.has('open')) {
+    // `open` reads as changed on the first update even when it stays false. A
+    // bubble that was never opened has nothing to close, and running the close
+    // path there leaves a forwards-filled hide animation on it: shown later in
+    // flow (a `::part()` override), it would stay at opacity 0. React to real
+    // transitions only.
+    const wasOpen = changed.get('open');
+    if (changed.has('open') && (this.open || wasOpen !== undefined)) {
       void this._handleOpenChange();
     }
   }
