@@ -1,4 +1,5 @@
 ---
+description: 'An input for one-time passcodes, shown as one cell per digit, with a digit count, a separator, sizes and colors. A progressive custom element around a native input.'
 outline: deep
 ---
 

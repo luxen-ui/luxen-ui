@@ -1,4 +1,5 @@
 ---
+description: 'Joins related buttons into a single unit, horizontal or vertical, with a group label and sizes. A progressive custom element around native buttons.'
 outline: deep
 ---
 

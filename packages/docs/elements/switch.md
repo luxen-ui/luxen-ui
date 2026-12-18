@@ -1,4 +1,5 @@
 ---
+description: 'Toggles a setting on or off with immediate effect, with on, disabled and invalid states, size and accent color. A native checkbox styled as a switch.'
 outline: deep
 ---
 

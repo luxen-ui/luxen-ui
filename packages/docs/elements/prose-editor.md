@@ -1,4 +1,5 @@
 ---
+description: 'A rich text editor with preset or custom toolbars, toolbar placement and an emoji picker. A custom element that works in any framework or in plain HTML.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'A modal dialog that asks the user to confirm an action, with a danger variant and custom actions. A custom element that works in any framework or plain HTML.'
 outline: deep
 ---
 

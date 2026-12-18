@@ -1,4 +1,6 @@
 ---
+title: 'Introduction'
+description: 'Luxen UI starts from HTML and stops at the lightest thing that works: native elements, light-DOM custom elements, and shadow DOM only when it pays off.'
 aside: false
 layout: doc
 outline: deep

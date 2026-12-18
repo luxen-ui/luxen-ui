@@ -1,4 +1,5 @@
 ---
+description: 'A text input with a list of options that filters as you type, with custom values, rich options, match highlighting and dynamic options. Accessible custom element.'
 outline: deep
 ---
 

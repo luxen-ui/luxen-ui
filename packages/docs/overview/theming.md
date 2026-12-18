@@ -1,4 +1,5 @@
 ---
+description: 'Theme Luxen UI by overriding its design tokens on :root. Luxen declares its own in @layer theme, so your values win whatever the load order.'
 outline: deep
 ---
 

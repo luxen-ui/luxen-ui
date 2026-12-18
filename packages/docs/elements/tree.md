@@ -1,4 +1,5 @@
 ---
+description: 'Shows hierarchical data as nodes that expand and collapse, with custom icons, single or multiple selection, disabled items and lazy loading. A custom element.'
 outline: deep
 ---
 

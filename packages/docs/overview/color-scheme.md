@@ -1,4 +1,5 @@
 ---
+description: 'Light and dark mode with Luxen UI: tokens built on CSS light-dark() follow the operating system once you declare color-scheme, or the choice of your visitors.'
 outline: deep
 ---
 

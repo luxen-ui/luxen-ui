@@ -1,4 +1,5 @@
 ---
+description: 'Shows or collects a star rating, editable or read-only, with labels, length, sizes, colors and custom shapes. A custom element for any framework or plain HTML.'
 outline: deep
 ---
 

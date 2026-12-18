@@ -1,4 +1,5 @@
 ---
+description: 'Shows a short message inline, such as a warning or a success, with variants, a title, an icon and a dismiss button. A custom element for any framework.'
 outline: deep
 ---
 

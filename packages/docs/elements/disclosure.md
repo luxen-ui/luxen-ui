@@ -1,4 +1,5 @@
 ---
+description: 'Shows and hides a section of content, open or closed by default, with variants and custom markers. Native <details> and <summary> styled with CSS.'
 outline: deep
 ---
 

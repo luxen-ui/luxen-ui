@@ -1,4 +1,5 @@
 ---
+description: 'A floating panel of interactive content anchored to a trigger, opened on click or hover, with placement and an optional arrow. A custom element for any framework.'
 outline: deep
 ---
 

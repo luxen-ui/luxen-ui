@@ -1,4 +1,5 @@
 ---
+description: 'Rename the l- prefix of every tag, CSS class, custom property and keyframe in one go, to white-label Luxen UI under the name of your own design system.'
 outline: deep
 ---
 

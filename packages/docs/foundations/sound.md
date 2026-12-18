@@ -1,5 +1,6 @@
 ---
 title: Sound
+description: 'luxen-ui/sound adds short interface sounds synthesized with Web Audio: no audio files, about 3 kB, and strictly opt-in for every visitor.'
 outline: deep
 ---
 

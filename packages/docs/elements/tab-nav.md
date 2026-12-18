@@ -1,4 +1,5 @@
 ---
+description: 'Links to the sections of a page, styled as tabs, basic or enclosed, with long rows, custom colors and right-to-left support. A progressive custom element.'
 outline: deep
 ---
 

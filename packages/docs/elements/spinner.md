@@ -1,4 +1,5 @@
 ---
+description: 'Shows that something is loading, for an unknown time, at any size and color. A lightweight custom element that works in any framework or in plain HTML.'
 outline: deep
 ---
 

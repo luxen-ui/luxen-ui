@@ -1,4 +1,5 @@
 ---
+description: 'Set up Luxen UI in a TanStack Start app, step by step: install it, configure the prefix, import the CSS and the custom elements, and type them.'
 outline: deep
 ---
 

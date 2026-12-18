@@ -1,4 +1,5 @@
 ---
+description: 'A row of video stories that open in a fullscreen player, with rounded, squared or portrait thumbnails, chapters and shoppable overlays. A custom element.'
 outline: deep
 ---
 

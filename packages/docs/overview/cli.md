@@ -1,4 +1,5 @@
 ---
+description: 'The luxen-ui command line: generate-skill rebuilds the Agent Skill with your prefix, and import ejects a Luxen CSS file into your project. Run it with npx.'
 outline: deep
 ---
 

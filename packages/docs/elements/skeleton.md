@@ -1,4 +1,5 @@
 ---
+description: 'A placeholder shaped like the content while it loads, in several shapes and animations. A lightweight custom element for any framework or plain HTML.'
 outline: deep
 ---
 

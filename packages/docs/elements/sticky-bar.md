@@ -1,4 +1,5 @@
 ---
+description: 'A bar docked to an edge of the viewport, such as the buy bar of a mobile product page. A custom element that works in any framework or in plain HTML.'
 outline: deep
 ---
 

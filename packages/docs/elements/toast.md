@@ -1,4 +1,5 @@
 ---
+description: "A short notification that doesn't block the page, with variants, a heading, an icon, a duration, placement and a programmatic API. A custom element."
 outline: deep
 ---
 

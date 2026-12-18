@@ -1,4 +1,5 @@
 ---
+description: 'Shows a status or a count, with variants, appearances, sizes, icons and a pill shape. A light-DOM custom element that renders on the server, in any framework.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'Shows a keyboard key or shortcut inline with text, as single keys or key combinations. A native <kbd> element styled with CSS, no JavaScript.'
 outline: deep
 ---
 

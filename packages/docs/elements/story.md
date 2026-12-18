@@ -1,4 +1,5 @@
 ---
+description: 'A single story inside <l-stories>: its thumbnail and its video, played in the fullscreen <l-stories-viewer>. A custom element for any framework.'
 outline: deep
 ---
 

@@ -1,4 +1,5 @@
 ---
+description: 'Picks one of a few options and applies it immediately, with a label, sizes and full width. A progressive custom element that works in any framework.'
 outline: deep
 ---
 

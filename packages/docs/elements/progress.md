@@ -1,4 +1,5 @@
 ---
+description: 'Shows how far a task has progressed, with a value or indeterminate, horizontal or vertical. A native <progress> element styled with CSS, no JavaScript.'
 outline: deep
 ---
 

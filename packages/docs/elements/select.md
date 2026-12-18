@@ -1,4 +1,5 @@
 ---
+description: 'Picks one or more options from a list: a styled native select, or <l-select> with search, multiple selection, rich options and a clear button.'
 outline: deep
 ---
 

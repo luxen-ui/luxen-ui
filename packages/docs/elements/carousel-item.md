@@ -1,4 +1,5 @@
 ---
+description: 'A single slide inside <l-carousel>, the carousel custom element of Luxen UI. It holds any HTML content, such as an image, a card or text.'
 outline: deep
 ---
 

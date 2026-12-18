@@ -1,4 +1,5 @@
 ---
+description: 'A single-line field for text, numbers, dates and other values, with a password toggle and a clear button. A native <input> styled with CSS.'
 outline: deep
 ---
 
