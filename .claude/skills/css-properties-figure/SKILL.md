@@ -29,7 +29,9 @@ mistake this order prevents.
    property with no visible part (a duration, a z-index): the figure is for
    what the eye can find. Leave out a property of a state the figure can't
    show: the element is `inert`, so no focus or hover (`--cell-focus-color`);
-   the table still lists them.
+   the table still lists them. When every property left styles the whole
+   element, with no part to tell apart (the spinner's `--size` and
+   `--indicator-color`, on one spinning glyph), the page gets no figure.
 
 2. **Write the groups down** before anything else, one line each, and keep
    them in your reply or your notes. A group is a set of properties the reader
@@ -70,6 +72,13 @@ mistake this order prevents.
      inside a grid puts its badge on the row above (the calendar's
      `--selected-color` covered the 12). Prefer a corner on the element's
      outer edge (`top-end` of the last column), whose badge falls outside.
+   - **A gap narrower than a number** (16px) puts the gap's badge on the
+     part beside it: widen the gap in the figure (`[--spacing:1.5rem]` on
+     the divider).
+   - **An element that needs neighbors to show a property** (a divider's
+     `--spacing`) goes in a wrapper: the slot's first element is the one
+     the targets are looked up in, so they then select inside the wrapper
+     (`l-divider`, `div:first-child`).
    - **Fit 343px.** At 375px the element must fit in the figure, or its badges
      are cut at the edge: drop to fewer items (`--digits: 4` on the OTP input,
      not six cells).
@@ -82,8 +91,20 @@ mistake this order prevents.
      double quotes, and an unquoted value that starts with a digit is invalid
      CSS. Use a structural selector instead
      (`tbody tr:nth-child(4) td:last-child`).
+   - **The element's own box** is `:scope`: a property that styles the
+     element itself (a badge's fill, a light-DOM checkbox, a native
+     `<progress>`) has no descendant to select.
+     `{ property: '--border-radius', target: ':scope', side: 'start', at: 'top-start' }`.
    - A pseudo-element can't be selected: target its box and pick the point
      with `at` (the calendar's mark dot is the `bottom` of `.day[data-mark]`).
+   - **A part inside a box, off its edges** (a progress fill that ends at
+     80%, a badge's fill beside its text, a checkmark drawn as a background
+     image): place the point with `x` and `y`, fractions of the target's
+     width and height from its top-left corner. Each replaces that
+     coordinate of `at`, and `at` still pushes the number on a narrow
+     screen, so keep one that sends it off the other parts (`at: 'end',
+     x: 0.92` for the badge's fill puts its number past the right edge).
+     `{ property: '--indicator-color', target: ':scope', side: 'end', at: 'bottom', x: 0.74 }`.
 
 5. **Place each group in one column** with `side` (`start` or `end`), on the
    side its parts sit nearest, and each name's point with `at` (`start`,
@@ -95,6 +116,9 @@ mistake this order prevents.
      it is the order of the numbers on a narrow screen.
    - **A color of text** uses `text-end`: the line ends just after the
      letters, where `center` would hide them.
+   - **A drawn mark** (a checkmark image) is the same: work out where its
+     tip falls in the box from the image's geometry and end the line just
+     past it, along its stroke (`--checkmark` at `x: 0.9, y: 0.16`).
    - **A gap has no box**: point at the corner of a part beside it, on the
      side away from the content. `--cell-gap` is the `bottom-end` of the first
      cell: the line comes from below and ends at the gap without crossing the
@@ -162,7 +186,9 @@ usage; it needs Playwright from `packages/ui`). For each figure it prints
 each line's length and slope (`--cell-gap 75px 5°`), marks with ✗ a crossing
 (`--a × --b`), a part whose target was not found or a page without a figure,
 and with ⚠ a line past 70px or 35°. It exits 1 on any ✗. Fix every ✗, and
-every ⚠ that step 5 does not allow.
+every ⚠ that step 5 does not allow. Don't pipe it through `head`: that ends
+the run before the 375px captures, so the narrow PNGs on disk stay from the
+previous run. Redirect to a file and read that instead.
 Then **look at every PNG** and answer each question; one "no" sends you back
 to the step named:
 

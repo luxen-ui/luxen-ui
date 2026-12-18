@@ -101,4 +101,12 @@ Add `data-orientation="vertical"` attribute.
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--size', target: ':scope', side: 'end', at: 'top', x: 0.9 },
+  { property: '--track-color', target: ':scope', side: 'end', at: 'end' },
+  { property: '--indicator-color', target: ':scope', side: 'end', at: 'bottom', x: 0.74 },
+]">
+<progress class="l-progress w-32 [--size:8px]" value="0.8" aria-label="Upload"></progress>
+</CssPropertiesFigure>
+
 <ApiTable element="progress" section="cssProperties" />
