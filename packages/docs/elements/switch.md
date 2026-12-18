@@ -162,4 +162,11 @@ The size is `1.25em` of the control’s own font size. A browser gives form cont
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--size', target: ':scope', side: 'start', at: 'top-start', x: 0.29 },
+  { property: '--accent', target: ':scope', side: 'start', at: 'bottom-start', x: 0.22, y: 0.62 },
+]">
+<input type="checkbox" role="switch" class="l-switch [--size:2.5rem]" checked aria-label="Email notifications" />
+</CssPropertiesFigure>
+
 <ApiTable element="switch" section="cssProperties" />
