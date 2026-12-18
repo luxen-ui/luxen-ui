@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import registry from '../../elements.json';
 import '../../src/html/elements/alert-dialog/index.js';
 import '../../src/html/elements/avatar/index.js';
+import '../../src/html/elements/calendar/index.js';
 import '../../src/html/elements/carousel/index.js';
 import '../../src/html/elements/carousel-item/index.js';
 import '../../src/html/elements/color-scheme-icon/index.js';
@@ -35,6 +36,7 @@ import '../../src/html/elements/tree-item/index.js';
 const SHADOW_ELEMENTS = [
   'alert-dialog',
   'avatar',
+  'calendar',
   'carousel',
   'carousel-item',
   'color-scheme-icon',

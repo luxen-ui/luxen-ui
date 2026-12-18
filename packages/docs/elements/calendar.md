@@ -1,0 +1,266 @@
+---
+outline: deep
+---
+
+<script setup>
+import calendarBasic from '../.vitepress/examples/calendar/CalendarBasic.html?raw'
+import calendarRange from '../.vitepress/examples/calendar/CalendarRange.html?raw'
+import calendarLimits from '../.vitepress/examples/calendar/CalendarLimits.html?raw'
+import calendarPastFuture from '../.vitepress/examples/calendar/CalendarPastFuture.html?raw'
+import calendarWeekNumbers from '../.vitepress/examples/calendar/CalendarWeekNumbers.html?raw'
+import calendarOutsideDays from '../.vitepress/examples/calendar/CalendarOutsideDays.html?raw'
+import calendarMarks from '../.vitepress/examples/calendar/CalendarMarks.html?raw'
+import calendarMonth from '../.vitepress/examples/calendar/CalendarMonth.html?raw'
+import calendarColors from '../.vitepress/examples/calendar/CalendarColors.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'temporal')
+</script>
+
+# Calendar <Badge type="tip">&lt;l-calendar&gt;</Badge>
+
+A month grid to pick a date or a range of dates.
+
+<ElementSpec
+  element="calendar"
+  :built-on="builtOn"
+/>
+
+## Options
+
+### Single date
+
+Set `value` to a date, `YYYY-MM-DD`. The calendar has no background: place it in a card or a popover.
+
+<ComponentWrapper surface :html="calendarBasic" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarBasic.html [HTML]
+:::
+
+### Range
+
+Set `selection="range"`: a first click picks the start, a second the end. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, an [ISO 8601 interval](https://www.loc.gov/standards/datetime/).
+
+<ComponentWrapper surface :html="calendarRange" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarRange.html [HTML]
+:::
+
+### Limits
+
+Set `min` and `max` to dates, `YYYY-MM-DD`: the days outside can’t be picked.
+
+<ComponentWrapper surface :html="calendarLimits" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarLimits.html [HTML]
+:::
+
+### Disabling past and future
+
+Add `disable-past` or `disable-future` to block the days before or after today. Today stays selectable.
+
+<ComponentWrapper surface :html="calendarPastFuture" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarPastFuture.html [HTML]
+:::
+
+### Disabling specific days
+
+Assign an `isDateDisabled` function: it receives a `YYYY-MM-DD` date and returns `true` to block it.
+
+```js
+const calendar = document.querySelector('l-calendar');
+
+// Deliveries run Monday to Friday.
+calendar.isDateDisabled = (date) => Temporal.PlainDate.from(date).dayOfWeek >= 6;
+```
+
+<CalendarWeekdaysDemo />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/components/CalendarWeekdaysDemo.vue [CalendarWeekdaysDemo.vue]
+:::
+
+### Marks
+
+Set `marks` to the dates that get a dot, separated by spaces, and `mark-label` to what a mark means.
+
+<ComponentWrapper surface :html="calendarMarks" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarMarks.html [HTML]
+:::
+
+### Month in view
+
+Set `month`, `YYYY-MM`, to show another month. `month-change` fires when the user moves to one.
+
+```js
+calendar.addEventListener('month-change', async (event) => {
+  calendar.marks = await readingDates(event.month);
+});
+
+// Back to the selection.
+calendar.month = calendar.value.slice(-10, -3);
+```
+
+<ComponentWrapper surface :html="calendarMonth" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarMonth.html [HTML]
+:::
+
+### Week numbers
+
+Add `with-week-numbers` to show the ISO week number before each week.
+
+<ComponentWrapper surface :html="calendarWeekNumbers" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarWeekNumbers.html [HTML]
+:::
+
+### Days of other months
+
+Add `with-outside-days` to fill the grid with the days of the previous and next months, dimmed. A click on one moves the view to its month.
+
+<ComponentWrapper surface :html="calendarOutsideDays" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarOutsideDays.html [HTML]
+:::
+
+### Custom colors
+
+Set `--selected-color` and `--selected-text-color`: the range band and the marks follow `--selected-color`.
+
+<ComponentWrapper surface :html="calendarColors" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarColors.html [HTML]
+:::
+
+## Examples
+
+### Meter readings
+
+Days with a reading are marked, the others disabled. Each month’s readings load on `month-change`.
+
+<CalendarReadingsDemo />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/components/CalendarReadingsDemo.vue [CalendarReadingsDemo.vue]
+:::
+
+### Presets
+
+Buttons set a date relative to today. Setting `value` doesn’t move the view: set `month` too.
+
+```js
+const inAWeek = Temporal.Now.plainDateISO().add({ days: 7 }).toString();
+
+calendar.value = inAWeek;
+calendar.month = inAWeek.slice(0, 7);
+```
+
+<CalendarPresetsDemo />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/components/CalendarPresetsDemo.vue [CalendarPresetsDemo.vue]
+:::
+
+## Accessibility
+
+### Criteria
+
+Follows the grid of the APG [date picker dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/) example.
+
+<AccessibilityTable :data="[
+  { Category: 'Roles and names', Check: 'Grid role exposed', Description: 'The days sit in a `role=&quot;grid&quot;` named by the month in view; in range mode it is `aria-multiselectable`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Every day named with its full date', Description: 'Each day’s `aria-label` reads the weekday, day, month and year in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Selection, today and disabled days exposed', Description: '`aria-selected` on the selected days, `aria-current=&quot;date&quot;` on today, `aria-disabled` on days that cannot be picked', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Marked days named', Description: '`mark-label`, or a localized “marked”, follows the date in the day’s name', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Category: 'Roles and names', Check: 'Open state exposed', Description: 'The month and year buttons carry `aria-expanded`; a second click or `Escape` closes their chooser', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Focus and keyboard', Check: 'One Tab stop for the grid', Description: 'Roving tabindex: only the focused day has `tabindex=&quot;0&quot;`; it starts on the selection, then today, then the 1st', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Category: 'Focus and keyboard', Check: 'Every day reachable from the keyboard', Description: 'Arrows, `Home`, `End`, `Page Up` and `Page Down` move the focus, across months too; `Enter` and `Space` pick', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The focused day draws the ring inside its cell via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Category: 'Display', Check: 'Month change announced', Description: 'A polite live region reads the new month, and asks for the end date while a range is pending', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Display', Check: '24px minimum target', Description: 'Each day is a 40px cell, and the header buttons are 40px high', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Category: 'Display', Check: 'Text contrast passes', Description: 'The selected day keeps 4.5:1 between its number and its fill, in light and dark', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a dashed `Highlight` border, the marks `CanvasText`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+]" :rules="[
+  { Check: 'Say what the date is for', Description: 'Put a visible label or heading next to the calendar, such as “Delivery date”', Note: 'The grid is named by its month only', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
+  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar that the first click picks the start and the second the end', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
+  { Check: 'Say what a mark means', Description: 'Set `mark-label`, and show a legend for the dot', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+]" />
+
+### Keyboard interactions
+
+<KeyboardTable :data="[
+  { Key: 'Tab', Description: 'Moves focus to the previous button, the month and year buttons, the next button, then the focused day' },
+  { Key: 'ArrowLeft / ArrowRight', Description: 'Moves to the previous or next day; in the month and year choosers, to the previous or next item' },
+  { Key: 'ArrowUp / ArrowDown', Description: 'Moves to the same day of the previous or next week; in the month and year choosers, three items up or down' },
+  { Key: 'Home / End', Description: 'Moves to the first or last day of the week' },
+  { Key: 'Page Up / Page Down', Description: 'Moves to the same day of the previous or next month; in the month chooser, to the same month of the previous or next year; in the year list, by 12 years' },
+  { Key: 'Shift + Page Up / Shift + Page Down', Description: 'Moves to the same day of the previous or next year' },
+  { Key: 'Enter / Space', Description: 'Picks the focused day, month or year' },
+  { Key: 'Escape', Description: 'Cancels a pending range, or closes the month or year chooser and returns to the days; otherwise does nothing, so a surrounding dialog can close' },
+]" />
+
+## API reference
+
+### Importing
+
+::: code-group
+
+```js [JS]
+import 'luxen-ui/calendar';
+```
+
+:::
+
+### Attributes & Properties
+
+<ApiTable element="calendar" section="properties" />
+
+### Methods
+
+<ApiTable element="calendar" section="methods" />
+
+### Events
+
+<ApiTable element="calendar" section="events" />
+
+### CSS custom properties
+
+<PropertiesFigure :parts="[
+  { property: '--cell-border-radius', target: 'td[data-start] .day', side: 'start', at: 'top-start' },
+  { property: '--mark-color', target: '.day[data-mark]', side: 'start', at: 'bottom' },
+  { property: '--cell-size', target: 'tbody tr:nth-child(5) td:first-child', side: 'start' },
+  { property: '--range-color', target: 'tbody tr:nth-child(2) td:last-child', side: 'end' },
+  { property: '--selected-color', target: 'td[data-end] .day', side: 'end', at: 'top' },
+  { property: '--selected-text-color', target: 'td[data-end] .day', side: 'end', at: 'text-end' },
+]">
+<l-calendar selection="range" month="2026-12" value="2026-12-06/2026-12-19" :marks="['2026-12-20']"></l-calendar>
+</PropertiesFigure>
+
+<ApiTable element="calendar" section="cssProperties" />

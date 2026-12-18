@@ -28,6 +28,11 @@ export { AfterHideEvent } from './after-hide.js';
 // Element events.
 export { ConfirmEvent, CancelEvent } from '../elements/alert-dialog/events.js';
 export {
+  CalendarChangeEvent,
+  CalendarMonthChangeEvent,
+  CalendarSelectEvent,
+} from '../elements/calendar/events.js';
+export {
   CarouselSelectEvent,
   SlidesInViewEvent,
   FullscreenToggleEvent,

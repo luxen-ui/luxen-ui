@@ -16,6 +16,10 @@ const TYPE_LABEL = {
 // Legacy: <ElementSpec tag="button" type="native" /> — explicit props.
 const props = defineProps({
   element: { type: String, default: null },
+  // Web features to show under the tag, as rows of platform.data.js. The page
+  // passes them in, so the web-features dataset never reaches the browser.
+  // Each links to its web-features explorer page: status and browser versions.
+  builtOn: { type: Array, default: () => [] },
   tag: { type: String, default: null },
   type: {
     type: String,
@@ -101,6 +105,29 @@ const parts = computed(() => {
           your prefix · rename it
         </a>
       </div>
+    </div>
+
+    <div
+      v-if="builtOn.length"
+      class="relative z-[1] col-span-full flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-[color-mix(in_srgb,var(--spec-accent)_18%,var(--vp-c-divider))] pt-3.5 text-[0.8125rem] text-[var(--vp-c-text-2)]"
+    >
+      <span>Built on</span>
+      <template
+        v-for="feature in builtOn"
+        :key="feature.id"
+      >
+        <a
+          :href="`https://web-platform-dx.github.io/web-features-explorer/features/${feature.id}/`"
+          class="inline-flex items-center gap-1.5 rounded-md border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[var(--vp-c-text-1)] no-underline hover:border-[var(--spec-accent)]"
+        >
+          <span
+            class="baseline-mark [--baseline-mark-size:0.625rem]"
+            :data-status="feature.status"
+            aria-hidden="true"
+          />
+          {{ feature.name }}
+        </a>
+      </template>
     </div>
 
     <div class="element-spec-badge">

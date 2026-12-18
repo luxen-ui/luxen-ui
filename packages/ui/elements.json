@@ -60,6 +60,14 @@
       "inMockups": true
     },
     {
+      "name": "calendar",
+      "displayName": "Calendar",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true
+    },
+    {
       "name": "carousel",
       "displayName": "Carousel",
       "kind": "element",

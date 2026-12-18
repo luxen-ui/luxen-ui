@@ -58,6 +58,44 @@ You can use `data-variant="primary"`, or alternatively set `--variant: primary`,
 or use the CSS custom property approach, or...
 ```
 
+### Say what the option does and what it takes
+
+An Options or Examples subsection says, in one complete sentence, what the feature does and what to give it: the expected value and its format (`YYYY-MM-DD`), so the reader can write it without opening the API reference. Leave out what the API reference or the Keyboard interactions table already covers: the events, the defaults, the edge cases, how it behaves step by step. Add a second sentence only for a fact the reader needs right away and that nothing else on the page shows (the calendar has no background; setting `value` does not move the view).
+
+Good:
+
+```md
+### Range
+
+Add `range`: a first click picks the start, a second the end. The value becomes `YYYY-MM-DD/YYYY-MM-DD`.
+
+### Limits
+
+Set `min` and `max` to dates, `YYYY-MM-DD`: the days outside can’t be picked.
+```
+
+Too short (the reader does not know what to give):
+
+```md
+### Limits
+
+Set `min` and `max`.
+```
+
+Bad:
+
+```md
+### Range
+
+Add `range`. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, picked with two clicks:
+
+- **First click**: starts the range; the days up to the pointer or the focused day are previewed.
+- **Second click**: ends it, in either order, then fires `change`.
+- **Until then**: `value` keeps the previous range, and `Escape` cancels the pending one.
+```
+
+Behavior details belong in the element's JSDoc (they reach the API reference) or in the Keyboard interactions table. A test is not a reason to document a fact.
+
 ### Easy to scan
 
 The reader gets the essentials at a glance: short sentences, no crowding, no sentence that only paraphrases the example below it.
@@ -157,6 +195,7 @@ One-line description.
 - **Appearance** (optional) — for elements with multiple visual themes via `data-appearance`. List each appearance as an `####` subheading with a `<ComponentWrapper>` preview and a `::: code-group` CSS import block. See `close-button.md` for reference.
 - **Accessibility** (required for interactive elements) — a **Criteria** checklist (`<AccessibilityTable>`) and a **Keyboard interactions** table (`<KeyboardTable>`). The writing rules and the audit procedure live in their own file: read `.claude/rules/docs-accessibility.md` (repository root) before touching this section. Claude Code loads it automatically on element docs and Foundations guides; other agents must open it.
 - **API reference** tables are **generated from the element source**, not hand-written. Use `<ApiTable element="<name>" section="<section>" />` (sections: `properties`, `attributes`, `events`, `methods`, `slots`, `cssClasses`, `cssParts`, `cssStates`, `cssProperties`, `commands`) and `<ElementSpec element="<name>" />`. The data comes from the element's JSDoc / native `*.meta.ts` sidecar via `luxen-ui/metadata` — to add or fix a row, edit the **source**, not the doc (see `packages/ui/AGENTS.md` → "Element Reference Metadata"). The `metadata` build check fails if a referenced section is empty or mis-routed, and if the `###` headings drift from the order and spelling above (a heading not in that list, like `ToastOptions`, is allowed and stays right below the section it belongs to). Rows inside each table are sorted at build time — alphabetically, except the default slot first and the overlay lifecycle events (`show`, `after-show`, `hide`, `after-hide`) in firing order — so JSDoc tag order doesn't matter. Inline `<ApiTable :data="[…]" />` remains only for data that isn't code-derived (e.g. a function's options object).
+- **CSS custom properties figure** (optional): when the names alone don't tell which part each property styles, add a `<PropertiesFigure>` under the heading, before the table: the real element with each property named beside its part. How to choose the state, the selectors and the sides: `.claude/skills/properties-figure/SKILL.md`. Reference: `elements/calendar.md`.
 
 ### Examples over explanations
 
@@ -231,6 +270,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 - [ ] Hero code snippet below description, unless the first example already shows the basic usage
 - [ ] Follows standardized structure: Options → Examples → Accessibility → API reference
 - [ ] Each Options subsection has a one-line "how" description
+- [ ] Each Options line says what the feature does and the value it takes, with its format; nothing the API reference already gives
 - [ ] Concise — no prose Claude already knows
 - [ ] Easy to scan — enumerations as lists or tables, short sentences, no paraphrase of the example
 - [ ] One recommended approach, not multiple alternatives

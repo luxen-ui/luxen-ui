@@ -3,6 +3,8 @@ defineProps({
   vertical: Boolean,
   inverted: Boolean,
   light: Boolean,
+  /** A plain surface instead of the checkerboard, for an element meant to sit on a card or a popover. */
+  surface: Boolean,
   dark: Boolean,
   html: String,
 });
@@ -15,6 +17,7 @@ defineProps({
       {
         'bg-surface-sunken--inverted': inverted,
         'bg-surface-sunken--light': light,
+        'bg-surface-sunken--surface': surface,
         'flex flex-wrap items-center gap-2': !vertical,
       },
     ]"
@@ -56,6 +59,14 @@ defineProps({
 .bg-surface-sunken--light {
   --surface-background-color: white;
   --surface-sunken: #f9fcff;
+}
+
+.bg-surface-sunken--surface {
+  --surface-background-color: var(--l-color-surface);
+  --surface-sunken: var(--l-color-surface);
+
+  /* The surface matches the page: a full border keeps the preview's edges visible. */
+  border: 1px solid light-dark(#091e4224, #30363d);
 }
 
 .bg-surface-sunken--inverted {

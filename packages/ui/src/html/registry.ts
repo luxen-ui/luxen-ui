@@ -5,6 +5,7 @@ export type ElementBaseName =
   | 'avatar'
   | 'badge'
   | 'button-group'
+  | 'calendar'
   | 'carousel'
   | 'carousel-item'
   | 'combobox'

@@ -40,6 +40,7 @@ Visit https://luxen-ui.com to explore the documentation.
 | Breadcrumb        | `<nav>`                 | ⏣ Native HTML Element                   |
 | Button            | `<button>`              | ⏣ Native HTML Element                   |
 | Button group      | `<l-button-group>`      | ⬡ Progressive Custom HTML Element       |
+| Calendar          | `<l-calendar>`          | ⬢ Custom HTML Element (with Shadow DOM) |
 | Carousel          | `<l-carousel>`          | ⬢ Custom HTML Element (with Shadow DOM) |
 | Carousel item     | `<l-carousel-item>`     | ⬢ Custom HTML Element (with Shadow DOM) |
 | Checkbox          | `<input>`               | ⏣ Native HTML Element                   |

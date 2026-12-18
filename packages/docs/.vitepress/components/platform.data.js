@@ -156,6 +156,7 @@ const PLATFORM_FEATURES = [
       'breadcrumb',
       'button',
       'button-group',
+      'calendar',
       'carousel',
       'checkbox',
       'close-button',
@@ -235,6 +236,7 @@ const PLATFORM_FEATURES = [
       'breadcrumb',
       'button',
       'button-group',
+      'calendar',
       'checkbox',
       'close-button',
       'combobox',
@@ -358,6 +360,7 @@ const PLATFORM_FEATURES = [
     reference: 'Web/CSS/Reference/At-rules/@media/forced-colors',
     elements: [
       'alert-dialog',
+      'calendar',
       'carousel',
       'checkbox',
       'close-button',
@@ -400,6 +403,7 @@ const PLATFORM_FEATURES = [
       'alert-dialog',
       'badge',
       'button',
+      'calendar',
       'checkbox',
       'close-button',
       'combobox',
@@ -550,6 +554,12 @@ const PLATFORM_FEATURES = [
     replaces: 'measuring heights to animate them',
     reference: 'Web/CSS/Reference/Properties/interpolate-size',
     elements: ['disclosure'],
+  },
+  {
+    id: 'temporal',
+    replaces: 'a date library, or Date arithmetic pinned to UTC midnight',
+    reference: 'Web/JavaScript/Reference/Global_Objects/Temporal',
+    elements: ['calendar'],
   },
 ];
 
