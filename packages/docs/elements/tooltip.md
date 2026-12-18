@@ -195,4 +195,14 @@ import 'luxen-ui/tooltip';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: '[part=body]', side: 'start', at: 'top-start' },
+  { property: '--max-width', target: '[part=body]', side: 'start', at: 'start' },
+  { property: '--arrow-size', target: '[part=arrow]', side: 'start', at: 'bottom' },
+  { property: '--text-color', target: 'span:last-child', side: 'end', at: 'text-end' },
+  { property: '--background-color', target: '[part=body]', side: 'end', at: 'bottom-end', x: 0.93, y: 0.72, dy: 12 },
+]">
+<l-tooltip data-placement="top" class="[--arrow-size:10px] [&::part(arrow)]:-bottom-1 [&::part(arrow)]:left-6 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
+</CssPropertiesFigure>
+
 <ApiTable element="tooltip" section="cssProperties" />

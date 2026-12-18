@@ -98,6 +98,25 @@ const SINGLE = `
 // Only one hover tooltip is visible at a time
 // ---------------------------------------------------------------------------
 
+describe('A tooltip that never opened', () => {
+  // A docs figure or a style guide draws the closed bubble in flow through
+  // `::part(body)`. Running the close path on mount left a forwards-filled hide
+  // animation on it, which held it at opacity 0 for good.
+  it('runs no hide animation on mount, so a bubble drawn in flow stays visible', async () => {
+    await mount(`
+      <style>l-tooltip::part(body) { display: block; position: static; }</style>
+      <button id="trigger">Save</button>
+      <l-tooltip id="tip" for="trigger">Save the draft</l-tooltip>
+    `);
+    // Past the default 150ms the hide animation would have taken.
+    await new Promise((r) => setTimeout(r, 200));
+    const body = tip('tip').shadowRoot!.querySelector<HTMLElement>('[popover]')!;
+
+    expect(body.getAnimations()).toEqual([]);
+    expect(getComputedStyle(body).opacity).toBe('1');
+  });
+});
+
 describe('Only one hover tooltip is visible at a time', () => {
   it('sweeping across adjacent small triggers leaves exactly the last tooltip open', async () => {
     await mount(GRID);
@@ -625,14 +644,8 @@ describe('Accessibility', () => {
         <l-tooltip id="tip" for="lonely">More information</l-tooltip>
       </div>
     `;
-    // The element plays its 150ms hide animation once when it mounts closed.
-    // Opening before it ends cancels it, which the runner reports as an error.
-    const mountAnimated = async () => {
-      await mount(ANIMATED);
-      await new Promise((r) => setTimeout(r, 200));
-    };
-    // Same reason: the next fixture must not appear under a resting pointer,
-    // which would open its tooltip while that first animation still runs.
+    // The next fixture must not appear under a resting pointer, which would
+    // open its tooltip as it mounts.
     const leave = async () => {
       await userEvent.hover(host.lastElementChild!);
       await waitUntil(() => openTips().length === 0);
@@ -643,7 +656,7 @@ describe('Accessibility', () => {
     };
 
     it('fades the bubble in over 150ms by default', async () => {
-      await mountAnimated();
+      await mount(ANIMATED);
       await userEvent.hover(cell('lonely'));
       await waitUntil(() => cell('lonely').hasAttribute('aria-describedby'));
       expect(showDuration()).toBe(150);
@@ -651,7 +664,7 @@ describe('Accessibility', () => {
     });
 
     it('shows the bubble at once under reduced motion (WCAG 2.3.3)', async () => {
-      await mountAnimated();
+      await mount(ANIMATED);
       await emulateReducedMotion(true);
       await userEvent.hover(cell('lonely'));
       await waitUntil(() => cell('lonely').hasAttribute('aria-describedby'));

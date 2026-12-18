@@ -201,4 +201,15 @@ import 'luxen-ui/popover';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--background', target: '[part=body]', side: 'start', at: 'top-start', x: 0.04, y: 0.2 },
+  { property: '--color', target: 'p', side: 'start', at: 'start', x: 0.045 },
+  { property: '--shadow', target: '[part=body]', side: 'start', at: 'bottom-start', x: 0.1, y: 1.05 },
+  { property: '--border-radius', target: '[part=body]', side: 'end', at: 'top-end' },
+  { property: '--max-width', target: '[part=body]', side: 'end', at: 'end' },
+  { property: '--arrow-size', target: '[part=arrow]', side: 'end', at: 'bottom' },
+]">
+<l-popover data-placement="top" class="[--arrow-size:12px] [--max-width:14rem] [&::part(arrow)]:-bottom-1 [&::part(arrow)]:right-8 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:flex [&::part(body)]:flex-col"><p class="m-0 px-4 py-3 text-sm">Shipping is free on orders over €50, and returns are free for 30 days.</p></l-popover>
+</CssPropertiesFigure>
+
 <ApiTable element="popover" section="cssProperties" />

@@ -220,6 +220,25 @@ async function unhandledRejections(run: () => Promise<void>) {
   return reasons;
 }
 
+describe('A panel that never opened', () => {
+  // A docs figure or a style guide draws the closed panel in flow through
+  // `::part(body)`. Running the close path on mount left a forwards-filled hide
+  // animation on it, which held it at opacity 0 for good.
+  it('runs no hide animation on mount, so a panel drawn in flow stays visible', async () => {
+    await mount(`
+      <style>l-popover::part(body) { display: block; position: static; }</style>
+      <button id="trigger">Rename</button>
+      <l-popover id="panel" for="trigger">Detail</l-popover>
+    `);
+    // Past the default 150ms the hide animation would have taken.
+    await new Promise((r) => setTimeout(r, 200));
+    const body = panel('panel').shadowRoot!.querySelector<HTMLElement>('[popover]')!;
+
+    expect(body.getAnimations()).toEqual([]);
+    expect(getComputedStyle(body).opacity).toBe('1');
+  });
+});
+
 describe('A close cut short', () => {
   it('stays open, with no error, when reopened while it fades out', async () => {
     await mount(FADING);
@@ -412,25 +431,19 @@ describe('Accessibility', () => {
         <l-popover id="panel" for="trigger"><input id="name" aria-label="Name" /></l-popover>
       </div>
     `;
-    // The element plays its 150ms hide animation once when it mounts closed.
-    // Opening before it ends cancels it, which the runner reports as an error.
-    const mountAnimated = async () => {
-      await mount(ANIMATED);
-      await new Promise((r) => setTimeout(r, 200));
-    };
     const showDuration = () => {
       const body = panel('panel').shadowRoot!.querySelector('[popover]')!;
       return body.getAnimations()[0]?.effect?.getComputedTiming().duration;
     };
 
     it('fades the panel in over 150ms by default', async () => {
-      await mountAnimated();
+      await mount(ANIMATED);
       await openByClick();
       expect(showDuration()).toBe(150);
     });
 
     it('opens the panel at once under reduced motion (WCAG 2.3.3)', async () => {
-      await mountAnimated();
+      await mount(ANIMATED);
       await emulateReducedMotion(true);
       await openByClick();
       expect(showDuration()).toBe(0);
