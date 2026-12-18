@@ -221,6 +221,12 @@ const bubbleStyle = computed(() => ({
       />
     </l-number-input>
 
+    <!-- Rating: a real read-only l-rating, three stars of five. -->
+    <l-rating
+      v-else-if="preview === 'rating'"
+      value="3"
+    />
+
     <!-- Tooltip: the bubble and its arrow above an icon-only button. -->
     <div
       v-else-if="preview === 'tooltip'"

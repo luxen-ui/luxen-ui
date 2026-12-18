@@ -244,6 +244,16 @@ The colors of [`<l-qr-code>`](/elements/qr-code). The same in light and dark mod
 
 </section>
 
+<section class="not-has-[[data-viz]]:hidden">
+
+### Rating
+
+The fill of the rated and the empty stars of [`<l-rating>`](/elements/rating).
+
+<DesignTokens category="rating" />
+
+</section>
+
 </section>
 
 </div>

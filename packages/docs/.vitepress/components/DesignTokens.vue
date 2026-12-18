@@ -30,6 +30,7 @@ const CATEGORIES = {
   popover: 'Popover & menus',
   tooltip: 'Tooltip',
   'qr-code': 'QR code',
+  rating: 'Rating',
   icon: 'Icons',
 };
 

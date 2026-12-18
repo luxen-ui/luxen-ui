@@ -133,6 +133,9 @@ export const COMPONENT_TOKEN_SPEC = {
     touches: 'Tooltip surface',
   },
 
+  '--l-rating-active-color': { preview: 'rating', highlight: HL, touches: 'Rated stars' },
+  '--l-rating-inactive-color': { preview: 'rating', highlight: HL, touches: 'Empty stars' },
+
   '--l-icon-chevron-down': {
     preview: 'icon-chevron-down',
     highlight: HL_ICON,

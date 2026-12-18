@@ -76,11 +76,17 @@ function collectRefs(value, dictionary, acc = new Set()) {
   return acc;
 }
 
-/** Build the set of color primitive names referenced by any alias. */
+/**
+ * Build the set of color primitive names referenced by any alias or component
+ * token. Both ship in `luxen-ui/css/tokens`, so a step only a component token
+ * reads (the dark star of `--l-rating-active-color`, yellow 400) must ship in
+ * `primitives.css` too: left in the opt-in palette, its `var()` is undefined
+ * and turns the whole `light-dark()` value invalid.
+ */
 function reachableColorPrimitives(dictionary) {
   const acc = new Set();
   for (const t of dictionary.allTokens) {
-    if (!tokenSubset(t, 'aliases')) continue;
+    if (!tokenSubset(t, 'aliases') && !tokenSubset(t, 'components')) continue;
     collectRefs(t.original.$value, dictionary, acc);
   }
   const colors = new Set([...acc].filter((n) => n.startsWith('l-color-')));
@@ -396,6 +402,7 @@ function categorize(token) {
   if (head === 'popover' || head === 'menu') return 'popover';
   if (head === 'tooltip') return 'tooltip';
   if (head === 'qr-code') return 'qr-code';
+  if (head === 'rating') return 'rating';
   // System icons (2-aliases/icons.json) — mask images, their own docs section.
   if (head === 'icon') return 'icon';
   // Spacing primitives are exposed in the design-tokens docs as their own
@@ -557,6 +564,16 @@ const sd = new StyleDictionary({
             fileMatch: 'qr-code',
             header:
               '/* Luxen design-tokens — QR code component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. Single values, not\n   light/dark pairs: a QR code stays dark on light in every theme, because\n   many scanners do not read an inverted code. */\n\n',
+          },
+        },
+        {
+          destination: 'rating.css',
+          format: 'css/luxen',
+          options: {
+            subset: 'components',
+            fileMatch: 'rating',
+            header:
+              '/* Luxen design-tokens — rating component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. The fill of the\n   rated and empty icons of <l-rating>, kept apart from the warning and\n   border semantics so re-theming those leaves the stars untouched. */\n\n',
           },
         },
         {
