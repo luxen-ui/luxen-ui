@@ -172,4 +172,12 @@ The size is `1.25em` of the control’s own font size. A browser gives form cont
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--size', target: ':scope', side: 'start' },
+  { property: '--dot', target: ':scope', side: 'end', x: 0.677, y: 0.323 },
+  { property: '--accent', target: ':scope', side: 'end', x: 0.77, y: 0.77 },
+]">
+<input type="radio" class="l-radio [--size:2.5rem]" checked aria-label="Express shipping" />
+</CssPropertiesFigure>
+
 <ApiTable element="radio" section="cssProperties" />

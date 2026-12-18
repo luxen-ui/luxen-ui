@@ -238,6 +238,23 @@ import 'luxen-ui/carousel-item';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--slide-size', target: 'l-carousel-item:first-child', side: 'start', at: 'top-start', dy: -40 },
+  { property: '--slide-gap', target: 'l-carousel-item:last-child', side: 'start', at: 'top-start', x: 1, dy: -10 },
+  { property: '--button-arrow-size', target: '.button-previous svg', side: 'start', at: 'top' },
+  { property: '--button-arrow-color', target: '.button-previous svg', side: 'start', at: 'start', x: -0.25 },
+  { property: '--dot-margin', target: '.dots', side: 'start', at: 'top', x: 0 },
+  { property: '--dot-color-active', target: '.dot:first-child i', side: 'start', at: 'start' },
+  { property: '--dot-color', target: '.dot:nth-child(2) i', side: 'start', at: 'bottom', x: 0.85, dy: 18 },
+  { property: '--button-border-radius', target: '.button-next', side: 'end', at: 'top-end' },
+  { property: '--button-bg', target: '.button-next', side: 'end', at: 'end', x: 0.8, y: 0.3 },
+  { property: '--button-border-color', target: '.button-next', side: 'end', at: 'end', y: 0.65 },
+  { property: '--button-offset', target: '.button-next', side: 'end', at: 'bottom-end' },
+  { property: '--button-size', target: '.button-next', side: 'end', at: 'bottom', dy: 18 },
+]">
+<l-carousel :loop="true" align="center" :with-dots="true" class="w-72 [--slide-size:75%] [--slide-gap:1.5rem] [--button-size:56px] [--button-offset:12px] [--dot-color-active:var(--l-color-text-primary)]"><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">1</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">2</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">3</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">4</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">5</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">6</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">7</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">8</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">9</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">10</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">11</div></l-carousel-item><l-carousel-item><div class="grid h-48 w-full place-items-center bg-gray-300 text-2xl text-gray-900">12</div></l-carousel-item></l-carousel>
+</CssPropertiesFigure>
+
 <ApiTable element="carousel" section="cssProperties" />
 
 See [`<l-carousel-item>`](/elements/carousel-item) for the per-slide API.

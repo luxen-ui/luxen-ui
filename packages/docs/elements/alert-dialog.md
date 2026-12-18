@@ -237,4 +237,13 @@ Open and close the dialog by toggling its `open` property, or via the [Invoker C
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: '[part=dialog]', side: 'start', at: 'top-start' },
+  { property: '--shadow', target: '[part=dialog]', side: 'start', at: 'bottom-start', x: 0.1, y: 1.03 },
+  { property: '--width', target: '[part=dialog]', side: 'end', at: 'end' },
+  { property: '--padding', target: '[part=footer]', side: 'end', at: 'end', x: 0.96 },
+]">
+<l-alert-dialog title="Publish this article?" confirm-text="Publish" class="[--shadow:var(--l-shadow-lg)] [--width:16rem] [&::part(dialog)]:static [&::part(dialog)]:grid [&::part(dialog)]:scale-none [&::part(dialog)]:opacity-100">“Spring collection 2026” becomes visible to everyone on your storefront.</l-alert-dialog>
+</CssPropertiesFigure>
+
 <ApiTable element="alert-dialog" section="cssProperties" />

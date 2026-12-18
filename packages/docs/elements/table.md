@@ -170,4 +170,17 @@ A data table may scroll sideways: [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Un
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--background-color', target: 'tbody tr:nth-child(1) th', side: 'start' },
+  { property: '--row-stripe-color', target: 'tbody tr:nth-child(2) th', side: 'start' },
+  { property: '--divider-color', target: 'tbody tr:nth-child(2) th', side: 'start', at: 'bottom-start' },
+  { property: '--row-height', target: 'tbody tr:nth-child(4) th', side: 'start' },
+  { property: '--header-background-color', target: 'thead th:last-child', side: 'end', at: 'top-end', x: 0.97, y: 0.12 },
+  { property: '--header-color', target: 'thead th:last-child', side: 'end', at: 'text-end' },
+  { property: '--border-radius', target: ':scope', side: 'end', at: 'bottom-end' },
+  { property: '--border-color', target: ':scope', side: 'end', at: 'bottom', x: 0.85, dy: 18 },
+]">
+<table class="l-table [--row-stripe-color:var(--l-color-bg-fill-neutral-subtle)]" aria-label="Stock"><thead><tr><th scope="col">Product</th><th scope="col" data-align="end">In stock</th></tr></thead><tbody><tr><th scope="row">Desk lamp</th><td data-align="end">4,210</td></tr><tr><th scope="row">Office chair</th><td data-align="end">12,004</td></tr><tr><th scope="row">Bookshelf</th><td data-align="end">87</td></tr><tr><th scope="row">Monitor arm</th><td data-align="end">1,302</td></tr><tr><th scope="row">Filing cabinet</th><td data-align="end">640</td></tr></tbody></table>
+</CssPropertiesFigure>
+
 <ApiTable element="table" section="cssProperties" />

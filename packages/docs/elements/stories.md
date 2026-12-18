@@ -181,6 +181,18 @@ To customize size, radius, gap, or hide labels, set the [CSS custom properties](
 
 These tokens are set on `<l-stories>` and cascade to every `<l-story>` child.
 
+<CssPropertiesFigure :parts="[
+  { property: '--ring-color-seen', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'top', dy: -14 },
+  { property: '--radius', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'top-start', x: 0.146, y: 0.146 },
+  { property: '--size', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'start' },
+  { property: '--gap', target: 'l-story:first-child', side: 'start', at: 'bottom-end', dy: 16 },
+  { property: '--ring-width', target: 'l-story:last-child .l-story-thumb', side: 'end', at: 'top-end', x: 0.854, y: 0.146 },
+  { property: '--ring-color', target: 'l-story:last-child .l-story-thumb', side: 'end', at: 'end' },
+  { property: '--label-color', target: 'l-story:last-child .l-story-label', side: 'end', at: 'text-end' },
+]">
+<l-stories class="[--size:56px] [--ring-color-seen:var(--l-color-border)]"><l-story :seen="true" src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/dog.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/dog.jpg" label="New"></l-story><l-story src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/sea_turtle.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/sea_turtle.jpg" label="Sale"></l-story><l-story src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/elephants.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/elephants.jpg" label="Gifts"></l-story></l-stories>
+</CssPropertiesFigure>
+
 <ApiTable element="stories" section="cssProperties" />
 
 The play-icon disc inside `.l-story-play l-icon` is styled inline (white icon, 35 % black background). Override it directly via standard CSS: `l-story .l-story-play l-icon { background: …; color: … }`.

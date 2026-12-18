@@ -234,4 +234,13 @@ import 'invokers-polyfill';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: '[part=dialog]', side: 'start', at: 'top-start' },
+  { property: '--shadow', target: '[part=dialog]', side: 'start', at: 'bottom-start', x: 0.1, y: 1.03 },
+  { property: '--padding', target: '[part=header]', side: 'end', at: 'end', x: 0.96 },
+  { property: '--width', target: '[part=dialog]', side: 'end', at: 'end' },
+]">
+<l-dialog title="Rename file" class="[--shadow:var(--l-shadow-lg)] [--width:16rem] [&::part(dialog)]:static [&::part(dialog)]:grid [&::part(dialog)]:scale-none [&::part(dialog)]:opacity-100"><button slot="close" type="button" class="l-close" data-appearance="ring" aria-label="Close"></button><p class="m-0 text-sm text-secondary">Choose a new name for “Spring lookbook.pdf”.</p><button slot="footer" type="button" class="l-button">Cancel</button><button slot="footer" type="button" class="l-button" data-variant="primary">Rename</button></l-dialog>
+</CssPropertiesFigure>
+
 <ApiTable element="dialog" section="cssProperties" />

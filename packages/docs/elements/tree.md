@@ -258,6 +258,19 @@ import 'luxen-ui/tree-item';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--chevron-size', target: ['l-tree-item', '.expand'], side: 'start', at: 'top-start' },
+  { property: '--indent-size', target: ['l-tree-item[expanded] > l-tree-item', '.item'], side: 'start', at: 'start', x: 0.1667, y: 0 },
+  { property: '--indent-guide-width', target: ['l-tree-item', '.branch'], side: 'start', at: 'start', x: 0.094, y: 0.3 },
+  { property: '--indent-guide-style', target: ['l-tree-item', '.branch'], side: 'start', at: 'start', x: 0.094, y: 0.55 },
+  { property: '--indent-guide-color', target: ['l-tree-item', '.branch'], side: 'start', at: 'start', x: 0.094, y: 0.8 },
+  { property: '--item-gap', target: ['l-tree-item[selected]', '.expand'], side: 'start', at: 'bottom-end', dy: 14 },
+  { property: '--row-height', target: ['l-tree-item[selected]', '.item'], side: 'end', at: 'top-end' },
+  { property: '--row-padding-inline', target: ['l-tree-item[selected]', '.label'], side: 'end', at: 'end' },
+]">
+<l-tree class="w-48 [--chevron-size:1.25rem] [--indent-guide-style:dashed] [--indent-size:1.5rem] [--item-gap:0.5rem] [--row-height:2rem] [--row-padding-inline:0.5rem]"><l-tree-item expanded>Documents<l-tree-item>Invoices</l-tree-item><l-tree-item>Contracts</l-tree-item><l-tree-item>Receipts</l-tree-item></l-tree-item><l-tree-item selected>Archive<l-tree-item>2025</l-tree-item></l-tree-item></l-tree>
+</CssPropertiesFigure>
+
 <ApiTable element="tree" section="cssProperties" />
 
 See [`<l-tree-item>`](/elements/tree-item) for the per-item API.

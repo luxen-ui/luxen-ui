@@ -10,7 +10,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
  *
  * Each part: `property` (the name shown), `target` (a CSS selector looked up in
  * the element's shadow root, then in its light DOM; the first match is used;
- * `:scope` is the element itself, for a property that styles its own box),
+ * `:scope` is the element itself, for a property that styles its own box; an
+ * array of selectors walks into nested elements, each looked up in the previous
+ * match's shadow root, then its light DOM: `['l-tree-item', '.expand']`),
  * `side` (`start` or `end`: the column of the name) and `at` (the point of the
  * target the line ends on: `start`, `end`, `top`, `bottom`, `center`,
  * `top-start`, `top-end`, `bottom-start`, `bottom-end`, or `text-end`, just
@@ -25,7 +27,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
  * The element is `inert`: a click would change its state and move the parts.
  * Its box is `vp-raw`, like the examples: the page's prose rules (`li + li`
  * margins, `li` line height) would otherwise shift the items of a list-based
- * element.
+ * element. It is also `isolate`: a sticky or z-indexed part (a table header)
+ * would otherwise paint over the lines and the numbers.
  */
 const props = defineProps({
   parts: { type: Array, required: true },
@@ -35,6 +38,8 @@ const props = defineProps({
 const GAP = 16;
 /** Least space between a name and the figure's edge. */
 const MARGIN = 4;
+/** Padding between a name and its line, in the lines form (`ps-1.5`). */
+const NAME_PADDING = 6;
 /** Minimum distance between two names of one column. */
 const SPACING = 30;
 
@@ -55,12 +60,15 @@ function element() {
   return specimen.value?.firstElementChild ?? null;
 }
 
-function find(selector) {
-  const el = element();
-  if (!el) return null;
-  // `querySelector` only searches descendants: the element's own box is asked for by name.
-  if (selector === ':scope') return el;
-  return el.shadowRoot?.querySelector(selector) ?? el.querySelector(selector);
+function find(target) {
+  let node = element();
+  for (const selector of [target].flat()) {
+    if (!node) return null;
+    // `querySelector` only searches descendants: the element's own box is asked for by name.
+    if (selector === ':scope') continue;
+    node = node.shadowRoot?.querySelector(selector) ?? node.querySelector(selector);
+  }
+  return node;
 }
 
 function point(rect, at) {
@@ -119,6 +127,19 @@ function spread(items, height) {
   }
 }
 
+/**
+ * A name's width without its padding, which only the lines form gives it:
+ * measured as rendered, a name would fit in one form and not in the other,
+ * and the figure would switch between them forever.
+ */
+function textWidth(name) {
+  if (!name) return 0;
+  const style = getComputedStyle(name);
+  return (
+    name.offsetWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd)
+  );
+}
+
 function measure() {
   if (!figure.value || !specimen.value) return;
   const box = figure.value.getBoundingClientRect();
@@ -129,7 +150,7 @@ function measure() {
       0,
       ...rows.value
         .filter((row) => (row.side === 'end') === (side === 'end'))
-        .map((row) => names.value[row.index]?.offsetWidth ?? 0),
+        .map((row) => textWidth(names.value[row.index]) + NAME_PADDING),
     );
   const room = Math.min(spec.left - box.left, box.right - spec.right) - GAP - MARGIN;
   const wasNarrow = narrow.value;
@@ -143,6 +164,7 @@ function measure() {
   anchors.value = rows.value.map((row) => {
     const target = find(row.target);
     if (!target) return null;
+    watch(target);
     const at = row.at ?? (row.side === 'end' ? 'end' : 'start');
     let rect = target.getBoundingClientRect();
     if (at === 'text-end') {
@@ -176,16 +198,28 @@ function measure() {
 }
 
 let observer;
+const watched = new Set();
+
+/**
+ * Measures again when a part changes size after the first measure (an icon
+ * that loads late). Each part is observed once: observing it again would
+ * report it again and measure forever.
+ */
+function watch(target) {
+  if (!observer || watched.has(target)) return;
+  watched.add(target);
+  observer.observe(target);
+}
 
 onMounted(async () => {
   const el = element();
   if (el?.localName.includes('-')) await customElements.whenDefined(el.localName);
   await el?.updateComplete;
   await nextTick();
-  measure();
   observer = new ResizeObserver(measure);
   observer.observe(figure.value);
   observer.observe(specimen.value);
+  measure();
 });
 
 onBeforeUnmount(() => observer?.disconnect());
@@ -232,7 +266,7 @@ function path(i) {
     <div
       ref="specimen"
       inert
-      class="vp-raw rounded-xl border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] p-3"
+      class="vp-raw isolate rounded-xl border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] p-3"
     >
       <slot />
     </div>

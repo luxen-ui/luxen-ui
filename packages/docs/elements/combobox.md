@@ -321,4 +321,14 @@ import 'luxen-ui/combobox';
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-radius', target: '.control', side: 'start', at: 'top-start' },
+  { property: '--height', target: '.control', side: 'start', at: 'bottom-start', dy: 14 },
+  { property: '--clear-icon', target: '.clear-button', side: 'end', at: 'top-end', x: 0.68, y: 0.32 },
+  { property: '--chevron-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.39 },
+  { property: '--l-form-control-icon-size', target: '.chevron', side: 'end', at: 'bottom-end', x: 0.76, y: 0.76, dy: 14 },
+]">
+<l-combobox label="City" value="lyon" size="lg" :with-clear="true" class="w-56 [--l-form-control-icon-size:1.25rem]"><datalist><option value="lyon">Lyon</option><option value="lille">Lille</option></datalist></l-combobox>
+</CssPropertiesFigure>
+
 <ApiTable element="combobox" section="cssProperties" />

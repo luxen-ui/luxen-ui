@@ -260,4 +260,19 @@ Links and buttons are not the same thing to assistive technology. A screen reade
 
 ### CSS custom properties
 
+<CssPropertiesFigure :parts="[
+  { property: '--border-color', target: 'button:first-child', side: 'start', at: 'top', x: 0.1, dy: -14 },
+  { property: '--l-button-border-width', target: 'button:first-child', side: 'start' },
+  { property: '--l-button-border-radius', target: 'button:last-child', side: 'start', at: 'top-start' },
+  { property: '--height', target: 'button:last-child', side: 'start' },
+  { property: '--padding-inline', target: 'button:last-child span', side: 'start', at: 'bottom-start' },
+  { property: '--font-size', target: 'button:first-child span', side: 'end', at: 'top', x: 0.9 },
+  { property: '--text-color', target: 'button:first-child span', side: 'end', at: 'text-end' },
+  { property: '--background-color', target: 'button:first-child', side: 'end', at: 'bottom-end', x: 0.94, y: 0.8 },
+  { property: '--caret-color', target: 'button:last-child', side: 'end', at: 'top-end', x: 0.81, y: 0.37 },
+  { property: '--caret-icon', target: 'button:last-child', side: 'end', at: 'bottom-end', x: 0.805, y: 0.708 },
+]">
+<div class="flex flex-col items-start gap-4"><button type="button" class="l-button [--height:3rem] [--padding-inline:1.5rem]"><span>Save draft</span></button><button type="button" class="l-button w-32 justify-between [--height:3rem] [--padding-inline:1.5rem] [--l-form-control-icon-size:1.25rem]" data-with-caret><span>Export</span></button></div>
+</CssPropertiesFigure>
+
 <ApiTable element="button" section="cssProperties" />
