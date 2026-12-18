@@ -32,20 +32,7 @@ const parseInlineMarkdown = (text) => {
 };
 
 // --- Metadata mode: turn a section array into uniform display rows ----------
-// Each row: { name, label, annotations: string[], description }
-const SECTION_LABEL = {
-  properties: 'Property',
-  attributes: 'Attribute',
-  events: 'Event',
-  methods: 'Method',
-  slots: 'Slot',
-  cssClasses: 'Class',
-  cssParts: 'Part',
-  cssStates: 'Custom state',
-  cssProperties: 'Custom property',
-  commands: 'Command',
-};
-
+// Each row: { name, annotations: { label?, value? }[], description }
 function sectionToRows(section, items) {
   return items.map((it) => {
     const annotations = [];
@@ -75,7 +62,7 @@ function sectionToRows(section, items) {
     } else if (section === 'events') {
       if (it.cancelable) annotations.push({ label: 'cancelable' });
     }
-    return { name, label: SECTION_LABEL[section] ?? section, annotations, description };
+    return { name, annotations, description };
   });
 }
 
@@ -92,7 +79,7 @@ const rows = computed(() => {
         const keys = Object.keys(row);
         const nameKey = keys[0];
         const descKey = keys.find((c) => c === 'Description') ?? keys[1];
-        return { name: row[nameKey], label: nameKey, annotations: [], description: row[descKey] };
+        return { name: row[nameKey], annotations: [], description: row[descKey] };
       })
       .filter((r) => r.name != null && r.name !== '');
   }
@@ -121,7 +108,6 @@ const rows = computed(() => {
           >
           <code v-if="a.value">{{ a.value }}</code>
         </span>
-        <span class="api-list-label">{{ row.label }}</span>
       </dt>
       <dd
         v-if="row.description"
