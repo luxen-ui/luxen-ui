@@ -21,20 +21,21 @@ afterEach(async () => {
 
 async function mount(html: string): Promise<HTMLElement> {
   host = document.createElement('div');
-  host.innerHTML = html;
+  // Park the pointer before the fixture exists: a previous test (or file) may
+  // have left the cursor resting where a trigger now sits. Chromium and
+  // Firefox fire `mouseover` on content laid out under a still cursor, so the
+  // tooltip would open and close before the test starts.
+  const park = document.createElement('div');
+  park.style.cssText = 'position: fixed; right: 4px; bottom: 4px; width: 24px; height: 24px';
+  host.append(park);
   document.body.append(host);
+  await userEvent.hover(park);
+  host.insertAdjacentHTML('afterbegin', html);
   await customElements.whenDefined('l-tooltip');
   await settle();
   // Trigger listeners attach on the animation frame after connect.
   await new Promise((r) => requestAnimationFrame(r));
   await new Promise((r) => setTimeout(r, 0));
-  // Park the pointer away from the fixture: the previous test may have left
-  // the cursor resting exactly where a trigger now sits, which auto-opens its
-  // tooltip before the test performs its first hover.
-  const park = document.createElement('div');
-  park.style.cssText = 'position: fixed; right: 4px; bottom: 4px; width: 24px; height: 24px';
-  host.append(park);
-  await userEvent.hover(park);
   await waitUntil(() => openTips().length === 0);
   await settle();
   return host;
