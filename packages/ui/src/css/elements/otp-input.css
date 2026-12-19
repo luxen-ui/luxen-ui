@@ -184,6 +184,10 @@
       padding: 0;
       margin: 0;
       caret-color: transparent;
+      /* Invisible, but the field that takes focus: at the form-control size,
+         16px on a touch screen, iOS Safari does not zoom into it. The digits
+         in the cells scale with the cell instead. */
+      font-size: var(--l-form-control-font-size);
     }
 
     /*

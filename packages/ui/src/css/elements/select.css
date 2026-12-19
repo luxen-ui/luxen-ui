@@ -45,6 +45,7 @@
     background-color: var(--l-form-control-background-color);
     color: var(--l-form-control-value-color);
     font: inherit;
+    font-size: var(--l-form-control-font-size);
     line-height: normal;
     cursor: pointer;
     transition-property: border-color, box-shadow, background-color;

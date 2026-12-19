@@ -135,7 +135,7 @@ Shared by text fields and the checkbox and radio box (the invalid border also ri
 
 ### Text fields
 
-Input, textarea and select only — toggles are sized by `--l-form-control-toggle-size`.
+Input, textarea and select only — toggles are sized by `--l-form-control-toggle-size`. The text size, `--l-form-control-font-size`, is 14px like a button label and 16px on a touch screen (`pointer: coarse`), where iOS Safari zooms into any field set smaller when it takes focus.
 
 <DesignTokens category="form" group="field" />
 

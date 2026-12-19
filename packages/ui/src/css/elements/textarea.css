@@ -40,6 +40,7 @@
     background-color: var(--l-form-control-background-color);
     color: var(--l-form-control-value-color);
     font: inherit;
+    font-size: var(--l-form-control-font-size);
     line-height: 1.5;
     /* Default to a vertical handle only — horizontal resize breaks layouts. */
     resize: vertical;

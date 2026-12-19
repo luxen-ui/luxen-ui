@@ -112,6 +112,11 @@
         "$value": "{size.control.md}",
         "$description": "Height of text fields (input, textarea, select, input group, l-select, l-combobox). Checkbox, radio and switch are sized by --l-form-control-toggle-size instead."
       },
+      "font-size": {
+        "$type": "dimension",
+        "$value": "{text-sm}",
+        "$description": "Text size of every text field: the value and placeholder of input, textarea, the native select, the input group (its adornment text too), l-select and l-combobox, the field of l-number-input, the drop zone and file list of l-file-input, the search and filter fields of l-data-table, and the hidden input behind l-otp-input (its digits scale with the cell instead). 14px by default, the size of a button label, so a field and a button on one row read alike. Raised to 16px (--l-text-base) under `@media (pointer: coarse)`, set in luxen-ui's `css/tokens/components` because the token build emits no media queries: iOS Safari zooms the page when a text field under 16px takes focus. Override it on `:root` to resize every field at once; on a touch screen keep 16px or more. Does not size the listbox panels (--l-popover-font-size) or the glyphs at the end of a field (--l-form-control-icon-size, relative to this size by default)."
+      },
       "padding-inline": {
         "$type": "dimension",
         "$value": "{spacing-3}",

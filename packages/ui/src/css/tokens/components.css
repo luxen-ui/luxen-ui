@@ -18,3 +18,15 @@
 @import '@luxen-ui/design-tokens/css/button';
 @import '@luxen-ui/design-tokens/css/qr-code';
 @import '@luxen-ui/design-tokens/css/rating';
+
+/* Touch screens: iOS Safari zooms the page when a text field under 16px takes
+   focus, so the field text size steps up to 16px there. Kept here because the
+   token build emits no media queries. In `theme`, after the imported tokens:
+   an override on `:root` (unlayered or in a later layer) still wins. */
+@layer theme {
+  @media (pointer: coarse) {
+    :root {
+      --l-form-control-font-size: var(--l-text-base);
+    }
+  }
+}

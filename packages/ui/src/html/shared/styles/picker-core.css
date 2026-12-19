@@ -37,8 +37,12 @@
   pointer-events: none;
 }
 
+/* The form-control text size (14px, 16px on a touch screen) for the field and
+   everything around it: l-select's clear button sits beside its trigger, not
+   inside it. The panel sets its own size (--l-popover-font-size). */
 .base {
   position: relative;
+  font-size: var(--l-form-control-font-size);
 }
 
 /*
@@ -54,6 +58,9 @@
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
   border-radius: var(--border-radius);
   background-color: var(--l-form-control-background-color);
+  /* The page's font family at the size set on `.base`: l-select's trigger is a
+     button, which takes neither by default. */
+  font: inherit;
 }
 
 @media (hover: hover) {

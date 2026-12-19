@@ -372,7 +372,7 @@ tbody > tr[data-selected] > :is(th, td)[data-pinned] {
   background-color: var(--l-form-control-background-color);
   color: var(--l-color-text-primary);
   font: inherit;
-  font-size: var(--l-text-sm);
+  font-size: var(--l-form-control-font-size);
 
   &::placeholder {
     color: var(--l-form-control-placeholder-color);
