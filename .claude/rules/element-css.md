@@ -85,8 +85,24 @@ are not layered: the shadow root already scopes them.
 - Durations are public custom properties (`--show-duration`, `--hide-duration`).
 - **Reduced motion**: always a `@media (prefers-reduced-motion: reduce)` block
   setting those durations to `0ms`.
+- **Name the properties** a transition animates; never `transition: all`,
+  which also animates whatever a consumer or a later rule changes.
+- State changes (hover, checked, open) use transitions, which reverse from
+  wherever they are when interrupted; keyframes only for a sequence that runs
+  once.
 
 Reference: the show/hide block in `src/css/elements/toast.css`.
+
+## Visual details
+
+- **Concentric radii**: a rounded part inside a rounded box takes the outer
+  radius minus the gap between them, never the same radius
+  (`border-radius: calc(var(--border-radius) - var(--l-form-control-border-width))`
+  in `input.css`). Clamp with `max(0px, …)` when the gap can exceed the radius.
+- **Numbers that change in place** (counters, dates, values, timers) use
+  `font-variant-numeric: tabular-nums`, so the width does not jump.
+- **Text wrapping**: `text-wrap: balance` on a short label or heading that can
+  wrap, `text-wrap: pretty` on a longer description.
 
 ## Scoping light-DOM internals (`@scope` + reset guard)
 
