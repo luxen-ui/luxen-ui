@@ -93,7 +93,7 @@ import 'luxen-ui/translations/fr';
 
 ### Comparison
 
-Put “vs” and a comparison [`<l-dropdown>`](./dropdown.md) after the picker, styled alike through `::part()`: `comparisonPeriod('previous-year')` or `comparisonPeriod('previous-period')` gives the days to compare against. Leave both at the width of their name (`w-auto` on the picker): a range is longer than a quarter, and the field grows instead of cutting it. The filters button goes to the end of the bar.
+Join a comparison [`<l-dropdown>`](./dropdown.md) to the picker: `comparisonPeriod('previous-year')` or `comparisonPeriod('previous-period')` gives the days to compare against.
 
 <ComponentWrapper :html="comparison" surface />
 
