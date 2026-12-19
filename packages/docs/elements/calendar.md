@@ -1,4 +1,5 @@
 ---
+description: 'A month grid to pick a date or a range of dates, with min and max limits, disabled days, marks, week numbers and colors. A keyboard-accessible custom element.'
 outline: deep
 ---
 
