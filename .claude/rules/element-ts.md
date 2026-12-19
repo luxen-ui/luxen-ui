@@ -45,6 +45,28 @@ src/html/elements/
 - Remove in `disconnectedCallback()` every listener added outside the element's
   own subtree.
 
+## Live regions
+
+A message announced without moving focus (a result count, a sort, a page
+change) goes through a live region. Reference: `data-table.ts`
+(`_announceSort`, `_announcePolite`).
+
+- **Render the region from the first render**, empty:
+  `<div class=${cls('visually-hidden')} aria-live="polite">`. Never insert it
+  together with its text: a region added with its message is often not read.
+- **`polite` by default.** `assertive` only for the direct answer to a key the
+  user just pressed (the data-table sort).
+- **`aria-atomic="true"`** when the message is a sentence that must be read
+  whole, not just its changed part.
+- **The same text twice**: empty the region, then set the message in a
+  `setTimeout` (about 100 ms). Clear that timer before each new message and in
+  `disconnectedCallback()`.
+- **Localized text**: the message comes from the `LocalizeController`, never a
+  hardcoded English string.
+- **A container of messages** carries the role itself instead of an inner
+  region: `l-toast` is `role="log"` with `aria-relevant="additions"`, and
+  `l-form-field` gives its error `role="alert"`.
+
 ## Events
 
 Elements dispatch **typed `Event` subclasses**, never `CustomEvent` and never a
