@@ -135,6 +135,7 @@ export interface LuxenTranslation {
   nextYear?: string;
   chooseMonth?: string;
   chooseYear?: string;
+  chooseStartDate?: string;
   chooseEndDate?: string;
   marked?: string;
   week?: string;

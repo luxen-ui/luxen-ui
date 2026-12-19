@@ -6,6 +6,7 @@ outline: deep
 <script setup>
 import calendarBasic from '../.vitepress/examples/calendar/CalendarBasic.html?raw'
 import calendarRange from '../.vitepress/examples/calendar/CalendarRange.html?raw'
+import calendarRangeEnd from '../.vitepress/examples/calendar/CalendarRangeEnd.html?raw'
 import calendarLimits from '../.vitepress/examples/calendar/CalendarLimits.html?raw'
 import calendarPastFuture from '../.vitepress/examples/calendar/CalendarPastFuture.html?raw'
 import calendarWeekNumbers from '../.vitepress/examples/calendar/CalendarWeekNumbers.html?raw'
@@ -51,6 +52,17 @@ Set `selection="range"`: a first click picks the start, a second the end. The va
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/calendar/CalendarRange.html [HTML]
+:::
+
+### One end of a range
+
+Set `range-end` to `start` or `end`: each click sets that end of the range and keeps the other, for a From and a To field that take turns.
+
+<ComponentWrapper surface :html="calendarRangeEnd" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarRangeEnd.html [HTML]
 :::
 
 ### Limits
@@ -203,13 +215,13 @@ Follows the grid of the APG [date picker dialog](https://www.w3.org/WAI/ARIA/apg
   { Category: 'Focus and keyboard', Check: 'One Tab stop for the grid', Description: 'Roving tabindex: only the focused day has `tabindex=&quot;0&quot;`; it starts on the selection, then today, then the 1st', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Every day reachable from the keyboard', Description: 'Arrows, `Home`, `End`, `Page Up` and `Page Down` move the focus, across months too; `Enter` and `Space` pick', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The focused day draws the ring inside its cell via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Category: 'Display', Check: 'Month change announced', Description: 'A polite live region reads the new month, and asks for the end date while a range is pending', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Display', Check: 'Month change announced', Description: 'A polite live region reads the new month, and asks for the end date while a range is pending, or for the end that `range-end` sets', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'Each day is a 40px cell, and the header buttons are 40px high', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Category: 'Display', Check: 'Text contrast passes', Description: 'The selected day keeps 4.5:1 between its number and its fill, in light and dark', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a dashed `Highlight` border, the marks `CanvasText`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
   { Check: 'Say what the date is for', Description: 'Put a visible label or heading next to the calendar, such as “Delivery date”', Note: 'The grid is named by its month only', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
-  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar that the first click picks the start and the second the end', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
+  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar that the first click picks the start and the second the end; with `range-end`, highlight the field of the end the next click sets', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
   { Check: 'Say what a mark means', Description: 'Set `mark-label`, and show a legend for the dot', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" />

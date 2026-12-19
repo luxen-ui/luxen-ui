@@ -89,6 +89,7 @@ const fr: LuxenTranslation = {
   nextYear: 'Année suivante',
   chooseMonth: 'choisir un mois',
   chooseYear: 'choisir une année',
+  chooseStartDate: 'Choisissez la date de début',
   chooseEndDate: 'Choisissez la date de fin',
   marked: 'marqué',
   week: 'Semaine',
