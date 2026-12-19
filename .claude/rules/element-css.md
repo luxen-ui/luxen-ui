@@ -87,22 +87,30 @@ are not layered: the shadow root already scopes them.
   setting those durations to `0ms`.
 - **Name the properties** a transition animates; never `transition: all`,
   which also animates whatever a consumer or a later rule changes.
-- State changes (hover, checked, open) use transitions, which reverse from
-  wherever they are when interrupted; keyframes only for a sequence that runs
-  once.
+- A CSS state change (hover, pressed, checked) uses a transition, which
+  reverses from wherever it is when interrupted, not a keyframe animation.
+  Keyframes stay for looping indicators (spinner, indeterminate progress,
+  caret, skeleton) and for one-off sequences. Overlays animate show and hide
+  with the Web Animations API in the popover controller
+  (`src/html/shared/controllers/popover.ts`), not with CSS.
 
 Reference: the show/hide block in `src/css/elements/toast.css`.
 
 ## Visual details
 
+Apply these to the CSS you write or rewrite. They are not a reason to report,
+or to change, existing stylesheets that predate them.
+
 - **Concentric radii**: a rounded part inside a rounded box takes the outer
   radius minus the gap between them, never the same radius
   (`border-radius: calc(var(--border-radius) - var(--l-form-control-border-width))`
   in `input.css`). Clamp with `max(0px, …)` when the gap can exceed the radius.
-- **Numbers that change in place** (counters, dates, values, timers) use
-  `font-variant-numeric: tabular-nums`, so the width does not jump.
-- **Text wrapping**: `text-wrap: balance` on a short label or heading that can
-  wrap, `text-wrap: pretty` on a longer description.
+- **Numbers that update while the user watches** (a slider value, a counter,
+  a timer, a grid of dates) use `font-variant-numeric: tabular-nums`, so the
+  width does not jump.
+- **Text wrapping**: `text-wrap: balance` on a title that can run over two
+  lines (a toast or dialog title), `text-wrap: pretty` on a description of
+  several lines. Labels meant to stay on one line need neither.
 
 ## Scoping light-DOM internals (`@scope` + reset guard)
 
@@ -339,6 +347,16 @@ src/css/elements/
 - Use an **appearance directory** when an element has fundamentally different visual treatments (not just color variants — those stay as `data-variant` selectors inside the same file). Don't split early: keep the treatments in one file until they diverge structurally.
 
 ## Writing Element CSS
+
+### Mark each part with a section banner
+
+When you write a stylesheet that styles several parts of an element (host,
+panel, items, icons…), or add a part to one that already has banners, open
+each part with a section banner: the part's name in squared letters between
+two rule lines, as in `toast.css` or `picker-core.css`. Write it with the
+`/art` command (`.claude/commands/art.md`), which holds the exact format. A
+stylesheet with a single block needs none. Existing stylesheets without
+banners are not a finding.
 
 ### Derive state colors instead of hardcoding them
 

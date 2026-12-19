@@ -17,6 +17,8 @@ Component naming convention: custom elements use the `l-` prefix by default (e.g
 
 **Browser support:** Baseline Newly Available (`browserslist` in the root `package.json`); the library ships no polyfill. A newer feature is progressive enhancement only: without it the element still renders and works. Details in `.claude/rules/element-css.md`.
 
+**`modern-web-guidance` skill:** run its CLI pinned, `npx -y modern-web-guidance@1.0.5 …`, wherever the skill or a guide says `modern-web-guidance@latest`: an unpinned `@latest` runs whatever is published next. Raise the pin when you update the skill (`npx skills update modern-web-guidance -p`), after reading the new release.
+
 ## Where the rules live
 
 This file covers the repository as a whole. Read the file that matches what you are changing:

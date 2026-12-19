@@ -33,8 +33,11 @@ whichever of these exist:
 - **Docs page**: `packages/docs/elements/$ARGUMENTS.md` — check its prose against
   the Writing Guidelines (lists or tables for enumerations, short sentences, one
   recommended approach); leave the generated API tables out of it
-- **Docs wiring**, which no check catches: the `@import 'luxen-ui/css/$ARGUMENTS'`
-  line in `packages/docs/.vitepress/theme/tailwind.css` (light-DOM element), the
+- **Docs wiring**, which no check catches: the stylesheet import in
+  `packages/docs/.vitepress/theme/tailwind.css` for a light-DOM element —
+  `@import 'luxen-ui/css/$ARGUMENTS'` for a flat file, or one
+  `@import 'luxen-ui/css/$ARGUMENTS/<appearance>'` per appearance file (not
+  `_base.css`) for an appearance directory — the
   sidebar entry in `packages/docs/.vitepress/config.js`, the element's web
   features in `packages/docs/.vitepress/components/platform.data.js`, and the
   `<CssPropertiesFigure>` under "CSS custom properties" (or the reason the
