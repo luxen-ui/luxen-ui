@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { HAS_BASE_SELECT } from './support/features.js';
 
-// The system icons (chevrons, check, close, clear, increment, decrement) are `--l-icon-*` tokens: a
+// The system icons (chevrons, check, close, clear, increment, decrement, calendar) are `--l-icon-*` tokens: a
 // brand re-skins one on `:root` and every element that draws it follows, the
 // shadow-DOM ones included. This suite overrides each token with a sentinel URL
 // and asserts the mask each element actually paints. The browser config loads
@@ -33,6 +33,7 @@ const SENTINEL = {
   clear: 'sentinel-clear',
   increment: 'sentinel-increment',
   decrement: 'sentinel-decrement',
+  calendar: 'sentinel-calendar',
 } as const;
 
 /**
@@ -256,6 +257,30 @@ describe('A brand re-skins a system icon once, on :root', () => {
     it('paints the l-number-input decrement button', async () => {
       const button = await mountNumberInput();
       expect(maskOf(button('decrement'), '::before')).toContain(SENTINEL.decrement);
+    });
+  });
+
+  describe('the calendar icon', () => {
+    // getComputedStyle cannot read ::-webkit-calendar-picker-indicator: assert
+    // the property its mask reads (input.css) instead.
+    it('paints the picker button of a native .l-input date', async () => {
+      const input = await mount(
+        '<input class="l-input" type="date" aria-label="Delivery date" />',
+        'input',
+      );
+      expect(getComputedStyle(input).getPropertyValue('--calendar-icon')).toContain(
+        SENTINEL.calendar,
+      );
+    });
+
+    it('paints the picker button of a date input in l-input-group', async () => {
+      const input = await mount(
+        '<l-input-group><input type="date" aria-label="Delivery date" /></l-input-group>',
+        'input',
+      );
+      expect(getComputedStyle(input).getPropertyValue('--calendar-icon')).toContain(
+        SENTINEL.calendar,
+      );
     });
   });
 

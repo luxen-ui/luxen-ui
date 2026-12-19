@@ -107,6 +107,32 @@ A replaced `<input>` can't hold children, so wrap it in `l-input-group`: the gro
 <<< @/.vitepress/examples/input/WithField.html [HTML]
 :::
 
+### Date range
+
+Put two date fields in a `<fieldset>` whose `<legend>` names the period, and keep the end’s `min` on the start: an end before the start is then invalid, on the end alone.
+
+```js
+const start = document.querySelector('[name="start"]');
+const end = document.querySelector('[name="end"]');
+
+function link() {
+  end.min = start.value;
+  // The end's field checks it again, to show or clear its error.
+  if (end.value) end.dispatchEvent(new Event('change'));
+}
+
+start.addEventListener('input', link);
+// A reset puts the values back after the event: link once it is done.
+start.form?.addEventListener('reset', () => setTimeout(link));
+link();
+```
+
+<InputDateRangeDemo />
+
+::: details Code
+<<< @/.vitepress/examples/input/DateRange.html [HTML]
+:::
+
 ## Accessibility
 
 ### Criteria
