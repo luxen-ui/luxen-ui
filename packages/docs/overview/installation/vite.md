@@ -113,6 +113,25 @@ import './style.css';
 
 :::
 
+## Set the language
+
+The elements’ labels (“Loading”, “Next slide”) are in English. To translate them, import a translation (`fr`, `ko`) and set `lang` on `<html>`. The calendar’s dates follow `lang` with no import.
+
+::: code-group
+
+```ts [src/main.ts]
+import './style.css';
+import 'luxen-ui/translations/fr'; // [!code ++]
+```
+
+<!-- prettier-ignore -->
+```html [index.html]
+<html lang="en"> <!-- [!code --] -->
+<html lang="fr"> <!-- [!code ++] -->
+```
+
+:::
+
 ## Use the elements
 
 ::: code-group

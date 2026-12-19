@@ -117,6 +117,25 @@ export default defineNuxtPlugin(() => {});
 
 :::
 
+## Set the language
+
+The elements’ labels (“Loading”, “Next slide”) are in English. To translate them, import a translation (`fr`, `ko`) and set `lang` on `<html>`. The calendar’s dates follow `lang` with no import.
+
+::: code-group
+
+```ts [app/plugins/luxen.client.ts]
+import 'luxen-ui/translations/fr'; // [!code ++]
+import 'luxen-ui/badge';
+```
+
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  app: { head: { htmlAttrs: { lang: 'fr' } } }, // [!code ++]
+});
+```
+
+:::
+
 ## Use the elements
 
 ::: code-group
