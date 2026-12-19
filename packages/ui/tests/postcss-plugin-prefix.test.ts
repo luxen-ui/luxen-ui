@@ -16,7 +16,7 @@ const TOKENS = `:root {
   --l-color-gray-900: #111;
   --l-focus-ring-color: #d9461f;
   --l-color-text-primary: light-dark(var(--l-color-gray-700), var(--l-color-gray-200));
-  --l-color-border-overlay: var(--l-color-border);
+  --l-popover-border-color: var(--l-color-border);
 }`;
 
 describe('postcss-plugin-prefix — design-token bridging (RFC custom-prefix)', () => {
@@ -33,7 +33,7 @@ describe('postcss-plugin-prefix — design-token bridging (RFC custom-prefix)', 
     expect(out).toContain('--l-focus-ring-color: var(--p-focus-ring-color);');
     expect(out).toContain('--l-color-gray-900: var(--p-color-gray-900);');
     expect(out).toContain('--l-color-text-primary: var(--p-color-text-primary);');
-    expect(out).toContain('--l-color-border-overlay: var(--p-color-border-overlay);');
+    expect(out).toContain('--l-popover-border-color: var(--p-popover-border-color);');
   });
 
   it('leaves no dangling --l-* token declaration outside the bridge block', () => {

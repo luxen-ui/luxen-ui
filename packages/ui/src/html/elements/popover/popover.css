@@ -8,7 +8,7 @@
   --show-duration: 150ms;
   --hide-duration: 150ms;
 
-  --_border-color: var(--l-color-border-overlay);
+  --_border-color: var(--l-popover-border-color);
 
   display: contents;
 }

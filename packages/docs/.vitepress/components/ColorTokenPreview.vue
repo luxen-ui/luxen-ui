@@ -63,12 +63,18 @@ const STATUS_COPY = {
 /** Copies the l-dropdown panel (menu-panel.css) — l-dropdown renders its own in the top layer, which can't sit in a cell. */
 const panelStyle = {
   padding: 'var(--l-popover-padding)',
-  border: '1px solid var(--l-color-border-overlay)',
+  border: '1px solid var(--l-popover-border-color)',
   borderRadius: 'var(--l-popover-border-radius)',
   background: 'var(--l-color-surface-overlay)',
   color: 'var(--l-color-text-primary)',
   boxShadow: 'var(--l-popover-shadow)',
 };
+
+/** Rows of a page list, split by --l-color-divider. */
+const dividerRows = [
+  { name: 'Thelma Lavigne', role: 'Product designer' },
+  { name: 'Louise Sawyer', role: 'Engineer' },
+];
 
 /** Hover and selection can't be triggered on an inert preview — their fills are pinned on. */
 const menuRows = [
@@ -178,7 +184,7 @@ const primaryStyle = computed(() => {
         <!-- Copies the menu-panel.css separator: bleeds through the panel padding. -->
         <div
           v-if="row.divider"
-          class="-mx-(--l-popover-padding) my-(--l-popover-padding) h-px bg-(--l-color-divider)"
+          class="-mx-(--l-popover-padding) my-(--l-popover-padding) h-px bg-(--l-popover-divider-color)"
         />
         <div
           v-else
@@ -192,6 +198,24 @@ const primaryStyle = computed(() => {
             name="lucide:check"
           />
         </div>
+      </template>
+    </div>
+
+    <!-- Divider: list rows on the page, split by the plain divider. -->
+    <div
+      v-else-if="preview === 'rows'"
+      class="w-40 leading-snug"
+    >
+      <template
+        v-for="(row, i) in dividerRows"
+        :key="row.name"
+      >
+        <div
+          v-if="i > 0"
+          class="my-2 h-px bg-(--l-color-divider)"
+        />
+        <div class="font-medium text-(--l-color-text-primary)">{{ row.name }}</div>
+        <div class="text-xs text-(--l-color-text-tertiary)">{{ row.role }}</div>
       </template>
     </div>
 

@@ -21,7 +21,7 @@
   width: max-content;
   padding: var(--padding, var(--l-popover-padding));
   margin: 0;
-  border: 1px solid var(--l-color-border-overlay);
+  border: 1px solid var(--l-popover-border-color);
   border-radius: var(--border-radius, var(--l-popover-border-radius));
   background: var(--background, var(--l-color-surface-overlay));
   color: var(--l-color-text-primary);
@@ -39,5 +39,5 @@
   margin-block: var(--padding, var(--l-popover-padding));
   margin-inline: calc(var(--padding, var(--l-popover-padding)) * -1);
   border: 0;
-  background: var(--l-color-divider);
+  background: var(--l-popover-divider-color);
 }

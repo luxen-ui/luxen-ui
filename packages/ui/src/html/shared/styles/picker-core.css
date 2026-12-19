@@ -190,7 +190,7 @@
   inset: auto;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--l-color-border-overlay);
+  border: 1px solid var(--l-popover-border-color);
   border-radius: var(--border-radius);
   background-color: var(--background);
   box-shadow: var(--l-popover-shadow);
