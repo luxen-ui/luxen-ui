@@ -65,6 +65,12 @@ export const FORM_TOKEN_GROUPS = {
       highlight: HL,
       touches: 'Placeholder text',
     },
+    '--l-form-control-font-size': {
+      preview: 'input',
+      highlight: '1.375rem',
+      paint: { '--l-form-control-value-color': HL },
+      touches: 'Value text size',
+    },
     '--l-form-control-border-radius': {
       preview: 'input',
       highlight: '9999px',

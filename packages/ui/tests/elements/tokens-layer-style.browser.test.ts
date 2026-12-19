@@ -45,9 +45,15 @@ describe('Luxen tokens sit below any consumer theme', () => {
   it('declares every token inside @layer theme', () => {
     const rules = tokenRules();
     expect(rules.length).toBeGreaterThan(0);
-    const unlayered = rules.filter(
-      (rule) => !(rule.parentRule instanceof CSSLayerBlockRule && rule.parentRule.name === 'theme'),
-    );
+    // An ancestor, not the parent: the touch-screen text size of the form
+    // controls sits in an `@media (pointer: coarse)` inside the layer.
+    const inTheme = (rule: CSSRule): boolean => {
+      for (let parent = rule.parentRule; parent; parent = parent.parentRule) {
+        if (parent instanceof CSSLayerBlockRule) return parent.name === 'theme';
+      }
+      return false;
+    };
+    const unlayered = rules.filter((rule) => !inTheme(rule));
     expect(unlayered.map((rule) => rule.selectorText)).toEqual([]);
   });
 

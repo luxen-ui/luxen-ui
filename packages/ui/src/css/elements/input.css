@@ -66,7 +66,10 @@
     border-radius: var(--border-radius);
     background-color: var(--l-form-control-background-color);
     color: var(--l-form-control-value-color);
+    /* The page's font family, the form-control text size: 14px like a button
+       label, 16px on a touch screen (see the token). */
     font: inherit;
+    font-size: var(--l-form-control-font-size);
     line-height: normal;
     transition-property: border-color, box-shadow, background-color;
     transition-duration: 150ms;
@@ -306,6 +309,8 @@
     border-radius: var(--border-radius);
     background-color: var(--l-form-control-background-color);
     color: var(--l-form-control-value-color);
+    /* The adornment text (a unit, a prefix) matches the value beside it. */
+    font-size: var(--l-form-control-font-size);
     transition-property: border-color, box-shadow, background-color;
     transition-duration: 150ms;
 

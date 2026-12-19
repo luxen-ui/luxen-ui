@@ -186,7 +186,7 @@
       appearance: textfield;
       box-sizing: border-box;
       font-family: inherit;
-      font-size: inherit;
+      font-size: var(--l-form-control-font-size);
       font-variant-numeric: tabular-nums;
       border: 0;
       text-align: center;

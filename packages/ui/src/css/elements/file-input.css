@@ -35,7 +35,7 @@
       justify-self: stretch;
       min-inline-size: 0;
       color: var(--l-form-control-value-color);
-      font-size: var(--l-text-sm);
+      font-size: var(--l-form-control-font-size);
     }
 
     /*
