@@ -39,8 +39,10 @@
   --font-size: var(--l-text-sm);
   --text-color: var(--l-color-text-primary);
   --text-color-hover: var(--text-color);
-  --border-color: var(--l-color-border);
-  --border-color-hover: color-mix(in oklab, var(--l-color-border) 75%, var(--l-color-text-primary));
+  /* The form-control border, through the button tokens: a button beside a
+     field shares its edge (color, width and radius alike). */
+  --border-color: var(--l-button-border-color);
+  --border-color-hover: var(--l-button-border-color-hover);
 
   position: relative;
   display: inline-flex;

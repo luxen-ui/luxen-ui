@@ -26,6 +26,12 @@
      keep its border and focus ring from being clipped. */
   l-button-group .l-button {
     position: relative;
+    /* Seam color: halfway between the segment's border and its own fill. The
+       group keeps the form-control edge outside and lighter divisions inside,
+       still visible in dark mode (less, and the segments merge into one block;
+       more, and the group reads as a grid). On a filled variant (transparent
+       border) it is the fill itself, so no line shows. */
+    --_seam-color: color-mix(in oklab, var(--border-color) 50%, var(--background-color));
   }
 
   l-button-group .l-button:hover,
@@ -64,6 +70,18 @@
       border-start-end-radius: 0;
       border-end-end-radius: 0;
     }
+
+    /* Lighter seams at rest. A segment the user acts on (or a pressed one) is
+       raised over its neighbours and keeps its full border. */
+    & > .l-button:not(:first-child):not(:hover, :active, :focus-visible, [aria-pressed='true']),
+    & > *:not(:first-child) .l-button:not(:hover, :active, :focus-visible, [aria-pressed='true']) {
+      border-inline-start-color: var(--_seam-color);
+    }
+
+    & > .l-button:not(:last-child):not(:hover, :active, :focus-visible, [aria-pressed='true']),
+    & > *:not(:last-child) .l-button:not(:hover, :active, :focus-visible, [aria-pressed='true']) {
+      border-inline-end-color: var(--_seam-color);
+    }
   }
 
   /*
@@ -87,6 +105,16 @@
     & > *:not(:last-child) .l-button {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
+    }
+
+    & > .l-button:not(:first-child):not(:hover, :active, :focus-visible, [aria-pressed='true']),
+    & > *:not(:first-child) .l-button:not(:hover, :active, :focus-visible, [aria-pressed='true']) {
+      border-block-start-color: var(--_seam-color);
+    }
+
+    & > .l-button:not(:last-child):not(:hover, :active, :focus-visible, [aria-pressed='true']),
+    & > *:not(:last-child) .l-button:not(:hover, :active, :focus-visible, [aria-pressed='true']) {
+      border-block-end-color: var(--_seam-color);
     }
   }
 }

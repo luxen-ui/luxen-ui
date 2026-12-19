@@ -1,5 +1,5 @@
 {
-  "$description": "Button component tokens — the shape of every `.l-button`: plain buttons, `l-button-group` and `.l-radio-group` segments, and the actions `l-alert-dialog` renders in its shadow root. Colors stay on the button's own `--background-color` / `--border-color` knobs and the semantic aliases behind them; these tokens carry the geometry a theme changes globally.",
+  "$description": "Button component tokens — the shape of every `.l-button`: plain buttons, `l-button-group` and `.l-radio-group` segments, and the actions `l-alert-dialog` renders in its shadow root. Fill and text colors stay on the button's own knobs and the semantic aliases behind them; these tokens carry what a button shares with the text field beside it — corner, border width and border color — which a theme changes globally.",
   "$extensions": {
     "com.luxen-ui": {
       "tier": "component"
@@ -20,6 +20,16 @@
       "$type": "dimension",
       "$value": "{form.control.border-width}",
       "$description": "Border width of every button. Follows --l-form-control-border-width by default, so a button keeps the same edge as the text field it sits next to (input group, toolbar, form actions). Segmented groups (`l-button-group`, `.l-radio-group` with the button appearance) overlap their neighbours by this width, so the shared border stays single. Set it on its own to decouple buttons from fields."
+    },
+    "border-color": {
+      "$type": "color",
+      "$value": "{form.control.border-color}",
+      "$description": "Border color of a secondary button at rest — the default variant, the segments of `l-button-group` and of `.l-radio-group` with the button appearance, and the `l-alert-dialog` cancel action. Follows --l-form-control-border-color by default (--l-color-border-control), so a button and the text field beside it (input group, toolbar, a filter next to its Apply button) share one edge. A button is identified by its label, so it needs no 3:1 border of its own: set it on its own, e.g. `var(--l-color-border)`, to decouple buttons from fields with a lighter outline. Filled variants (primary, destructive) keep a transparent border whatever the value."
+    },
+    "border-color-hover": {
+      "$type": "color",
+      "$value": "color-mix(in oklab, {button.border-color}, {color.text.primary} 30%)",
+      "$description": "Border color of a hovered secondary button, and of a pressed toggle button or checked button-appearance radio. The resting button border pushed 30% toward the text color — the mix --l-form-control-border-color-hover applies to the field border — so by default it equals the field's hover border, and it follows a re-themed --l-button-border-color: decoupling the rest color decouples the hover too."
     }
   }
 }

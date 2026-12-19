@@ -9,6 +9,7 @@ import { userEvent } from './support/user-event.js';
 // suites load no CSS, so the tokens and the skin are imported here.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/button.css';
+import '../../src/css/elements/input.css';
 import '../../src/html/elements/dropdown/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
 
@@ -114,6 +115,31 @@ describe('A button stays readable (WCAG 1.4.3 / RGAA 3.2)', () => {
       ).toBeGreaterThanOrEqual(3);
     });
   }
+});
+
+// A button sits beside a field in a toolbar, an input group or a form's
+// actions: the two share one edge, so the button reads the field's border.
+describe('A button shares the edge of the field beside it', () => {
+  const borderOf = (el: Element) => parse(getComputedStyle(el).borderTopColor);
+
+  it.each(SCHEMES)('has the text-field border at rest — %s', (scheme: Scheme) => {
+    mount(
+      '<input class="l-input" aria-label="Search"><button class="l-button">Show</button>',
+      scheme,
+    );
+    expect(borderOf(host.querySelector('button')!)).toEqual(borderOf(host.querySelector('input')!));
+  });
+
+  it('has the text-field border on hover', async () => {
+    mount('<input class="l-input" aria-label="Search"><button class="l-button">Show</button>');
+    const [input, button] = [host.querySelector('input')!, host.querySelector('button')!];
+    // Transitions off: the measure is the end color, not a frame of the fade.
+    for (const el of [input, button]) el.style.transition = 'none';
+    await userEvent.hover(input);
+    const field = borderOf(input);
+    await userEvent.hover(button);
+    expect(borderOf(button)).toEqual(field);
+  });
 });
 
 describe('A button that cannot be used looks it', () => {

@@ -80,7 +80,7 @@
     "border": {
       "$type": "color",
       "$value": { "light": "{color.gray.300}", "dark": "{color.gray.600}" },
-      "$description": "Default border for secondary buttons, cards, and any element that needs a thin neutral outline. Visible enough to delimit the element without competing with surrounding content. Not for form controls: their border is what shows a field is there, so they use the stronger --l-color-border-control."
+      "$description": "Default border for cards, list rows, tables and any element that needs a thin neutral outline. Visible enough to delimit the element without competing with surrounding content. Not for form controls: their border is what shows a field is there, so they use the stronger --l-color-border-control — and so do buttons, through --l-button-border-color, so a button keeps the same edge as the field beside it."
     },
     "border-control": {
       "$type": "color",

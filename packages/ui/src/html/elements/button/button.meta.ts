@@ -32,13 +32,15 @@
  * @cssproperty --background-color-active - Background color on press.
  * @cssproperty --text-color - Text color.
  * @cssproperty --text-color-hover - Text color on hover.
- * @cssproperty --border-color - Border color.
- * @cssproperty --border-color-hover - Border color on hover.
+ * @cssproperty [--border-color=var(--l-button-border-color)] - Border color.
+ * @cssproperty [--border-color-hover=var(--l-button-border-color-hover)] - Border color on hover.
  * @cssproperty [--caret-color=color-mix(in oklab, currentColor 80%, transparent)] - Color of the `data-with-caret` chevron. Unset, it is the label color slightly muted, in every variant and on hover. Set it on the button or on an ancestor; forced colors keep the label's system color.
  * @cssproperty [--caret-icon=var(--l-icon-chevron-down)] - Glyph of the `data-with-caret` chevron, as a mask image URL. Set it on the button to swap that chevron, or on an ancestor to swap every caret inside, the native `.l-select` chevrons included; re-skin `--l-icon-chevron-down` on `:root` to change every chevron.
  * @cssproperty [--font-size=0.875rem] - Label font size. Stays 14px across all sizes; override to opt into a larger label.
  * @cssproperty [--l-button-border-radius=var(--l-form-control-border-radius)] - Design token: corner radius of every button, at every size (6px). Follows the text-field radius by default; set it on `:root` to decouple — `0` for square buttons, `var(--l-radius-full)` for pills.
  * @cssproperty [--l-button-border-width=var(--l-form-control-border-width)] - Design token: border width of every button (1px). Follows the text-field border by default; `l-button-group` and button-appearance radio groups overlap their segments by this width.
+ * @cssproperty [--l-button-border-color=var(--l-form-control-border-color)] - Design token: border color of every secondary button. Follows the text-field border by default, so a button and the field beside it share one edge; set it on `:root` to decouple, e.g. `var(--l-color-border)` for a lighter outline.
+ * @cssproperty [--l-button-border-color-hover=color-mix(in oklab, var(--l-button-border-color), var(--l-color-text-primary) 30%)] - Design token: border color of a hovered secondary button, and of a pressed or checked one. The button border pushed toward the text color, like the text-field hover border, so it follows a re-themed `--l-button-border-color`.
  *
  * @example Primary
  * <button class="l-button" data-variant="primary">Save</button>

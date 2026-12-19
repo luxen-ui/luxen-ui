@@ -144,6 +144,8 @@
       column-gap: var(--l-spacing-2);
       padding-block: var(--l-spacing-1);
       padding-inline: var(--l-spacing-3) var(--l-spacing-1);
+      /* A list row, not a control: the lighter neutral outline, not the
+         form-control border the zone and the buttons beside a field use. */
       border: var(--l-form-control-border-width) solid var(--l-color-border);
       border-radius: var(--border-radius);
 
