@@ -1,5 +1,5 @@
 {
-  "$description": "Popover and menu-item component tokens — the panels anchored to a trigger and built on the Popover API (`l-dropdown` and its submenus, `l-popover`, the `l-select` / `l-combobox` listbox, the native `.l-select` picker), and the rows inside them (menu items, listbox options). One source so every anchored panel shares one surface and every menu or listbox row one rhythm. Not used by modal surfaces (`l-dialog`, `l-drawer`). Colors stay semantic aliases (--l-color-surface-overlay, --l-color-border-overlay); these tokens carry the geometry and type.",
+  "$description": "Popover and menu-item component tokens — the panels anchored to a trigger and built on the Popover API (`l-dropdown` and its submenus, `l-popover`, the `l-select` / `l-combobox` listbox, the native `.l-select` picker), and the rows inside them (menu items, listbox options). One source so every anchored panel shares one surface and every menu or listbox row one rhythm. Not used by modal surfaces (`l-dialog`, `l-drawer`). The fill stays the semantic --l-color-surface-overlay, shared with modal surfaces; the border and separator colors are the panels' own.",
   "$extensions": {
     "com.luxen-ui": {
       "tier": "component"
@@ -25,6 +25,16 @@
       "$type": "shadow",
       "$value": "{shadow.md}",
       "$description": "Elevation of a panel anchored to a trigger. Aliases --l-shadow-md so popovers can be re-elevated without moving every medium shadow. Modal surfaces use their own, higher elevation."
+    },
+    "border-color": {
+      "$type": "color",
+      "$value": "{color.border}",
+      "$description": "Border of a panel anchored to a trigger: l-dropdown and its submenus, l-popover, the l-select and l-combobox listbox, the native .l-select picker. The light neutral outline, not the form-control border of the trigger: a panel is a surface identified by its fill, shadow and items, so it needs no 3:1 edge (WCAG 1.4.11), and a dark frame around a large panel weighs it down. The panel stays lighter than a trigger drawn with the form-control border; its shadow sets it apart. Set it on its own to re-theme every panel edge; --l-popover-divider-color follows."
+    },
+    "divider-color": {
+      "$type": "color",
+      "$value": "color-mix(in oklab, {popover.border-color} 50%, {color.surface-overlay})",
+      "$description": "Separator inside a panel anchored to a trigger: the <hr> and <l-divider> slotted into l-dropdown and its submenus, and the line under the l-select search field. The panel border mixed halfway into the panel fill — the rule l-button-group uses for its seams — so a separator always weighs half the panel edge and follows a re-themed --l-popover-border-color. Gives 1.2:1 on white in light mode and 1.4:1 on the overlay surface in dark mode: a structure cue, not a boundary, so it needs no 3:1 (WCAG 1.4.11)."
     },
     "font-size": {
       "$type": "dimension",

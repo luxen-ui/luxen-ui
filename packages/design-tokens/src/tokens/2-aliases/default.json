@@ -95,11 +95,6 @@
       "$value": { "light": "{color.gray.300}", "dark": "{color.gray.600}" },
       "$description": "Subtle border or ring for interactive elements like close buttons, toggles, and icon buttons on hover. Provides low-contrast visual feedback without competing with primary content."
     },
-    "border-overlay": {
-      "$type": "color",
-      "$value": "{color.border}",
-      "$description": "Border for floating surfaces like popovers, dropdowns, menus, tooltips, and combobox listboxes. Aliases --l-color-border so overlays stay visually consistent with form controls, but exposed as a separate semantic so consumers can soften overlay borders independently if needed. Pairs with --l-color-surface-overlay."
-    },
     "border-disabled": {
       "$type": "color",
       "$value": { "light": "{color.gray.300}", "dark": "{color.gray.700}" },
@@ -108,7 +103,7 @@
     "divider": {
       "$type": "color",
       "$value": { "light": "{color.gray.200}", "dark": "{color.gray.700}" },
-      "$description": "Subtle divider line for separating content sections, list items, and card groups. Lighter than --l-color-border to avoid visual competition with interactive element borders."
+      "$description": "Subtle divider line for separating content sections, list items, and card groups. Lighter than --l-color-border to avoid visual competition with interactive element borders. Inside a panel anchored to a trigger, separators use --l-popover-divider-color instead."
     },
 
     "bg": {

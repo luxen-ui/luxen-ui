@@ -15,6 +15,7 @@
  *                 label   → the label text of every row
  *               and, for the icon tokens, each element drawing the icon:
  *                 caret, marker, picker, menuItem / menuLabel, tree, close
+ *   separator → (optional) for the menu preview, a separator between the rows
  *   legend    → (optional) Default-cell caption, when the raw value is
  *               unreadable (an icon's data URI)
  *   touches   → short caption naming the affected part
@@ -83,6 +84,17 @@ export const COMPONENT_TOKEN_SPEC = {
     preview: 'menu',
     highlight: `0 10px 24px -2px ${HL}`,
     touches: 'Panel elevation',
+  },
+  '--l-popover-border-color': {
+    preview: 'menu',
+    highlight: HL,
+    touches: 'Panel edge',
+  },
+  '--l-popover-divider-color': {
+    preview: 'menu',
+    highlight: HL,
+    separator: true,
+    touches: 'Separators inside the panel',
   },
   '--l-popover-font-size': {
     preview: 'menu',

@@ -93,15 +93,9 @@ export const COLOR_TOKEN_SPEC = {
   '--l-color-border': { preview: 'fields', highlight: HL, touches: 'Button edge' },
   '--l-color-border-control': { preview: 'fields', highlight: HL, touches: 'Field edge' },
   '--l-color-border-interactive': { preview: 'kbd', highlight: HL, touches: 'Key caps, rings' },
-  '--l-color-border-overlay': {
-    preview: 'menu',
-    highlight: HL,
-    touches: 'Menu and popover edge',
-    height: '7.5rem',
-  },
   '--l-color-border-disabled': { preview: 'disabled', highlight: HL, touches: 'Disabled border' },
   '--l-color-divider': {
-    preview: 'menu',
+    preview: 'rows',
     highlight: HL,
     touches: 'Separator line',
     height: '7.5rem',

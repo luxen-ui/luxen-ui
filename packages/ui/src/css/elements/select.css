@@ -11,7 +11,7 @@
      l-textarea) through the --l-form-control-* tokens;
    - the picker (::picker(select)) and its items mirror the l-dropdown panel
      through the --l-popover-* / --l-menu-item-* tokens (plus --l-color-surface-overlay /
-     --l-color-border-overlay). */
+     --l-popover-border-color). */
 
 /* Layer order (theme < base < components), declared once in _layers.css. */
 @import '../_layers.css';
@@ -200,7 +200,7 @@
     max-inline-size: min(90vw, 22rem);
     padding: var(--l-popover-padding);
     margin-block-start: 0.25rem;
-    border: 1px solid var(--l-color-border-overlay);
+    border: 1px solid var(--l-popover-border-color);
     border-radius: var(--l-popover-border-radius);
     background: var(--l-color-surface-overlay);
     color: var(--l-color-text-primary);

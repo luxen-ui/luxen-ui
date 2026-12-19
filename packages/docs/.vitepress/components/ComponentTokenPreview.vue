@@ -39,7 +39,7 @@ const rootStyle = computed(() => ({
 /** Copies the l-dropdown panel (menu-panel.css). */
 const panelStyle = {
   padding: 'var(--l-popover-padding)',
-  border: '1px solid var(--l-color-border-overlay)',
+  border: '1px solid var(--l-popover-border-color)',
   borderRadius: 'var(--l-popover-border-radius)',
   background: 'var(--l-color-surface-overlay)',
   color: 'var(--l-color-text-primary)',
@@ -67,7 +67,7 @@ const menuItems = [
 const iconMenuStyle = {
   inlineSize: '9rem',
   padding: '0.25rem',
-  border: '1px solid var(--l-color-border-overlay)',
+  border: '1px solid var(--l-popover-border-color)',
   borderRadius: 'var(--l-popover-border-radius)',
   background: 'var(--l-color-surface-overlay)',
 };
@@ -128,18 +128,26 @@ const bubbleStyle = computed(() => ({
       class="w-max"
       :style="[panelStyle, paint('panel')]"
     >
-      <l-dropdown-item
+      <template
         v-for="(item, i) in menuItems"
         :key="item.label"
-        :style="[paint('rowHost'), i === 0 ? hoveredRow : null, i === 0 ? paint('row') : null]"
       >
-        <l-icon
-          slot="prefix"
-          :name="item.icon"
-          :style="paint('content')"
+        <!-- Copies the menu-panel.css separator: bleeds through the panel padding. -->
+        <div
+          v-if="i > 0 && spec.separator"
+          class="-mx-(--l-popover-padding) my-(--l-popover-padding) h-px bg-(--l-popover-divider-color)"
         />
-        <span :style="[paint('content'), paint('label')]">{{ item.label }}</span>
-      </l-dropdown-item>
+        <l-dropdown-item
+          :style="[paint('rowHost'), i === 0 ? hoveredRow : null, i === 0 ? paint('row') : null]"
+        >
+          <l-icon
+            slot="prefix"
+            :name="item.icon"
+            :style="paint('content')"
+          />
+          <span :style="[paint('content'), paint('label')]">{{ item.label }}</span>
+        </l-dropdown-item>
+      </template>
     </div>
 
     <!-- Icons: the real elements that draw the token, stacked to fit a cell and

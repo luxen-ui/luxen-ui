@@ -246,10 +246,10 @@ The design tokens stylesheet is a **required** dependency of every element — `
 
 ```css
 /* Good */
-border: 1px solid var(--l-color-border-overlay);
+border: 1px solid var(--l-popover-border-color);
 
 /* Avoid — the token always resolves; the fallback is dead code */
-border: 1px solid var(--l-color-border-overlay, light-dark(#e5e7eb, #374151));
+border: 1px solid var(--l-popover-border-color, light-dark(#e5e7eb, #374151));
 ```
 
 A fallback is worse than dead code: it silently masks a typo'd or renamed token. (Dropdown and popover panels once referenced a non-existent `--l-color-bg-surface` and rendered with their `Canvas` fallback instead of the intended `--l-color-surface-overlay` — the bug was invisible until the fallbacks were removed.) When adding a token reference, verify the name exists in `@luxen-ui/design-tokens` rather than guarding it.

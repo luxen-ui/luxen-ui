@@ -66,7 +66,7 @@ function collectRefs(value, dictionary, acc = new Set()) {
     for (const ref of refs) {
       if (acc.has(ref.name)) continue;
       acc.add(ref.name);
-      // Walk transitively (border-overlay → border → gray.300, etc.)
+      // Walk transitively (popover.divider-color → popover.border-color → border → gray.300, etc.)
       collectRefs(ref.original.$value, dictionary, acc);
     }
   } else if (value && typeof value === 'object') {

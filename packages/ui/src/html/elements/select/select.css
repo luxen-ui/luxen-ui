@@ -99,7 +99,7 @@
 .search-row {
   flex: none;
   padding: 0.375rem;
-  border-block-end: 1px solid var(--l-color-border-overlay);
+  border-block-end: 1px solid var(--l-popover-divider-color);
 }
 
 .search {
