@@ -106,6 +106,10 @@
        be raised or its border and focus ring get clipped. */
     & > .l-button {
       position: relative;
+      /* Seam color — see button-group.css: the border blended into the fill,
+         lighter than the form-control edge outside, invisible on a filled
+         variant. */
+      --_seam-color: color-mix(in oklab, var(--border-color) 50%, var(--background-color));
     }
 
     & > .l-button:hover,
@@ -192,6 +196,16 @@
       border-start-end-radius: 0;
       border-end-end-radius: 0;
     }
+
+    /* Lighter seams at rest; a hovered, checked or focused segment is raised
+       and keeps its full border. */
+    & > .l-button + .l-button:not(:hover, :has(:checked), :has(:focus-visible)) {
+      border-inline-start-color: var(--_seam-color);
+    }
+
+    & > .l-button:has(+ .l-button):not(:hover, :has(:checked), :has(:focus-visible)) {
+      border-inline-end-color: var(--_seam-color);
+    }
   }
 
   .l-radio-group[data-appearance='button'][data-orientation='vertical'] {
@@ -204,6 +218,14 @@
     & > .l-button:has(+ .l-button) {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
+    }
+
+    & > .l-button + .l-button:not(:hover, :has(:checked), :has(:focus-visible)) {
+      border-block-start-color: var(--_seam-color);
+    }
+
+    & > .l-button:has(+ .l-button):not(:hover, :has(:checked), :has(:focus-visible)) {
+      border-block-end-color: var(--_seam-color);
     }
   }
 }

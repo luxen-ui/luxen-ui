@@ -31,9 +31,11 @@
     gap: var(--l-spacing-0_5);
     background: var(--l-color-bg-fill-neutral-subtle);
     border-radius: var(--border-radius, var(--l-radius-lg));
-    /* Match the form-control border (--l-color-border, as used by .l-button,
-       l-select, and l-input) so the track lines up with dropdowns in a toolbar
-       — not the lighter --l-color-divider that enclosed tabs use. */
+    /* A light neutral outline, not the form-control border of the fields and
+       buttons beside it: the track has its own fill, so it needs no 3:1 edge to
+       be seen (WCAG 1.4.11 asks it of the pill that shows the selection, not of
+       the track), and the darker border weighed it down. Stronger than the
+       --l-color-divider that enclosed tabs use. */
     box-shadow: inset 0 0 0 1px var(--l-color-border);
 
     /* Sliding pill behind the selected segment. Positioned by JS via
