@@ -157,6 +157,27 @@ declare module 'react' {
 
 :::
 
+## Set the language
+
+The elements’ labels (“Loading”, “Next slide”) are in English. To translate them, import a translation (`fr`, `ko`) and set `lang` on `<html>`. The calendar’s dates follow `lang` with no import.
+
+::: code-group
+
+```ts [src/luxen.ts]
+import 'luxen-ui/translations/fr'; // [!code ++]
+import 'luxen-ui/badge';
+```
+
+<!-- prettier-ignore -->
+```tsx [src/routes/__root.tsx]
+{/* [!code --:1] */}
+<html lang="en">
+{/* [!code ++:1] */}
+<html lang="fr">
+```
+
+:::
+
 ## Use the elements
 
 ::: code-group
