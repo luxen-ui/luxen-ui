@@ -15,6 +15,13 @@ const ko: LuxenTranslation = {
 
   showPassword: '비밀번호 표시',
 
+  // Korean marks no plural here: one sentence for one file or several.
+  dropFiles: () => '파일을 여기에 놓거나 클릭하여 찾아보세요',
+  selectedFiles: '선택한 파일',
+  removeFile: (name) => `${name} 제거`,
+  fileTypeNotAccepted: '허용되지 않는 파일 형식',
+  fileTooLarge: (maxSize) => `${maxSize} 초과`,
+
   increaseValue: '값 늘리기',
   decreaseValue: '값 줄이기',
 

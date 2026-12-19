@@ -14,6 +14,7 @@ import '../../src/css/elements/select.css';
 import '../../src/css/elements/input.css';
 import '../../src/css/elements/close-button/ring.css';
 import '../../src/css/elements/number-input/default.css';
+import '../../src/css/elements/file-input.css';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/combobox/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
@@ -21,6 +22,7 @@ import '../../src/html/elements/tree/index.js';
 import '../../src/html/elements/tree-item/index.js';
 import '../../src/html/elements/number-input/index.js';
 import '../../src/html/elements/input-group/index.js';
+import '../../src/html/elements/file-input/index.js';
 import type { LitElement } from 'lit';
 
 const SENTINEL = {
@@ -191,6 +193,23 @@ describe('A brand re-skins a system icon once, on :root', () => {
     it('paints the .l-close button', async () => {
       const button = await mount('<button class="l-close" aria-label="Close"></button>', 'button');
       expect(maskOf(button, '::after')).toContain(SENTINEL.close);
+    });
+
+    it('paints the remove button of an l-file-input row', async () => {
+      const el = await mount<LitElement>(
+        '<l-file-input><input type="file" aria-label="Floor plan" /></l-file-input>',
+        'l-file-input',
+      );
+      // A file reaches the list by a drop: no automation protocol drags one from the OS.
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(['plan'], 'floor-plan.png', { type: 'image/png' }));
+      el.querySelector('input')!.dispatchEvent(
+        new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }),
+      );
+      await el.updateComplete;
+      expect(maskOf(el.querySelector('.l-file-input-remove')!, '::before')).toContain(
+        SENTINEL.close,
+      );
     });
 
     it('paints the clear action of l-select, inside its shadow root', async () => {

@@ -15,6 +15,13 @@ const en: LuxenTranslation = {
 
   showPassword: 'Show password',
 
+  dropFiles: (multiple) =>
+    multiple ? 'Drop files here or click to browse' : 'Drop a file here or click to browse',
+  selectedFiles: 'Selected files',
+  removeFile: (name) => `Remove ${name}`,
+  fileTypeNotAccepted: 'File type not accepted',
+  fileTooLarge: (maxSize) => `Larger than ${maxSize}`,
+
   increaseValue: 'Increase value',
   decreaseValue: 'Decrease value',
 

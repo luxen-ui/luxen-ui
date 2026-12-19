@@ -1,0 +1,39 @@
+<form
+  method="post"
+  enctype="multipart/form-data"
+  class="grid max-w-md gap-4"
+  onsubmit="
+    event.preventDefault();
+    const file = new FormData(event.target).get('price-list');
+    alert('price-list = ' + file.name);
+  "
+>
+  <l-form-field class="w-full">
+    <label>Price list</label>
+    <l-file-input max-size="10MB">
+      <input
+        type="file"
+        name="price-list"
+        accept=".csv,.xlsx"
+        required
+      />
+    </l-file-input>
+    <p class="l-hint">CSV or Excel, up to 10 MB. The first row holds the column names.</p>
+    <p class="l-error">Choose a CSV or Excel file of 10 MB or less.</p>
+  </l-form-field>
+  <div class="flex justify-end gap-2">
+    <button
+      type="reset"
+      class="l-button"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      class="l-button"
+      data-variant="primary"
+    >
+      Import
+    </button>
+  </div>
+</form>

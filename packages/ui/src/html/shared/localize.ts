@@ -52,6 +52,13 @@ export interface LuxenTranslation {
   // input-group
   showPassword?: string;
 
+  // file-input
+  dropFiles?: (multiple: boolean) => string;
+  selectedFiles?: string;
+  removeFile?: (name: string) => string;
+  fileTypeNotAccepted?: string;
+  fileTooLarge?: (maxSize: string) => string;
+
   // number-input
   increaseValue: string;
   decreaseValue: string;

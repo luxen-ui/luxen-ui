@@ -16,6 +16,7 @@ export type ElementBaseName =
   | 'dropdown'
   | 'dropdown-item'
   | 'dropdown-label'
+  | 'file-input'
   | 'form-field'
   | 'icon'
   | 'input-group'

@@ -187,6 +187,14 @@
       "subItemOf": "dropdown"
     },
     {
+      "name": "file-input",
+      "displayName": "File input",
+      "kind": "element",
+      "type": "progressive",
+      "inSkill": true,
+      "inMockups": true
+    },
+    {
       "name": "form-field",
       "displayName": "Form field",
       "kind": "element",
