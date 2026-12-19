@@ -95,6 +95,7 @@ const ko: LuxenTranslation = {
   nextYear: '다음 연도',
   chooseMonth: '월 선택',
   chooseYear: '연도 선택',
+  chooseStartDate: '시작 날짜를 선택하세요',
   chooseEndDate: '종료 날짜를 선택하세요',
   marked: '표시됨',
   week: '주',

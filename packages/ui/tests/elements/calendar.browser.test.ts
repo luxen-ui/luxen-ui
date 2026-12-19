@@ -390,6 +390,79 @@ describe('A user picks a range with two clicks', () => {
   });
 });
 
+describe('A user sets one end of a range', () => {
+  const ONE_END = (end: string) =>
+    `<l-calendar selection="range" range-end="${end}" value="2026-12-07/2026-12-11"></l-calendar>`;
+  const band = () =>
+    Array.from(el().shadowRoot!.querySelectorAll('td[data-band]')).map((td) =>
+      td.getAttribute('data-date'),
+    );
+  const prompt = () => el().shadowRoot!.querySelector('[aria-live]')!.textContent ?? '';
+
+  it('moves the start with one click, keeping the end, and fires change and select', async () => {
+    await mount(ONE_END('start'));
+    const changes = record<CalendarChangeEvent>('change');
+    const selects = record<CalendarSelectEvent>('select');
+    await userEvent.click(day('Thursday, 3 December 2026').element());
+    await settle();
+    expect(el().value).toBe('2026-12-03/2026-12-11');
+    expect(changes.map((e) => e.value)).toEqual(['2026-12-03/2026-12-11']);
+    expect(selects.map((e) => e.value)).toEqual(['2026-12-03/2026-12-11']);
+  });
+
+  it('moves the end with one click, keeping the start', async () => {
+    await mount(ONE_END('end'));
+    await userEvent.click(day('Thursday, 17 December 2026').element());
+    await settle();
+    expect(el().value).toBe('2026-12-07/2026-12-17');
+  });
+
+  it('selects the day alone when it falls past the other end', async () => {
+    await mount(ONE_END('start'));
+    await userEvent.click(day('Thursday, 17 December 2026').element());
+    await settle();
+    expect(el().value).toBe('2026-12-17/2026-12-17');
+
+    el().rangeEnd = 'end';
+    await settle();
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    await settle();
+    expect(el().value).toBe('2026-12-10/2026-12-10');
+  });
+
+  it('selects the day alone when there is no range yet', async () => {
+    await mount(`<l-calendar selection="range" range-end="end" month="2026-12"></l-calendar>`);
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    await settle();
+    expect(el().value).toBe('2026-12-10/2026-12-10');
+  });
+
+  it('previews the range the day under the pointer would give, without selecting it', async () => {
+    await mount(ONE_END('end'));
+    await userEvent.hover(day('Monday, 14 December 2026').element());
+    await settle();
+    expect(band()).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+      '2026-12-14',
+    ]);
+    expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(5);
+  });
+
+  it('says which end the next click sets', async () => {
+    await mount(ONE_END('start'));
+    expect(prompt()).toContain('Choose the start date');
+    el().rangeEnd = 'end';
+    await settle();
+    expect(prompt()).toContain('Choose the end date');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Limits and marks
 // ---------------------------------------------------------------------------

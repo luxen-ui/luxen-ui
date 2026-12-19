@@ -74,6 +74,7 @@ const monthFromIndex = (index: number) =>
 const YEAR_REACH = 100;
 
 export type CalendarSelection = 'single' | 'range';
+export type CalendarRangeEnd = '' | 'start' | 'end';
 
 /**
  * @summary A month grid to pick a date or a range of dates.
@@ -115,6 +116,28 @@ export class Calendar extends LuxenElement {
 
   private get _range(): boolean {
     return this.selection === 'range';
+  }
+
+  /**
+   * With `selection="range"`, the end of the range a click sets: `start` or
+   * `end`, the other end staying. A click past the other end selects that day
+   * alone. Empty: two clicks pick a whole range.
+   */
+  @property({ attribute: 'range-end', reflect: true })
+  accessor rangeEnd: CalendarRangeEnd = '';
+
+  /** A click sets one end of the range, rather than starting a new one. */
+  private get _oneEnd(): boolean {
+    return this._range && (this.rangeEnd === 'start' || this.rangeEnd === 'end');
+  }
+
+  /** The range a click on `date` gives when it sets one end. */
+  private _withEnd(date: string): [string, string] {
+    const range = parseRange(this.value);
+    if (!range) return [date, date];
+    const [start, end] = range;
+    if (this.rangeEnd === 'start') return date <= end ? [date, end] : [date, date];
+    return date >= start ? [start, date] : [date, date];
   }
 
   /**
@@ -190,6 +213,7 @@ export class Calendar extends LuxenElement {
 
   override willUpdate(changed: PropertyValues<this>) {
     if (changed.has('marks')) this._markSet = new Set(this.marks);
+    if (changed.has('rangeEnd') && this._oneEnd) this._pending = '';
     if (changed.has('selection') && changed.get('selection') !== undefined) {
       this._pending = '';
       // A value of the other mode reads as nothing: drop it rather than keep it hidden.
@@ -317,6 +341,10 @@ export class Calendar extends LuxenElement {
       this._commit(date);
       return;
     }
+    if (this._oneEnd) {
+      this._commit(this._withEnd(date).join('/'));
+      return;
+    }
     if (!this._pending) {
       this._pending = date;
       this._hover = date;
@@ -411,6 +439,11 @@ export class Calendar extends LuxenElement {
     return direction < 0 ? lo > this._minMonth : hi < this._maxMonth;
   }
 
+  /** The grid previews the range under the pointer or the keyboard: a pending range, or one end to set. */
+  private get _previewing(): boolean {
+    return Boolean(this._pending) || this._oneEnd;
+  }
+
   // ─── keyboard ────────────────────────────────────────────────────
 
   private _onKeydown = (event: KeyboardEvent) => {
@@ -484,7 +517,7 @@ export class Calendar extends LuxenElement {
     }
     next = clamp(next, this._lo, this._hi);
     this._focus = next;
-    if (this._pending) this._hover = next;
+    if (this._previewing) this._hover = next;
     this._goToMonth(monthOf(next));
     return true;
   }
@@ -644,11 +677,19 @@ export class Calendar extends LuxenElement {
           class=${cls('visually-hidden')}
           aria-live="polite"
         >
-          ${heading}${this._pending ? html`. ${term.term('chooseEndDate')}` : nothing}
+          ${heading}${this._prompt()}
         </div>
         ${this._view === 'days' ? this._renderDays(lang) : this._renderZoomed(lang)}
       </div>
     `;
+  }
+
+  /** What the next click picks, read after the month: the end of a pending range, or the end to set. */
+  private _prompt() {
+    if (this._pending || (this._oneEnd && this.rangeEnd === 'end')) {
+      return html`. ${this._localize.term('chooseEndDate')}`;
+    }
+    return this._oneEnd ? html`. ${this._localize.term('chooseStartDate')}` : nothing;
   }
 
   private _renderDays(lang: string): TemplateResult {
@@ -672,16 +713,18 @@ export class Calendar extends LuxenElement {
       ? weeks
       : weeks.filter((week) => week.some((date) => monthOf(date) === this.month));
 
-    // What the grid paints as selected: the pending range preview, or the value.
-    let lo = '';
-    let hi = '';
+    // What the grid paints: the pending range preview, the range a click on
+    // the hovered day would give, or the value. What it marks selected: the
+    // pending day, or the value.
+    let [selLo, selHi] = ['', ''];
+    if (this._range) [selLo, selHi] = parseRange(this.value) ?? ['', ''];
+    else if (isDate(this.value)) selLo = selHi = this.value;
+    let [lo, hi] = [selLo, selHi];
     if (this._pending) {
       const end = this._hover || this._pending;
       [lo, hi] = this._pending <= end ? [this._pending, end] : [end, this._pending];
-    } else if (this._range) {
-      [lo, hi] = parseRange(this.value) ?? ['', ''];
-    } else if (isDate(this.value)) {
-      lo = hi = this.value;
+    } else if (this._oneEnd && this._hover && !this._isDisabled(this._hover)) {
+      [lo, hi] = this._withEnd(this._hover);
     }
 
     const now = today();
@@ -701,7 +744,7 @@ export class Calendar extends LuxenElement {
         aria-multiselectable=${this._range ? 'true' : nothing}
         @keydown=${this._onGridKeydown}
         @pointerleave=${() => {
-          if (this._pending) this._hover = '';
+          if (this._previewing) this._hover = '';
         }}
       >
         <thead>
@@ -744,7 +787,9 @@ export class Calendar extends LuxenElement {
                   const marked = this._markSet.has(date);
                   const inBand = Boolean(lo) && date >= lo && date <= hi;
                   const end = inBand && (date === lo || date === hi);
-                  const selected = this._pending ? date === this._pending : inBand;
+                  const selected = this._pending
+                    ? date === this._pending
+                    : Boolean(selLo) && date >= selLo && date <= selHi;
                   const time = Temporal.PlainDate.from(date);
                   return html`
                     <td
@@ -758,11 +803,11 @@ export class Calendar extends LuxenElement {
                       ?data-band=${inBand && lo !== hi}
                       ?data-start=${inBand && date === lo && lo !== hi}
                       ?data-end=${inBand && date === hi && lo !== hi}
-                      ?data-preview=${Boolean(this._pending)}
+                      ?data-preview=${this._previewing}
                       ?data-outside=${monthOf(date) !== this.month}
                       @click=${() => this._pickDay(date)}
                       @pointerenter=${() => {
-                        if (this._pending) this._hover = date;
+                        if (this._previewing) this._hover = date;
                       }}
                     >
                       <span
