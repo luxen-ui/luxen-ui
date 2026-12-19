@@ -47,6 +47,7 @@ Visit https://luxen-ui.com to explore the documentation.
 | Dropdown          | `<l-dropdown>`          | ⬢ Custom HTML Element (with Shadow DOM) |
 | Dropdown item     | `<l-dropdown-item>`     | ⬢ Custom HTML Element (with Shadow DOM) |
 | Dropdown label    | `<l-dropdown-label>`    | ⬢ Custom HTML Element (with Shadow DOM) |
+| File input        | `<l-file-input>`        | ⬡ Progressive Custom HTML Element       |
 | Form field        | `<l-form-field>`        | ⬡ Progressive Custom HTML Element       |
 | Icon              | `<l-icon>`              | ⬢ Custom HTML Element (with Shadow DOM) |
 | Input             | `<input>`               | ⏣ Native HTML Element                   |

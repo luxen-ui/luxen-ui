@@ -112,7 +112,10 @@ mistake this order prevents.
    - **Fit 343px.** At 375px the element must fit in the figure, or its badges
      are cut at the edge: drop to fewer items (`--digits: 4` on the OTP input,
      not six cells). Set a width (`w-64`) on an element that would take the
-     whole line: the longest name needs room beside it.
+     whole line: the longest name needs room beside it. A width that suits
+     the wide figure but not 343px takes a breakpoint (`w-64 sm:w-80` on the
+     file input keeps its instruction on one line without cutting the
+     badges at 375px).
    - **Show what a default hides**: a property whose default paints nothing
      gets a visible value (`[--shadow:var(--l-shadow-lg)]` on the dialog,
      `[--sub-row-indent:1.5rem]` on the data table, `--row-stripe-color` on

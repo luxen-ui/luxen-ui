@@ -40,6 +40,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   dropdown: 'Dropdown',
   'dropdown-item': 'DropdownItem',
   'dropdown-label': 'DropdownLabel',
+  'file-input': 'FileInput',
   'form-field': 'FormField',
   icon: 'Icon',
   'input-group': 'InputGroup',

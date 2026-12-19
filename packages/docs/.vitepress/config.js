@@ -250,6 +250,7 @@ export default defineConfig({
         el('Form field', 'l-form-field', 'form-field'),
         el('Checkbox', 'input', 'checkbox'),
         el('Combobox', 'l-combobox', 'combobox'),
+        el('File input', 'l-file-input', 'file-input'),
         el('Input', 'input', 'input'),
         el('Number input', 'l-number-input', 'number-input'),
         el('OTP input', 'l-otp-input', 'otp-input'),
