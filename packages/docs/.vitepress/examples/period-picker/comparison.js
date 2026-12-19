@@ -2,13 +2,15 @@ import { comparisonPeriod, formatPeriod, parsePeriod } from 'luxen-ui/period-pic
 
 // A year's previous period is the previous year: it keeps the generic name.
 const UNITS = { month: 'month', quarter: 'quarter', half: 'half-year' };
-// Days named as the picker names a range: “December 1 – 17, 2025”.
+// Days named as the picker names a range: “October 1 – December 17, 2025”.
 const daysOf = ({ start, end }) => formatPeriod(`${start}/${end}`);
 
-// A comparison field after the period: “vs Q4 2025”, or “Compare” while off.
+// The second segment of the period control: “Compare” while off, else
+// “Compared with” and the period compared against.
 export function comparePeriods(header, mode = 'previous-year') {
   const picker = header.querySelector('l-period-picker');
   const menu = header.querySelector('l-dropdown');
+  const trigger = menu.querySelector('[slot="trigger"]');
   const item = (value) => menu.querySelector(`[value="${value}"]`);
 
   // Why the period has no previous period to compare with, or '' when it has one.
@@ -20,12 +22,18 @@ export function comparePeriods(header, mode = 'previous-year') {
     return '';
   };
 
-  // The period compared against, a calendar one named whole: “Q4 2025”.
+  // A rolling or custom period has no name: it goes by its days.
   const daysNamed = (period) => period.kind === 'rolling' || period.kind === 'range';
+  // The period compared against: a calendar one by its name, “Q4 2025”, even
+  // while in progress.
   const nameOf = (period, value) =>
     daysNamed(period)
       ? daysOf(picker.comparisonPeriod(value))
       : formatPeriod(comparisonPeriod(picker.value, value, { max: '9999-12-31' }).value);
+  // In the menu, the exact days once the period is in progress: it is then
+  // compared day for day, and “Q4 2025” covers only October 1 – December 17.
+  const suffixOf = (period, value) =>
+    picker.inProgress ? daysOf(picker.comparisonPeriod(value)) : nameOf(period, value);
 
   const update = () => {
     const period = parsePeriod(picker.value);
@@ -42,28 +50,24 @@ export function comparePeriods(header, mode = 'previous-year') {
     for (const value of ['previous-year', 'previous-period']) {
       const suffix = item(value).querySelector('[slot="suffix"]');
       suffix.textContent =
-        value === 'previous-period' && issue ? issue : period ? nameOf(period, value) : '';
+        value === 'previous-period' && issue ? issue : period ? suffixOf(period, value) : '';
     }
     item(mode).checked = true;
 
-    // On, it looks like the period field; off, it offers to compare.
-    header.querySelector('.compare-versus').hidden = !on;
-    header.querySelector('.compare-prefix').hidden = !on;
-    header.querySelector('.compare-icon').name = on
-      ? 'lucide:calendar-range'
-      : 'lucide:arrow-right-left';
-    header.querySelector('.compare-text').textContent = on ? nameOf(period, mode) : 'Compare';
-    // A period in progress is compared day for day: “Q4 2025” then covers only Oct 1 – Dec 17.
-    // Its field already shows the days of a rolling or custom period.
-    const partial = on && picker.inProgress && !daysNamed(period);
-    const days = header.querySelector('.compare-days');
-    days.hidden = !partial;
-    days.textContent = partial ? `Compared with ${daysOf(picker.comparisonPeriod(mode))}` : '';
+    // On, the pill takes the icon's place and the name reads as the period's.
+    trigger.querySelector('.compare-icon').hidden = on;
+    trigger.querySelector('.compare-pill').hidden = !on;
+    const text = trigger.querySelector('.compare-text');
+    text.classList.toggle('font-semibold', on);
+    text.textContent = on ? nameOf(period, mode) : 'Compare';
   };
 
   menu.addEventListener('select', (event) => {
     mode = event.item.value;
     update();
+    // One choice is enough: a radio item would keep the menu open.
+    menu.hide();
+    trigger.focus();
   });
   picker.addEventListener('change', update);
 

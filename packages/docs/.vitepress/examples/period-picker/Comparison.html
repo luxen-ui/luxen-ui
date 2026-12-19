@@ -1,65 +1,69 @@
 <div class="period-comparison flex w-full flex-col gap-3">
-  <!-- The header bar: when at the start, what at the end. -->
+  <!-- The header bar: the period and its comparison first, the filters next. -->
   <div
     class="flex flex-wrap items-center gap-2 rounded-[var(--l-radius-md)] border border-divider bg-[var(--l-color-bg-fill-neutral-soft)] px-4 py-3"
   >
-    <!-- When: the period and what it is compared with. -->
-    <div class="flex flex-wrap items-center gap-2">
+    <!-- One control in two segments: their borders overlap into one seam, and
+         the hovered or focused segment comes forward with its whole border. -->
+    <div class="flex max-w-full items-stretch">
       <l-period-picker
         value="2026-Q4"
         max="2026-12-17"
-        class="w-auto max-w-full [&::part(label)]:font-semibold [&::part(trigger)]:bg-[var(--l-color-bg-fill-secondary)] [&::part(trigger)]:transition-colors [&::part(trigger):hover]:bg-[color-mix(in_oklab,var(--l-color-bg-fill-secondary)_90%,var(--l-color-text-primary))]"
+        class="relative w-auto max-w-full hover:z-1 focus-within:z-2 [&::part(label)]:font-semibold [&::part(trigger)]:rounded-e-none"
       ></l-period-picker>
-      <!-- “vs” wraps with the comparison, never alone. -->
-      <div class="flex items-center gap-2">
-        <span class="compare-versus text-sm text-secondary">vs</span>
-        <l-dropdown>
-          <button
-            slot="trigger"
-            class="compare l-button max-w-full justify-start after:ms-auto"
-            data-with-caret
+      <l-dropdown
+        class="relative -ms-[var(--l-form-control-border-width)] min-w-0 hover:z-1 focus-within:z-2"
+      >
+        <!-- A field's fill, size and weight, so both segments read as one. -->
+        <button
+          slot="trigger"
+          class="compare l-button max-w-full rounded-s-none font-normal [--background-color-active:var(--l-form-control-background-color)] [--background-color-hover:var(--l-form-control-background-color)] [--background-color:var(--l-form-control-background-color)] [--font-size:var(--l-form-control-font-size)] [--height:var(--l-form-control-height)]"
+          data-with-caret
+        >
+          <l-icon
+            class="compare-icon text-[var(--l-form-control-placeholder-color)]"
+            name="lucide:arrow-right-left"
+          ></l-icon>
+          <!-- The only tinted part: a neutral pill that says the comparison is on. -->
+          <span
+            class="compare-pill rounded-full bg-[var(--l-color-bg-fill-neutral-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--l-color-text-neutral)]"
+            hidden
           >
-            <l-icon
-              class="compare-icon text-[var(--l-form-control-placeholder-color)]"
-              name="lucide:arrow-right-left"
-            ></l-icon>
-            <span class="truncate">
-              <span class="compare-prefix sr-only">Compared with</span>
-              <span class="compare-text">Compare</span>
-            </span>
-          </button>
-          <l-dropdown-item
-            type="radio"
-            value="none"
-            checked
-          >
-            Don’t compare
-          </l-dropdown-item>
-          <l-dropdown-item
-            type="radio"
-            value="previous-year"
-          >
-            Previous year
-            <span
-              slot="suffix"
-              class="text-xs text-secondary"
-            ></span>
-          </l-dropdown-item>
-          <l-dropdown-item
-            type="radio"
-            value="previous-period"
-          >
-            <span class="previous-label">Previous period</span>
-            <span
-              slot="suffix"
-              class="text-xs text-secondary"
-            ></span>
-          </l-dropdown-item>
-        </l-dropdown>
-      </div>
+            Compared with
+          </span>
+          <span class="compare-text truncate">Compare</span>
+        </button>
+        <l-dropdown-item
+          type="radio"
+          value="none"
+          checked
+        >
+          Don’t compare
+        </l-dropdown-item>
+        <l-dropdown-item
+          type="radio"
+          value="previous-year"
+        >
+          Previous year
+          <span
+            slot="suffix"
+            class="text-xs text-secondary"
+          ></span>
+        </l-dropdown-item>
+        <l-dropdown-item
+          type="radio"
+          value="previous-period"
+        >
+          <span class="previous-label">Previous period</span>
+          <span
+            slot="suffix"
+            class="text-xs text-secondary"
+          ></span>
+        </l-dropdown-item>
+      </l-dropdown>
     </div>
     <!-- An action, so a button, not a field. -->
-    <button class="filters-button l-button ms-auto">
+    <button class="filters-button l-button">
       <l-icon name="lucide:sliders-horizontal"></l-icon>
       Filters
       <span
@@ -69,25 +73,22 @@
       <span class="filters-on sr-only">(active)</span>
     </button>
   </div>
-  <!-- What the data covers, under the bar. -->
-  <div class="flex flex-col gap-2 px-4">
-    <p class="compare-days m-0 text-xs text-secondary"></p>
-    <div class="filters-applied flex flex-wrap items-center gap-2">
-      <span class="text-xs text-secondary">Filtered by</span>
-      <l-tag removable>
-        <l-icon
-          slot="prefix"
-          name="lucide:building-2"
-        ></l-icon>
-        Head office
-      </l-tag>
-      <l-tag removable>
-        <l-icon
-          slot="prefix"
-          name="lucide:palette"
-        ></l-icon>
-        Color
-      </l-tag>
-    </div>
+  <!-- What the data is filtered by, under the bar. -->
+  <div class="filters-applied flex flex-wrap items-center gap-2 px-4">
+    <span class="text-xs text-secondary">Filtered by</span>
+    <l-tag removable>
+      <l-icon
+        slot="prefix"
+        name="lucide:building-2"
+      ></l-icon>
+      Head office
+    </l-tag>
+    <l-tag removable>
+      <l-icon
+        slot="prefix"
+        name="lucide:palette"
+      ></l-icon>
+      Color
+    </l-tag>
   </div>
 </div>
