@@ -15,6 +15,8 @@ Luxen UI is a web component library monorepo built with:
 
 Component naming convention: custom elements use the `l-` prefix by default (e.g. `<l-badge>`, `<l-tabs>`). Consumers can rename it, so element source never hardcodes it.
 
+**Browser support:** Baseline Newly Available (`browserslist` in the root `package.json`); the library ships no polyfill. A newer feature is progressive enhancement only: without it the element still renders and works. Details in `.claude/rules/element-css.md`.
+
 ## Where the rules live
 
 This file covers the repository as a whole. Read the file that matches what you are changing:

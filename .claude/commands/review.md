@@ -12,8 +12,11 @@ Audit the **$ARGUMENTS** element. **Only report problems — skip anything corre
 - `packages/ui/AGENTS.md` — element types, reference metadata
 - `.claude/rules/element-css.md`
 - `.claude/rules/element-ts.md` (when the element has TypeScript)
-- `packages/docs/AGENTS.md` → "Writing Guidelines" and "Element doc structure",
-  for the docs page
+- `packages/docs/AGENTS.md` → "Writing Guidelines", "Element doc structure",
+  "When Adding a New Element" and "Checklist Before Merging Element Docs", for
+  the docs page
+- `.claude/skills/css-properties-figure/SKILL.md`, when the element has two or
+  more CSS custom properties
 - `.claude/rules/docs-accessibility.md` → "Auditing an element", for the
   Accessibility section, and `.claude/rules/element-tests.md` for its tests
 
@@ -30,6 +33,12 @@ whichever of these exist:
 - **Docs page**: `packages/docs/elements/$ARGUMENTS.md` — check its prose against
   the Writing Guidelines (lists or tables for enumerations, short sentences, one
   recommended approach); leave the generated API tables out of it
+- **Docs wiring**, which no check catches: the `@import 'luxen-ui/css/$ARGUMENTS'`
+  line in `packages/docs/.vitepress/theme/tailwind.css` (light-DOM element), the
+  sidebar entry in `packages/docs/.vitepress/config.js`, the element's web
+  features in `packages/docs/.vitepress/components/platform.data.js`, and the
+  `<CssPropertiesFigure>` under "CSS custom properties" (or the reason the
+  figure skill gives for having none)
 
 - **Tests**: `packages/ui/tests/elements/$ARGUMENTS*.browser.test.ts` and the
   axe fixture `packages/ui/tests/elements/a11y/fixtures/$ARGUMENTS.ts`

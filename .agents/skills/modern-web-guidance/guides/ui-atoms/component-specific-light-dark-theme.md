@@ -123,11 +123,15 @@ To adapt to the user's preferences in older browsers, use `prefers-color-scheme`
   /* Define brand colors for each mode */
   --color-brand-light: #0056b3;
   --color-brand-dark: #00e5ff;
+  --color-brand-text-light: white;
+  --color-brand-text-dark: #001f24;
   --color-brand: var(--color-brand-light);
+  --color-brand-text: var(--color-brand-text-light);
 
   /* MANDATORY: Fallback for browsers without light-dark support */
   @media (prefers-color-scheme: dark) {
     --color-brand: var(--color-brand-dark);
+    --color-brand-text: var(--color-brand-text-dark);
   }
 
   /* Ignored in older browsers */
@@ -136,12 +140,13 @@ To adapt to the user's preferences in older browsers, use `prefers-color-scheme`
 
 button.primary {
 	background-color: var(--color-brand);
+	color: var(--color-brand-text);
 }
 ```
 
 ### Fallbacks & browser support for light-dark()
 
-Baseline status for light-dark(): Newly available. It's been Baseline since 2024-05-13.
+Baseline status for light-dark(): Widely available. It's been Baseline since 2024-05-13.
 Supported by: Chrome 123 (Mar 2024), Edge 123 (Mar 2024), Firefox 120 (Nov 2023), and Safari 17.5 (May 2024).
 
 For browsers that support `color-scheme` but not yet `light-dark()`, light and dark versions of colors should first be defined as custom properties, and the `prefers-color-scheme` media query should be used to set colors for the respective mode like in the example below:
