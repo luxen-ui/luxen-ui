@@ -1,5 +1,91 @@
 # luxen-ui
 
+## 0.35.0
+
+### Minor Changes
+
+- c7250b8: `l-calendar`: new month grid to pick a date or a range of dates
+  
+  `<l-calendar>` picks a date (`value="2026-12-17"`) or, with `selection="range"`, a range (`value="2026-12-01/2026-12-17"`), picked with two clicks and a preview in between. Escape cancels a range half picked.
+  
+  - **Limits**: `min`, `max`, `disable-past` and `disable-future` (relative to today, which stays selectable), and an `isDateDisabled(date)` function for blocked days.
+  - **Marks**: `marks` takes the dates that get a dot, and `mark-label` says what the dot means to screen readers.
+  - **Grid**: always six weeks, so the height never changes between months. Disabled days are struck through. `with-week-numbers` adds a column of ISO week numbers; `with-outside-days` shows the days of the neighbouring months, dimmed, and a click on one moves the view to its month.
+  - **View**: `month` (`YYYY-MM`) drives or reads the month in view, and `month-change` fires when the user moves. Moving never changes `value`. The header has a month button and a year button: each opens its chooser in place of the days (the 12 months, or a scrolling list of years) and closes on a second click, a pick or Escape.
+  - **Colors**: the selected day takes the accent of checkboxes, radios and switches (`--l-form-control-activated-color`). `--selected-color`, `--selected-text-color`, `--range-color`, `--mark-color`, `--cell-size` and `--cell-border-radius` restyle it.
+  - **Events**: `change` fires when a pick changes `value`; `select` fires on every completed pick, even of the day already selected, so a surrounding popover can close.
+  - **Focus**: `focus()` moves focus into the grid, onto the selected day or today.
+  - **Dates**: computed with `Temporal`, the new JavaScript date API: no date library.
+  - **Language**: weekday names and the first day of the week follow the page's language.
+  - **Keyboard**: the date grid keys (arrows, `Home`/`End`, `Page Up`/`Page Down`, with `Shift` for years) and a single Tab stop.
+- 1175b15: `.l-button`: the border takes the form-control color, like the field beside it
+  
+  Buttons kept the lighter `--l-color-border` after fields moved to the stronger `--l-color-border-control`, so a "Show" button next to a text field, or a comparison button next to a select, had a paler edge than the field. A new token, `--l-button-border-color`, follows `--l-form-control-border-color`, as `--l-button-border-radius` and `--l-button-border-width` already follow the field; `--l-button-border-color-hover` darkens it the way a field darkens on hover. Every secondary button reads them: plain buttons, `l-button-group` segments, button-appearance `.l-radio-group` segments and the `l-alert-dialog` cancel action.
+  
+  Joined groups keep that edge outside and divide their segments with lighter seams, so a group reads as one control rather than a grid; a hovered, pressed or checked segment keeps its full border.
+  
+  The secondary button border is darker than before. To keep the lighter outline, set `--l-button-border-color: var(--l-color-border)` on `:root`.
+- 224ad3c: `l-calendar`: `range-end` sets one end of a range with each click
+  
+  With `selection="range"`, set `range-end` to `start` or `end`: a click sets that end and keeps the other, instead of starting a new range with two clicks. A click past the other end selects that day alone. Hovering previews the range the click would give, and the live region asks for the start or the end date. Empty, the default, keeps the two clicks.
+- 9809b3d: `<l-file-input>`: new element, a drop zone around a native file input that lists its files
+  
+  Wrap an `<input type="file">` in `<l-file-input>`. Click it, press a key or drop files on it: the files land in the input, which still submits with its form. Each file is listed with its name, its size and a remove button. With `multiple`, every pick or drop adds to the list, and a dropped folder adds the files inside it. Files that don’t match `accept`, or that are larger than the new `max-size` attribute, are flagged in the list and make the field invalid, so `<l-form-field>` shows its error. To show your own content in the zone, write a `<div class="l-file-input-zone">` after the input. The instruction, the messages and the button names follow the page’s language.
+- 2a70f3c: Form fields share one text size, `--l-form-control-font-size`: 14px, 16px on touch
+  
+  Form fields now set their text at `--l-form-control-font-size`: 14px, the size of a button label, so a field and a button on one row match, and 16px on a touch screen, where iOS Safari would otherwise zoom into a smaller field. Covers `.l-input`, `l-input-group`, `.l-textarea`, the native `.l-select`, `l-select`, `l-combobox`, `l-number-input`, `l-file-input`, the search and filter fields of `l-data-table` and the input behind `l-otp-input`. Fields used to take the page's text size: set the token on `:root` to bring that back.
+- 49f9e86: `luxen-ui/*`: every property with a fixed set of strings has a named type
+  
+  Each such property now has a type you can import from its element's entry point, for example `import type { DrawerPlacement } from 'luxen-ui/drawer'`, instead of rewriting the values or reaching for `NonNullable<Drawer['placement']>`. The values themselves are unchanged. New types:
+  
+  | Entry point              | Types                                                                    |
+  | ------------------------ | ------------------------------------------------------------------------ |
+  | `luxen-ui/alert-dialog`  | `AlertDialogTone`                                                        |
+  | `luxen-ui/carousel`      | `CarouselAxis`, `CarouselDotAppearance`, `CarouselScrollButtonsPosition` |
+  | `luxen-ui/data-table`    | `DataTablePager`, `DataTableSelection`                                   |
+  | `luxen-ui/drawer`        | `DrawerPlacement`                                                        |
+  | `luxen-ui/dropdown`      | `DropdownMinWidth`, `Placement`                                          |
+  | `luxen-ui/dropdown-item` | `DropdownItemCheckPlacement`, `DropdownItemType`, `DropdownItemVariant`  |
+  | `luxen-ui/form-field`    | `FormFieldLayout`                                                        |
+  | `luxen-ui/input-group`   | `InputGroupSize`                                                         |
+  | `luxen-ui/prose-editor`  | `ProseEditorToolbarPlacement`, `ProseEditorToolbarPreset`                |
+  | `luxen-ui/sticky-bar`    | `StickyBarPlacement`                                                     |
+  | `luxen-ui/popover`       | `Placement`                                                              |
+  | `luxen-ui/tooltip`       | `Placement`                                                              |
+  | `luxen-ui/select`        | `Placement`                                                              |
+  | `luxen-ui/combobox`      | `Placement`                                                              |
+  
+  `Placement` is the same 12 values in every entry point it comes from: `top`, `right`, `bottom`, `left`, each with a `-start` and `-end` variant.
+- 85cc873: `l-period-picker`: new field to pick the period a dashboard analyses
+  
+  A form field that names the period (“Q4 2026”, “to date” while it runs) and opens a panel to pick another; a completed pick closes it, focus back on the field. Three tabs choose the kind of period. Calendar picks a month, a quarter, a half-year or the whole year in one click, in a single grid; its year button opens a scrolling list of years. Rolling lists the durations of `presets` (default 30 days, 90 days, 12 months), each with the days it covers. Exact dates has a From and a To field, where a distant date is typed, above an `<l-calendar>`: a click sets the highlighted field, From then To, and the value changes once both are set. The tab opens empty unless the value is already a custom range. `value` is an ISO 8601-like string (`2026-12`, `2026-Q4`, `2026-H2`, `2026`, `P30D`, `2026-12-01/2026-12-17`), and navigating never changes it. `max` (default today) disables the future and cuts a period still in progress, reported by `inProgress`; `min` disables the past before your data. Form-associated: `name` submits the value, `required` refuses an empty one, and a form reset restores it. `valueFormatter` names the period your way, for instance with its days. `size` (`xs` to `xl`) sets the height from the control-size tokens, and the text reads `--l-form-control-font-size`, as every field. `change` carries the resolved `start` and `end`; `comparisonPeriod('previous-year')` or `comparisonPeriod('previous-period')` gives the days to compare against, over an equal duration while a period is in progress. `resolvePeriod`, `comparisonPeriod` and `formatPeriod` are also exported to resolve a stored value without the element. The field is a combobox whose popup is a dialog; in it, the tabs follow the APG tabs pattern and the month and year views are APG grids with one Tab stop. Restyle the selection with `--selected-color`, `--selected-text-color` and `--range-color`.
+  
+  The element and its functions compute dates with `Temporal`.
+- 76ed9fa: **Breaking:** `--l-color-border-overlay` is now `--l-popover-border-color`
+  
+  The border of a panel anchored to a trigger moves to the popover component tokens, next to `--l-popover-shadow` and `--l-popover-border-radius`: `--l-color-border-overlay` is removed, use `--l-popover-border-color`. It covers `l-dropdown` and its submenus, `l-popover`, the `l-select` and `l-combobox` listbox and the native `.l-select` picker, never a dialog or a drawer. Its value is unchanged, the light `--l-color-border`. `--l-color-surface-overlay`, which dialogs and drawers share, keeps its name.
+  
+  Separators inside a panel get their own token, `--l-popover-divider-color`: the panel border mixed halfway into the panel fill, the rule `l-button-group` uses for its seams, so they follow a re-themed panel edge. It colors the `<hr>` and `<l-divider>` slotted into `l-dropdown` and the line under the `l-select` search field, which used to be as dark as the panel edge. `--l-color-divider` is unchanged everywhere else.
+- 51938e8: `luxen-ui/metadata`: union properties list their `values`, attributes their `default`
+  
+  Each entry of `properties[]` gains a `values` array: the members of its type when that type is made of string literals only (`size` → `xs`, `sm`, `md`, `lg`, `xl`; `placement` → the 12 floating positions), in the order the type declares them. It is empty for any other type (boolean, number, function, object). The generated Agent Skill writes these values in place of the type's name, so an agent sees `size: xs | sm | md | lg | xl` instead of `size: SelectSize`.
+  
+  Each entry of `attributes[]` gains a `default`: the value the attribute's absence stands for (`data-size` → `md` on `l-button`), or `null`. Fourteen defaults that only lived in a description's wording now reach the metadata and the skill, `l-drawer`'s `placement` (`start`) among them.
+
+### Patch Changes
+
+- c7cfbe4: `l-carousel`: default dot, arrow and button colors follow the theme and dark mode
+  
+  The defaults were fixed light-theme colors: in dark mode the current dot vanished against the page and the buttons stayed white. They now read the design tokens: `--dot-color` from `--l-color-text-tertiary`, `--dot-color-active` from `--l-color-text-primary`, `--button-arrow-color` from `--l-color-text-secondary`, `--button-border-color` and the scrollbar from `--l-color-border`, `--button-bg` from `--l-color-surface` at 80%, and the hover shadow from `--l-shadow-md`.
+  
+  `--button-color` is removed: the buttons hold only the arrow, which takes `--button-arrow-color`, so it painted nothing.
+- 425a93f: `l-popover`, `l-tooltip`: no hide animation runs when the element mounts closed
+  
+  `open` reads as changed on the first update, so a panel that was never opened went through the close path. It left a forwards-filled hide animation that held the panel at opacity 0, even when CSS later drew it in flow through `::part(body)`. Only real open and close transitions run the animation now.
+- 1022678: `l-rating`: default star colors follow the theme and dark mode
+  
+  The rated and empty stars now default to the new `--l-rating-active-color` and `--l-rating-inactive-color` component tokens instead of `gold` and `#ddd`. In light mode a rated star reaches 3:1 against white; in dark mode the empty stars no longer glare. Re-theme the tokens to restyle every rating, or keep setting `--active-color` / `--inactive-color` on a single element.
+
 ## 0.34.0
 
 ### Minor Changes
