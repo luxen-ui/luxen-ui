@@ -72,30 +72,38 @@ describe('An icon whose data has not arrived yet', () => {
   it('keeps that square, without a gap, once the glyph paints', async () => {
     const answer = deferredLoader('luxen-slow-b');
     const { inner } = await mount('<l-icon name="luxen-slow-b:dot"></l-icon>');
+    const glyph = () => inner.shadowRoot?.querySelector('svg') ?? null;
 
-    // Every layout the inner box goes through, from now until the glyph is in.
-    const widths: number[] = [];
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) widths.push(entry.contentRect.width);
-    });
-    observer.observe(inner);
+    // The loading state holds the square until the glyph does: a gap is the
+    // state leaving before the glyph is in. So the box is read the moment the
+    // state leaves. A read forces layout and needs no frame, which WebKit on a
+    // loaded CI runner can hold back for seconds, timers still running: a
+    // resize observer waiting for its report timed out there.
+    const leaving: { glyph: boolean; size: ReturnType<typeof size> }[] = [];
+    type Remove = (this: CustomStateSet, state: string) => boolean;
+    const remove = Object.getOwnPropertyDescriptor(CustomStateSet.prototype, 'delete')!
+      .value as Remove;
+    function removeAndRead(this: CustomStateSet, state: string) {
+      const removed = remove.call(this, state);
+      if (state === 'loading') leaving.push({ glyph: glyph() !== null, size: size(inner) });
+      return removed;
+    }
+    const spy = vi.spyOn(CustomStateSet.prototype, 'delete').mockImplementation(removeAndRead);
 
-    await answer(DOT);
-    await painted(inner);
-    // Let the observer report the layout after the paint. It reports at the
-    // next rendering update, which a loaded CI runner (WebKit) can hold back
-    // well past a fixed delay: wait for a first report, then a little more for
-    // any layout that follows it.
-    await vi.waitFor(
-      () => {
-        if (widths.length === 0) throw new Error('no layout reported yet');
-      },
-      { timeout: 2000 },
-    );
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    observer.disconnect();
+    try {
+      await answer(DOT);
+      expect(glyph()).toBeNull();
+      expect(size(inner)).toEqual({ width: 20, height: 20 });
 
-    expect(widths.every((width) => width === 20)).toBe(true);
+      await painted(inner);
+      await vi.waitFor(() => expect(leaving).not.toHaveLength(0));
+    } finally {
+      spy.mockRestore();
+    }
+
+    for (const moment of leaving) {
+      expect(moment).toEqual({ glyph: true, size: { width: 20, height: 20 } });
+    }
     expect(size(inner)).toEqual({ width: 20, height: 20 });
   });
 
