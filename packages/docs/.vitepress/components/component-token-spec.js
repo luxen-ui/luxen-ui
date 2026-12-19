@@ -197,4 +197,11 @@ export const COMPONENT_TOKEN_SPEC = {
     legend: 'lucide:minus',
     touches: 'Number input decrement',
   },
+  '--l-icon-calendar': {
+    preview: 'icon-calendar',
+    highlight: HL_ICON,
+    paint: PAINT_ICON,
+    legend: 'lucide:calendar',
+    touches: 'Date input picker button',
+  },
 };

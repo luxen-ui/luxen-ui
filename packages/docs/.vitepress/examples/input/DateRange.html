@@ -1,0 +1,22 @@
+<fieldset class="grid w-full max-w-md gap-2">
+  <legend class="text-sm font-medium">Maintenance window</legend>
+  <div class="grid grid-cols-2 gap-4">
+    <l-form-field>
+      <label>Start date</label>
+      <input
+        type="date"
+        name="start"
+        value="2026-04-06"
+      />
+    </l-form-field>
+    <l-form-field>
+      <label>End date</label>
+      <input
+        type="date"
+        name="end"
+        value="2026-04-10"
+      />
+      <p class="l-error">The end can’t be before the start.</p>
+    </l-form-field>
+  </div>
+</fieldset>

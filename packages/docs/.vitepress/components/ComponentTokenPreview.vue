@@ -229,6 +229,15 @@ const bubbleStyle = computed(() => ({
       />
     </l-number-input>
 
+    <input
+      v-else-if="preview === 'icon-calendar'"
+      type="date"
+      class="l-input w-40"
+      value="2026-03-12"
+      aria-label="Delivery date"
+      :style="paint('picker')"
+    />
+
     <!-- Rating: a real read-only l-rating, three stars of five. -->
     <l-rating
       v-else-if="preview === 'rating'"
