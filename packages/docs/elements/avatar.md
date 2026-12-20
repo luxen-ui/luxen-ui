@@ -69,7 +69,7 @@ Add the `size` attribute: `xs`, `sm`, `md` (default), `lg`, or `xl`.
 
 ### Custom size
 
-Set `--size` to any length for an arbitrary pixel size. It overrides the `size` scale and the font follows proportionally. Use it alone — not combined with a `size` token.
+Set `--size` to any length, in rem to follow the text size the user sets. It overrides the `size` scale and the font follows proportionally. Use it alone — not combined with a `size` token.
 
 <ComponentWrapper :html="avatarCustomSize" />
 
@@ -221,7 +221,7 @@ import 'luxen-ui/avatar';
   { property: '--color', target: ':scope', side: 'end', at: 'top-end', x: 0.75, y: 0.25 },
   { property: '--text-color', target: '.initials', side: 'end', at: 'text-end', dy: 18 },
 ]">
-<l-avatar name="Jane Cooper" class="[--size:64px] [--appearance:circle] [--color:#2f489a]"></l-avatar>
+<l-avatar name="Jane Cooper" class="[--size:4rem] [--appearance:circle] [--color:#2f489a]"></l-avatar>
 </CssPropertiesFigure>
 
 <ApiTable element="avatar" section="cssProperties" />

@@ -54,7 +54,7 @@
      any author `--size` on the element (inline, a class, a utility) still wins
      over the base layer. */
   l-avatar:not(:defined) {
-    --size: 40px;
+    --size: 2.5rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -66,16 +66,16 @@
 
     /* The size steps of avatar.css `:host([size])`. */
     &[size='xs'] {
-      --size: 24px;
+      --size: 1.5rem;
     }
     &[size='sm'] {
-      --size: 32px;
+      --size: 2rem;
     }
     &[size='lg'] {
-      --size: 48px;
+      --size: 3rem;
     }
     &[size='xl'] {
-      --size: 56px;
+      --size: 3.5rem;
     }
     /* With a name or an image, the upgraded avatar draws initials or the
        image, never its slotted children. */
