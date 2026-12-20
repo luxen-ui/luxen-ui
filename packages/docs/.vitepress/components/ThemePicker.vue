@@ -162,33 +162,34 @@ onMounted(async () => {
       </span>
     </button>
 
-    <l-dropdown-label>Showcase theme</l-dropdown-label>
-    <l-dropdown-item
-      v-for="theme in themes"
-      :key="theme.value"
-      type="radio"
-      check-placement="end"
-      :value="theme.value"
-    >
-      <span
-        slot="prefix"
-        class="flex -space-x-1"
-        aria-hidden="true"
+    <l-dropdown-group label="Showcase theme">
+      <l-dropdown-item
+        v-for="theme in themes"
+        :key="theme.value"
+        type="radio"
+        check-placement="end"
+        :value="theme.value"
       >
         <span
-          v-for="color in theme.swatch"
-          :key="color"
-          class="size-3 rounded-full ring-1 ring-black/15 dark:ring-white/30"
-          :class="color"
-        ></span>
-      </span>
-      {{ theme.name }}
-      <span
-        v-if="theme.note"
-        class="ml-1 text-xs text-[var(--l-color-text-tertiary)]"
-        >{{ theme.note }}</span
-      >
-    </l-dropdown-item>
+          slot="prefix"
+          class="flex -space-x-1"
+          aria-hidden="true"
+        >
+          <span
+            v-for="color in theme.swatch"
+            :key="color"
+            class="size-3 rounded-full ring-1 ring-black/15 dark:ring-white/30"
+            :class="color"
+          ></span>
+        </span>
+        {{ theme.name }}
+        <span
+          v-if="theme.note"
+          class="ml-1 text-xs text-[var(--l-color-text-tertiary)]"
+          >{{ theme.note }}</span
+        >
+      </l-dropdown-item>
+    </l-dropdown-group>
     <l-divider></l-divider>
     <l-dropdown-item value="guide">
       <l-icon

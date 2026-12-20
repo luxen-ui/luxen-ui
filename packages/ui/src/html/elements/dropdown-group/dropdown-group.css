@@ -1,0 +1,30 @@
+:host {
+  --label-color: var(--l-color-text-tertiary);
+
+  display: block;
+}
+
+.label {
+  /* Same block-start and inline padding as l-dropdown-item, so the heading and
+     the items line up; a tighter block-end keeps it close to its items. */
+  padding: var(--l-menu-item-padding-block) var(--l-menu-item-padding-inline) 0.125rem;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: var(--l-font-weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--label-color);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* A separator inside a group: the same line as the panel's own <hr>
+   (shared/styles/menu-panel.css), which only reaches the panel's direct children. */
+::slotted(hr) {
+  display: block;
+  height: 1px;
+  margin-block: var(--padding, var(--l-popover-padding));
+  margin-inline: calc(var(--padding, var(--l-popover-padding)) * -1);
+  border: 0;
+  background: var(--l-popover-divider-color);
+}

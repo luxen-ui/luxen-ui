@@ -4,7 +4,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
 import '../../src/html/elements/dropdown/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
-import '../../src/html/elements/dropdown-label/index.js';
+import '../../src/html/elements/dropdown-group/index.js';
 import '../../src/html/elements/divider/index.js';
 import type { Dropdown } from '../../src/html/elements/dropdown/dropdown.js';
 import { DropdownSelectEvent } from '../../src/html/elements/dropdown/dropdown.js';
@@ -503,11 +503,10 @@ describe('Selecting items', () => {
 // Radio items
 // ---------------------------------------------------------------------------
 
-/** Two radio groups split by a divider: a group ends at a separator or section label. */
+/** Two radio groups split by a divider: a group ends at a separator or a `l-dropdown-group`. */
 const RADIO_FIXTURE = `
   <l-dropdown style="--show-duration: 0; --hide-duration: 0">
     <button slot="trigger">Menu</button>
-    <l-dropdown-label>Sort by</l-dropdown-label>
     <l-dropdown-item id="name" type="radio" value="name" checked>Name</l-dropdown-item>
     <l-dropdown-item id="date" type="radio" value="date">Date</l-dropdown-item>
     <l-dropdown-item id="size" type="radio" value="size">Size</l-dropdown-item>
@@ -659,7 +658,6 @@ describe('Radio items', () => {
 
   it('removing the separator between two groups leaves one checked radio in the merged group', async () => {
     await mount(RADIO_FIXTURE);
-    // A section label also bounds a group, so drop the divider only.
     host.querySelector('l-divider')!.remove();
     await settle();
     expect([item('name').checked, item('asc').checked]).toEqual([false, true]);
@@ -700,6 +698,155 @@ describe('Radio items', () => {
 
     expect(item('large').checked).toBe(false);
     expect(item('small').checked).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Groups of items
+// ---------------------------------------------------------------------------
+
+/** Two named groups between two loose items, with no separator anywhere. */
+const GROUP_FIXTURE = `
+  <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+    <button slot="trigger">Menu</button>
+    <l-dropdown-item id="rename">Rename</l-dropdown-item>
+    <l-dropdown-group label="Layout">
+      <l-dropdown-item id="compact" type="radio" checked>Compact</l-dropdown-item>
+      <l-dropdown-item id="comfortable" type="radio">Comfortable</l-dropdown-item>
+    </l-dropdown-group>
+    <l-dropdown-group label="Sort by">
+      <l-dropdown-item id="name" type="radio" checked>Name</l-dropdown-item>
+      <l-dropdown-item id="date" type="radio" disabled>Date</l-dropdown-item>
+      <l-dropdown-item id="size" type="radio">Size</l-dropdown-item>
+    </l-dropdown-group>
+    <l-dropdown-item id="delete">Delete</l-dropdown-item>
+  </l-dropdown>
+`;
+
+/** A submenu whose items are split into two named groups. */
+const GROUPED_SUBMENU_FIXTURE = `
+  <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+    <button slot="trigger">Menu</button>
+    <l-dropdown-item id="export">
+      Export
+      <l-dropdown-group slot="submenu" label="Images">
+        <l-dropdown-item id="png">PNG</l-dropdown-item>
+        <l-dropdown-item id="svg">SVG</l-dropdown-item>
+      </l-dropdown-group>
+      <l-dropdown-group slot="submenu" label="Documents">
+        <l-dropdown-item id="pdf">PDF</l-dropdown-item>
+      </l-dropdown-group>
+    </l-dropdown-item>
+    <l-dropdown-item id="share">Share</l-dropdown-item>
+  </l-dropdown>
+`;
+
+/** Whether the row of the item `id` holds focus. */
+const hasFocus = (id: string) => item(id).shadowRoot!.activeElement !== null;
+
+describe('Groups of items', () => {
+  it('each group is its own radio group, with no separator between them', async () => {
+    await mount(GROUP_FIXTURE);
+    await openByClick();
+
+    await userEvent.click(radioItem('Size'));
+    await settle();
+
+    expect(item('size').checked).toBe(true);
+    expect(item('name').checked).toBe(false);
+    expect(item('compact').checked).toBe(true);
+  });
+
+  it('clicking an item inside a group selects it', async () => {
+    await mount(GROUP_FIXTURE);
+    await openByClick();
+
+    let selectedItem: DropdownItem | null = null;
+    el().addEventListener('select', (e: Event) => {
+      selectedItem = (e as DropdownSelectEvent).item;
+    });
+    await userEvent.click(radioItem('Comfortable'));
+    await settle();
+
+    expect(selectedItem).toBe(item('comfortable'));
+  });
+
+  it('typing jumps to a matching item in another group', async () => {
+    await mount(GROUP_FIXTURE);
+    await openViaKey('{ArrowDown}');
+    await userEvent.keyboard('s');
+    await settle();
+    expect(hasFocus('size')).toBe(true);
+  });
+
+  it('a submenu made of groups opens on its first item, and ArrowLeft returns to its parent', async () => {
+    await mount(GROUPED_SUBMENU_FIXTURE);
+    await openViaKey('{ArrowDown}');
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(isSubmenuOpen('export')).toBe(true);
+    expect(hasFocus('png')).toBe(true);
+
+    // PNG → SVG → PDF, across the two groups, then wrap back to PNG.
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowDown}');
+    await settle();
+    expect(hasFocus('pdf')).toBe(true);
+    await userEvent.keyboard('{ArrowDown}');
+    await settle();
+    expect(hasFocus('png')).toBe(true);
+
+    await userEvent.keyboard('{ArrowLeft}');
+    await settle();
+    expect(isSubmenuOpen('export')).toBe(false);
+    expect(hasFocus('export')).toBe(true);
+  });
+
+  it('a submenu whose group is filled after it is shown opens on the new items', async () => {
+    await mount(`
+      <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+        <button slot="trigger">Menu</button>
+        <l-dropdown-item id="export">
+          Export
+          <l-dropdown-group id="formats" slot="submenu" label="Formats"></l-dropdown-group>
+        </l-dropdown-item>
+        <l-dropdown-item id="share">Share</l-dropdown-item>
+      </l-dropdown>
+    `);
+    const png = document.createElement('l-dropdown-item');
+    png.id = 'png';
+    png.textContent = 'PNG';
+    document.getElementById('formats')!.append(png);
+    await settle();
+
+    await openViaKey('{ArrowDown}');
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(isSubmenuOpen('export')).toBe(true);
+    expect(hasFocus('png')).toBe(true);
+  });
+
+  it('a checked radio added to a group leaves one checked radio in it', async () => {
+    await mount(GROUP_FIXTURE);
+    const cozy = document.createElement('l-dropdown-item');
+    cozy.id = 'cozy';
+    cozy.setAttribute('type', 'radio');
+    cozy.setAttribute('checked', '');
+    cozy.textContent = 'Cozy';
+    item('comfortable').after(cozy);
+    await settle();
+
+    expect(item('cozy').checked).toBe(true);
+    expect(item('compact').checked).toBe(false);
+  });
+
+  it('names the groups of a submenu', async () => {
+    await mount(GROUPED_SUBMENU_FIXTURE);
+    await openViaKey('{ArrowDown}');
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(page.getByRole('group', { name: 'Images' }).elements()).toHaveLength(1);
+    expect(page.getByRole('group', { name: 'Documents' }).elements()).toHaveLength(1);
   });
 });
 
@@ -1219,25 +1366,47 @@ describe('Accessibility', () => {
       expect(page.getByRole('menu', { name: 'Menu' }).elements()).toHaveLength(1);
     });
 
-    it('describes each item by the section label above it, up to the next separator (WCAG 1.3.1)', async () => {
+    it('exposes each l-dropdown-group as a group named after its label (WCAG 1.3.1 / RGAA 7.1)', async () => {
+      await mount(GROUP_FIXTURE);
+      await openByClick();
+      const layout = page.getByRole('group', { name: 'Layout' });
+      expect(layout.elements()).toHaveLength(1);
+      expect(page.getByRole('group', { name: 'Sort by' }).elements()).toHaveLength(1);
+      // The group holds its items, and only them.
+      expect(layout.getByRole('menuitemradio').elements()).toHaveLength(2);
+      expect(layout.getByRole('menuitem', { name: 'Rename' }).elements()).toHaveLength(0);
+    });
+
+    it('reads the group heading once, as its name (WCAG 1.3.1)', async () => {
+      await mount(GROUP_FIXTURE);
+      await openByClick();
+      // The visible heading is hidden from assistive tech: the name already says it.
+      const group = host.querySelector('l-dropdown-group')!;
+      const heading = group.shadowRoot!.querySelector('[part="label"]')!;
+      expect(heading.textContent.trim()).toBe('Layout');
+      expect(heading.closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
+    it('keeps an accessible name the app gave the group (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(`
         <l-dropdown style="--show-duration: 0; --hide-duration: 0">
           <button slot="trigger">Menu</button>
-          <l-dropdown-item id="plain">Rename</l-dropdown-item>
-          <l-dropdown-label id="layout">Layout</l-dropdown-label>
-          <l-dropdown-item id="compact" type="radio">Compact</l-dropdown-item>
-          <l-dropdown-item id="comfortable" type="radio">Comfortable</l-dropdown-item>
-          <hr />
-          <l-dropdown-item id="delete">Delete</l-dropdown-item>
+          <l-dropdown-group label="Layout" aria-label="Row density">
+            <l-dropdown-item>Compact</l-dropdown-item>
+          </l-dropdown-group>
         </l-dropdown>
       `);
-      const describedBy = (id: string) =>
-        item(id).shadowRoot!.querySelector<HTMLElement>('.item')!.ariaDescribedByElements ?? [];
-      const layout = host.querySelector('#layout')!;
-      expect(describedBy('compact')).toEqual([layout]);
-      expect(describedBy('comfortable')).toEqual([layout]);
-      expect(describedBy('plain')).toEqual([]);
-      expect(describedBy('delete')).toEqual([]);
+      await openByClick();
+      expect(page.getByRole('group', { name: 'Row density' }).elements()).toHaveLength(1);
+      expect(page.getByRole('group', { name: 'Layout' }).elements()).toHaveLength(0);
+    });
+
+    it('follows a label changed later (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(GROUP_FIXTURE);
+      host.querySelector<HTMLElement & { label: string }>('l-dropdown-group')!.label = 'Density';
+      await openByClick();
+      expect(page.getByRole('group', { name: 'Density' }).elements()).toHaveLength(1);
+      expect(page.getByRole('group', { name: 'Layout' }).elements()).toHaveLength(0);
     });
 
     it('reflects expanded state on the trigger button (WCAG 4.1.2 / RGAA 7.1)', async () => {
@@ -1281,6 +1450,54 @@ describe('Accessibility', () => {
       await userEvent.keyboard('{End}');
       await settle();
       expect(item('check').shadowRoot!.activeElement).not.toBeNull();
+    });
+
+    it('the arrow keys run through the groups as one list, skipping disabled items (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(GROUP_FIXTURE);
+      await openViaKey('{ArrowDown}');
+      const visited = ['rename'];
+      for (let i = 0; i < 5; i++) {
+        await userEvent.keyboard('{ArrowDown}');
+        await settle();
+        visited.push(
+          ['rename', 'compact', 'comfortable', 'name', 'size', 'delete'].find(hasFocus)!,
+        );
+      }
+      expect(visited).toEqual(['rename', 'compact', 'comfortable', 'name', 'size', 'delete']);
+
+      // Wraps back to the top, and ArrowUp walks back into the last group.
+      await userEvent.keyboard('{ArrowDown}');
+      await settle();
+      expect(hasFocus('rename')).toBe(true);
+      await userEvent.keyboard('{ArrowUp}');
+      await userEvent.keyboard('{ArrowUp}');
+      await settle();
+      expect(hasFocus('size')).toBe(true);
+    });
+
+    it('Home, End and opening with ArrowUp reach items held in a group (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`
+        <l-dropdown style="--show-duration: 0; --hide-duration: 0">
+          <button slot="trigger">Menu</button>
+          <l-dropdown-group label="Layout">
+            <l-dropdown-item id="compact">Compact</l-dropdown-item>
+            <l-dropdown-item id="comfortable">Comfortable</l-dropdown-item>
+          </l-dropdown-group>
+          <hr />
+          <l-dropdown-group label="Sort by">
+            <l-dropdown-item id="name">Name</l-dropdown-item>
+            <l-dropdown-item id="size">Size</l-dropdown-item>
+          </l-dropdown-group>
+        </l-dropdown>
+      `);
+      await openViaKey('{ArrowUp}');
+      expect(hasFocus('size')).toBe(true);
+      await userEvent.keyboard('{Home}');
+      await settle();
+      expect(hasFocus('compact')).toBe(true);
+      await userEvent.keyboard('{End}');
+      await settle();
+      expect(hasFocus('size')).toBe(true);
     });
 
     it('Escape closes the menu and returns focus to trigger — no keyboard trap (WCAG 2.1.2 / RGAA 12.9)', async () => {

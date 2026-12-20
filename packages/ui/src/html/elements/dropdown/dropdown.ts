@@ -6,7 +6,8 @@ import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { tagName } from '../../registry.js';
 import {
-  describeBySectionLabels,
+  levelItems,
+  parentItemOf,
   settleRadioGroups,
   type DropdownItem,
 } from '../dropdown-item/dropdown-item.js';
@@ -138,7 +139,7 @@ function deepActiveElement(): HTMLElement | null {
  *
  * @slot trigger - The element that opens the menu: a button, or with `trigger="contextmenu"` the area that opens it on a right-click.
  * @slot header - Optional content rendered above the menu items (e.g. a user profile row). Use an `<l-divider>` (or `<hr>`) after it to separate from items.
- * @slot - Menu content (`l-dropdown-item` elements). Drop an `<l-divider>` (or `<hr>`) between items to render a section separator, or an `<l-dropdown-label>` to caption a group of items. Nest items with `slot="submenu"` inside an item to create a submenu.
+ * @slot - Menu content (`l-dropdown-item` elements). Drop an `<l-divider>` (or `<hr>`) between items to render a section separator, and wrap items in an `<l-dropdown-group label="…">` to title a group of them. Nest items with `slot="submenu"` inside an item to create a submenu.
  * @slot footer - Optional content rendered below the menu items (e.g. a version label or shortcut row). Use an `<l-divider>` (or `<hr>`) before it to separate from items.
  *
  * @csspart panel - The floating menu container.
@@ -249,20 +250,16 @@ export class Dropdown extends LuxenElement {
     return this.shadowRoot!.querySelector<HTMLElement>('[popover]');
   }
 
+  /** The enabled items of the root level, those of its `l-dropdown-group` elements included. */
   private _getItems(): DropdownItem[] {
-    const menuSlot = this.shadowRoot!.querySelector<HTMLSlotElement>('slot:not([name])');
-    if (!menuSlot) return [];
-    return (menuSlot.assignedElements() as DropdownItem[]).filter(
-      (el) => el.tagName === tagName('dropdown-item').toUpperCase() && !el.disabled,
-    );
+    return this._getAllItems().filter((el) => !el.disabled);
   }
 
+  /** Every item of the root level, disabled ones and those of its groups included. */
   private _getAllItems(): DropdownItem[] {
     const menuSlot = this.shadowRoot!.querySelector<HTMLSlotElement>('slot:not([name])');
     if (!menuSlot) return [];
-    return (menuSlot.assignedElements() as DropdownItem[]).filter(
-      (el) => el.tagName === tagName('dropdown-item').toUpperCase(),
-    );
+    return levelItems(menuSlot.assignedElements());
   }
 
   /** Every item in the menu tree, submenu items included (light-DOM descendants). */
@@ -272,20 +269,12 @@ export class Dropdown extends LuxenElement {
 
   /** The enabled items of the menu level `item` belongs to (its siblings, itself included). */
   private _levelItemsOf(item: DropdownItem): DropdownItem[] {
-    const parent = item.parentElement;
-    if (parent && parent.tagName === tagName('dropdown-item').toUpperCase()) {
-      return (parent as DropdownItem).getSubmenuItems();
-    }
-    return this._getItems();
+    return parentItemOf(item)?.getSubmenuItems() ?? this._getItems();
   }
 
   /** The parent item whose submenu contains `item`, or null at the root level. */
   private _parentItemOf(item: DropdownItem | null): DropdownItem | null {
-    const parent = item?.parentElement;
-    if (parent && parent.tagName === tagName('dropdown-item').toUpperCase()) {
-      return parent as DropdownItem;
-    }
-    return null;
+    return item ? parentItemOf(item) : null;
   }
 
   /** The enabled items of the level that currently holds focus (root level as fallback). */
@@ -349,6 +338,11 @@ export class Dropdown extends LuxenElement {
   }
 
   // --- Lifecycle ---
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.addEventListener('items-change', this._onGroupItemsChange);
+  }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
@@ -972,9 +966,13 @@ export class Dropdown extends LuxenElement {
     this._cancelHoverIntent({ forget: true });
   };
 
-  private _onMenuSlotChange = (e: Event) => {
+  private _onMenuSlotChange = () => {
     settleRadioGroups(this._getAllItems());
-    describeBySectionLabels((e.target as HTMLSlotElement).assignedElements());
+  };
+
+  /** A group of the root level gained or lost items: settle its radios again. */
+  private _onGroupItemsChange = (e: Event) => {
+    if ((e.target as Element).parentElement === this) this._onMenuSlotChange();
   };
 
   // --- Leaving the menu with Tab ---

@@ -45,8 +45,8 @@ Visit https://luxen-ui.com to explore the documentation.
 | Divider           | `<l-divider>`           | ◇ Custom HTML Element (no Shadow DOM)   |
 | Drawer            | `<l-drawer>`            | ⬢ Custom HTML Element (with Shadow DOM) |
 | Dropdown          | `<l-dropdown>`          | ⬢ Custom HTML Element (with Shadow DOM) |
+| Dropdown group    | `<l-dropdown-group>`    | ⬢ Custom HTML Element (with Shadow DOM) |
 | Dropdown item     | `<l-dropdown-item>`     | ⬢ Custom HTML Element (with Shadow DOM) |
-| Dropdown label    | `<l-dropdown-label>`    | ⬢ Custom HTML Element (with Shadow DOM) |
 | File input        | `<l-file-input>`        | ⬡ Progressive Custom HTML Element       |
 | Form field        | `<l-form-field>`        | ⬡ Progressive Custom HTML Element       |
 | Icon              | `<l-icon>`              | ⬢ Custom HTML Element (with Shadow DOM) |

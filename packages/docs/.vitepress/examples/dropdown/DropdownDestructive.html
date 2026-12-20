@@ -24,22 +24,23 @@
 
   <l-divider></l-divider>
 
-  <l-dropdown-label>Danger zone</l-dropdown-label>
-  <l-dropdown-item value="archive">
-    <l-icon
-      slot="prefix"
-      name="lucide:archive"
-    ></l-icon>
-    Archive
-  </l-dropdown-item>
-  <l-dropdown-item
-    value="delete"
-    variant="destructive"
-  >
-    <l-icon
-      slot="prefix"
-      name="lucide:trash-2"
-    ></l-icon>
-    Delete
-  </l-dropdown-item>
+  <l-dropdown-group label="Danger zone">
+    <l-dropdown-item value="archive">
+      <l-icon
+        slot="prefix"
+        name="lucide:archive"
+      ></l-icon>
+      Archive
+    </l-dropdown-item>
+    <l-dropdown-item
+      value="delete"
+      variant="destructive"
+    >
+      <l-icon
+        slot="prefix"
+        name="lucide:trash-2"
+      ></l-icon>
+      Delete
+    </l-dropdown-item>
+  </l-dropdown-group>
 </l-dropdown>

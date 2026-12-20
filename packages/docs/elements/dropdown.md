@@ -1,5 +1,5 @@
 ---
-description: 'A menu of actions that opens from a button or as a context menu, with checkbox and radio items, section labels and submenus. Keyboard-accessible custom element.'
+description: 'A menu of actions that opens from a button or as a context menu, with checkbox and radio items, named groups and submenus. Keyboard-accessible custom element.'
 outline: deep
 ---
 
@@ -74,7 +74,7 @@ Set `type="checkbox"` for toggleable items. A click or <kbd>Space</kbd> keeps th
 
 Set `type="radio"` for a single choice: a sort order, a density, a theme.
 
-- **Group**: the radio items between the same separators (`<l-divider>`, `<hr>`) or section labels, so one menu can hold several groups.
+- **Group**: the radio items of one `<l-dropdown-group>`, or between the same separators (`<l-divider>`, `<hr>`), so one menu can hold several groups.
 - **Checking** a radio item unchecks the other radio items of its group. Selecting the checked item again leaves it checked.
 - **Closing**: as with checkbox items, a click or <kbd>Space</kbd> keeps the dropdown open and <kbd>Enter</kbd> closes it.
 
@@ -96,9 +96,9 @@ Set `variant="destructive"` to mark a delete-style action in red.
 <<< @/.vitepress/examples/dropdown/DropdownDestructive.html [HTML]
 :::
 
-### Section labels
+### Groups
 
-Add `<l-dropdown-label>` to caption a group of items. It is non-interactive — keyboard navigation and typeahead skip it — and a screen reader announces it with each item of its section. Use `<l-divider>` between sections.
+Wrap items in `<l-dropdown-group label="…">` to show them under a heading, which a screen reader announces as the group's name when focus enters it. The arrow keys and typeahead go through the groups as one list. Put an `<l-divider>` between groups.
 
 <ComponentWrapper :html="dropdownSections" />
 
@@ -108,15 +108,15 @@ Add `<l-dropdown-label>` to caption a group of items. It is non-interactive — 
 
 ```js [JS]
 import 'luxen-ui/dropdown';
+import 'luxen-ui/dropdown-group';
 import 'luxen-ui/dropdown-item';
-import 'luxen-ui/dropdown-label';
 ```
 
 :::
 
 ### Submenus
 
-Nest `<l-dropdown-item slot="submenu">` elements inside an item to create a submenu, at any depth. Use `<hr slot="submenu">` for separators inside a submenu.
+Nest `<l-dropdown-item slot="submenu">` elements inside an item to create a submenu, at any depth. Use `<hr slot="submenu">` for separators and `<l-dropdown-group slot="submenu">` for groups inside a submenu.
 
 - **Opening**: a parent item shows a chevron and opens on hover, click, <kbd>Enter</kbd> or <kbd>ArrowRight</kbd>.
 - **Closing**: <kbd>ArrowLeft</kbd> or <kbd>Escape</kbd>.
@@ -213,7 +213,7 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
   { Category: 'Roles and names', Check: 'Submenu state exposed', Description: 'An item with a submenu carries `aria-haspopup=&quot;menu&quot;` and `aria-controls`, and its `aria-expanded` follows the submenu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Checked state exposed', Description: 'Checkbox and radio items carry `aria-checked`; checking a radio item unchecks the others of its group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled state exposed', Description: 'A disabled item carries `aria-disabled=&quot;true&quot;`', Note: 'The arrow keys and typeahead skip it, where the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) keeps a disabled menu item focusable', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Roles and names', Check: 'Section label announced with its items', Description: 'Each item under an `<l-dropdown-label>` is described by it, up to the next separator or label', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)', Details: 'label' },
+  { Category: 'Roles and names', Check: 'Groups named', Description: 'An `<l-dropdown-group>` has `role=&quot;group&quot;` and takes its `label` as `aria-label`; its visible heading is hidden from assistive tech, so it is read once', Note: 'An `aria-label` or `aria-labelledby` set on the group is kept', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'group' },
   { Category: 'Focus and keyboard', Check: 'Focus moves into the menu on keyboard open', Description: '`Enter`, `Space` and `ArrowDown` focus the first item, `ArrowUp` the last', Note: 'Opened with a pointer, the menu leaves focus on the trigger; `ArrowDown` then enters it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns to the trigger on close', Description: 'After `Escape` or a selection that closes the menu', Note: '`Tab` lets focus move on instead, and the menu closes once focus has left it, per the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns from a context menu', Description: 'Opened at a point or from an area, the menu focuses its first item; `Escape` or a selection that closes it returns focus to the element that had it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
@@ -227,7 +227,7 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
   { Category: 'Pointer', Check: 'Hover-opened submenus stay open', Description: 'A submenu opens after 100ms of hover and closes on `Escape`, on `ArrowLeft` or when another row is hovered, never on a timer', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
   { Category: 'Pointer', Check: '24px minimum target', Description: 'A row is at least `--l-menu-item-min-height` tall, 36px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Category: 'Display', Check: 'Menu taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; it scrolls, and the focused item is brought into view', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
-  { Category: 'Display', Check: 'Text contrast passes', Description: 'Item text, destructive items and section labels reach 4.5:1 on the panel background', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Category: 'Display', Check: 'Text contrast passes', Description: 'Item text, destructive items and group headings reach 4.5:1 on the panel background', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Category: 'Display', Check: 'Reduced motion respected', Description: 'The open and close animations last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'Check marks visible in forced-colors mode', Description: 'The check mark and the submenu chevron are painted in `CanvasText`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
 ]" :rules="[
@@ -239,12 +239,13 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
   { Check: 'Give every item visible text', Description: 'Also next to an icon in the `prefix` slot', Note: 'It is the item’s accessible name, and what typing a letter matches', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Name destructive actions in words', Description: 'Write the action in the item text, such as “Delete project”', Note: '`variant=&quot;destructive&quot;` only changes the color; nothing is exposed to assistive tech', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
   { Check: 'Mark checkable items with `type`', Description: '`type=&quot;checkbox&quot;` for an on/off item, `type=&quot;radio&quot;` for one choice among several', Note: 'The element then sets the role and `aria-checked`; a check icon slotted by hand says nothing to a screen reader', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Separate two radio groups', Description: 'Put an `<l-divider>`, an `<hr>` or an `<l-dropdown-label>` between them', Note: 'Radio items with nothing between them form one group, where a single item can be checked', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Separate two radio groups', Description: 'Wrap each in an `<l-dropdown-group>`, or put an `<l-divider>` or an `<hr>` between them', Note: 'Radio items with nothing between them form one group, where a single item can be checked', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Give each group a `label`', Description: 'Set a short `label` in the page’s language on every `<l-dropdown-group>`', Note: 'It is the heading a sighted user reads and the name a screen reader announces when focus enters the group', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)' },
 ]">
 
 <template #roles>
 
-Each `<l-dropdown-item>` host carries `role="none"`, so the menu owns its `menuitem` rows directly, as the [`menu` role](https://www.w3.org/TR/wai-aria-1.2/#menu) requires. An `<l-divider>` or `<hr>` between items is a `separator`, which is how the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#wai-ariaroles,states,andproperties) divides a menu into groups.
+Each `<l-dropdown-item>` host carries `role="none"`, so the menu owns its `menuitem` rows directly, as the [`menu` role](https://www.w3.org/TR/wai-aria-1.2/#menu) requires. An `<l-divider>` or `<hr>` between items is a `separator`, and an `<l-dropdown-group>` a `group`: the two ways the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#wai-ariaroles,states,andproperties) divides a menu.
 
 The trigger keeps its own role: the element adds attributes to it, never a role.
 
@@ -258,11 +259,11 @@ The copy is made when the trigger is slotted. A trigger whose text changes after
 
 </template>
 
-<template #label>
+<template #group>
 
-The label is in the page and each item row in a shadow root, so no id can link them. The element sets [`ariaDescribedByElements`](https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaDescribedByElements) instead, which [may point from a shadow root to the tree that contains it](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The property is Baseline since April 2025; a browser without it leaves the label unannounced.
+The [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#wai-ariaroles,states,andproperties) divides a menu into groups with separators or with elements of [`group` role](https://www.w3.org/TR/wai-aria-1.2/#group), which a `menu` may own. The role and name sit on the `<l-dropdown-group>` host, the element that stands between the menu and its items in the page.
 
-The label is a description of each item, not the name of a `group`: the items of a menu are flat siblings, and no element wraps one section.
+A screen reader announces the group's name when focus enters it from outside, not on every item.
 
 </template>
 
@@ -321,7 +322,7 @@ Only the height is fitted. An item’s text does not wrap, so a very long label 
 
 ## API reference
 
-See [`<l-dropdown-item>`](/elements/dropdown-item) for the API of the items.
+See [`<l-dropdown-item>`](/elements/dropdown-item) for the API of the items, and [`<l-dropdown-group>`](/elements/dropdown-group) for that of the groups.
 
 ### Importing
 
@@ -329,8 +330,8 @@ See [`<l-dropdown-item>`](/elements/dropdown-item) for the API of the items.
 
 ```js [JS]
 import 'luxen-ui/dropdown';
+import 'luxen-ui/dropdown-group';
 import 'luxen-ui/dropdown-item';
-import 'luxen-ui/dropdown-label';
 ```
 
 :::
@@ -367,11 +368,3 @@ import 'luxen-ui/dropdown-label';
 </CssPropertiesFigure>
 
 <ApiTable element="dropdown" section="cssProperties" />
-
-### `dropdown-label` Slots
-
-<ApiTable element="dropdown-label" section="slots" />
-
-### `dropdown-label` CSS custom properties
-
-<ApiTable element="dropdown-label" section="cssProperties" />

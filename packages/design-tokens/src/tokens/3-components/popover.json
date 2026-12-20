@@ -67,7 +67,7 @@
       "padding-inline": {
         "$type": "dimension",
         "$value": "{spacing-2}",
-        "$description": "Horizontal padding of a menu item or listbox option. Section labels (`l-dropdown-label`) use it too, so they line up with the rows below them."
+        "$description": "Horizontal padding of a menu item or listbox option. Group headings (`l-dropdown-group`) use it too, so they line up with the rows below them."
       },
       "gap": {
         "$type": "dimension",

@@ -7,29 +7,31 @@
     View options
   </button>
 
-  <l-dropdown-label>Layout</l-dropdown-label>
-  <l-dropdown-item
-    type="radio"
-    checked
-  >
-    Compact
-  </l-dropdown-item>
-  <l-dropdown-item type="radio">Comfortable</l-dropdown-item>
+  <l-dropdown-group label="Layout">
+    <l-dropdown-item
+      type="radio"
+      checked
+    >
+      Compact
+    </l-dropdown-item>
+    <l-dropdown-item type="radio">Comfortable</l-dropdown-item>
+  </l-dropdown-group>
 
   <l-divider></l-divider>
 
-  <l-dropdown-label>Columns</l-dropdown-label>
-  <l-dropdown-item
-    type="checkbox"
-    checked
-  >
-    Name
-  </l-dropdown-item>
-  <l-dropdown-item
-    type="checkbox"
-    checked
-  >
-    Email
-  </l-dropdown-item>
-  <l-dropdown-item type="checkbox">Phone</l-dropdown-item>
+  <l-dropdown-group label="Columns">
+    <l-dropdown-item
+      type="checkbox"
+      checked
+    >
+      Name
+    </l-dropdown-item>
+    <l-dropdown-item
+      type="checkbox"
+      checked
+    >
+      Email
+    </l-dropdown-item>
+    <l-dropdown-item type="checkbox">Phone</l-dropdown-item>
+  </l-dropdown-group>
 </l-dropdown>

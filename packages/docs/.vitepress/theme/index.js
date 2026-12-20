@@ -51,8 +51,8 @@ export default {
       void import('luxen-ui/dialog');
       void import('luxen-ui/drawer');
       void import('luxen-ui/dropdown');
+      void import('luxen-ui/dropdown-group');
       void import('luxen-ui/dropdown-item');
-      void import('luxen-ui/dropdown-label');
       void import('luxen-ui/tab-nav');
       void import('luxen-ui/tabs');
       void import('luxen-ui/tag');
