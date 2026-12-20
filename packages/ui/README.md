@@ -52,7 +52,7 @@ Visit https://luxen-ui.com to explore the documentation.
 | Icon              | `<l-icon>`              | ⬢ Custom HTML Element (with Shadow DOM) |
 | Input             | `<input>`               | ⏣ Native HTML Element                   |
 | Input group       | `<l-input-group>`       | ⬡ Progressive Custom HTML Element       |
-| Kbd               | `<kbd>`                 | ⏣ Native HTML Element                   |
+| Kbd               | `<l-kbd>`               | ⬢ Custom HTML Element (with Shadow DOM) |
 | Number input      | `<l-number-input>`      | ⬡ Progressive Custom HTML Element       |
 | OTP input         | `<l-otp-input>`         | ⬡ Progressive Custom HTML Element       |
 | Period picker     | `<l-period-picker>`     | ⬢ Custom HTML Element (with Shadow DOM) |

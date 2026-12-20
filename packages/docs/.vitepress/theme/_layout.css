@@ -213,7 +213,7 @@
 }
 
 .site-search-label,
-.site-search .l-kbd {
+.site-search l-kbd {
   display: none;
 }
 
@@ -235,9 +235,16 @@
     font-weight: 500;
   }
 
-  .site-search .l-kbd {
+  /* A fixed width, the one `Ctrl+K` needs: the key turns into the narrower
+     `⌘K` on Apple platforms once it upgrades without moving the header. The
+     key sits at the end. */
+  .site-search {
+    inline-size: 10.5rem;
+  }
+
+  .site-search l-kbd {
     display: inline-block;
-    margin-inline-start: 0.5rem;
+    margin-inline-start: auto;
     font-weight: 500;
     color: var(--vp-c-text-2);
   }

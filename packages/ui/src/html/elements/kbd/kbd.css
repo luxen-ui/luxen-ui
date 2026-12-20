@@ -1,0 +1,22 @@
+/* The key itself (box, font, colors) is drawn on the host by a page rule,
+   `luxen-ui/css/kbd` (shared/styles/kbd.css): it then applies before the
+   element upgrades too. This shadow root only lays out the text. */
+:host {
+  display: inline-block;
+}
+
+/* Modifier and arrow glyphs: most monospace fonts lack them, and their
+   fallback draws them tiny. The system font has them (SF Pro on Apple
+   platforms, as in the menus), drawn to the height of the capitals at the
+   same size. Its glyphs are wider than the monospace letters: a slight
+   tightening keeps a run such as ⇧⌘ reading as one group. */
+.glyphs {
+  font-family: system-ui;
+  letter-spacing: -0.04em;
+}
+
+/* ↩ sits above the middle of the capitals in the system font: lower it. */
+.return {
+  position: relative;
+  inset-block-start: 0.09em;
+}

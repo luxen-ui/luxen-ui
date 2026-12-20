@@ -38,6 +38,18 @@ const fr: LuxenTranslation = {
 
   remove: 'Supprimer',
 
+  keyCommand: 'Commande',
+  keyControl: 'Contrôle',
+  keyOption: 'Option',
+  keyAlt: 'Alt',
+  keyShift: 'Maj',
+  keyWindows: 'Windows',
+  keyArrowUp: 'Flèche haut',
+  keyArrowDown: 'Flèche bas',
+  keyArrowLeft: 'Flèche gauche',
+  keyArrowRight: 'Flèche droite',
+  keyEscape: 'Échap',
+
   richTextEditor: 'Éditeur de texte enrichi',
   formatting: 'Mise en forme',
   heading1: 'Titre 1',

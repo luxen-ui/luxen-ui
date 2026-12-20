@@ -79,6 +79,19 @@ export interface LuxenTranslation {
   // tag
   remove?: string;
 
+  // kbd — spoken names of keys, read by screen readers
+  keyCommand?: string;
+  keyControl?: string;
+  keyOption?: string;
+  keyAlt?: string;
+  keyShift?: string;
+  keyWindows?: string;
+  keyArrowUp?: string;
+  keyArrowDown?: string;
+  keyArrowLeft?: string;
+  keyArrowRight?: string;
+  keyEscape?: string;
+
   // prose-editor
   richTextEditor: string;
   formatting: string;

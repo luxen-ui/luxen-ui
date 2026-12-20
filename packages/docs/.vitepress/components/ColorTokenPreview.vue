@@ -242,8 +242,8 @@ const primaryStyle = computed(() => {
       aria-label="Search projects"
     />
 
-    <!-- Interactive border: a real .l-kbd shortcut. -->
-    <kbd v-else-if="preview === 'kbd'"><kbd class="l-kbd">⌘</kbd>+<kbd class="l-kbd">K</kbd></kbd>
+    <!-- Interactive border: a real l-kbd shortcut. -->
+    <span v-else-if="preview === 'kbd'"><l-kbd shortcut="Mod" />+<l-kbd>K</l-kbd></span>
 
     <!-- Loading: a real l-skeleton, wave animation (it reads both tokens),
          frozen mid-sweep so the sheen shows in a still cell. -->

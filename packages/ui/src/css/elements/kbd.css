@@ -1,24 +1,6 @@
 /* Layer order (theme < base < components), declared once in _layers.css. */
 @import '../_layers.css';
 
-@layer components {
-  kbd:has(> .l-kbd) {
-    font: inherit;
-  }
-
-  .l-kbd {
-    display: inline-block;
-    padding-block: var(--l-spacing-1);
-    padding-inline: var(--l-spacing-2);
-    font-family: var(--l-font-mono);
-    font-size: var(--l-text-xs);
-    font-weight: var(--l-font-weight-semibold);
-    line-height: 1;
-    text-box: trim-both cap alphabetic;
-    color: var(--l-color-text-primary);
-    background-color: var(--l-color-bg-fill-neutral-soft);
-    border: 1px solid var(--l-color-border-interactive);
-    border-bottom-width: 2px;
-    border-radius: var(--l-radius-md);
-  }
-}
+/* The key, drawn on l-kbd itself; shared with the shadow roots that render an
+   l-kbd (src/html/shared/styles/kbd.styles.ts). */
+@import '../../html/shared/styles/kbd.css' layer(components);

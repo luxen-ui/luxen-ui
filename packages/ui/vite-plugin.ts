@@ -44,6 +44,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   'form-field': 'FormField',
   icon: 'Icon',
   'input-group': 'InputGroup',
+  kbd: 'Kbd',
   'number-input': 'NumberInput',
   'otp-input': 'OtpInput',
   'period-picker': 'PeriodPicker',

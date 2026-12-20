@@ -16,12 +16,17 @@ defineProps({
     >
       <dt>
         <span class="kbd-keys">
-          <kbd
+          <template
             v-for="(key, j) in row.Key.split(' + ')"
             :key="j"
-            class="l-kbd"
-            >{{ key }}</kbd
           >
+            <span
+              v-if="j"
+              class="text-xs text-(--vp-c-text-3)"
+              >+</span
+            >
+            <l-kbd>{{ key }}</l-kbd>
+          </template>
         </span>
       </dt>
       <dd>{{ row.Description }}</dd>
@@ -54,14 +59,6 @@ defineProps({
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.kbd-keys kbd + kbd::before {
-  content: '+';
-  margin-right: 4px;
-  font-size: 0.75rem;
-  color: var(--vp-c-text-3);
-  font-family: inherit;
 }
 
 .kbd-table-item dd {

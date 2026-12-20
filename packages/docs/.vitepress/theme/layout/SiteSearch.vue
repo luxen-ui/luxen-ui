@@ -8,7 +8,6 @@ const SearchBox = defineAsyncComponent(
 );
 
 const open = ref(false);
-const isMac = ref(true);
 
 function onKeydown(event) {
   // The element actually typed in: inside a shadow root (l-prose-editor…),
@@ -25,7 +24,6 @@ function onKeydown(event) {
 }
 
 onMounted(() => {
-  isMac.value = /mac|iphone|ipad/i.test(navigator.platform);
   window.addEventListener('keydown', onKeydown);
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
@@ -44,12 +42,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       aria-hidden="true"
     />
     <span class="site-search-label">Search</span>
-    <kbd
-      class="l-kbd"
+    <l-kbd
+      shortcut="Mod+K"
       aria-hidden="true"
-    >
-      {{ isMac ? '⌘K' : 'Ctrl K' }}
-    </kbd>
+    ></l-kbd>
   </button>
   <SearchBox
     v-if="open"
