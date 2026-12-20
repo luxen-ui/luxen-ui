@@ -4,7 +4,7 @@
   --max-width: 180px;
   --arrow-size: 6px;
   --show-duration: 150ms;
-  --hide-duration: 150ms;
+  --hide-duration: 100ms;
 
   display: contents;
 }

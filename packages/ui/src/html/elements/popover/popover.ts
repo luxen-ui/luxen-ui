@@ -27,7 +27,7 @@ export type { Placement };
  * @cssproperty --shadow - Box shadow. Default `var(--l-popover-shadow)`.
  * @cssproperty --arrow-size - Arrow size. Default `8px`.
  * @cssproperty --show-duration - Show animation duration. Default `150ms`.
- * @cssproperty --hide-duration - Hide animation duration. Default `150ms`.
+ * @cssproperty --hide-duration - Hide animation duration. Default `100ms`.
  */
 export class Popover extends LuxenElement {
   static override styles = [hostStyles, styles];

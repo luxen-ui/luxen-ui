@@ -8,7 +8,7 @@
   --shadow: var(--l-popover-shadow);
   --min-width: 10rem;
   --show-duration: 150ms;
-  --hide-duration: 150ms;
+  --hide-duration: 100ms;
 
   display: inline-block;
   position: relative;

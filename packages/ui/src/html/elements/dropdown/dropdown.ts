@@ -149,7 +149,7 @@ function deepActiveElement(): HTMLElement | null {
  * @cssproperty --shadow - Panel box shadow. Default `var(--l-popover-shadow)`.
  * @cssproperty --min-width - Smallest width of the panel and its submenus. Default `10rem`. `min-width="trigger"` replaces it with the trigger's width.
  * @cssproperty --show-duration - Show animation duration. Default `150ms`.
- * @cssproperty --hide-duration - Hide animation duration. Default `150ms`.
+ * @cssproperty --hide-duration - Hide animation duration. Default `100ms`.
  *
  * @event show - Fired before the dropdown opens. Cancelable.
  * @event after-show - Fired after the open animation completes.

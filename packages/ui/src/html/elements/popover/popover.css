@@ -6,7 +6,7 @@
   --shadow: var(--l-popover-shadow);
   --arrow-size: 8px;
   --show-duration: 150ms;
-  --hide-duration: 150ms;
+  --hide-duration: 100ms;
 
   --_border-color: var(--l-popover-border-color);
 
