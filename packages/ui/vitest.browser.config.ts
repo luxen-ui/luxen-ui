@@ -47,14 +47,16 @@ const deadlineIn = (budget: number): Deadline => ({ at: Date.now() + budget, bud
 async function bounded<T>(step: string, deadline: Deadline, call: Promise<T>): Promise<T> {
   const named = call.catch((error: unknown) => {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`tapWithFinger: ${step} failed: ${reason}`);
+    throw new Error(`touchWithFinger: ${step} failed: ${reason}`);
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
       () =>
         reject(
-          new Error(`tapWithFinger: ${step} got no answer within the ${deadline.budget} ms budget`),
+          new Error(
+            `touchWithFinger: ${step} got no answer within the ${deadline.budget} ms budget`,
+          ),
         ),
       Math.max(0, deadline.at - Date.now()),
     );
@@ -66,15 +68,21 @@ async function bounded<T>(step: string, deadline: Deadline, call: Promise<T>): P
   }
 }
 
-const tapWithFinger = defineBrowserCommand<[selector: string]>(async (context, selector) => {
+// Rests a finger on the element that matches `selector` for `holdMs`, then
+// lifts it, as for a long press. With `moveBy`, the finger first slides that
+// many CSS pixels to the right, as when a press turns into a scroll or a drag.
+// Chromium only, like `tapWithFinger`.
+const pressWithFinger = defineBrowserCommand<
+  [selector: string, options: { holdMs: number; moveBy?: number }]
+>(async (context, selector, { holdMs, moveBy = 0 }) => {
   const { page } = context;
-  const tap = deadlineIn(TAP_BUDGET);
+  const tap = deadlineIn(TAP_BUDGET + holdMs);
   const box = await bounded(
     `locating ${selector}`,
     tap,
     (await context.frame()).locator(selector).boundingBox({ timeout: TAP_BUDGET }),
   );
-  if (!box) throw new Error(`tapWithFinger: ${selector} is not visible`);
+  if (!box) throw new Error(`touchWithFinger: ${selector} is not visible`);
   const cdp = await bounded('opening a CDP session', tap, page.context().newCDPSession(page));
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -96,6 +104,17 @@ const tapWithFinger = defineBrowserCommand<[selector: string]>(async (context, s
       tap,
       cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
     );
+    if (moveBy) {
+      await bounded(
+        'touchMove',
+        tap,
+        cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x + moveBy, y }],
+        }),
+      );
+    }
+    if (holdMs) await new Promise((resolve) => setTimeout(resolve, holdMs));
     await bounded(
       'touchEnd',
       tap,
@@ -136,6 +155,10 @@ const tapWithFinger = defineBrowserCommand<[selector: string]>(async (context, s
   if (cleanupErrors.length > 0) throw cleanupErrors[0];
 });
 
+const tapWithFinger = defineBrowserCommand<[selector: string]>((context, selector) =>
+  pressWithFinger(context, selector, { holdMs: 0 }),
+);
+
 // Custom-element component tests in a real browser. Required for ARIA set via
 // ElementInternals, getByRole, :state(), showModal/popover, etc. — none of which
 // work under jsdom/happy-dom. Run with: vp test run --config vitest.browser.config.ts
@@ -157,7 +180,13 @@ export default defineConfig({
       // WebKit shares Safari's engine but is not Safari. To run one engine only:
       // `vp test run --config vitest.browser.config.ts --browser=firefox`.
       instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
-      commands: { emulateReducedMotion, emulateMoreContrast, emulateForcedColors, tapWithFinger },
+      commands: {
+        emulateReducedMotion,
+        emulateMoreContrast,
+        emulateForcedColors,
+        tapWithFinger,
+        pressWithFinger,
+      },
     },
   },
 });

@@ -29,6 +29,12 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
 - **A popover's `:popover-open` stays true until its hide animation resolves**,
   even at a duration of 0, and `document.getAnimations()` does not see into
   shadow roots. Wait for the element's `after-hide` event, not for a fixed delay.
+- **Context-menu input is uneven across the test browsers.** Only Chromium
+  fires `contextmenu` for the Menu key (`{ContextMenu}`), with `button` -1;
+  none fires it for Shift+F10 on macOS. A long press needs
+  `pressWithFinger` (`support/touch.ts`, Chromium only), and Chromium's touch
+  emulation fires no `contextmenu` of its own but does fire a `click` on
+  release. Guard such tests by `server.browser`.
 - **`vp check` does not run the tests.** Before pushing: `pnpm test:components`,
   which includes the axe suite (`pnpm test:components a11y` alone). That suite
   runs with the real CSS and fails on contrast and on interactive targets under

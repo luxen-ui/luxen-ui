@@ -6,6 +6,7 @@
   --background: var(--l-color-surface-overlay);
   --border-radius: var(--l-popover-border-radius);
   --shadow: var(--l-popover-shadow);
+  --min-width: 10rem;
   --show-duration: 150ms;
   --hide-duration: 150ms;
 
@@ -15,4 +16,10 @@
 
 .trigger {
   display: contents;
+}
+
+/* A long press on the area opens the menu: not the browser's own callout over
+   a link or an image in it (Safari on iOS). */
+:host([trigger='contextmenu']) ::slotted([slot='trigger']) {
+  -webkit-touch-callout: none;
 }

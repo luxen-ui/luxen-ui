@@ -8,6 +8,7 @@ import {
   arrow,
   size,
   type Placement,
+  type ReferenceElement,
 } from '@floating-ui/dom';
 
 // --- Pure geometry helpers ---
@@ -235,6 +236,12 @@ export interface PopoverControllerConfig {
   getTriggerElement: () => HTMLElement | null;
   getFloatingElement: () => HTMLElement | null;
   getArrowElement: () => HTMLElement | null;
+  /**
+   * What to position against, when it is not the trigger: a point or a box
+   * given as a virtual element. Returning null falls back to the trigger.
+   * Only positioning reads it; the trigger keeps its ARIA state and listeners.
+   */
+  getReferenceElement?: () => ReferenceElement | null;
   onPlacementChange?: (placement: string) => void;
 }
 
@@ -389,8 +396,12 @@ export class PopoverController implements ReactiveController {
 
   // --- Positioning ---
 
+  private _reference(): ReferenceElement | null {
+    return this._config.getReferenceElement?.() ?? this._config.getTriggerElement();
+  }
+
   async updatePosition(options: PositionOptions) {
-    const trigger = this._config.getTriggerElement();
+    const trigger = this._reference();
     const floating = this._config.getFloatingElement();
     const arrowEl = this._config.getArrowElement();
     if (!trigger || !floating) return;
@@ -464,7 +475,7 @@ export class PopoverController implements ReactiveController {
   }
 
   startPositioning(options: PositionOptions) {
-    const trigger = this._config.getTriggerElement();
+    const trigger = this._reference();
     const floating = this._config.getFloatingElement();
     if (!trigger || !floating) return;
 
@@ -490,7 +501,7 @@ export class PopoverController implements ReactiveController {
    * `stopPositioning` and will never run another.
    */
   async reposition(options: PositionOptions, isCurrent: () => boolean): Promise<RepositionResult> {
-    if (!this._config.getTriggerElement()) return 'no-anchor';
+    if (!this._reference()) return 'no-anchor';
     this.stopPositioning();
     await this.updatePosition(options);
     if (!isCurrent()) return 'stale';

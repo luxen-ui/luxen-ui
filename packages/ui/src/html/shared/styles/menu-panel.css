@@ -19,6 +19,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   width: max-content;
+  /* A floor, so a menu of short labels doesn't shrink to a sliver. */
+  min-width: var(--min-width, 10rem);
   padding: var(--padding, var(--l-popover-padding));
   margin: 0;
   border: 1px solid var(--l-popover-border-color);

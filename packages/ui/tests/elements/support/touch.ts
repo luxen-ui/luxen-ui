@@ -4,6 +4,11 @@ declare module 'vitest/browser' {
   interface BrowserCommands {
     /** Defined in `vitest.browser.config.ts`. */
     tapWithFinger: (selector: string) => Promise<void>;
+    /** Defined in `vitest.browser.config.ts`. */
+    pressWithFinger: (
+      selector: string,
+      options: { holdMs: number; moveBy?: number },
+    ) => Promise<void>;
   }
 }
 
@@ -18,4 +23,16 @@ export const canTapWithFinger = server.browser === 'chromium';
  */
 export async function tapWithFinger(selector: string): Promise<void> {
   await commands.tapWithFinger(selector);
+}
+
+/**
+ * Rests a finger on the element that matches `selector` for `holdMs`, then
+ * lifts it: a long press. With `moveBy`, the finger first slides that many CSS
+ * pixels to the right. Chromium only — guard the test with `canTapWithFinger`.
+ */
+export async function pressWithFinger(
+  selector: string,
+  options: { holdMs: number; moveBy?: number },
+): Promise<void> {
+  await commands.pressWithFinger(selector, options);
 }

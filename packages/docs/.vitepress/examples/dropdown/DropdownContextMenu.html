@@ -1,0 +1,110 @@
+<div class="flex w-full max-w-md flex-col gap-2">
+  <l-dropdown
+    trigger="contextmenu"
+    class="file-menu block"
+  >
+    <ul
+      slot="trigger"
+      aria-label="Files"
+      class="m-0 flex list-none flex-col gap-0.5 rounded-lg border border-default bg-surface p-1.5 shadow-sm"
+    >
+      <li
+        data-file="Brand guidelines.pdf"
+        class="flex items-center gap-3 rounded-md px-2.5 py-2 hover:bg-state-hover data-active:bg-state-selected"
+      >
+        <span class="grid size-8 place-items-center rounded-md bg-fill-danger-subtle text-danger">
+          <l-icon name="lucide:file-text"></l-icon>
+        </span>
+        <span class="flex flex-1 flex-col">
+          <span class="text-sm font-medium text-primary">Brand guidelines.pdf</span>
+          <span class="text-xs text-secondary">PDF · 2.4 MB</span>
+        </span>
+        <span class="text-xs text-tertiary">2h ago</span>
+      </li>
+      <li
+        data-file="Release notes.md"
+        class="flex items-center gap-3 rounded-md px-2.5 py-2 hover:bg-state-hover data-active:bg-state-selected"
+      >
+        <span class="grid size-8 place-items-center rounded-md bg-fill-info-subtle text-info">
+          <l-icon name="lucide:file-code"></l-icon>
+        </span>
+        <span class="flex flex-1 flex-col">
+          <span class="text-sm font-medium text-primary">Release notes.md</span>
+          <span class="text-xs text-secondary">Markdown · 18 KB</span>
+        </span>
+        <span class="text-xs text-tertiary">Yesterday</span>
+      </li>
+      <li
+        data-file="Color tokens.json"
+        class="flex items-center gap-3 rounded-md px-2.5 py-2 hover:bg-state-hover data-active:bg-state-selected"
+      >
+        <span class="grid size-8 place-items-center rounded-md bg-fill-warning-subtle text-warning">
+          <l-icon name="lucide:file-json"></l-icon>
+        </span>
+        <span class="flex flex-1 flex-col">
+          <span class="text-sm font-medium text-primary">Color tokens.json</span>
+          <span class="text-xs text-secondary">JSON · 6 KB</span>
+        </span>
+        <span class="text-xs text-tertiary">Mar 12</span>
+      </li>
+    </ul>
+
+    <div
+      slot="header"
+      class="file-name truncate px-2 py-1.5 text-xs font-medium text-secondary"
+    ></div>
+    <l-divider></l-divider>
+    <l-dropdown-item value="open">
+      <l-icon
+        slot="prefix"
+        name="lucide:external-link"
+      ></l-icon>
+      Open
+    </l-dropdown-item>
+    <l-dropdown-item value="rename">
+      <l-icon
+        slot="prefix"
+        name="lucide:pencil"
+      ></l-icon>
+      Rename
+    </l-dropdown-item>
+    <l-dropdown-item value="copy-link">
+      <l-icon
+        slot="prefix"
+        name="lucide:link"
+      ></l-icon>
+      Copy link
+    </l-dropdown-item>
+    <l-dropdown-item>
+      <l-icon
+        slot="prefix"
+        name="lucide:folder-input"
+      ></l-icon>
+      Move to
+      <l-dropdown-item
+        slot="submenu"
+        value="move-design"
+      >
+        Design
+      </l-dropdown-item>
+      <l-dropdown-item
+        slot="submenu"
+        value="move-archive"
+      >
+        Archive
+      </l-dropdown-item>
+    </l-dropdown-item>
+    <l-divider></l-divider>
+    <l-dropdown-item
+      value="delete"
+      variant="destructive"
+    >
+      <l-icon
+        slot="prefix"
+        name="lucide:trash-2"
+      ></l-icon>
+      Delete
+    </l-dropdown-item>
+  </l-dropdown>
+  <output class="file-action text-sm text-secondary">Right-click a file.</output>
+</div>

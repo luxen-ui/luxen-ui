@@ -1,4 +1,5 @@
 import { html, unsafeCSS, type PropertyValues } from 'lit';
+import type { VirtualElement } from '@floating-ui/dom';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
@@ -80,9 +81,62 @@ interface DropdownEventMap {
 export type DropdownMinWidth = 'trigger';
 
 /**
- * A dropdown menu anchored to a trigger element.
+ * What opens the menu from the `trigger` slot: `click` for a button, or
+ * `contextmenu` for an area that opens it at the pointer on a right-click.
+ */
+export type DropdownTrigger = 'click' | 'contextmenu';
+
+/** A point in the viewport, in CSS pixels: the `clientX` and `clientY` of a pointer event. */
+export interface DropdownPoint {
+  x: number;
+  y: number;
+}
+
+/** How long a finger or a pen rests on the area before the menu opens, in ms. */
+const LONG_PRESS_MS = 700;
+
+/** How far a pressed finger may drift, in CSS pixels, before the press reads as a scroll or a drag. */
+const LONG_PRESS_SLOP = 10;
+
+/** How long after a long press's release its click may still arrive, in ms. */
+const RELEASE_CLICK_MS = 500;
+
+/** A zero-size box at `point`: the panel opens with its corner there. */
+function pointAnchor({ x, y }: DropdownPoint): VirtualElement {
+  return { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) };
+}
+
+/**
+ * The part of `el` inside the viewport. A target taller than half the viewport
+ * (a whole table) collapses to its top edge, so the menu opens at its visible
+ * top-left corner instead of below the screen.
+ */
+function elementAnchor(el: Element): VirtualElement {
+  return {
+    contextElement: el,
+    getBoundingClientRect() {
+      const r = el.getBoundingClientRect();
+      const top = Math.max(r.top, 0);
+      const left = Math.max(r.left, 0);
+      const width = Math.max(0, Math.min(r.right, window.innerWidth) - left);
+      const height = Math.max(0, Math.min(r.bottom, window.innerHeight) - top);
+      return new DOMRect(left, top, width, height > window.innerHeight / 2 ? 0 : height);
+    },
+  };
+}
+
+/** The focused element, looking into open shadow roots. */
+function deepActiveElement(): HTMLElement | null {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el instanceof HTMLElement ? el : null;
+}
+
+/**
+ * A dropdown menu anchored to a trigger element, or opened as a context menu
+ * at the pointer.
  *
- * @slot trigger - The element that triggers the dropdown.
+ * @slot trigger - The element that opens the menu: a button, or with `trigger="contextmenu"` the area that opens it on a right-click.
  * @slot header - Optional content rendered above the menu items (e.g. a user profile row). Use an `<l-divider>` (or `<hr>`) after it to separate from items.
  * @slot - Menu content (`l-dropdown-item` elements). Drop an `<l-divider>` (or `<hr>`) between items to render a section separator, or an `<l-dropdown-label>` to caption a group of items. Nest items with `slot="submenu"` inside an item to create a submenu.
  * @slot footer - Optional content rendered below the menu items (e.g. a version label or shortcut row). Use an `<l-divider>` (or `<hr>`) before it to separate from items.
@@ -93,6 +147,7 @@ export type DropdownMinWidth = 'trigger';
  * @cssproperty --border-radius - Panel border radius. Default `var(--l-popover-border-radius)` (6px).
  * @cssproperty --padding - Panel inner padding. Default `var(--l-popover-padding)` (0.25rem). Slotted `<l-divider>` elements bleed by this amount on each side to span the panel edges.
  * @cssproperty --shadow - Panel box shadow. Default `var(--l-popover-shadow)`.
+ * @cssproperty --min-width - Smallest width of the panel and its submenus. Default `10rem`. `min-width="trigger"` replaces it with the trigger's width.
  * @cssproperty --show-duration - Show animation duration. Default `150ms`.
  * @cssproperty --hide-duration - Hide animation duration. Default `150ms`.
  *
@@ -112,7 +167,37 @@ export class Dropdown extends LuxenElement {
     getTriggerElement: () => this._triggerEl,
     getFloatingElement: () => this._panelEl,
     getArrowElement: () => null,
+    getReferenceElement: () => this._anchor?.ref ?? null,
   });
+
+  /**
+   * Where the menu opened when not at the trigger: a point (`show({ x, y })`, a
+   * right-click) or the focused element (the Menu key). Kept after the close,
+   * for `_restoreFocus`; reset by the next open.
+   */
+  private _anchor: { ref: VirtualElement; point: boolean } | null = null;
+  /** The element that had focus when the menu opened away from its trigger. */
+  private _returnFocus: HTMLElement | null = null;
+  /** How the next open moves focus into the menu, when it opens away from its trigger. */
+  private _focusOnOpen: 'pointer' | 'keyboard' | null = null;
+  /** Set by `_openAt` for the update it causes, so `willUpdate` keeps its anchor. */
+  private _opening = false;
+  /**
+   * The panel is a `manual` popover while it shows away from its trigger. An
+   * `auto` one is light-dismissed by the release of the press that opened it:
+   * the right button's `pointerup` in Firefox and Safari, the finger's after a
+   * long press. The element dismisses a manual panel itself.
+   */
+  private _manualPopover = false;
+
+  private _pressTimer = 0;
+  private _press: { x: number; y: number; id: number } | null = null;
+  /** A long press opened the menu: the `click` its release may fire is not a click on the area. */
+  private _swallowClick = false;
+  /** A pointer is down on the area: a `contextmenu` now comes before its release. */
+  private _pointerDown = false;
+  /** The Menu key or Shift+F10 is down: the next `contextmenu` comes from the keyboard. */
+  private _menuKey = false;
 
   private _typeaheadBuffer = '';
   private _typeaheadTimeout = 0;
@@ -125,7 +210,7 @@ export class Dropdown extends LuxenElement {
   @property()
   accessor placement: Placement = 'bottom-start';
 
-  /** Distance in pixels from the trigger. */
+  /** Distance in pixels from the trigger. Not applied when the menu opens at a point. */
   @property({ type: Number })
   accessor distance = 4;
 
@@ -142,6 +227,18 @@ export class Dropdown extends LuxenElement {
    */
   @property({ attribute: 'min-width' })
   accessor minWidth: DropdownMinWidth | undefined;
+
+  /**
+   * What opens the menu. `click` makes the slotted `trigger` a menu button.
+   * `contextmenu` makes it an area: a right-click, a long press of a finger or
+   * a pen, or the Menu key opens the menu at the pointer (near the focused
+   * element for the key) instead of the browser's menu. The area gets no
+   * menu-button semantics. A listener that calls `preventDefault()` on the
+   * area's `contextmenu` event, on the area or inside it, keeps the menu
+   * closed.
+   */
+  @property({ reflect: true })
+  accessor trigger: DropdownTrigger = 'click';
 
   private get _triggerEl(): HTMLElement | null {
     const slot = this.shadowRoot!.querySelector<HTMLSlotElement>('.trigger slot');
@@ -199,10 +296,13 @@ export class Dropdown extends LuxenElement {
 
   // --- Public API ---
 
-  /** Opens the menu. Does nothing when the dropdown is disabled or already open, or when a listener cancels the `show` event. */
-  show() {
-    if (this.open || this.disabled) return;
-    if (this.dispatchEvent(new ShowEvent())) this.open = true;
+  /**
+   * Opens the menu. Does nothing when the dropdown is disabled or already open, or when a listener cancels the `show` event.
+   *
+   * Given a point, `{ x, y }` in viewport coordinates (a pointer event's `clientX` and `clientY`), the menu opens there instead of at the trigger, flipping at the screen edges, and focus moves to its first item. Closing it returns focus to the element that had it. It can be called from another event's handler, such as a `contextmenu` listener.
+   */
+  show(point?: DropdownPoint) {
+    this._openAt(point ? { ref: pointAnchor(point), point: true } : null, 'pointer');
   }
 
   /** Closes the menu. Does nothing when a listener cancels the `hide` event. */
@@ -217,14 +317,69 @@ export class Dropdown extends LuxenElement {
     else this.show();
   }
 
+  private _openAt(
+    anchor: { ref: VirtualElement; point: boolean } | null,
+    focus: 'pointer' | 'keyboard',
+  ) {
+    if (this.open || this.disabled) return;
+    if (!this.dispatchEvent(new ShowEvent())) return;
+    this._anchor = anchor;
+    this._returnFocus = anchor ? deepActiveElement() : null;
+    this._focusOnOpen = anchor ? focus : null;
+    this._opening = true;
+    this.open = true;
+  }
+
+  /**
+   * Focus back to the trigger, or to the element that had it when the menu
+   * opened elsewhere. When that was the page itself (a right-click on text
+   * moves focus to `<body>`), focus leaves the closed menu for the page: some
+   * browsers would keep it on a hidden item.
+   */
+  private _restoreFocus() {
+    const target = this._anchor ? this._returnFocus : this._triggerEl;
+    if (target && target !== document.body && target.isConnected) {
+      target.focus();
+      return;
+    }
+    // `:focus-within` on the host is not reliable here: Safari does not match
+    // it while focus is in an item's shadow root.
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    if (active && (active === this || this.contains(active))) deepActiveElement()?.blur();
+  }
+
   // --- Lifecycle ---
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this._cancelHoverIntent({ forget: true });
+    this._cancelLongPress();
+    this._listenForDismiss(false);
+  }
+
+  override willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('open') && this.open) {
+      // Opened by the property or the attribute: at the trigger.
+      if (!this._opening) {
+        this._anchor = null;
+        this._returnFocus = null;
+        this._focusOnOpen = null;
+      }
+      this._opening = false;
+      // A panel still showing (its close animation running) is hidden before
+      // it changes type: changing the attribute would hide it after it shows
+      // again. `_onToggle` ignores the `closed` toggle of that hide.
+      const manual = this._anchor !== null;
+      const panel = this._panelEl;
+      if (manual !== this._manualPopover && panel?.matches(':popover-open')) panel.hidePopover();
+      this._manualPopover = manual;
+    }
   }
 
   override updated(changed: PropertyValues<this>) {
+    if (changed.has('trigger') && changed.get('trigger') !== undefined) {
+      this._onTriggerSlotChange();
+    }
     // `open` reads as changed on the first update even when it stays false. A
     // menu that was never opened has nothing to close — running the close path
     // there would fire a stray `after-hide` and call into items that may not be
@@ -244,23 +399,34 @@ export class Dropdown extends LuxenElement {
 
     const posOpts = {
       placement: this.placement,
-      distance: this.distance,
-      minWidth: this.minWidth,
+      // A point opens the panel with its corner on it, the way a context menu does.
+      distance: this._anchor?.point ? 0 : this.distance,
+      // Away from the trigger there is no trigger width to match.
+      minWidth: this._anchor ? undefined : this.minWidth,
       fitViewport: true,
     };
+    const isButton = this.trigger !== 'contextmenu';
 
     if (this.open) {
       panel.showPopover();
+      this._listenForDismiss(panel.popover === 'manual');
       await this._floating.updatePosition(posOpts);
       if (!this.open) return;
+      const focus = this._focusOnOpen;
+      this._focusOnOpen = null;
+      if (focus) {
+        const first = this._getItems()[0];
+        if (first) this._setActiveItem(first, { focusVisible: focus === 'keyboard' });
+      }
       await this._floating.animateShow(panel);
       this._floating.startPositioning(posOpts);
-      this._triggerEl?.setAttribute('aria-expanded', 'true');
+      if (isButton) this._triggerEl?.setAttribute('aria-expanded', 'true');
       this.dispatchEvent(new AfterShowEvent());
     } else {
+      this._listenForDismiss(false);
       this._floating.stopPositioning();
       this._closeAllSubmenus();
-      this._triggerEl?.setAttribute('aria-expanded', 'false');
+      if (isButton) this._triggerEl?.setAttribute('aria-expanded', 'false');
       if (!(await this._floating.animateHide(panel))) return;
       if (panel.matches(':popover-open')) panel.hidePopover();
       this.dispatchEvent(new AfterHideEvent());
@@ -433,18 +599,31 @@ export class Dropdown extends LuxenElement {
   private _onTriggerSlotChange = () => {
     const trigger = this._triggerEl;
     if (!trigger) return;
+    const menu = this.shadowRoot?.querySelector<HTMLElement>('[role="menu"]');
+
+    if (this.trigger === 'contextmenu') {
+      // An area (a table, a list) is not a menu button: it keeps its own role
+      // and states. Its `aria-label`, if any, names the menu; its text would
+      // be the whole area's.
+      trigger.removeAttribute('aria-haspopup');
+      trigger.removeAttribute('aria-expanded');
+      const name = trigger.getAttribute('aria-label');
+      if (name) menu?.setAttribute('aria-label', name);
+      else menu?.removeAttribute('aria-label');
+      return;
+    }
+
     trigger.setAttribute('aria-haspopup', 'menu');
     trigger.setAttribute('aria-expanded', String(this.open));
 
     // Cross-shadow aria-labelledby to the trigger is impossible, so copy its
     // accessible name onto the menu as a plain aria-label.
     const name = trigger.getAttribute('aria-label') ?? trigger.textContent?.trim() ?? '';
-    const menu = this.shadowRoot?.querySelector<HTMLElement>('[role="menu"]');
     if (menu && name) menu.setAttribute('aria-label', name);
   };
 
   private _onTriggerClick = (e: MouseEvent) => {
-    if (this.disabled) return;
+    if (this.disabled || this.trigger === 'contextmenu') return;
     // The pointerdown that produced this click already light-dismissed the panel:
     // `open` still reads true, but the panel has left the top layer and the
     // queued `toggle` owns the close (and its `hide` event). Closing here too
@@ -461,6 +640,16 @@ export class Dropdown extends LuxenElement {
 
   private _onTriggerKeyDown = (e: KeyboardEvent) => {
     if (this.disabled) return;
+    if (this.trigger === 'contextmenu') {
+      // An area's arrow keys belong to its content (a grid, a list): only note
+      // the keys whose `contextmenu` comes from the keyboard.
+      if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) this._menuKey = true;
+      if (e.key === 'Escape' && this.open) {
+        e.preventDefault();
+        this.hide();
+      }
+      return;
+    }
 
     if (e.key === 'Escape') {
       // A pointer-opened menu leaves focus on the trigger, so `_onPanelKeyDown`
@@ -484,6 +673,168 @@ export class Dropdown extends LuxenElement {
     }
   };
 
+  // --- Context menu ---
+
+  /**
+   * The Menu key and Shift+F10 fire `contextmenu` on the focused element: on
+   * keydown, or on keyup on Windows. Chromium gives that event `button` -1 and
+   * the spec an empty `pointerType`; other browsers may give it the point
+   * (0, 0). The flag covers the rest.
+   */
+  private _isKeyboardContextMenu(e: MouseEvent): boolean {
+    return (
+      this._menuKey ||
+      e.button === -1 ||
+      (e as PointerEvent).pointerType === '' ||
+      (e.clientX === 0 && e.clientY === 0)
+    );
+  }
+
+  private _onTriggerKeyUp = () => {
+    if (this._menuKey) setTimeout(() => (this._menuKey = false));
+  };
+
+  private _onContextMenu = (e: MouseEvent) => {
+    if (this.trigger !== 'contextmenu' || this.disabled || e.defaultPrevented) return;
+    e.preventDefault();
+    this._cancelLongPress();
+    const keyboard = this._isKeyboardContextMenu(e);
+    this._menuKey = false;
+    // A long press the browser turned into `contextmenu` itself: the click its
+    // release may fire is not a click on the area either.
+    const pointerType = (e as PointerEvent).pointerType;
+    if (pointerType === 'touch' || pointerType === 'pen') {
+      this._swallowClick = true;
+      // Fired after the finger lifted (Windows): no release left to clear it.
+      if (!this._pointerDown) this._stopSwallowingSoon();
+    }
+    // A touch browser that fires `contextmenu` on a long press of its own, after
+    // the element's: the menu is already open.
+    if (this.open) return;
+    const target = e.composedPath()[0];
+    this._openAt(
+      keyboard && target instanceof Element
+        ? { ref: elementAnchor(target), point: false }
+        : { ref: pointAnchor({ x: e.clientX, y: e.clientY }), point: true },
+      keyboard ? 'keyboard' : 'pointer',
+    );
+  };
+
+  /**
+   * A long press of a finger or a pen fires `contextmenu` on the pressed
+   * element, which then opens the menu like a right-click. Safari on iOS fires
+   * no `contextmenu` of its own, and the app's own listener finds the row it
+   * was fired on the same way for every input.
+   */
+  private _onAreaPointerDown = (e: PointerEvent) => {
+    this._menuKey = false;
+    this._swallowClick = false;
+    this._pointerDown = true;
+    if (this.trigger !== 'contextmenu' || this.disabled || !e.isPrimary) return;
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    this._cancelLongPress();
+    const target = e.composedPath()[0];
+    const { clientX, clientY, screenX, screenY, pointerId, pointerType } = e;
+    this._press = { x: clientX, y: clientY, id: pointerId };
+    this._pressTimer = window.setTimeout(() => {
+      this._press = null;
+      this._swallowClick = true;
+      target.dispatchEvent(
+        new PointerEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          clientX,
+          clientY,
+          screenX,
+          screenY,
+          pointerId,
+          pointerType,
+          isPrimary: true,
+          button: 2,
+        }),
+      );
+    }, LONG_PRESS_MS);
+  };
+
+  /**
+   * Some touch browsers fire a `click` when the finger of a long press lifts:
+   * it would also activate the row the menu is about. Stopped in the capture
+   * phase, before it reaches anything in the area.
+   */
+  private _onAreaClickCapture = {
+    capture: true,
+    handleEvent: (e: MouseEvent) => {
+      if (!this._swallowClick) return;
+      this._swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  };
+
+  /** A press that drifts is a scroll or a drag, not a long press. */
+  private _onAreaPointerMove = (e: PointerEvent) => {
+    const press = this._press;
+    if (!press || e.pointerId !== press.id) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > LONG_PRESS_SLOP) {
+      this._cancelLongPress();
+    }
+  };
+
+  private _onAreaPointerEnd = (e: PointerEvent) => {
+    this._pointerDown = false;
+    if (this._press && e.pointerId === this._press.id) this._cancelLongPress();
+    if (this._swallowClick) this._stopSwallowingSoon();
+  };
+
+  /**
+   * A browser that fires no click on the release of a long press (Safari on
+   * iOS): a later click with no press, from a key or a screen reader, is a
+   * real one.
+   */
+  private _stopSwallowingSoon() {
+    setTimeout(() => (this._swallowClick = false), RELEASE_CLICK_MS);
+  }
+
+  /** Holding a finger on text starts a selection: not while a long press may open the menu. */
+  private _onAreaSelectStart = (e: Event) => {
+    if (this._press) e.preventDefault();
+  };
+
+  private _cancelLongPress() {
+    clearTimeout(this._pressTimer);
+    this._press = null;
+  }
+
+  /**
+   * Light dismiss for a `manual` panel: a press outside it, or Escape that no
+   * one handled while focus is outside it. In the capture phase, so a press
+   * that opened the menu from its own handler is already past.
+   */
+  private _listenForDismiss(on: boolean) {
+    document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
+    document.removeEventListener('keydown', this._onDocumentKeyDown);
+    if (!on) return;
+    document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
+    document.addEventListener('keydown', this._onDocumentKeyDown);
+  }
+
+  private _onDocumentPointerDown = (e: PointerEvent) => {
+    const panel = this._panelEl;
+    if (!this.open || !panel) return;
+    const path = e.composedPath();
+    if (path.includes(panel)) return;
+    // A menu button's own click closes the menu: closing here would let that
+    // click open it again.
+    const button = this.trigger !== 'contextmenu' ? this._triggerEl : null;
+    if (button && path.includes(button)) return;
+    this.hide();
+  };
+
+  private _onDocumentKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && !e.defaultPrevented && this.open) this.hide();
+  };
+
   private _onPanelKeyDown = (e: KeyboardEvent) => {
     if (!MODIFIER_KEYS.has(e.key)) this._cancelHoverIntent();
     if (e.key === 'Tab') this._noteTab();
@@ -498,7 +849,7 @@ export class Dropdown extends LuxenElement {
       if (e.key === 'Escape') {
         e.preventDefault();
         this.hide();
-        this._triggerEl?.focus();
+        this._restoreFocus();
       } else if (
         (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
         ownsVerticalArrows(e, e.currentTarget as Element)
@@ -556,7 +907,7 @@ export class Dropdown extends LuxenElement {
           this._setActiveItem(parentItem);
         } else {
           this.hide();
-          this._triggerEl?.focus();
+          this._restoreFocus();
         }
         break;
       }
@@ -704,7 +1055,7 @@ export class Dropdown extends LuxenElement {
     // state is visible; Enter closes it like any other item.
     if (close || !item._checkable) {
       this.hide();
-      this._triggerEl?.focus();
+      this._restoreFocus();
     }
   }
 
@@ -729,6 +1080,9 @@ export class Dropdown extends LuxenElement {
     // Our own close path flips `open` before hiding the popover, so this guard
     // keeps it from emitting a second `hide` for the same close.
     if (toggleEvent.newState !== 'closed' || !this.open) return;
+    // The hide that `willUpdate` makes to change the panel's type, shown again
+    // since: not a light dismiss.
+    if (this._panelEl?.matches(':popover-open')) return;
 
     if (this.dispatchEvent(new HideEvent())) {
       this.open = false;
@@ -744,14 +1098,22 @@ export class Dropdown extends LuxenElement {
         class="trigger"
         @click=${this._onTriggerClick}
         @keydown=${this._onTriggerKeyDown}
+        @keyup=${this._onTriggerKeyUp}
+        @contextmenu=${this._onContextMenu}
+        @pointerdown=${this._onAreaPointerDown}
+        @pointermove=${this._onAreaPointerMove}
+        @pointerup=${this._onAreaPointerEnd}
+        @pointercancel=${this._onAreaPointerEnd}
+        @selectstart=${this._onAreaSelectStart}
       >
         <slot
           name="trigger"
           @slotchange=${this._onTriggerSlotChange}
+          @click=${this._onAreaClickCapture}
         ></slot>
       </div>
       <div
-        popover="auto"
+        popover=${this._manualPopover ? 'manual' : 'auto'}
         part="panel"
         @keydown=${this._onPanelKeyDown}
         @focusout=${this._onPanelFocusOut}
