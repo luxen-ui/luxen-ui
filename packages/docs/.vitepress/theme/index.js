@@ -41,6 +41,7 @@ export default {
       void import('luxen-ui/tooltip');
       void import('luxen-ui/file-input');
       void import('luxen-ui/input-group');
+      void import('luxen-ui/kbd');
       void import('luxen-ui/otp-input');
       void import('luxen-ui/number-input');
       void import('luxen-ui/divider');

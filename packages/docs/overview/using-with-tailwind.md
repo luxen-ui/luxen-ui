@@ -17,7 +17,7 @@ Add two lines on top of the [installation CSS block](/overview/installation/vite
 @import 'luxen-ui/css/preset';
 
 /* CSS-only elements — apply a Luxen class to a native HTML tag, no JS needed.
-   Available: button, close-button (ring|square|circle), disclosure, kbd, progress, select. */
+   Available: button, close-button (ring|square|circle), disclosure, progress, select. */
 @import 'luxen-ui/css/button';
 @import 'luxen-ui/css/disclosure';
 

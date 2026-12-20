@@ -20,6 +20,7 @@ export type ElementBaseName =
   | 'form-field'
   | 'icon'
   | 'input-group'
+  | 'kbd'
   | 'number-input'
   | 'otp-input'
   | 'period-picker'

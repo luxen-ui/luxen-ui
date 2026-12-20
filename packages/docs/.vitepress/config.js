@@ -219,7 +219,7 @@ export default defineConfig({
         },
         el('Drawer', 'l-drawer', 'drawer'),
         el('Icon', 'l-icon', 'icon'),
-        el('Kbd', 'kbd', 'kbd'),
+        el('Kbd', 'l-kbd', 'kbd'),
         el('Popover', 'l-popover', 'popover'),
         el('Progress', 'progress', 'progress'),
         el('Prose editor', 'l-prose-editor', 'prose-editor'),

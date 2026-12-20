@@ -106,7 +106,6 @@ const PLATFORM_FEATURES = [
       'file-input',
       'form-field',
       'input',
-      'kbd',
       'number-input',
       'otp-input',
       'prose-editor',

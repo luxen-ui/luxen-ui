@@ -231,8 +231,8 @@
     {
       "name": "kbd",
       "displayName": "Kbd",
-      "kind": "native",
-      "type": "native",
+      "kind": "element",
+      "type": "shadow",
       "inSkill": true,
       "inMockups": false
     },

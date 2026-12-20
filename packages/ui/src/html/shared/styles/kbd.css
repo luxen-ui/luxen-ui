@@ -1,0 +1,43 @@
+/*
+ * The key of l-kbd, drawn on the element itself. One source for:
+ *   - the page stylesheet `luxen-ui/css/kbd` (src/css/elements/kbd.css),
+ *     which layers it in `components`, and
+ *   - the shadow roots that render an l-kbd (kbd.styles.ts), which page rules
+ *     do not reach.
+ * On the host, not in l-kbd's own shadow root: the same rule draws the key
+ * before the element upgrades and after. Restyle it with a plain `l-kbd`
+ * rule.
+ */
+l-kbd {
+  padding-block: var(--l-spacing-1);
+  padding-inline: var(--l-spacing-2);
+  font-family: var(--l-font-mono);
+  font-size: var(--l-text-xs);
+  font-weight: var(--l-font-weight-semibold);
+  line-height: 1;
+  /* Trims the line to the capitals: the padding is measured from them. */
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+  color: var(--l-color-text-primary);
+  background-color: var(--l-color-bg-fill-neutral-soft);
+  border: 1px solid var(--l-color-border-interactive);
+  border-bottom-width: 2px;
+  border-radius: var(--l-radius-md);
+}
+
+/* `:host { display: inline-block }` (kbd/kbd.css) once upgraded. A `hidden`
+   key keeps the browser's `display: none`, except `until-found`, which keeps
+   its box. */
+l-kbd:not(:defined):is(:not([hidden]), [hidden='until-found' i]) {
+  display: inline-block;
+}
+
+/* An empty key, `<l-kbd shortcut="Mod+K"></l-kbd>`, has no text before it
+   upgrades: it takes its shortcut as written, in transparent text. The key
+   then has its height and about its width (`Mod+K` for `Ctrl+K` or `⌘K`), so
+   the line does not jump when the element formats it. The empty alternative
+   text keeps it from screen readers. */
+l-kbd:not(:defined):empty::before {
+  content: attr(shortcut) / '';
+  color: transparent;
+}

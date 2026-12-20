@@ -36,6 +36,18 @@ const en: LuxenTranslation = {
 
   remove: 'Remove',
 
+  keyCommand: 'Command',
+  keyControl: 'Control',
+  keyOption: 'Option',
+  keyAlt: 'Alt',
+  keyShift: 'Shift',
+  keyWindows: 'Windows',
+  keyArrowUp: 'Up Arrow',
+  keyArrowDown: 'Down Arrow',
+  keyArrowLeft: 'Left Arrow',
+  keyArrowRight: 'Right Arrow',
+  keyEscape: 'Escape',
+
   richTextEditor: 'Rich text editor',
   formatting: 'Formatting',
   heading1: 'Heading 1',
