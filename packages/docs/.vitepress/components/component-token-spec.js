@@ -204,4 +204,11 @@ export const COMPONENT_TOKEN_SPEC = {
     legend: 'lucide:calendar',
     touches: 'Date input picker button',
   },
+  '--l-icon-search': {
+    preview: 'icon-search',
+    highlight: HL_ICON,
+    paint: PAINT_ICON,
+    legend: 'lucide:search',
+    touches: 'Command search input',
+  },
 };

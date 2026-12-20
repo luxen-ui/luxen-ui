@@ -38,6 +38,7 @@ export {
   FullscreenToggleEvent,
 } from '../elements/carousel/events.js';
 export { ComboboxChangeEvent, ComboboxInputEvent } from '../elements/combobox/events.js';
+export { CommandInputEvent, CommandSelectEvent } from '../elements/command/events.js';
 export {
   SortChangeEvent,
   ColumnChangeEvent,

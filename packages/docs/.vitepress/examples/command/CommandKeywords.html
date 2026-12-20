@@ -1,0 +1,73 @@
+<div class="flex items-center gap-4">
+  <button
+    class="l-button"
+    commandfor="keywords-menu"
+    command="--show"
+  >
+    Open menu
+  </button>
+  <p class="text-sm text-secondary">
+    Selected:
+    <output>none</output>
+  </p>
+</div>
+
+<l-dialog
+  id="keywords-menu"
+  class="command-dialog [--backdrop-blur:4px] [--padding:0] [--shadow:var(--l-shadow-lg)] [--width:24rem]"
+  title="Command menu"
+  without-header
+  light-dismiss
+>
+  <l-command
+    label="Search pages and actions"
+    placeholder="Search pages and actions, try “night”…"
+    autofocus
+  >
+    <l-command-group label="Pages">
+      <l-command-item value="/organizations">
+        <l-icon
+          slot="prefix"
+          name="lucide:building-2"
+        ></l-icon>
+        Organizations
+      </l-command-item>
+      <l-command-item value="/contacts">
+        <l-icon
+          slot="prefix"
+          name="lucide:users"
+        ></l-icon>
+        Contacts
+      </l-command-item>
+      <l-command-item value="/invoices">
+        <l-icon
+          slot="prefix"
+          name="lucide:receipt"
+        ></l-icon>
+        Invoices
+      </l-command-item>
+    </l-command-group>
+    <l-command-group label="Actions">
+      <l-command-item
+        value="new-quote"
+        keywords="estimate"
+      >
+        <l-icon
+          slot="prefix"
+          name="lucide:file-plus"
+        ></l-icon>
+        New quote
+      </l-command-item>
+      <l-command-item
+        value="dark-mode"
+        keywords="night theme appearance"
+      >
+        <l-icon
+          slot="prefix"
+          name="lucide:moon"
+        ></l-icon>
+        Dark mode
+      </l-command-item>
+    </l-command-group>
+  </l-command>
+</l-dialog>

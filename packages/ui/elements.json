@@ -112,6 +112,32 @@
       "inMockups": true
     },
     {
+      "name": "command",
+      "displayName": "Command",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true
+    },
+    {
+      "name": "command-group",
+      "displayName": "Command group",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true,
+      "subItemOf": "command"
+    },
+    {
+      "name": "command-item",
+      "displayName": "Command item",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true,
+      "subItemOf": "command"
+    },
+    {
       "name": "data-table",
       "displayName": "Data table",
       "kind": "element",

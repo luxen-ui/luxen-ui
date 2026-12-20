@@ -79,7 +79,7 @@ Returns JSON `{"files":[{"name":"/cdn/styles/elements/badge.css", ...}, ...]}`. 
 
 <!-- generated:l-tags — edit packages/ui/elements.json and run the skill build to update -->
 
-`l-alert`, `l-alert-dialog`, `l-avatar`, `l-badge`, `l-button-group`, `l-calendar`, `l-carousel`, `l-carousel-item`, `l-combobox`, `l-dialog`, `l-divider`, `l-drawer`, `l-dropdown`, `l-dropdown-group`, `l-dropdown-item`, `l-file-input`, `l-form-field`, `l-icon`, `l-input-group`, `l-number-input`, `l-otp-input`, `l-period-picker`, `l-popover`, `l-prose-editor`, `l-qr-code`, `l-rating`, `l-segmented-control`, `l-select`, `l-skeleton`, `l-slider`, `l-spinner`, `l-sticky-bar`, `l-tab-nav`, `l-tabs`, `l-tag`, `l-toast`, `l-tooltip`, `l-tree`, `l-tree-item`.
+`l-alert`, `l-alert-dialog`, `l-avatar`, `l-badge`, `l-button-group`, `l-calendar`, `l-carousel`, `l-carousel-item`, `l-combobox`, `l-command`, `l-command-group`, `l-command-item`, `l-dialog`, `l-divider`, `l-drawer`, `l-dropdown`, `l-dropdown-group`, `l-dropdown-item`, `l-file-input`, `l-form-field`, `l-icon`, `l-input-group`, `l-number-input`, `l-otp-input`, `l-period-picker`, `l-popover`, `l-prose-editor`, `l-qr-code`, `l-rating`, `l-segmented-control`, `l-select`, `l-skeleton`, `l-slider`, `l-spinner`, `l-sticky-bar`, `l-tab-nav`, `l-tabs`, `l-tag`, `l-toast`, `l-tooltip`, `l-tree`, `l-tree-item`.
 
 <!-- /generated:l-tags -->
 

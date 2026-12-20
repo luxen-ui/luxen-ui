@@ -76,6 +76,9 @@ export interface LuxenTranslation {
   // select
   search?: string;
 
+  // command
+  resultCount?: (count: number) => string;
+
   // tag
   remove?: string;
 

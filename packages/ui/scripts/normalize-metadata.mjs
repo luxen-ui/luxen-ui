@@ -74,10 +74,11 @@ function isQueryRef(member) {
 }
 
 // `values` lists a string union's members in source order (`SelectSize` →
-// xs, sm, md, lg, xl), empty for any other type.
+// xs, sm, md, lg, xl), empty for any other type. A static field is class
+// configuration (Lit's `shadowRootOptions`), never a property of the element.
 function normalizeProperties(members = []) {
   return members
-    .filter((m) => m.kind === 'field' && !isQueryRef(m))
+    .filter((m) => m.kind === 'field' && !m.static && !isQueryRef(m))
     .map((m) => {
       const { default: def, description } = splitDefault(m.description ?? '');
       return {

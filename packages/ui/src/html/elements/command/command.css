@@ -1,0 +1,147 @@
+/*
+ * l-command: a search input above a scrolling list. Drawn as a panel (the
+ * l-dropdown and l-select surface) so it stands alone on a page; inside an
+ * l-dialog, whose panel has no border of its own, that border is its edge.
+ *
+ * The frame is on .panel, not on :host: a page's own rules outrank :host, and
+ * a reset such as Tailwind's preflight (`* { border: 0 solid; padding: 0 }`)
+ * would strip it.
+ */
+:host {
+  --max-height: 20rem;
+  --background: var(--l-color-surface-overlay);
+  --border-color: var(--l-popover-border-color);
+  --border-width: 1px;
+  --border-radius: var(--l-popover-border-radius);
+  --search-icon: var(--l-icon-search);
+  --search-background: var(--l-color-bg-fill-neutral-subtle);
+
+  display: block;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--border-radius);
+  background-color: var(--background);
+  color: var(--l-color-text-primary);
+  font-size: var(--l-popover-font-size);
+  line-height: var(--l-popover-line-height);
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🆂🅴🅰🆁🅲🅷
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+/* A filled field set in from the panel's edges, lined up with the rows below.
+   The input inside has no frame of its own: the field draws the focus ring.
+   The border stays transparent until forced colors drop the fill (below). */
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--l-menu-item-gap);
+  margin: var(--l-popover-padding) var(--l-popover-padding) 0;
+  padding-inline: var(--l-menu-item-padding-inline);
+  border: 1px solid transparent;
+  border-radius: var(--l-menu-item-border-radius);
+  background-color: var(--search-background);
+  color: var(--l-form-control-placeholder-color);
+}
+
+.search::before {
+  content: '';
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background-color: currentColor;
+  mask: var(--search-icon) center / contain no-repeat;
+}
+
+.input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: var(--l-size-control-md);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--l-form-control-value-color);
+  /* The form-control size, so iOS does not zoom into the field on focus. */
+  font: inherit;
+  font-size: var(--l-form-control-font-size);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--l-form-control-placeholder-color);
+}
+
+/* The input's own outline is off: the field takes the ring, drawn inside its
+   edge, unless the active row holds it (data-ring="row"): one ring at a time. */
+.search:has(.input:focus-visible):not([data-ring='row']) {
+  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+  outline-offset: calc(var(--l-focus-ring-width) * -1);
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅻🅸🆂🆃
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+.list {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  max-block-size: var(--max-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--l-popover-padding);
+}
+
+/* Taller than --max-height, the list is a scroll container with no focusable
+   child: Chromium and Firefox make it a Tab stop, to scroll it by keys. It
+   takes the same inset ring as the search row. */
+.list:focus-visible {
+  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+  outline-offset: calc(var(--l-focus-ring-width) * -1);
+}
+
+.listbox {
+  padding: var(--l-popover-padding);
+}
+
+.loading,
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem var(--l-menu-item-padding-inline);
+  color: var(--l-color-text-secondary);
+  text-align: center;
+}
+
+/* Items stay above the row: it only says more is coming. */
+.listbox:not([hidden]) + .loading {
+  justify-content: start;
+  padding-block: var(--l-menu-item-padding-block);
+}
+
+/* Forced colors replace every background with the system canvas: the field
+   loses its fill, and a glyph painted as a masked background vanishes. Draw
+   the field's edge and paint the glyph with the text color. */
+@media (forced-colors: active) {
+  .search {
+    border-color: CanvasText;
+  }
+
+  .search::before {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}

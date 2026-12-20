@@ -33,6 +33,7 @@ const en: LuxenTranslation = {
   selectOption: 'Please select an option.',
   suggestions: 'Suggestions',
   search: 'Search',
+  resultCount: (count) => (count === 1 ? '1 result' : `${count} results`),
 
   remove: 'Remove',
 
