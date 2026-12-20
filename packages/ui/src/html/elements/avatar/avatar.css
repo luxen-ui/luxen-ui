@@ -1,6 +1,9 @@
 :host {
-  --size: 40px;
-  --_font-size: calc(var(--size) * 0.4);
+  /* In rem, like the whole scale: the avatar follows the text size the user
+     sets, not only the browser zoom. */
+  --size: 2.5rem;
+  /* Scale of the initials: the circle lowers it. */
+  --_initials-scale: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -15,20 +18,16 @@
 }
 
 :host([size='xs']) {
-  --size: 24px;
-  --_font-size: 0.75rem;
+  --size: 1.5rem;
 }
 :host([size='sm']) {
-  --size: 32px;
-  --_font-size: 0.875rem;
+  --size: 2rem;
 }
 :host([size='lg']) {
-  --size: 48px;
-  --_font-size: 1.25rem;
+  --size: 3rem;
 }
 :host([size='xl']) {
-  --size: 56px;
-  --_font-size: 1.25rem;
+  --size: 3.5rem;
 }
 
 img {
@@ -59,8 +58,8 @@ img {
   bottom: 0;
   right: 0;
   z-index: 1;
-  height: 12px;
-  min-width: 12px;
+  height: 0.75rem;
+  min-width: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -124,7 +123,12 @@ img {
       2
   );
   color: var(--text-color, rgb(from var(--color) var(--_on) var(--_on) var(--_on)));
-  font-size: var(--_font-size);
+  /* The initials take 0.4 of the box at every size, so a small avatar keeps
+     the margin of a large one; the circle scales that down. The 0.6875rem
+     (11px) floor applies after the circle scale, so `xs` stays legible. A
+     custom `--size` in px does not grow with the text size the user sets,
+     while the floor does: the 0.48 cap then keeps two wide letters inside. */
+  font-size: min(max(0.6875rem, var(--size) * 0.4 * var(--_initials-scale)), var(--size) * 0.48);
   font-weight: var(--l-font-weight-medium);
   line-height: 1;
   text-transform: uppercase;
@@ -163,5 +167,8 @@ button.base:hover {
 @container style(--appearance: circle) {
   .base {
     border-radius: 50%;
+    /* The circle is narrower than the square at the height of the capitals:
+       smaller initials keep the same margin to the edge, down to the floor. */
+    --_initials-scale: 0.9;
   }
 }
