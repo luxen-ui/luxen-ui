@@ -230,6 +230,39 @@ const STATIC_SIDE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right'
 const reducedMotion =
   typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined;
 
+/**
+ * The timing function of the show and hide animations: a strong ease-out, fast
+ * at the start and settling gently. Without one, `animate()` runs linear: the
+ * panel moves at a constant speed and stops dead, which reads as mechanical.
+ */
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+/**
+ * Where a floating element anchored on `side` of `ref` grows from: the edge
+ * that faces the reference, at the middle of the stretch the two share. For a
+ * point (a context menu) that is the point itself; for a trigger narrower than
+ * the panel, the trigger's middle. A panel shifted clear of its reference
+ * grows from the nearest end of that edge.
+ */
+function transformOrigin(
+  side: string,
+  ref: { left: number; top: number; right: number; bottom: number },
+  float: { left: number; top: number; width: number; height: number },
+): string {
+  const along = (refStart: number, refEnd: number, start: number, size: number) => {
+    const from = Math.max(refStart, start);
+    const to = Math.min(refEnd, start + size);
+    const mid = from <= to ? (from + to) / 2 : (refStart + refEnd) / 2;
+    return Math.min(Math.max(mid - start, 0), size);
+  };
+  if (side === 'top' || side === 'bottom') {
+    const x = along(ref.left, ref.right, float.left, float.width);
+    return `${x}px ${side === 'bottom' ? 0 : float.height}px`;
+  }
+  const y = along(ref.top, ref.bottom, float.top, float.height);
+  return `${side === 'right' ? 0 : float.width}px ${y}px`;
+}
+
 // --- Controller ---
 
 export interface PopoverControllerConfig {
@@ -458,6 +491,20 @@ export class PopoverController implements ReactiveController {
     if (options.minWidth !== 'trigger') floating.style.minWidth = '';
     if (!options.fitViewport) floating.style.maxHeight = '';
 
+    // The show and hide animations scale the element from the point it is
+    // anchored to, not from its center. Offset sizes, not the bounding rect: a
+    // running scale would skew the latter.
+    floating.style.transformOrigin = transformOrigin(
+      placement.split('-')[0],
+      trigger.getBoundingClientRect(),
+      {
+        left: options.fullWidth ? 0 : x,
+        top: y,
+        width: floating.offsetWidth,
+        height: floating.offsetHeight,
+      },
+    );
+
     if (placement !== this._currentPlacement) {
       this._currentPlacement = placement;
       this._config.onPlacementChange?.(placement);
@@ -675,7 +722,7 @@ export class PopoverController implements ReactiveController {
         { opacity: 0, scale: 0.96 },
         { opacity: 1, scale: 1 },
       ],
-      { duration: d, fill: 'forwards' },
+      { duration: d, easing: EASE_OUT, fill: 'forwards' },
     );
   }
 
@@ -698,7 +745,7 @@ export class PopoverController implements ReactiveController {
         { opacity: 1, scale: 1 },
         { opacity: 0, scale: 0.96 },
       ],
-      { duration: d, fill: 'forwards' },
+      { duration: d, easing: EASE_OUT, fill: 'forwards' },
     );
     return anim.finished.then(
       () => true,

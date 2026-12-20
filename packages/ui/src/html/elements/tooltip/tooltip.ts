@@ -38,7 +38,7 @@ let activeTooltip: Tooltip | null = null;
  * @cssproperty --max-width - Maximum width. Default `180px`.
  * @cssproperty --arrow-size - Arrow size. Default `6px`.
  * @cssproperty --show-duration - Show animation duration. Default `150ms`.
- * @cssproperty --hide-duration - Hide animation duration. Default `150ms`.
+ * @cssproperty --hide-duration - Hide animation duration. Default `100ms`.
  */
 export class Tooltip extends LuxenElement {
   static override styles = [hostStyles, styles];
