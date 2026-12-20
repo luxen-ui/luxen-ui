@@ -154,3 +154,30 @@
   align-items: center;
   font-size: 1.25em;
 }
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅻🅾🅰🅳🅸🅽🅶  (spinner in the trigger, row under the options)
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+/* The spinner takes the chevron's square and glyph size, so the trigger keeps
+   its width while the options load. */
+:host([loading]) .chevron::before {
+  display: none;
+}
+
+.chevron > * {
+  --size: var(--l-form-control-icon-size);
+}
+
+/* A sibling of the listbox, like the "no results" message: it stays in view
+   under a long list that scrolls. */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  color: var(--l-color-text-tertiary);
+}

@@ -411,6 +411,78 @@ describe('A rich option is named by its text, not its suffix', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Loading (options fetched by the page)
+// ---------------------------------------------------------------------------
+
+describe('While the page fetches the options, the list says so', () => {
+  const LOADING = `
+    <l-select loading label="Country" placeholder="Select a country">
+      <datalist></datalist>
+    </l-select>
+  `;
+
+  /** What the page does once its request resolves. */
+  function fill(el: Select, options: [string, string][]) {
+    el.querySelector('datalist')!.append(
+      ...options.map(([value, text]) => new Option(text, value)),
+    );
+    el.loading = false;
+  }
+
+  it('reflects `loading` as an attribute, for CSS and the page to read', async () => {
+    const el = await mount(FIXTURE);
+    el.loading = true;
+    await settle(el);
+    expect(el.hasAttribute('loading')).toBe(true);
+    el.loading = false;
+    await settle(el);
+    expect(el.hasAttribute('loading')).toBe(false);
+  });
+
+  it('swaps the trigger chevron for a spinner', async () => {
+    const el = await mount(LOADING);
+    expect(el.shadowRoot!.querySelector('[part="chevron"] > l-spinner')).not.toBeNull();
+    fill(el, [['fr', 'France']]);
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('[part="chevron"] > l-spinner')).toBeNull();
+  });
+
+  it('shows "Loading" instead of "No results" while the list is empty', async () => {
+    const el = await mount(LOADING);
+    await userEvent.click(trigger());
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('[part="loading"]')?.textContent?.trim()).toBe('Loading');
+    expect(el.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
+  });
+
+  it('shows the options and drops the "Loading" row once they arrive', async () => {
+    const el = await mount(LOADING);
+    await userEvent.click(trigger());
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('[part="loading"]')).not.toBeNull();
+    fill(el, [
+      ['fr', 'France'],
+      ['de', 'Germany'],
+    ]);
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('[part="loading"]')).toBeNull();
+    expect(page.getByRole('option').elements()).toHaveLength(2);
+  });
+
+  it('keeps the options already there selectable while it refreshes them', async () => {
+    const el = await mount(FIXTURE);
+    el.loading = true;
+    await settle(el);
+    await userEvent.click(trigger());
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('[part="loading"]')).not.toBeNull();
+    await userEvent.click(page.getByRole('option', { name: 'France' }));
+    await settle(el);
+    expect(el.value).toBe('fr');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Accessibility (APG: select-only / listbox popup)
 // ---------------------------------------------------------------------------
 
@@ -462,6 +534,37 @@ describe('Accessibility', () => {
       await userEvent.keyboard('zzz');
       await settle(el);
       expect(status.textContent.trim()).toBe('No results');
+    });
+
+    it('marks the list busy while the options load (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      const el = await mount(FIXTURE);
+      el.loading = true;
+      await userEvent.click(trigger());
+      await settle(el);
+      expect(page.getByRole('listbox').element().getAttribute('aria-busy')).toBe('true');
+      el.loading = false;
+      await settle(el);
+      expect(page.getByRole('listbox').element().hasAttribute('aria-busy')).toBe(false);
+    });
+
+    it('announces the loading, then how many options arrived (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      const el = await mount(`<l-select loading label="Country"><datalist></datalist></l-select>`);
+      const status = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+      await userEvent.click(trigger());
+      await settle(el);
+      expect(status.textContent.trim()).toBe('Loading');
+      el.querySelector('datalist')!.append(new Option('France', 'fr'), new Option('Germany', 'de'));
+      el.loading = false;
+      await settle(el);
+      expect(status.textContent.trim()).toBe('2 Suggestions');
+    });
+
+    it('hides the spinners from assistive tech: the "Loading" text names the state', async () => {
+      const el = await mount(`<l-select loading label="Country"><datalist></datalist></l-select>`);
+      await userEvent.click(trigger());
+      await settle(el);
+      expect(el.shadowRoot!.querySelectorAll('l-spinner')).toHaveLength(2);
+      expect(page.getByRole('progressbar').elements()).toHaveLength(0);
     });
   });
 

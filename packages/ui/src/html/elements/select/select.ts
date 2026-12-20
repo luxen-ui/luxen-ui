@@ -10,6 +10,7 @@ import { DatalistObserverController } from '../../shared/controllers/datalist-ob
 import { LocalizeController } from '../../shared/localize.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
+import { staticTag } from '../../static-tag.js';
 import { adoptRichContentStyles, richOptionLabel } from '../../shared/rich-option.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
@@ -19,6 +20,8 @@ import selectItemStyles from '../../shared/styles/select-item.styles.js';
 import rawStyles from './select.css?inline';
 // Registers the chip element used to render selected values in multiple mode.
 import '../tag/index.js';
+// Registers the spinner shown while `loading`.
+import '../spinner/index.js';
 import { SelectChangeEvent, SelectInputEvent } from './events.js';
 export { SelectChangeEvent, SelectInputEvent } from './events.js';
 
@@ -90,6 +93,7 @@ interface SelectEventMap {
  * @csspart listbox - The options container.
  * @csspart option - Each option row.
  * @csspart empty - The "no results" message.
+ * @csspart loading - The "Loading" row shown under the options while `loading`.
  *
  * @cssproperty [--height=var(--l-form-control-height)] - Control height. The clear button and the chevron
  *   each take a square of this height (borders excluded), so their hit area and spacing follow it.
@@ -181,6 +185,13 @@ export class Select extends LuxenFormAssociatedElement {
   /** Allow selecting multiple values — renders chips and submits one entry per value. */
   @property({ type: Boolean, reflect: true })
   accessor multiple = false;
+
+  /**
+   * Options are being fetched: the trigger shows a spinner in place of the chevron, and the open
+   * list shows a "Loading" row and is marked `aria-busy`. The options already there stay selectable.
+   */
+  @property({ type: Boolean, reflect: true })
+  accessor loading = false;
 
   /** Override the option filter. `(item, query) => boolean`. */
   filter: SelectFilter = defaultFilter;
@@ -495,6 +506,12 @@ export class Select extends LuxenFormAssociatedElement {
     });
   }
 
+  /** Decorative: the "Loading" text and the live region carry the state. */
+  private _renderSpinner() {
+    const spinner = staticTag('spinner');
+    return staticHtml`<${spinner} aria-hidden="true"></${spinner}>`;
+  }
+
   private _renderTrigger(invalid: boolean) {
     const inner = html`
       <span
@@ -506,7 +523,8 @@ export class Select extends LuxenFormAssociatedElement {
         class="chevron"
         part="chevron"
         aria-hidden="true"
-      ></span>
+        >${this.loading ? this._renderSpinner() : nothing}</span
+      >
     `;
     const onClick = () => (this._open ? this.hide() : this.show());
     // Both modes expose role="combobox" (APG select-only combobox). A combobox
@@ -557,11 +575,15 @@ export class Select extends LuxenFormAssociatedElement {
     const activeIndex = this._nav.activeIndex;
     const invalid = this.required && this._values.length === 0 && this.hasInteracted;
     const hasValue = this._values.length > 0;
+    // While loading, an empty list is not yet a "no results": announce the
+    // fetch instead, then the count once the options arrive.
     const status = !this._open
       ? ''
-      : filtered.length === 0
-        ? this._localize.term('noResults')
-        : `${filtered.length} ${this._localize.term('suggestions')}`;
+      : this.loading
+        ? this._localize.term('loading')
+        : filtered.length === 0
+          ? this._localize.term('noResults')
+          : `${filtered.length} ${this._localize.term('suggestions')}`;
 
     return html`
       <div
@@ -615,6 +637,7 @@ export class Select extends LuxenFormAssociatedElement {
             tabindex=${this.searchable ? nothing : '0'}
             aria-label=${this.label || this._localize.term('suggestions')}
             aria-multiselectable=${this.multiple ? 'true' : nothing}
+            aria-busy=${this.loading ? 'true' : nothing}
             aria-activedescendant=${!this.searchable ? (activeId ?? nothing) : nothing}
             data-nav=${this._nav.keyboard ? 'keyboard' : 'pointer'}
             @pointermove=${this._nav.onPointerMove}
@@ -645,14 +668,21 @@ export class Select extends LuxenFormAssociatedElement {
             )}
           </ul>
           ${
-            filtered.length === 0
+            this.loading
               ? html`<div
-                  class="empty"
-                  part="empty"
+                  class="loading"
+                  part="loading"
                 >
-                  ${this._localize.term('noResults')}
+                  ${this._renderSpinner()} ${this._localize.term('loading')}
                 </div>`
-              : nothing
+              : filtered.length === 0
+                ? html`<div
+                    class="empty"
+                    part="empty"
+                  >
+                    ${this._localize.term('noResults')}
+                  </div>`
+                : nothing
           }
         </div>
 

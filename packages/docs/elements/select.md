@@ -15,6 +15,16 @@ import selectFilter from '../.vitepress/examples/select/SelectFilter.html?raw'
 import selectTall from '../.vitepress/examples/select/SelectTall.html?raw'
 import selectNativeRichSuffix from '../.vitepress/examples/select/SelectRichSuffix.html?raw'
 import selectRichSuffix from '../.vitepress/examples/select/SelectRichSuffixEnhanced.html?raw'
+import selectLoading from '../.vitepress/examples/select/SelectLoading.html?raw'
+
+// Loading demo: a simulated request fills the options the first time the list opens.
+const COUNTRIES = [
+  ['fr', 'France'],
+  ['de', 'Germany'],
+  ['it', 'Italy'],
+  ['jp', 'Japan'],
+  ['es', 'Spain'],
+]
 
 // `filter` is a JS property — set it for the Custom filter demo once the element is defined
 // (a value set before the upgrade is overwritten by the class field).
@@ -22,6 +32,21 @@ onMounted(async () => {
   await customElements.whenDefined('l-select')
   const el = document.getElementById('demo-select-filter')
   if (el) el.filter = titleAndDescriptionFilter
+
+  const loading = document.getElementById('demo-select-loading')
+  loading?.addEventListener(
+    'show',
+    () => {
+      loading.loading = true
+      setTimeout(() => {
+        loading
+          .querySelector('datalist')
+          .replaceChildren(...COUNTRIES.map(([code, name]) => new Option(name, code)))
+        loading.loading = false
+      }, 2000)
+    },
+    { once: true },
+  )
 })
 </script>
 
@@ -154,6 +179,36 @@ The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the 
 
 Add `with-clear` for a button that resets the value.
 
+### Loading
+
+Set `loading` while the page fetches the options, then fill the `<datalist>` and remove it: until then, the trigger and the list show a spinner. Open the list:
+
+<ComponentWrapper :html="selectLoading" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectLoading.html [HTML]
+
+```js [JS]
+const select = document.querySelector('l-select');
+
+// Fetch the options the first time the list opens.
+select.addEventListener(
+  'show',
+  async () => {
+    select.loading = true;
+    const countries = await fetch('/api/countries').then((response) => response.json());
+    select
+      .querySelector('datalist')
+      .replaceChildren(...countries.map(({ code, name }) => new Option(name, code)));
+    select.loading = false;
+  },
+  { once: true },
+);
+```
+
+:::
+
 ### Taller controls
 
 The clear button and the chevron each take a square as tall as the field, borders excluded: their hit area and the space between them grow with the control.
@@ -243,11 +298,12 @@ The native tier is a `<select>`: the browser provides its role, its states and i
   { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required select left empty gets `aria-invalid=&quot;true&quot;` once the user has left it', Note: 'The form then reports “Please select an option.” on the trigger, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Category: 'Roles and names', Check: 'Search box and buttons named', Description: 'The search box is named “Search”, the clear button “Clear”, and each chip’s button “Remove” followed by the chip’s text, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Category: 'Roles and names', Check: 'Loading state exposed', Description: 'With `loading`, the list carries `aria-busy=&quot;true&quot;` and shows “Loading” in place of “No results”; the spinners are hidden from assistive tech', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Focus and keyboard', Check: 'Focus moves into the list on open', Description: 'Into the search box with `searchable`, else onto the list', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns to the trigger on close', Description: 'After `Escape` or a single selection', Note: '`Tab` lets focus move on instead, and the list closes behind it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The trigger and the search box take the focus color on their border; the active option draws a ring inside its row', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Category: 'Focus and keyboard', Check: 'Chips removable from the keyboard', Description: '`Tab` reaches each chip’s remove button; `Enter`, `Space`, `Backspace` or `Delete` removes the chip', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 Suggestions”, or “No results”, when the list opens and each time it is filtered', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 Suggestions”, or “No results”, when the list opens and each time it is filtered; “Loading” while `loading`, then the count once the options arrive', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
   { Category: 'Motion', Check: 'Reduced motion respected', Description: 'The list opens and the chevron turns without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'List taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; the options that do not fit scroll inside the list; the search box stays in place', Note: 'The panel is fixed to the viewport, so the page cannot scroll it into view, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'An option is at least `--l-menu-item-min-height` tall, 36px by default; the clear button and each chip’s remove button are at least 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },

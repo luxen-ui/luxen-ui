@@ -23,6 +23,24 @@ export default defineA11yFixture({
           <option value="qa">QA</option>
         </datalist>
       </l-select>`,
+    // Open, so axe sees the busy listbox and the "Loading" row next to the
+    // option already there.
+    loading: {
+      html: `
+      <l-select loading label="Country" placeholder="Select a country">
+        <datalist>
+          <option value="fr">France</option>
+        </datalist>
+      </l-select>`,
+      setup: async (host) => {
+        const select = host.querySelector<
+          HTMLElement & { show(): void; updateComplete: Promise<unknown> }
+        >('l-select')!;
+        select.show();
+        await select.updateComplete;
+        await new Promise((r) => setTimeout(r, 0));
+      },
+    },
     native: `
       <l-form-field>
         <label>Country</label>
