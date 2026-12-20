@@ -82,6 +82,7 @@ Every step below is needed; the ones marked ⛔ fail the build or CI when skippe
 5. **Component tests** — `tests/elements/<name>.browser.test.ts` for anything with behavior. Rules: `.claude/rules/element-tests.md`. Its `Accessibility` block backs every **Built in** row of the docs page.
 6. **Docs page** — `packages/docs/elements/<name>.md`, following `packages/docs/AGENTS.md`. Its Accessibility section comes from an audit of the element (`.claude/rules/docs-accessibility.md` → "Auditing an element"), not from a neighbouring page; `node scripts/check-a11y-tables.mjs <name>` ⛔ checks its shape and its references. Then, in `packages/docs`:
    - add `@import 'luxen-ui/css/<name>';` to `.vitepress/theme/tailwind.css` for a light-DOM element — without it the page renders the element unstyled, and nothing fails;
+   - add `void import('luxen-ui/<name>');` to `.vitepress/theme/index.js` for a custom element — without it the tag never upgrades on its page, and nothing fails;
    - add the sidebar entry in `.vitepress/config.js` (`el('Name', 'l-name', 'name')`);
    - add the element to the list in `overview/introduction.md`.
    - add the CSS custom properties figure with the `css-properties-figure` skill (`.claude/skills/css-properties-figure/SKILL.md`) when two or more properties style a visible part — a reviewer looks for it, nothing fails without it.

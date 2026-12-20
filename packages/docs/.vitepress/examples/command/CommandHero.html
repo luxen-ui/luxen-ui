@@ -1,0 +1,45 @@
+<l-command
+  class="w-full max-w-sm"
+  label="Search pages and actions"
+  placeholder="Search pages and actions…"
+>
+  <l-command-group label="Pages">
+    <l-command-item value="/organizations">
+      <l-icon
+        slot="prefix"
+        name="lucide:building-2"
+      ></l-icon>
+      Organizations
+    </l-command-item>
+    <l-command-item value="/contacts">
+      <l-icon
+        slot="prefix"
+        name="lucide:users"
+      ></l-icon>
+      Contacts
+    </l-command-item>
+    <l-command-item value="/invoices">
+      <l-icon
+        slot="prefix"
+        name="lucide:receipt"
+      ></l-icon>
+      Invoices
+    </l-command-item>
+  </l-command-group>
+  <l-command-group label="Actions">
+    <l-command-item value="new-quote">
+      <l-icon
+        slot="prefix"
+        name="lucide:file-plus"
+      ></l-icon>
+      New quote
+    </l-command-item>
+    <l-command-item value="dark-mode">
+      <l-icon
+        slot="prefix"
+        name="lucide:moon"
+      ></l-icon>
+      Dark mode
+    </l-command-item>
+  </l-command-group>
+</l-command>

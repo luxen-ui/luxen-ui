@@ -1,0 +1,80 @@
+<div class="flex items-center gap-4">
+  <button
+    class="l-button"
+    commandfor="scrollable-menu"
+    command="--show"
+  >
+    Open menu
+  </button>
+  <p class="text-sm text-secondary">
+    Selected:
+    <output>none</output>
+  </p>
+</div>
+
+<l-dialog
+  id="scrollable-menu"
+  class="command-dialog [--backdrop-blur:4px] [--padding:0] [--shadow:var(--l-shadow-lg)] [--width:24rem]"
+  title="Command menu"
+  without-header
+  light-dismiss
+>
+  <l-command
+    class="[--max-height:16rem]"
+    label="Search pages and actions"
+    placeholder="Search pages and actions…"
+    autofocus
+  >
+    <l-command-group label="Pages">
+      <l-command-item value="/organizations">
+        <l-icon
+          slot="prefix"
+          name="lucide:building-2"
+        ></l-icon>
+        Organizations
+      </l-command-item>
+      <l-command-item value="/contacts">
+        <l-icon
+          slot="prefix"
+          name="lucide:users"
+        ></l-icon>
+        Contacts
+      </l-command-item>
+      <l-command-item value="/invoices">
+        <l-icon
+          slot="prefix"
+          name="lucide:receipt"
+        ></l-icon>
+        Invoices
+      </l-command-item>
+      <l-command-item value="/products"> Products </l-command-item>
+      <l-command-item value="/orders"> Orders </l-command-item>
+      <l-command-item value="/deliveries"> Deliveries </l-command-item>
+      <l-command-item value="/suppliers"> Suppliers </l-command-item>
+      <l-command-item value="/stock"> Stock </l-command-item>
+      <l-command-item value="/price-lists"> Price lists </l-command-item>
+      <l-command-item value="/reports"> Reports </l-command-item>
+      <l-command-item value="/users"> Users </l-command-item>
+      <l-command-item value="/roles"> Roles </l-command-item>
+      <l-command-item value="/audit-log"> Audit log </l-command-item>
+      <l-command-item value="/integrations"> Integrations </l-command-item>
+      <l-command-item value="/billing-settings"> Billing settings </l-command-item>
+    </l-command-group>
+    <l-command-group label="Actions">
+      <l-command-item value="new-quote">
+        <l-icon
+          slot="prefix"
+          name="lucide:file-plus"
+        ></l-icon>
+        New quote
+      </l-command-item>
+      <l-command-item value="dark-mode">
+        <l-icon
+          slot="prefix"
+          name="lucide:moon"
+        ></l-icon>
+        Dark mode
+      </l-command-item>
+    </l-command-group>
+  </l-command>
+</l-dialog>

@@ -1,0 +1,126 @@
+/*
+ * A row of l-command: icon, label, shortcut, action. Sized and spaced like an
+ * l-dropdown-item, from the same menu-item tokens, so a command list and a
+ * menu read alike.
+ */
+:host {
+  --color: var(--l-color-text-primary);
+
+  display: block;
+  color: var(--color);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The row's box is .row, not :host, so that a page reset (Tailwind's preflight
+   sets every element's padding to 0) cannot outrank it. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--l-menu-item-gap);
+  min-block-size: var(--l-menu-item-min-height);
+  padding: var(--l-menu-item-padding-block) var(--l-menu-item-padding-inline);
+  border-radius: var(--l-menu-item-border-radius);
+}
+
+/* Hidden by the query. A plain `hidden` attribute set by the app hides it too
+   (host.css). */
+:host(:state(filtered)) {
+  display: none;
+}
+
+/* The active row: the one Enter chooses, made active by the list itself (the
+   first match), the arrow keys or the pointer. One highlight for all three, so
+   the row Enter would choose always shows. */
+:host(:state(active)) .row {
+  background-color: var(--l-color-bg-fill-neutral-subtle);
+}
+
+/* DOM focus stays in the search input (aria-activedescendant): l-command
+   moves the one focus ring onto the active row while the keyboard drives the
+   list, as an l-dropdown-item draws it. The tint alone is too faint to show
+   focus. Drawn inside the row, clear of the panel edge and its neighbors. */
+:host(:state(focus-visible)) .row {
+  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+  outline-offset: calc(var(--l-focus-ring-width) * -1);
+}
+
+:host([disabled]) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.prefix,
+.action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.prefix {
+  color: var(--l-color-text-secondary);
+}
+
+.label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The action: an icon button in look. A <button> cannot sit in an option
+   (its role is dropped, and it stays focusable), so the app's element fills
+   this box and takes its clicks; the key on the active row is the keyboard's
+   way to it. */
+.action {
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--l-radius-sm);
+  color: var(--l-color-text-secondary);
+  cursor: pointer;
+}
+
+::slotted([slot='action']) {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* A disabled row's action runs nothing (l-command stops its click): no
+   button look under the pointer. */
+:host([disabled]) .action {
+  cursor: inherit;
+}
+
+@media (hover: hover) {
+  :host(:not([disabled])) .action:hover {
+    background-color: var(--l-color-bg-state-hover);
+    color: var(--l-color-text-primary);
+  }
+}
+
+:host(:not([disabled])) .action:active {
+  background-color: color-mix(in oklab, currentColor 15%, transparent);
+}
+
+/* The keys of `shortcut`: an l-kbd, drawn by kbd.styles (the page's
+   `luxen-ui/css/kbd` does not reach into this shadow root). */
+.shortcut {
+  flex: none;
+}
+
+@media (forced-colors: active) {
+  :host(:not([disabled])) .action:hover {
+    outline: 1px solid Highlight;
+  }
+
+  :host(:state(active)) .row {
+    outline: var(--l-focus-ring-width) solid Highlight;
+    outline-offset: calc(var(--l-focus-ring-width) * -1);
+  }
+}

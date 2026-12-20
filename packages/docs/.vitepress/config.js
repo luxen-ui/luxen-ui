@@ -205,6 +205,14 @@ export default defineConfig({
         el('Calendar', 'l-calendar', 'calendar'),
         el('Close button', 'button', 'close-button'),
         el('Color scheme icon', 'l-color-scheme-icon', 'color-scheme-icon'),
+        {
+          ...el('Command', 'l-command', 'command'),
+          collapsed: true,
+          items: [
+            el('Command group', 'l-command-group', 'command-group'),
+            el('Command item', 'l-command-item', 'command-item'),
+          ],
+        },
         el('Data table', 'l-data-table', 'data-table'),
         el('Dialog', 'l-dialog', 'dialog'),
         el('Divider', 'l-divider', 'divider'),

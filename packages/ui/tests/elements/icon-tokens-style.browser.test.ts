@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { HAS_BASE_SELECT } from './support/features.js';
 
-// The system icons (chevrons, check, close, clear, increment, decrement, calendar) are `--l-icon-*` tokens: a
+// The system icons (chevrons, check, close, clear, increment, decrement, calendar, search) are `--l-icon-*` tokens: a
 // brand re-skins one on `:root` and every element that draws it follows, the
 // shadow-DOM ones included. This suite overrides each token with a sentinel URL
 // and asserts the mask each element actually paints. The browser config loads
@@ -17,6 +17,7 @@ import '../../src/css/elements/number-input/default.css';
 import '../../src/css/elements/file-input.css';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/combobox/index.js';
+import '../../src/html/elements/command/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
 import '../../src/html/elements/tree/index.js';
 import '../../src/html/elements/tree-item/index.js';
@@ -34,6 +35,7 @@ const SENTINEL = {
   increment: 'sentinel-increment',
   decrement: 'sentinel-decrement',
   calendar: 'sentinel-calendar',
+  search: 'sentinel-search',
 } as const;
 
 /**
@@ -257,6 +259,14 @@ describe('A brand re-skins a system icon once, on :root', () => {
     it('paints the l-number-input decrement button', async () => {
       const button = await mountNumberInput();
       expect(maskOf(button('decrement'), '::before')).toContain(SENTINEL.decrement);
+    });
+  });
+
+  describe('the search icon', () => {
+    it('paints the glyph before the l-command search input', async () => {
+      const el = await mount('<l-command label="Search the app"></l-command>', 'l-command');
+      const search = el.shadowRoot!.querySelector('[part="search"]')!;
+      expect(maskOf(search, '::before')).toContain(SENTINEL.search);
     });
   });
 

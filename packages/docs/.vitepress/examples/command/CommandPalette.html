@@ -1,0 +1,104 @@
+<div class="flex items-center gap-4">
+  <button
+    class="l-button"
+    commandfor="palette-dialog"
+    command="--show"
+  >
+    Open menu
+    <l-kbd shortcut="Mod+K"></l-kbd>
+  </button>
+  <p class="text-sm text-secondary">
+    Selected:
+    <output>none</output>
+  </p>
+</div>
+
+<l-dialog
+  id="palette-dialog"
+  class="[--backdrop-blur:4px] [--padding:0] [--shadow:var(--l-shadow-lg)] [--width:32rem]"
+  title="Command palette"
+  without-header
+  light-dismiss
+>
+  <l-command
+    label="Run a command"
+    placeholder="Run a command…"
+    class="[--max-height:18rem]"
+    autofocus
+  >
+    <l-command-item>
+      git: diff
+      <span
+        slot="action"
+        class="group"
+        data-shortcut="Shift+Backspace"
+      >
+        <l-icon
+          name="lucide:history"
+          class="group-hover:hidden"
+        ></l-icon>
+        <l-icon
+          name="lucide:x"
+          class="hidden group-hover:block"
+        ></l-icon>
+        <span class="sr-only">Remove from history, Shift+Backspace</span>
+      </span>
+    </l-command-item>
+    <l-command-item shortcut="Mod+/">
+      editor: toggle comments
+      <span
+        slot="action"
+        class="group"
+        data-shortcut="Shift+Backspace"
+      >
+        <l-icon
+          name="lucide:history"
+          class="group-hover:hidden"
+        ></l-icon>
+        <l-icon
+          name="lucide:x"
+          class="hidden group-hover:block"
+        ></l-icon>
+        <span class="sr-only">Remove from history, Shift+Backspace</span>
+      </span>
+    </l-command-item>
+    <l-command-item>
+      workspace: reload
+      <span
+        slot="action"
+        class="group"
+        data-shortcut="Shift+Backspace"
+      >
+        <l-icon
+          name="lucide:history"
+          class="group-hover:hidden"
+        ></l-icon>
+        <l-icon
+          name="lucide:x"
+          class="hidden group-hover:block"
+        ></l-icon>
+        <span class="sr-only">Remove from history, Shift+Backspace</span>
+      </span>
+    </l-command-item>
+    <l-command-item shortcut="Alt+Shift+ArrowDown">editor: duplicate line</l-command-item>
+    <l-command-item shortcut="Alt+Shift+F">editor: format document</l-command-item>
+    <l-command-item>editor: sort lines</l-command-item>
+    <l-command-item>git: commit</l-command-item>
+    <l-command-item>git: pull</l-command-item>
+    <l-command-item>markdown: open preview</l-command-item>
+    <l-command-item>theme: select theme</l-command-item>
+    <l-command-item>workspace: open settings</l-command-item>
+  </l-command>
+  <div
+    class="flex items-center justify-end gap-2 border-t border-divider px-3 py-2 text-xs text-secondary"
+  >
+    <span
+      class="hidden items-center gap-2 [l-dialog:has(l-command-item:state(active)>[slot=action])_&]:inline-flex"
+    >
+      Remove from history
+      <l-kbd shortcut="Shift+Backspace"></l-kbd>
+    </span>
+    Run
+    <l-kbd shortcut="Enter"></l-kbd>
+  </div>
+</l-dialog>

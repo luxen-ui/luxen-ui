@@ -26,6 +26,7 @@ export default {
       void import('luxen-ui/button-group');
       void import('luxen-ui/carousel');
       void import('luxen-ui/combobox');
+      void import('luxen-ui/command');
       void import('luxen-ui/data-table');
       void import('luxen-ui/deferred-links');
       void import('luxen-ui/carousel-item');

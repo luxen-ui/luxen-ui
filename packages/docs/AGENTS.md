@@ -94,6 +94,24 @@ Add `range`. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, picked with two clicks:
 - **Until then**: `value` keeps the previous range, and `Escape` cancels the pending one.
 ```
 
+Describe the feature as the reader sees it, not the markup: the example's code already shows the tags, slots and attributes. Name an attribute or a token only for what the code can't tell, such as the format of a value or what `Mod` stands for. An obligation (name the input, focus it on open) goes to the Accessibility section, not here.
+
+Good (`command.md`):
+
+```md
+### Row action
+
+A row can carry a second action, drawn as an icon button: a click or its key on the active row runs it without running the row.
+```
+
+Bad (retells the code below it):
+
+```md
+### Row action
+
+Put one `<span slot="action">` in a row, holding an icon and a visually hidden name with its key, and set that key in `data-shortcut`, in the `shortcut` format: the row draws it as an icon button…
+```
+
 Behavior details belong in the element's JSDoc (they reach the API reference) or in the Keyboard interactions table. A test is not a reason to document a fact.
 
 ### Easy to scan
@@ -190,7 +208,7 @@ One-line description.
 ````
 
 - **`description` frontmatter** is what search results and AI answers show: one or two sentences, 120 to 160 characters — what the element does, its main options (only ones the page documents), and its kind ("A native `<table>` styled with CSS", "A custom element for any framework"). The docs build fails on a page without one. The page `<title>` is generated from the sidebar entry (`Badge web component <l-badge>`), so don't add a `title`.
-- **Description** is one short sentence that says what the element is or does: "Links to the sections of a page, styled as tabs." No usage advice ("Commonly used for…"), no visual or implementation detail, no cross-reference to another element. A fact the reader needs goes to its Options subsection or API reference subsection, not to the description.
+- **Description** is one short sentence that says what the element is for, as the person using the app sees it: "A command menu: type to narrow its list, then pick an item.", not a picture of its parts ("A search input above a list of commands, filtered as you type"). The same goes for the `description` frontmatter, the `@summary` of the element's JSDoc and the first line of its changeset. No usage advice ("Commonly used for…"), no visual or implementation detail, no cross-reference to another element. A fact the reader needs goes to its Options subsection or API reference subsection, not to the description.
 - **Hero snippet** (optional) shows the most common usage (1-3 lines of HTML). Leave it out when the first Options example already shows that usage, or when a figure (an anatomy diagram) follows the description: it would only repeat what comes next.
 - **Options** subsections each have a one-line description explaining the "how" (e.g., "Add `data-variant=\"primary\"`.", "Native `disabled` attribute."), followed by `<ComponentWrapper>` + `::: details Code`
 - **Examples** shows realistic compositions (icon+text, button group, form actions...)
@@ -259,6 +277,10 @@ Bad:
 
 Keep inline text in one piece inside a sentence: `via <code>open</code>.` stays as written, since a line break there renders as a space before the period. If the formatter still breaks such a tag (no space before it, as in `(<code class="…">…</code>)`), shorten the tag or rephrase the sentence.
 
+### Don't give an example element the id of a heading
+
+VitePress turns each heading into an `id` (`### Command palette` → `command-palette`), so an example element with the same `id` makes `getElementById` return the heading. Pick an id no heading on the page produces (`palette-dialog`).
+
 ### No time-sensitive content
 
 Don't write "as of v0.2" or "will be added in the next release". Use an "old patterns" section if something is deprecated.
@@ -268,6 +290,7 @@ Don't write "as of v0.2" or "will be added in the next release". Use an "old pat
 The full checklist (registry, metadata, accessibility fixture, tests, README tables) is in `packages/ui/AGENTS.md` → "Adding an element". The steps that belong to this package:
 
 - `.vitepress/theme/tailwind.css` — add `@import 'luxen-ui/css/<name>';` for a light-DOM element. Without it the element renders unstyled on its page, and no check fails.
+- `.vitepress/theme/index.js` — add `void import('luxen-ui/<name>');` for a custom element (any type but native). Without it the tag never upgrades on its page: the examples show bare text, the figure's audit finds no target, and no check fails.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
 - `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
 - `elements/<name>.md` → CSS custom properties — add the figure with the `css-properties-figure` skill when the element has two or more properties that style a visible part (see "Element doc structure").
@@ -278,7 +301,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 
 ## Checklist Before Merging Element Docs
 
-- [ ] Description is one short sentence: what the element is or does
+- [ ] Description is one short sentence: what the element is for, not a picture of its parts
 - [ ] Hero code snippet below description, unless the first example already shows the basic usage
 - [ ] Follows standardized structure: Options → Examples → Accessibility → API reference
 - [ ] Each Options subsection has a one-line "how" description

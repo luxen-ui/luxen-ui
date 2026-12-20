@@ -1,0 +1,33 @@
+<div class="flex items-center gap-4">
+  <button
+    class="l-button"
+    commandfor="basic-menu"
+    command="--show"
+  >
+    Open menu
+  </button>
+  <p class="text-sm text-secondary">
+    Selected:
+    <output>none</output>
+  </p>
+</div>
+
+<l-dialog
+  id="basic-menu"
+  class="command-dialog [--backdrop-blur:4px] [--padding:0] [--shadow:var(--l-shadow-lg)] [--width:24rem]"
+  title="Command menu"
+  without-header
+  light-dismiss
+>
+  <l-command
+    label="Search pages and actions"
+    placeholder="Search pages and actions…"
+    autofocus
+  >
+    <l-command-item value="/organizations"> Organizations </l-command-item>
+    <l-command-item value="/contacts"> Contacts </l-command-item>
+    <l-command-item value="/invoices"> Invoices </l-command-item>
+    <l-command-item value="new-quote"> New quote </l-command-item>
+    <l-command-item value="dark-mode"> Dark mode </l-command-item>
+  </l-command>
+</l-dialog>

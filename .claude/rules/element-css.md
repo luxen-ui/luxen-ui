@@ -173,6 +173,17 @@ tree — `img`, `svg`, `video`, `iconify-icon` / `l-icon`, shared sub-components
 such as `.l-close` (it paints its icon through `::after { mask }`, so exclude
 its pseudo-elements too: `*:where(:not(.l-close))::before`).
 
+## Shadow DOM: box styles on an inner node, not `:host`
+
+A page's own rules outrank `:host`, layered or not: a reset such as Tailwind's
+preflight (`* { margin: 0; padding: 0; border: 0 solid }`) strips a border,
+padding or margin set on the host. Put the element's box (border, radius,
+background, padding, the separator of a group) on an inner node of the shadow
+root (`.panel`, `.row`, `.item`), and keep `:host` to `display`, inherited
+properties (`color`, `font-size`) and the defaults of its CSS custom
+properties. Prove it in the element's `*-style` suite with an unlayered reset
+in the page (`command-style.browser.test.ts`).
+
 ## Dark Mode
 
 All components must support dark mode. Global design tokens (`@luxen-ui/design-tokens`) use the `light-dark()` CSS function to define both light and dark values. Components get dark mode for free by referencing these semantic tokens — never hardcode colors for a single mode.

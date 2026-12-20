@@ -229,6 +229,15 @@ const bubbleStyle = computed(() => ({
       />
     </l-number-input>
 
+    <!-- The search row alone: the list and its divider are hidden. -->
+    <l-command
+      v-else-if="preview === 'icon-search'"
+      label="Search"
+      placeholder="Search…"
+      class="w-44 [&::part(list)]:hidden [&::part(search)]:border-b-0"
+      :style="paint('picker')"
+    />
+
     <input
       v-else-if="preview === 'icon-calendar'"
       type="date"
