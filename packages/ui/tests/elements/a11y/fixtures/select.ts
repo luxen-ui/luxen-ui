@@ -39,6 +39,9 @@ export default defineA11yFixture({
         select.show();
         await select.updateComplete;
         await new Promise((r) => setTimeout(r, 0));
+        // The panel fades in: let axe measure it opaque, not halfway through.
+        const panel = select.shadowRoot!.querySelector('.panel')!;
+        await Promise.all(panel.getAnimations().map((a) => a.finished));
       },
     },
     native: `
