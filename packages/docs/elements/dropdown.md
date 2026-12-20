@@ -1,9 +1,12 @@
 ---
-description: 'A menu of actions or options that opens from a button, with checkbox and radio items, section labels, submenus and placement. Keyboard-accessible custom element.'
+description: 'A menu of actions that opens from a button or as a context menu, with checkbox and radio items, section labels and submenus. Keyboard-accessible custom element.'
 outline: deep
 ---
 
 <script setup>
+import { onMounted } from 'vue'
+import { fileMenu } from '../.vitepress/examples/dropdown/file-menu.js'
+import { pinMenu } from '../.vitepress/examples/dropdown/pin-menu.js'
 import dropdownBasic from '../.vitepress/examples/dropdown/DropdownBasic.html?raw'
 import dropdownDisabledItem from '../.vitepress/examples/dropdown/DropdownDisabledItem.html?raw'
 import dropdownCheckbox from '../.vitepress/examples/dropdown/DropdownCheckbox.html?raw'
@@ -15,11 +18,18 @@ import dropdownPlacement from '../.vitepress/examples/dropdown/DropdownPlacement
 import dropdownMinWidth from '../.vitepress/examples/dropdown/DropdownMinWidth.html?raw'
 import dropdownDisabled from '../.vitepress/examples/dropdown/DropdownDisabled.html?raw'
 import dropdownAccountMenu from '../.vitepress/examples/dropdown/DropdownAccountMenu.html?raw'
+import dropdownContextMenu from '../.vitepress/examples/dropdown/DropdownContextMenu.html?raw'
+import dropdownAtPoint from '../.vitepress/examples/dropdown/DropdownAtPoint.html?raw'
+
+onMounted(() => {
+  for (const dropdown of document.querySelectorAll('.file-menu')) fileMenu(dropdown)
+  for (const menu of document.querySelectorAll('.pin-menu')) pinMenu(menu)
+})
 </script>
 
 # Dropdown <Badge type="tip">&lt;l-dropdown&gt;</Badge>
 
-A menu of actions or options that opens from a button.
+A menu of actions or options that opens from a button, or at the pointer as a context menu.
 
 <ElementSpec element="dropdown" />
 
@@ -152,6 +162,30 @@ Add `disabled` to prevent opening.
 <<< @/.vitepress/examples/dropdown/DropdownDisabled.html [HTML]
 :::
 
+### Context menu
+
+Set `trigger="contextmenu"` to open the menu on a right-click or a long press in the slotted area. Its `contextmenu` event gives the clicked row.
+
+<ComponentWrapper :html="dropdownContextMenu" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/dropdown/DropdownContextMenu.html [HTML]
+<<< @/.vitepress/examples/dropdown/file-menu.js [JS]
+:::
+
+### Open at a point
+
+Call `show({ x, y })` to open the menu at a point of the screen.
+
+<ComponentWrapper :html="dropdownAtPoint" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/dropdown/DropdownAtPoint.html [HTML]
+<<< @/.vitepress/examples/dropdown/pin-menu.js [JS]
+:::
+
 ## Examples
 
 ### Account menu
@@ -175,12 +209,15 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
   { Category: 'Roles and names', Check: 'Menu roles exposed', Description: 'The trigger gets `aria-haspopup=&quot;menu&quot;`; the panel has `role=&quot;menu&quot;`; items have `role=&quot;menuitem&quot;`, `role=&quot;menuitemcheckbox&quot;` or `role=&quot;menuitemradio&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },
   { Category: 'Roles and names', Check: 'Every menu panel named', Description: 'The root menu takes the trigger’s `aria-label`, else its text; a submenu is labelled by its parent item', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'name' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: '`aria-expanded` on the trigger follows the menu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'No menu-button state on a context-menu area', Description: 'With `trigger=&quot;contextmenu&quot;` the area gets no `aria-haspopup` or `aria-expanded`; its `aria-label`, if any, names the menu, never its text', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Submenu state exposed', Description: 'An item with a submenu carries `aria-haspopup=&quot;menu&quot;` and `aria-controls`, and its `aria-expanded` follows the submenu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Checked state exposed', Description: 'Checkbox and radio items carry `aria-checked`; checking a radio item unchecks the others of its group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled state exposed', Description: 'A disabled item carries `aria-disabled=&quot;true&quot;`', Note: 'The arrow keys and typeahead skip it, where the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) keeps a disabled menu item focusable', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Section label announced with its items', Description: 'Each item under an `<l-dropdown-label>` is described by it, up to the next separator or label', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)', Details: 'label' },
   { Category: 'Focus and keyboard', Check: 'Focus moves into the menu on keyboard open', Description: '`Enter`, `Space` and `ArrowDown` focus the first item, `ArrowUp` the last', Note: 'Opened with a pointer, the menu leaves focus on the trigger; `ArrowDown` then enters it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns to the trigger on close', Description: 'After `Escape` or a selection that closes the menu', Note: '`Tab` lets focus move on instead, and the menu closes once focus has left it, per the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Category: 'Focus and keyboard', Check: 'Focus returns from a context menu', Description: 'Opened at a point or from an area, the menu focuses its first item; `Escape` or a selection that closes it returns focus to the element that had it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Category: 'Focus and keyboard', Check: 'Context menu opens from the keyboard', Description: 'In a `trigger=&quot;contextmenu&quot;` area, the `Menu` key opens it below the focused element', Note: '`Shift + F10` too, in the browsers that fire `contextmenu` for it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Category: 'Focus and keyboard', Check: 'One Tab stop for the menu', Description: 'Roving tabindex: one item at a time takes `tabindex=&quot;0&quot;`, submenu items included', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The focused item draws an outline inside its row via `:focus-visible`, on top of the hover tint', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Category: 'Focus and keyboard', Check: 'Submenus open from the keyboard', Description: '`Enter`, `Space` or `ArrowRight` open one and focus its first item; `ArrowLeft` goes back to the parent item', Note: 'Hover and click open it too', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
@@ -196,6 +233,8 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
 ]" :rules="[
   { Check: 'Use a `<button>` as the trigger', Description: 'Put it in the `trigger` slot; `<l-avatar interactive>` works too, as it renders a button', Note: 'The element adds `aria-haspopup` and `aria-expanded`, but no role and no `Enter` or `Space` handling: a `<div>` trigger cannot be opened from the keyboard', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Label icon-only triggers', Description: 'Set an `aria-label` on the trigger, in the page’s language', Note: 'It names the button and the menu it opens', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Code: 'trigger-label' },
+  { Check: 'Offer context-menu actions elsewhere', Description: 'Put each action of a `trigger=&quot;contextmenu&quot;` menu in a toolbar, a row’s menu button or a details view too', Note: 'Many keyboards have no `Menu` key, a long press is hard to discover, and nothing announces that the area has a menu', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Make the area’s rows focusable', Description: 'Give the rows or cells of a context-menu area `tabindex`, or use focusable elements', Note: 'The `Menu` key fires on the focused element: without one in the area, the keyboard cannot open the menu', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Disable the trigger with the dropdown', Description: 'Put `disabled` on the `<button>` as well as on `<l-dropdown>`', Note: 'On the dropdown alone it only ignores the click: the button still takes focus and announces a menu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Give every item visible text', Description: 'Also next to an icon in the `prefix` slot', Note: 'It is the item’s accessible name, and what typing a letter matches', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Name destructive actions in words', Description: 'Write the action in the item text, such as “Delete project”', Note: '`variant=&quot;destructive&quot;` only changes the color; nothing is exposed to assistive tech', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
@@ -273,6 +312,8 @@ Only the height is fitted. An item’s text does not wrap, so a very long label 
   { Key: 'Home', Description: 'Moves focus to the first item of the current level' },
   { Key: 'End', Description: 'Moves focus to the last item of the current level' },
   { Key: 'Any printable character', Description: 'Moves focus to the first item of the current level whose text starts with the characters typed' },
+  { Key: 'Menu', Description: 'On an element focused inside a context-menu area, opens the menu below it and focuses the first item' },
+  { Key: 'Shift + F10', Description: 'Same as Menu, in the browsers that fire a context menu event for it' },
   { Key: 'Escape', Description: 'Closes the current submenu and returns focus to its parent item; at the root level, closes the menu and returns focus to the trigger' },
   { Key: 'Tab', Description: 'Moves focus to the next focusable element: a control in the footer, else out of the menu, which then closes with its submenus' },
   { Key: 'Shift + Tab', Description: 'Moves focus to the previous focusable element: a control in the header, else the trigger, and the menu then closes with its submenus' },

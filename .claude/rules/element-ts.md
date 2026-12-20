@@ -44,6 +44,11 @@ src/html/elements/
   must see as an attribute; internal state is `@state()`.
 - Remove in `disconnectedCallback()` every listener added outside the element's
   own subtree.
+- **A `popover="auto"` shown during a press is dismissed by its release.**
+  Firefox and Safari light-dismiss it on the `pointerup` of the right-click
+  whose `contextmenu` opened it, and the release of a long press may too. An overlay
+  opened from a press (a context menu) uses `popover="manual"` and dismisses
+  itself on an outside `pointerdown`: see `l-dropdown`'s `_manualPopover`.
 
 ## Live regions
 
