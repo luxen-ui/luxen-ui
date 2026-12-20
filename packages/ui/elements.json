@@ -169,8 +169,8 @@
       "inMockups": true
     },
     {
-      "name": "dropdown-item",
-      "displayName": "Dropdown item",
+      "name": "dropdown-group",
+      "displayName": "Dropdown group",
       "kind": "element",
       "type": "shadow",
       "inSkill": true,
@@ -178,11 +178,11 @@
       "subItemOf": "dropdown"
     },
     {
-      "name": "dropdown-label",
-      "displayName": "Dropdown label",
+      "name": "dropdown-item",
+      "displayName": "Dropdown item",
       "kind": "element",
       "type": "shadow",
-      "inSkill": false,
+      "inSkill": true,
       "inMockups": true,
       "subItemOf": "dropdown"
     },

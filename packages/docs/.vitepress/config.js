@@ -212,7 +212,10 @@ export default defineConfig({
         {
           ...el('Dropdown', 'l-dropdown', 'dropdown'),
           collapsed: true,
-          items: [el('Dropdown item', 'l-dropdown-item', 'dropdown-item')],
+          items: [
+            el('Dropdown group', 'l-dropdown-group', 'dropdown-group'),
+            el('Dropdown item', 'l-dropdown-item', 'dropdown-item'),
+          ],
         },
         el('Drawer', 'l-drawer', 'drawer'),
         el('Icon', 'l-icon', 'icon'),

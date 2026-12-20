@@ -20,7 +20,7 @@ export type DropdownItemCheckPlacement = 'start' | 'end';
  * @slot - Label text.
  * @slot prefix - Leading content (e.g. icon). A `type="checkbox"` or `type="radio"` item ignores it unless `check-placement="end"` frees the leading column.
  * @slot suffix - Trailing content.
- * @slot submenu - Nested `l-dropdown-item` elements rendered in a submenu panel anchored to this item. Drop an `<hr>` between them for a separator.
+ * @slot submenu - Nested `l-dropdown-item` elements rendered in a submenu panel anchored to this item. Drop an `<hr>` between them for a separator, and wrap them in an `<l-dropdown-group>` to title a group of them.
  *
  * @csspart check - The check mark of a `type="checkbox"` or `type="radio"` item. It keeps its column when unchecked, hidden: `l-dropdown-item[checked]::part(check)` styles the checked one.
  * @csspart submenu - The floating submenu panel.
@@ -50,9 +50,8 @@ export class DropdownItem extends LuxenElement {
    * The type of item: `normal`, `checkbox`, or `radio`. `checkbox` is an
    * independent on/off item (`menuitemcheckbox`). `radio` is one choice among
    * the radio items of its group (`menuitemradio`), and checking it unchecks
-   * the others: a group is the radio items of the same menu level between the
-   * same separators (`<l-divider>`, `<hr>`) or section labels
-   * (`<l-dropdown-label>`).
+   * the others: a group is the radio items of one `<l-dropdown-group>`, or of
+   * the same menu level between the same separators (`<l-divider>`, `<hr>`).
    */
   @property()
   accessor type: DropdownItemType = 'normal';
@@ -94,13 +93,6 @@ export class DropdownItem extends LuxenElement {
   @state()
   private accessor _hasSubmenu = false;
 
-  /**
-   * @internal The section label (`l-dropdown-label`) this item sits under, set
-   * by the menu level that holds both. See `describeBySectionLabels`.
-   */
-  @state()
-  accessor _sectionLabel: Element | null = null;
-
   /** @internal Whether the item carries a checked state: a `checkbox` or `radio` item. */
   get _checkable(): boolean {
     return this.type === 'checkbox' || this.type === 'radio';
@@ -119,6 +111,7 @@ export class DropdownItem extends LuxenElement {
     // required-owned-elements). The inner row keeps its menuitem role.
     // Guard preserves a consumer-set role.
     if (!this.hasAttribute('role')) this.setAttribute('role', 'none');
+    this.addEventListener('items-change', this._onGroupItemsChange);
   }
 
   private get _submenuEl(): HTMLElement | null {
@@ -136,13 +129,14 @@ export class DropdownItem extends LuxenElement {
       .trim();
   }
 
-  /** Returns the enabled `l-dropdown-item` elements slotted into this item's submenu. */
+  /**
+   * Returns the enabled `l-dropdown-item` elements of this item's submenu,
+   * those of its `l-dropdown-group` elements included.
+   */
   getSubmenuItems(): DropdownItem[] {
     const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="submenu"]');
     if (!slot) return [];
-    return (slot.assignedElements() as DropdownItem[]).filter(
-      (el) => el.tagName === tagName('dropdown-item').toUpperCase() && !el.disabled,
-    );
+    return levelItems(slot.assignedElements()).filter((el) => !el.disabled);
   }
 
   /** Opens this item's submenu panel. No-op without submenu items. */
@@ -159,12 +153,14 @@ export class DropdownItem extends LuxenElement {
 
   /**
    * The other radio items of this item's group: the `type="radio"` items of
-   * the same menu level (same parent, same slot) up to the nearest separator
-   * or section label on each side — the APG's separator-delimited group.
+   * the same parent and slot up to the nearest separator on each side — the
+   * APG's separator-delimited group. An `l-dropdown-group` holds a group of
+   * its own: its items are siblings of each other only, and the group bounds
+   * the loose items next to it.
    */
   private _radioGroupPeers(): DropdownItem[] {
     const item = tagName('dropdown-item');
-    const boundaries = new Set(['hr', tagName('divider'), tagName('dropdown-label')]);
+    const boundaries = new Set(['hr', tagName('divider'), tagName('dropdown-group')]);
     const peers: DropdownItem[] = [];
     for (const step of ['previousElementSibling', 'nextElementSibling'] as const) {
       for (let el = this[step]; el; el = el[step]) {
@@ -206,16 +202,6 @@ export class DropdownItem extends LuxenElement {
     if (changed.has('submenuOpen')) {
       void this._handleSubmenuOpenChange();
     }
-    if (changed.has('_sectionLabel')) {
-      // The row is in this shadow root and the label in the light DOM above it:
-      // no id can link them, but an element reference may point from a shadow
-      // tree to a tree that contains it. Where the property is missing, the
-      // item is simply left without a description.
-      const row = this.shadowRoot!.querySelector<HTMLElement>('.item');
-      if (row && 'ariaDescribedByElements' in row) {
-        row.ariaDescribedByElements = this._sectionLabel ? [this._sectionLabel] : null;
-      }
-    }
   }
 
   private async _handleSubmenuOpenChange() {
@@ -256,15 +242,20 @@ export class DropdownItem extends LuxenElement {
     ></span>`;
   }
 
-  private _onSubmenuSlotChange = (e: Event) => {
-    const slot = e.target as HTMLSlotElement;
-    const items = slot
-      .assignedElements()
-      .filter((el) => el.tagName === tagName('dropdown-item').toUpperCase()) as DropdownItem[];
+  private _onSubmenuSlotChange = () => this._syncSubmenu();
+
+  /** A group of this item's submenu gained or lost items. */
+  private _onGroupItemsChange = (e: Event) => {
+    if ((e.target as Element).parentElement === this) this._syncSubmenu();
+  };
+
+  /** Recounts the submenu's items, those of its groups included. */
+  private _syncSubmenu() {
+    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="submenu"]');
+    const items = levelItems(slot?.assignedElements() ?? []);
     this._hasSubmenu = items.length > 0;
     settleRadioGroups(items);
-    describeBySectionLabels(slot.assignedElements());
-  };
+  }
 
   override render() {
     const isCheckbox = this.type === 'checkbox';
@@ -339,22 +330,31 @@ export function settleRadioGroups(items: DropdownItem[]) {
 }
 
 /**
- * Ties every item of one menu level to the section label above it, so the label
- * a sighted user reads over a group is announced with each of its items. A
- * label covers the items that follow it, up to the next separator or label.
- *
- * It is exposed as the item's description, not as a named `role="group"`: the
- * items of a level are flat siblings in one slot, and no element can wrap a
- * subset of them.
+ * The `l-dropdown-item` elements of one menu level, in document order, from the
+ * elements slotted into it: the items themselves, and the items of each
+ * `l-dropdown-group`, one level down.
  */
-export function describeBySectionLabels(elements: Element[]) {
+export function levelItems(elements: Element[]): DropdownItem[] {
   const item = tagName('dropdown-item');
-  const label = tagName('dropdown-label');
-  const separators = new Set(['hr', tagName('divider')]);
-  let current: Element | null = null;
+  const group = tagName('dropdown-group');
+  const items: DropdownItem[] = [];
   for (const el of elements) {
-    if (el.localName === label) current = el;
-    else if (separators.has(el.localName)) current = null;
-    else if (el.localName === item) (el as DropdownItem)._sectionLabel = current;
+    if (el.localName === item) items.push(el as DropdownItem);
+    else if (el.localName === group) {
+      for (const child of el.children) {
+        if (child.localName === item) items.push(child as DropdownItem);
+      }
+    }
   }
+  return items;
+}
+
+/**
+ * The item whose submenu holds `item`, past the `l-dropdown-group` that may
+ * stand between them; null for an item of the root level.
+ */
+export function parentItemOf(item: Element): DropdownItem | null {
+  let parent = item.parentElement;
+  if (parent?.localName === tagName('dropdown-group')) parent = parent.parentElement;
+  return parent?.localName === tagName('dropdown-item') ? (parent as DropdownItem) : null;
 }

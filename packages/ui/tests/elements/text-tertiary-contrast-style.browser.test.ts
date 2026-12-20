@@ -79,7 +79,7 @@ const TOKEN_CASES = SCHEMES.flatMap((scheme) =>
 );
 
 describe('Tertiary text stays readable', () => {
-  // The overlay consumers (l-dropdown-label, the option suffix, the picker's
+  // The overlay consumers (the l-dropdown-group heading, the option suffix, the picker's
   // empty state) live in shadow roots and closed popovers; they all paint the
   // token as is, so the token itself is measured on their surface.
   it.each(TOKEN_CASES)(

@@ -11,8 +11,8 @@ import '../../src/html/elements/data-table/index.js';
 import '../../src/html/elements/dialog/index.js';
 import '../../src/html/elements/drawer/index.js';
 import '../../src/html/elements/dropdown/index.js';
+import '../../src/html/elements/dropdown-group/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
-import '../../src/html/elements/dropdown-label/index.js';
 import '../../src/html/elements/icon/index.js';
 import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/popover/index.js';
@@ -46,8 +46,8 @@ const SHADOW_ELEMENTS = [
   'dialog',
   'drawer',
   'dropdown',
+  'dropdown-group',
   'dropdown-item',
-  'dropdown-label',
   'icon',
   'period-picker',
   'popover',
