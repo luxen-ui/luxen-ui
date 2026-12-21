@@ -131,7 +131,7 @@ mistake this order prevents.
      `#111827` active dot) vanishes in dark. Override it in the figure with a
      token and report the bug.
    - **Prefer a state that needs no index**: the first item, the default.
-     `:start-index="11"` left the carousel on its first slide.
+     `:start-snap="11"` left the carousel on its first slide.
    - **Two of one element** go in a wrapper, the targets then select inside
      it (`l-tag:first-child`). Split a long list over two of them so each
      group sits on one (the button: the plain one carries the border
@@ -236,7 +236,7 @@ mistake this order prevents.
      that takes an array needs an array (`:marks="['2026-12-20']"`, not
      `marks="…"`), and a boolean needs `true` (a bare `edit-mode` sets
      `editMode` to `""`, which is false; write `:edit-mode="true"`). Same for
-     a number (`:start-index="2"`). A property with no attribute takes
+     a number (`:start-snap="2"`). A property with no attribute takes
      `.prop` (`:columns.prop="[…]"`, `:expanded.prop="{ … }"`).
    - A CSS custom property goes in a Tailwind arbitrary property, never a
      `style` attribute (`packages/docs/AGENTS.md`):

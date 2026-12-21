@@ -111,12 +111,14 @@ export class Carousel extends LuxenElement {
   accessor axis: CarouselAxis = 'x';
 
   /**
-   * Align the slides relative to the carousel viewport.
+   * Where the slide the carousel stops on sits in the visible area: `start`,
+   * `center` or `end`. Only shows when the slides are narrower than the
+   * carousel.
    *
    * @link https://www.embla-carousel.com/docs/api/options#align
    */
-  @property()
-  accessor align: AlignmentOptionType = 'start';
+  @property({ attribute: 'snap-align' })
+  accessor snapAlign: AlignmentOptionType = 'start';
 
   /**
    * Breakpoint overrides for options.
@@ -165,12 +167,14 @@ export class Carousel extends LuxenElement {
   accessor slidesToScroll: SlidesToScrollOptionType = 1;
 
   /**
-   * Set the initial scroll snap index.
+   * The snap the carousel opens on, counted from 0. A snap is a position the
+   * carousel stops on: one slide, or a group of slides when `slides-to-scroll`
+   * is above 1.
    *
    * @link https://www.embla-carousel.com/docs/api/options#startsnap
    */
-  @property({ type: Number, attribute: 'start-index' })
-  accessor startIndex = 0;
+  @property({ type: Number, attribute: 'start-snap' })
+  accessor startSnap = 0;
 
   /**
    * Clear leading and trailing empty space.
@@ -299,7 +303,7 @@ export class Carousel extends LuxenElement {
 
   /**
    * Set Embla up again, keeping the slide on screen: `startSnap` in the options
-   * would send it back to `start-index`.
+   * would send it back to `start-snap`.
    */
   private reInit(plugins?: EmblaPluginType[]) {
     // A stop made before this call is the visitor's or the page's.
@@ -625,13 +629,13 @@ export class Carousel extends LuxenElement {
       containScroll: this.containScroll,
       breakpoints: this.breakpoints,
       axis: this.axis,
-      align: this.align,
+      align: this.snapAlign,
       dragFree: this.dragFree,
       duration: this.duration,
       loop: this.loop,
       slidesToScroll: this.slidesToScroll,
       skipSnaps: this.skipSnaps,
-      startSnap: this.startIndex,
+      startSnap: this.startSnap,
     };
   }
 

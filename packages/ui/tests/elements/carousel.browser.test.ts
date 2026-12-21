@@ -450,7 +450,7 @@ describe('Slides spaced by --slide-gap', () => {
     });
 
     it('gives each slide the width of --slide-size, the gap between them', async () => {
-      const el = await mount(spaced('loop align="center"'));
+      const el = await mount(spaced('loop snap-align="center"'));
       const [first, second] = contents(el);
       // 60% of 300px, centred.
       expect(first).toEqual({ start: 60, end: 240 });
@@ -565,13 +565,13 @@ describe('A page can style each slide by its place', () => {
 
   describe('fully-visible', () => {
     it('leaves out the slides that peek in at the edges', async () => {
-      const el = await mount(peeking('align="center" loop'));
+      const el = await mount(peeking('snap-align="center" loop'));
       await waitUntil(() => withState(el, 'fully-visible').length > 0);
       expect(withState(el, 'fully-visible')).toEqual([0]);
     });
 
     it('follows the slides as they move', async () => {
-      const el = await mount(peeking('align="center" loop'));
+      const el = await mount(peeking('snap-align="center" loop'));
       await press(el, 'Next slide');
       await waitUntil(() => withState(el, 'fully-visible').includes(1));
       expect(withState(el, 'fully-visible')).toEqual([1]);
