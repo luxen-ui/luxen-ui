@@ -282,7 +282,10 @@ export default defineConfig({
       {
         text: 'Resources',
         collapsed: false,
-        items: [{ text: 'Changelog', link: '/resources/changelog' }],
+        items: [
+          { text: 'Changelog', link: '/resources/changelog' },
+          { text: 'Showcase', link: '/showcase/' },
+        ],
       },
     ],
   },
