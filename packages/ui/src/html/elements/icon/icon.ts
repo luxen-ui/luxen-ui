@@ -44,7 +44,9 @@ const styles = unsafeCSS(rawStyles);
 const warnedNames = new Set<string>();
 
 /**
- * @summary An icon component that renders icons from any Iconify icon set. Decorative by default. Set `label` for meaningful icons.
+ * @summary Renders an icon from any Iconify icon set.
+ *
+ * Decorative by default. Set `label` for meaningful icons.
  * @customElement l-icon
  *
  * @cssproperty --color - The color of the icon. Defaults to `currentColor`.

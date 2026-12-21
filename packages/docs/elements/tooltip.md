@@ -1,5 +1,5 @@
 ---
-description: 'A short text label shown on hover or focus, with placement, trigger, delay, color and an optional arrow. An accessible custom element for any framework.'
+description: 'Shows a short text about an element, such as an icon-only button, on hover or focus, with placement, trigger, delay, color and an arrow. A custom element.'
 outline: deep
 ---
 
@@ -14,7 +14,7 @@ import tooltipButtonGroup from '../.vitepress/examples/tooltip/TooltipButtonGrou
 
 # Tooltip <Badge type="tip">&lt;l-tooltip&gt;</Badge>
 
-A short text label shown on hover or focus.
+Shows a short text about an element, such as an icon-only button, when the user hovers or focuses it.
 
 <ElementSpec element="tooltip" />
 

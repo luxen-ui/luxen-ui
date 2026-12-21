@@ -1,5 +1,5 @@
 ---
-description: 'Shows hierarchical data as nodes that expand and collapse, with custom icons, single or multiple selection, disabled items and lazy loading. A custom element.'
+description: 'Shows nested items, such as folders and files, to expand and select, with custom icons, single or multiple selection, disabled items and lazy loading.'
 outline: deep
 ---
 
@@ -15,7 +15,7 @@ import treeExpandIcons from '../.vitepress/examples/tree/TreeExpandIcons.html?ra
 
 # Tree <Badge type="tip">&lt;l-tree&gt;</Badge>
 
-Shows hierarchical data as nodes that expand and collapse.
+Shows nested items, such as folders and files, to expand and select.
 
 <ElementSpec element="tree" />
 

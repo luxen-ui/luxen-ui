@@ -1,5 +1,5 @@
 ---
-description: 'A month grid to pick a date or a range of dates, with min and max limits, disabled days, marks, week numbers and colors. A keyboard-accessible custom element.'
+description: 'Picks a date or a range of dates, with min and max limits, disabled days, marks, week numbers and colors. A keyboard-accessible custom element.'
 outline: deep
 ---
 
@@ -23,7 +23,7 @@ const builtOn = platformFeatures
 
 # Calendar <Badge type="tip">&lt;l-calendar&gt;</Badge>
 
-A month grid to pick a date or a range of dates.
+Picks a date or a range of dates.
 
 <ElementSpec
   element="calendar"

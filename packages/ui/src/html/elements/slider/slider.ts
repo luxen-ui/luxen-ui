@@ -25,7 +25,7 @@ interface SliderEventMap {
  * range with `range`. Form-associated: the value is submitted under `name`
  * (range mode submits the low and high values as two entries).
  *
- * @summary Pick a numeric value or a min–max range by dragging a thumb.
+ * @summary Picks a value, or a range, between a minimum and a maximum.
  *
  * @example
  * ```html

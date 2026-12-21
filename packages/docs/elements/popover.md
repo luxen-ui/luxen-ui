@@ -1,5 +1,5 @@
 ---
-description: 'A floating panel of interactive content anchored to a trigger, opened on click or hover, with placement and an optional arrow. A custom element for any framework.'
+description: 'Shows extra content or controls next to the element that opens it, on click or hover, with placement and an optional arrow. A custom element for any framework.'
 outline: deep
 ---
 
@@ -12,7 +12,7 @@ import popoverMegaMenu from '../.vitepress/examples/popover/PopoverMegaMenu.html
 
 # Popover <Badge type="tip">&lt;l-popover&gt;</Badge>
 
-A floating panel of interactive content, anchored to a trigger.
+Shows extra content or controls next to the element that opens it.
 
 <ElementSpec element="popover" />
 

@@ -1,5 +1,5 @@
 ---
-description: 'Wraps a label, a control and its messages, with layouts, a required marker, a hint and an error. A progressive custom element around native form controls.'
+description: 'Labels a form control and tells the user what it expects and what is wrong, with layouts, a required marker, a hint and an error. A progressive custom element.'
 outline: deep
 ---
 
@@ -10,7 +10,7 @@ import stackedExample from '../.vitepress/examples/form-field/Stacked.html?raw'
 
 # Form Field <Badge type="tip">&lt;l-form-field&gt;</Badge>
 
-Wraps a label, a control and its messages.
+Labels a form control and tells the user what it expects and what is wrong.
 
 <ElementSpec element="form-field" />
 

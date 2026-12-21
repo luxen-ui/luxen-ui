@@ -13,7 +13,7 @@ const styles = unsafeCSS(rawStyles);
 export type StickyBarPlacement = 'bottom' | 'top';
 
 /**
- * @summary A bar docked to the viewport edge, revealed in the top layer when a referenced element scrolls out of view.
+ * @summary Keeps content in view while the page scrolls, such as the buy button of a product page.
  * @customElement l-sticky-bar
  *
  * Uses the native `popover="manual"` attribute, so the bar paints in the

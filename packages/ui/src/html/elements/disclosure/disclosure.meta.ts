@@ -6,7 +6,9 @@
  */
 
 /**
- * @summary A headless, animated disclosure built on native `<details>`/`<summary>`.
+ * @summary Shows and hides a section of content.
+ *
+ * A headless, animated disclosure built on native `<details>`/`<summary>`.
  *
  * @nativeElement details
  * @selector .l-disclosure

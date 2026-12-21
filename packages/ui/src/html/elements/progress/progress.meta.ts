@@ -6,7 +6,9 @@
  */
 
 /**
- * @summary A progress bar built on the native `<progress>` element.
+ * @summary Shows how far a task has progressed.
+ *
+ * A progress bar built on the native `<progress>` element.
  *
  * @nativeElement progress
  * @selector .l-progress

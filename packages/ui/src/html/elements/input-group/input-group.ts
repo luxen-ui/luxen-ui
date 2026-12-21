@@ -15,7 +15,9 @@ const nativeValue = () =>
 export type InputGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /**
- * @summary Groups a text input with leading or trailing adornments — icons, units, buttons — inside one bordered field.
+ * @summary Adds context or actions to a text field, such as a unit or a show-password button.
+ *
+ * Groups a text input with leading or trailing adornments — icons, units, buttons — inside one bordered field.
  *
  * Layout is pure CSS: children render in DOM order, so an `<l-icon>` placed
  * before the `<input>` is a leading adornment and a `<span>` after it is a

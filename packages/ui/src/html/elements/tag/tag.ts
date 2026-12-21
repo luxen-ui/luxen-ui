@@ -30,7 +30,7 @@ interface TagEventMap {
  * has a way back to "all". Add `control="checkbox"` for a multi-select axis and
  * the library's own checkbox rides inside, with the chip as its label.
  *
- * @summary A compact, optionally removable or selectable chip.
+ * @summary Shows a short value, such as a keyword or a filter, that the user can remove or select.
  *
  * @example
  * ```html

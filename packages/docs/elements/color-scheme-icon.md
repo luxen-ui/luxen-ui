@@ -1,5 +1,5 @@
 ---
-description: 'A sun that morphs into a moon to show the light or dark color scheme, at any size and color, with an accessible name. A custom element for any framework.'
+description: "Shows a color scheme, light or dark, by default the page's own, as a sun that morphs into a moon, at any size and color, with an accessible name."
 outline: deep
 ---
 
@@ -13,7 +13,7 @@ import inAMenuRowExample from '../.vitepress/examples/color-scheme-icon/InAMenuR
 
 # Color scheme icon <Badge type="tip">&lt;l-color-scheme-icon&gt;</Badge>
 
-A sun that morphs into a moon.
+Shows a color scheme, light or dark, by default the page's own.
 
 <ElementSpec element="color-scheme-icon" />
 

@@ -8,7 +8,9 @@
  */
 
 /**
- * @summary A set of native radios, shown as the classic dot or as joined buttons — the form counterpart of a segmented control.
+ * @summary Picks one option from a set of radios, submitted with a form.
+ *
+ * A set of native radios, shown as the classic dot or as joined buttons — the form counterpart of a segmented control.
  *
  * @nativeElement fieldset
  * @selector .l-radio-group

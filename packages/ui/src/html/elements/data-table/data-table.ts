@@ -234,7 +234,9 @@ export type DataTablePager = 'pages' | 'show-more' | 'none';
 export type DataTableSelection = 'single' | 'multiple' | 'none';
 
 /**
- * @summary Data tables render records in a native table and add sorting, filtering, selection, column management, sub-rows and paging, on TanStack Table.
+ * @summary Shows records in a table that users can sort, filter and select.
+ *
+ * Data tables render records in a native table and add sorting, filtering, selection, column management, sub-rows and paging, on TanStack Table.
  *
  * The element draws a native `<table>` in its shadow root, styled like `.l-table`.
  * Records come from `data` and columns from `columns` (TanStack `ColumnDef`, with

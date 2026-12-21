@@ -19,7 +19,7 @@ const DEFAULT_ICONS: Record<string, string> = {
 };
 
 /**
- * @summary A callout box that highlights contextual information with a semantic color and a leading icon.
+ * @summary Shows a short message inline, such as a warning or a success.
  * @customElement l-alert
  *
  * @event hide - Emitted when a dismissible alert is about to close. Cancelable — call `event.preventDefault()` to keep it open.

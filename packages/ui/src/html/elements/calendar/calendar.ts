@@ -77,7 +77,7 @@ export type CalendarSelection = 'single' | 'range';
 export type CalendarRangeEnd = '' | 'start' | 'end';
 
 /**
- * @summary A month grid to pick a date or a range of dates.
+ * @summary Picks a date or a range of dates.
  *
  * @cssproperty [--cell-size=var(--l-size-control-lg)] - Height and minimum width of a day cell, its click target. The day drawn inside is 4px smaller.
  * @cssproperty [--cell-border-radius=var(--l-radius-md)] - Corner radius of a day.

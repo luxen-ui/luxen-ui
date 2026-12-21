@@ -106,7 +106,9 @@ function fileIcon(file: File): string {
 }
 
 /**
- * @summary Turns a native file input into a drop zone with a list of the chosen files, each with a remove button.
+ * @summary Picks files to send with a form, by browsing or by drag and drop.
+ *
+ * Turns a native file input into a drop zone with a list of the chosen files, each with a remove button.
  *
  * The `<input type="file">` stays the control: it sits, invisible, over the
  * drop zone, so a click or a key opens the picker natively, and the form

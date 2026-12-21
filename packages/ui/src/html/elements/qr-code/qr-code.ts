@@ -28,7 +28,9 @@ interface Drawing {
 }
 
 /**
- * @summary A QR code drawn as SVG from a URL or any short text, with an optional logo in its center.
+ * @summary Encodes a URL or short text into a QR code.
+ *
+ * Drawn as SVG, with an optional logo in its center.
  * @customElement l-qr-code
  *
  * @slot - A logo shown in the center of the code, such as an `<img>` or an `<l-icon>`. Decorative: it is hidden from assistive technologies. Slotting one raises the error correction to `H`.

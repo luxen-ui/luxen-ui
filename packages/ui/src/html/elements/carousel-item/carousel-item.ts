@@ -10,7 +10,7 @@ const styles = unsafeCSS(rawStyles);
 export type CarouselItemState = 'selected' | 'fully-visible';
 
 /**
- * A single slide inside an `<l-carousel>`.
+ * @summary A single slide inside `<l-carousel>`.
  *
  * @cssproperty --aspect-ratio - Aspect ratio of the slide.
  *

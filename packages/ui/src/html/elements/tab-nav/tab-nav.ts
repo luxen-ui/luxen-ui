@@ -65,7 +65,9 @@ function scrollParent(el: Element): Element | null {
  * With links to other pages, set `aria-current="page"` yourself: the element
  * leaves it alone.
  *
- * @summary Links to the sections of a page, styled as tabs. Use `l-tabs` to switch panels in place.
+ * @summary Links to the sections of a page, styled as tabs.
+ *
+ * Use `l-tabs` to switch panels in place.
  *
  * @example
  * ```html

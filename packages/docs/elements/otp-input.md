@@ -1,5 +1,5 @@
 ---
-description: 'An input for one-time passcodes, shown as one cell per digit, with a digit count, a separator, sizes and colors. A progressive custom element around a native input.'
+description: 'Enters a one-time passcode, such as a sign-in code sent by email, with a digit count, a separator, sizes and colors. A progressive custom element.'
 outline: deep
 ---
 
@@ -15,7 +15,7 @@ import notDefinedCss from 'luxen-ui/css/otp-input?raw'
 
 # OTP input <Badge type="tip">&lt;input&gt;</Badge>
 
-An input for one-time passcodes, shown as one cell per digit.
+Enters a one-time passcode, such as a sign-in code sent by email or text message.
 
 <ElementSpec element="otp-input" />
 

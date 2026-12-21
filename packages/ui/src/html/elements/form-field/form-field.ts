@@ -14,7 +14,9 @@ const CONTROL_SELECTOR = 'input, select, textarea';
 export type FormFieldLayout = 'inline' | 'stacked';
 
 /**
- * @summary Progressively enhances a label + control + messages group: wires the
+ * @summary Labels a form control and tells the user what it expects and what is wrong.
+ *
+ * Progressively enhances a label + control + messages group: wires the
  * accessibility plumbing (`id`/`for`, `aria-describedby`, `aria-invalid`,
  * required indicator) and picks an inline or stacked layout from the control type.
  *

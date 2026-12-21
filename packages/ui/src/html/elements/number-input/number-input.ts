@@ -30,6 +30,8 @@ interface NumberInputEventMap {
 }
 
 /**
+ * @summary Sets a number by typing it or by stepping it up and down.
+ *
  * A number field that enhances a native `<input type="number">` with
  * decrement/increment buttons and an optional animated number track.
  *

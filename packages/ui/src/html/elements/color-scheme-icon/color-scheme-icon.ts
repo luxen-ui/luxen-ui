@@ -20,7 +20,9 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
 });
 
 /**
- * @summary A sun that morphs into a moon. Purely presentational: it shows a
+ * @summary Shows a color scheme, light or dark, by default the page's own.
+ *
+ * A sun that morphs into a moon. Purely presentational: it shows a
  * color scheme, it does not choose or store one.
  *
  * The two glyphs are a single shape — the disc grows, a mask slides in to carve

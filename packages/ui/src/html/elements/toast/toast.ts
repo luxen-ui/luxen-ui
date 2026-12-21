@@ -73,7 +73,9 @@ interface ToastEventMap {
 }
 
 /**
- * @summary A toast notification container that generates toast items internally.
+ * @summary A short notification that doesn't block the page.
+ *
+ * A container that generates toast items internally.
  * @customElement l-toast
  *
  * @event show - Emitted when a toast begins to show. Cancelable. Properties: `toast`.

@@ -14,6 +14,8 @@ const styles = unsafeCSS(rawStyles);
 export type TreeSelection = 'single' | 'multiple' | 'leaf' | 'none';
 
 /**
+ * @summary Shows nested items, such as folders and files, to expand and select.
+ *
  * A hierarchical tree view composed of `<l-tree-item>` children.
  *
  * The host carries `role="tree"`, so give it an accessible name with

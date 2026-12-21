@@ -27,6 +27,8 @@ const alertStyles = unsafeCSS(rawAlertStyles);
 export type AlertDialogTone = 'danger';
 
 /**
+ * @summary A dialog that asks the user to confirm an action.
+ *
  * An interruptive confirmation dialog built on `<l-dialog>`. Renders its own
  * cancel/confirm actions and exposes `role="alertdialog"`. Use it to confirm a
  * consequential action (delete, publish, discard) — not for generic content.

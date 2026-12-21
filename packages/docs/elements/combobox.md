@@ -1,5 +1,5 @@
 ---
-description: 'A text input with a list of options that filters as you type, with custom values, rich options, match highlighting and dynamic options. Accessible custom element.'
+description: 'Picks an option by typing to narrow its list, with custom values, rich options, match highlighting and dynamic options. An accessible custom element.'
 outline: deep
 ---
 
@@ -26,7 +26,7 @@ onMounted(async () => {
 
 # Combobox <Badge type="tip">&lt;l-combobox&gt;</Badge>
 
-A text input with a list of options that filters as you type.
+Picks an option by typing to narrow its list.
 
 <ElementSpec element="combobox" />
 

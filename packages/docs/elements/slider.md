@@ -1,5 +1,5 @@
 ---
-description: 'Picks a value, or a range, by dragging a thumb along a track, with sizes, colors, vertical orientation and a value tooltip. A custom element for any framework.'
+description: 'Picks a value, or a range, between a minimum and a maximum, with sizes, colors, vertical orientation and a value tooltip. A custom element for any framework.'
 outline: deep
 ---
 
@@ -16,7 +16,7 @@ import notDefinedCss from 'luxen-ui/css/slider?raw'
 
 # Slider <Badge type="tip">&lt;l-slider&gt;</Badge>
 
-Picks a value, or a range, by dragging a thumb along a track.
+Picks a value, or a range, between a minimum and a maximum.
 
 <ElementSpec element="slider" />
 

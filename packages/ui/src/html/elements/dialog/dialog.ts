@@ -38,6 +38,8 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
 }
 
 /**
+ * @summary Shows content in a modal window that blocks the rest of the page.
+ *
  * A modal dialog rendered in the top layer via the native `<dialog>` element.
  *
  * Open and close by toggling the `open` property (or the `--show` / `--hide`

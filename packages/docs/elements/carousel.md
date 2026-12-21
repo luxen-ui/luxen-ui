@@ -1,5 +1,5 @@
 ---
-description: 'Scrolls through a set of slides horizontally, with a thumbnail gallery, dot indicators, responsive breakpoints and autoplay. A custom element for any framework.'
+description: 'Shows a series of slides to browse in turn, with a thumbnail gallery, dot indicators, responsive breakpoints and autoplay. A custom element for any framework.'
 outline: deep
 ---
 
@@ -17,7 +17,7 @@ import carouselPeek from '../.vitepress/examples/carousel/CarouselPeek.html?raw'
 
 # Carousel <Badge type="tip">&lt;l-carousel&gt;</Badge>
 
-Scrolls through a set of slides horizontally.
+Shows a series of slides, such as photos or product cards, to browse in turn.
 
 <ElementSpec element="carousel" />
 
