@@ -15,7 +15,7 @@ describe('A carousel whose slides are defined after it', () => {
   it('gives the slides their custom states once they are defined', async () => {
     host = document.createElement('div');
     host.innerHTML = `
-      <l-carousel align="center" loop style="width: 300px; --slide-size: 60%">
+      <l-carousel snap-align="center" loop style="width: 300px; --slide-size: 60%">
         ${[1, 2, 3, 4, 5]
           .map(
             (n) =>
