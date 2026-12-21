@@ -6,7 +6,9 @@
  */
 
 /**
- * @summary A circular/square icon button that renders an X via CSS mask, for dismissing dialogs and panels.
+ * @summary Dismisses an overlay, such as a dialog, a drawer or a toast.
+ *
+ * A circular or square icon button that renders an X via CSS mask.
  *
  * @nativeElement button
  * @selector .l-close

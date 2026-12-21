@@ -4,9 +4,11 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 export type ButtonGroupOrientation = 'horizontal' | 'vertical';
 
 /**
- * @summary A wrapper for multiple related buttons, joined into a single unit
- * with shared borders. The joined appearance is pure CSS; this element only
- * adds the group semantics (`role="group"`, `aria-label`).
+ * @summary Groups related actions, such as the formatting buttons of a toolbar.
+ *
+ * The buttons are joined into a single unit with shared borders. The joined
+ * appearance is pure CSS; this element only adds the group semantics
+ * (`role="group"`, `aria-label`).
  *
  * The group never manages the selection: buttons that carry state expose it
  * themselves with `aria-pressed`, and the group holds no value. For a

@@ -1,5 +1,5 @@
 ---
-description: 'A drop zone around a native file input that lists the chosen files, with multiple files, dropped folders, type and size checks. A progressive custom element.'
+description: 'Picks files to send with a form, by browsing or by drag and drop, with multiple files, dropped folders, type and size checks. A progressive custom element.'
 outline: deep
 ---
 
@@ -14,7 +14,7 @@ import fileInputForm from '../.vitepress/examples/file-input/FileInputForm.html?
 
 # File input <Badge type="tip">&lt;l-file-input&gt;</Badge>
 
-A native file input shown as a drop zone, with the list of chosen files.
+Picks files to send with a form, by browsing or by drag and drop.
 
 <ElementSpec element="file-input" />
 

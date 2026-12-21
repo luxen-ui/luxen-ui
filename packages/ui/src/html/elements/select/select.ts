@@ -67,7 +67,9 @@ interface SelectEventMap {
  * as a native `<datalist>` of `<option>` — the same authoring surface as
  * `l-combobox` and the native `.l-select`. Form-associated.
  *
- * @summary A searchable select with a button trigger and a popover listbox.
+ * @summary Picks one or more options from a list.
+ *
+ * A searchable select with a button trigger and a popover listbox.
  *
  * @example
  * ```html

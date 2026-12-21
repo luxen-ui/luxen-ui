@@ -171,7 +171,9 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
 }
 
 /**
- * @summary A tabs component that progressively enhances light DOM markup
+ * @summary Switches between panels of content, one at a time.
+ *
+ * A tabs component that progressively enhances light DOM markup
  * with ARIA roles, keyboard navigation, and animated indicators.
  *
  * @example

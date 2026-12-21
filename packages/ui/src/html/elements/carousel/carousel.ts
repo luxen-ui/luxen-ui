@@ -46,6 +46,8 @@ export type CarouselDotAppearance = 'circle' | 'bar';
 export type CarouselScrollButtonsPosition = 'inside' | 'outside';
 
 /**
+ * @summary Shows a series of slides, such as photos or product cards, to browse in turn.
+ *
  * Carousel custom element based on Embla Carousel.
  *
  * @csspart viewport - The carousel viewport container.

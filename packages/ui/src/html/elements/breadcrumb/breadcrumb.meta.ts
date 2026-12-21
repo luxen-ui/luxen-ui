@@ -6,7 +6,9 @@
  */
 
 /**
- * @summary A navigation trail showing the current page's position in the site hierarchy. Built on a native `<nav><ol>` per the WAI-ARIA APG pattern.
+ * @summary Shows where the current page sits in the site hierarchy.
+ *
+ * Built on a native `<nav><ol>` per the WAI-ARIA APG pattern.
  *
  * @nativeElement nav
  * @selector .l-breadcrumb

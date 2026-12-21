@@ -1,5 +1,5 @@
 ---
-description: 'A bar docked to an edge of the viewport, such as the buy bar of a mobile product page. A custom element that works in any framework or in plain HTML.'
+description: 'Keeps content in view while the page scrolls, such as the buy button of a mobile product page. A custom element for any framework or plain HTML.'
 outline: deep
 ---
 
@@ -41,7 +41,7 @@ import stickyBarBasic from '../.vitepress/examples/sticky-bar/StickyBarBasic.htm
 
 # Sticky Bar <Badge type="tip">&lt;l-sticky-bar&gt;</Badge>
 
-A bar docked to an edge of the viewport.
+Keeps content in view while the page scrolls, such as the buy button of a product page.
 
 <ElementSpec element="sticky-bar" />
 

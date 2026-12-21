@@ -57,7 +57,7 @@ interface ComboboxEventMap {
  * pattern). Options are authored as a native `<datalist>` of `<option>` —
  * the same authoring surface as `l-select`. Form-associated.
  *
- * @summary A searchable text input with a filtered list of options.
+ * @summary Picks an option by typing to narrow its list.
  *
  * @example
  * ```html

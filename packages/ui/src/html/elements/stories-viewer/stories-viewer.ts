@@ -33,9 +33,11 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
 }
 
 /**
- * @summary Fullscreen modal that plays a sequence of `<l-story>` videos with an
- * Instagram-style segmented progress bar, previous/next navigation, mute toggle,
- * and auto-advance.
+ * @summary Plays the videos of `<l-stories>` in full screen.
+ *
+ * A fullscreen modal that plays a sequence of `<l-story>` videos with a
+ * segmented progress bar, previous/next navigation, mute toggle, and
+ * auto-advance.
  *
  * Linked to one or more `<l-stories>` rows via matching `id` ↔ `for`. Open
  * programmatically via `open()` or by clicking a thumbnail in a linked row.

@@ -10,6 +10,8 @@ const drawerStyles = unsafeCSS(rawDrawerStyles);
 export type DrawerPlacement = 'start' | 'end' | 'top' | 'bottom';
 
 /**
+ * @summary Shows content, such as navigation or filters, at the edge of the screen, over the page.
+ *
  * A drawer that slides in from a screen edge. Extends `<l-dialog>`.
  *
  * Open and close by toggling the `open` property (or the `--show` / `--hide`

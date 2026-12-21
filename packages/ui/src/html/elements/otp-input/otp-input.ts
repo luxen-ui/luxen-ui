@@ -8,7 +8,9 @@ import { cls } from '../../registry.js';
  * A single hidden `<input>` handles keyboard, paste, and autocomplete.
  * Visual cells are rendered as real DOM elements with individual borders and focus ring.
  *
- * @summary Stripe-style OTP input with visual digit cells over a hidden native input.
+ * @summary Enters a one-time passcode, such as a sign-in code sent by email or text message.
+ *
+ * Visual digit cells drawn over a hidden native input.
  * @customElement l-otp-input
  *
  * @attribute size - sm | lg — Cell size. Default `md`.

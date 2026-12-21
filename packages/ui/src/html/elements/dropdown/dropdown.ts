@@ -134,6 +134,8 @@ function deepActiveElement(): HTMLElement | null {
 }
 
 /**
+ * @summary A menu of actions or options that opens from a button, or at the pointer as a context menu.
+ *
  * A dropdown menu anchored to a trigger element, or opened as a context menu
  * at the pointer.
  *

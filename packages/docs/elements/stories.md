@@ -1,5 +1,5 @@
 ---
-description: 'A row of video stories that open in a fullscreen player, with rounded, squared or portrait thumbnails, chapters and shoppable overlays. A custom element.'
+description: 'Plays short videos as stories, such as product demos, in a fullscreen player, with rounded, squared or portrait thumbnails, chapters and shoppable overlays.'
 outline: deep
 ---
 
@@ -14,7 +14,7 @@ import storiesShoppable from '../.vitepress/examples/stories/StoriesShoppable.ht
 
 # Stories <Badge type="tip">&lt;l-stories&gt; &lt;l-story&gt; &lt;l-stories-viewer&gt;</Badge>
 
-A row of video stories that open in a fullscreen player.
+Plays short videos as stories, such as product demos or customer reviews.
 
 <ElementSpec element="stories" />
 

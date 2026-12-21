@@ -1,5 +1,5 @@
 ---
-description: 'A placeholder shaped like the content while it loads, in several shapes and animations. A lightweight custom element for any framework or plain HTML.'
+description: 'Shows where content will appear while it loads, in several shapes and animations. A lightweight custom element for any framework or plain HTML.'
 outline: deep
 ---
 
@@ -11,7 +11,7 @@ import skeletonCard from '../.vitepress/examples/skeleton/SkeletonCardExample.ht
 
 # Skeleton <Badge type="tip">&lt;l-skeleton&gt;</Badge>
 
-A placeholder shaped like the content while it loads.
+Shows where content will appear while it loads.
 
 <ElementSpec element="skeleton" />
 

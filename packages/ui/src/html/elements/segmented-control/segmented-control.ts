@@ -11,7 +11,9 @@ interface SegmentedControlEventMap {
 }
 
 /**
- * @summary A hybrid between a button group, radio buttons, and tabs: pick one
+ * @summary Picks one of a few options and applies it immediately.
+ *
+ * A hybrid between a button group, radio buttons, and tabs: pick one
  * of a few closely related options or views, and the selection applies
  * immediately (radio-group semantics with a sliding pill).
  * Progressively enhances light-DOM `<button>`s so it works before JS runs.

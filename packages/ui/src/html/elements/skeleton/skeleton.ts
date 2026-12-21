@@ -1,7 +1,7 @@
 import { LuxenElement } from '../../shared/luxen-element.js';
 
 /**
- * @summary A skeleton loading placeholder.
+ * @summary Shows where content will appear while it loads.
  * @customElement l-skeleton
  *
  * @attribute shape - circle | text — Placeholder shape. Without it, a block.

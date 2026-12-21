@@ -8,7 +8,9 @@ export { StoryOpenEvent } from './events.js';
 export type StoriesAppearance = 'rounded' | 'squared' | 'portrait' | 'landscape';
 
 /**
- * @summary A horizontal row of `<l-story>` thumbnails. Click opens the linked
+ * @summary Plays short videos as stories, such as product demos or customer reviews.
+ *
+ * A horizontal row of `<l-story>` thumbnails. Click opens the linked
  * `<l-stories-viewer>` (matched by `for` → `id`). If `for` is omitted and no
  * viewer exists, a singleton viewer is appended to `<body>` on first click.
  *

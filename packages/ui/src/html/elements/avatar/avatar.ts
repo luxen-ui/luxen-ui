@@ -42,7 +42,7 @@ const defaultIcon = svg`<svg class="icon" viewBox="0 0 24 24" fill="currentColor
 </svg>`;
 
 /**
- * @summary An avatar component for displaying user images, initials, or a default icon.
+ * @summary Represents a person or an entity with an image, initials or an icon.
  * @customElement l-avatar
  *
  * @cssproperty [--size=2.5rem] - Box size (any length; rem follows the text size the user sets). Set it inline (e.g. `style="--size: 1.25rem"`) for an arbitrary size beyond the `size` token scale; the font then follows proportionally. The `size` attribute sets it to the matching token.

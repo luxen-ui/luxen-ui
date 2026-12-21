@@ -1,5 +1,5 @@
 ---
-description: 'A compact chip for a token, a filter or a selected value: removable, selectable or a checkbox, with sizes and leading content. A custom element for any framework.'
+description: 'Shows a short value, such as a keyword or a filter, that the user can remove or select, with sizes, leading content and a checkbox mode. A custom element.'
 outline: deep
 ---
 
@@ -17,7 +17,7 @@ import tagTheming from '../.vitepress/examples/tag/TagTheming.html?raw'
 
 # Tag <Badge type="tip">&lt;l-tag&gt;</Badge>
 
-A compact chip for a token, a filter or a selected value.
+Shows a short value, such as a keyword or a filter, that the user can remove or select.
 
 ::: code-group
 

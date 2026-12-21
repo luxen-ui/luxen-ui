@@ -23,7 +23,9 @@ export {
 const styles = unsafeCSS(rawStyles);
 
 /**
- * A node inside `<l-tree>`. Nested `<l-tree-item>` children become sub-nodes.
+ * @summary A single node inside `<l-tree>`.
+ *
+ * Nested `<l-tree-item>` children become sub-nodes.
  *
  * @slot - Label content (kept to a single row).
  * @slot prefix - Leading content before the label (e.g. icon).

@@ -24,7 +24,7 @@ const tooltipInstances = new Set<Tooltip>();
 let activeTooltip: Tooltip | null = null;
 
 /**
- * @summary A tooltip that displays contextual text on hover or focus.
+ * @summary Shows a short text about an element, such as an icon-only button, when the user hovers or focuses it.
  * @customElement l-tooltip
  *
  * @slot - Tooltip content (text or rich HTML).

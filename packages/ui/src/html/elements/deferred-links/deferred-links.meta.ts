@@ -6,7 +6,9 @@
  */
 
 /**
- * @summary Keeps the URL of a link out of the HTML and reveals it the moment a
+ * @summary Hides link URLs from crawlers, keeping every link accessible.
+ *
+ * Keeps the URL of a link out of the HTML and reveals it the moment a
  * person reaches the link, so crawlers that do not interact never see it while
  * the link stays a real, accessible `<a>`.
  *

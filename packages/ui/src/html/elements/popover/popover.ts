@@ -12,7 +12,7 @@ const styles = unsafeCSS(rawStyles);
 export type { Placement };
 
 /**
- * @summary A popover that displays interactive content anchored to a trigger.
+ * @summary Shows extra content or controls next to the element that opens it.
  * @customElement l-popover
  *
  * @slot - Popover content.

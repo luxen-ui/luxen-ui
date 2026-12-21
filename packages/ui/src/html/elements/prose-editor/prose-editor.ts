@@ -95,7 +95,9 @@ export type ProseEditorToolbarPreset = 'default' | 'minimal';
 export type ProseEditorToolbarPlacement = 'top' | 'bottom';
 
 /**
- * @summary A rich text editor built on Tiptap (ProseMirror). Form-associated: its value is the editor HTML.
+ * @summary A rich text editor.
+ *
+ * Built on Tiptap (ProseMirror). Form-associated: its value is the editor HTML.
  *
  * ### Keyboard — APG Toolbar pattern
  * The generated toolbar buttons follow the

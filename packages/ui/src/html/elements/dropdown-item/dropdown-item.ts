@@ -15,7 +15,7 @@ export type DropdownItemVariant = 'destructive';
 export type DropdownItemCheckPlacement = 'start' | 'end';
 
 /**
- * A menu item for use inside `<l-dropdown>`.
+ * @summary A single entry inside `<l-dropdown>`.
  *
  * @slot - Label text.
  * @slot prefix - Leading content (e.g. icon). A `type="checkbox"` or `type="radio"` item ignores it unless `check-placement="end"` frees the leading column.

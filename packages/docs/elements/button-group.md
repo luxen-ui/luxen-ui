@@ -1,5 +1,5 @@
 ---
-description: 'Joins related buttons into a single unit, horizontal or vertical, with a group label and sizes. A progressive custom element around native buttons.'
+description: 'Groups related actions, such as the formatting buttons of a toolbar, horizontal or vertical, with a group label and sizes. A progressive custom element.'
 outline: deep
 ---
 
@@ -13,7 +13,7 @@ import sizes from '../.vitepress/examples/button-group/Sizes.html?raw'
 
 # Button group <Badge type="tip">&lt;l-button-group&gt;</Badge>
 
-Joins related buttons into a single unit.
+Groups related actions, such as the formatting buttons of a toolbar.
 
 <ElementSpec element="button-group" />
 

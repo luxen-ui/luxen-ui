@@ -1,5 +1,5 @@
 ---
-description: 'A panel that slides in from any edge of the screen, inset or flush, with light dismiss. A custom element that works in any framework or in plain HTML.'
+description: 'Shows content, such as navigation or filters, at the edge of the screen, over the page, from any edge, inset or flush, with light dismiss. A custom element.'
 outline: deep
 ---
 
@@ -13,7 +13,7 @@ import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
 
 # Drawer <Badge type="tip">&lt;l-drawer&gt;</Badge>
 
-A panel that slides in from an edge of the screen.
+Shows content, such as navigation or filters, at the edge of the screen, over the page.
 
 <ElementSpec element="drawer" />
 
