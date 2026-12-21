@@ -3,6 +3,7 @@ import { page, server } from 'vite-plus/test/browser/context';
 // The end actions (clear, chevron) are sized from the form-control tokens — a
 // required stylesheet — so without it they collapse and cannot be clicked.
 import '../../src/css/tokens.css';
+import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/select/index.js';
 import type { Select } from '../../src/html/elements/select/select.js';
 import { userEvent } from './support/user-event.js';
@@ -566,6 +567,90 @@ describe('Accessibility', () => {
       expect(el.shadowRoot!.querySelectorAll('l-spinner')).toHaveLength(2);
       expect(page.getByRole('progressbar').elements()).toHaveLength(0);
     });
+
+    for (const [mode, multiple] of [
+      ['single', ''],
+      ['multiple', 'multiple'],
+    ]) {
+      describe(`Without \`label\`, a <label> names the trigger (${mode} mode)`, () => {
+        const OPTIONS = `<datalist><option value="fr">France</option><option value="de">Germany</option></datalist>`;
+
+        it('takes its name from a <label for> (WCAG 4.1.2 / RGAA 11.1)', async () => {
+          await mount(
+            `<label for="country">Country</label><l-select id="country" ${multiple}>${OPTIONS}</l-select>`,
+          );
+          expect(trigger().elements()).toHaveLength(1);
+        });
+
+        it('takes its name from the label of its l-form-field (WCAG 4.1.2 / RGAA 11.1)', async () => {
+          await mount(
+            `<l-form-field><label>Country</label><l-select ${multiple}>${OPTIONS}</l-select></l-form-field>`,
+          );
+          expect(trigger().elements()).toHaveLength(1);
+        });
+
+        it('leaves its own options out of the name of a label wrapping it', async () => {
+          await mount(`<label>Country <l-select ${multiple}>${OPTIONS}</l-select></label>`);
+          expect(trigger().elements()).toHaveLength(1);
+        });
+
+        it('gives the list the same name', async () => {
+          const el = await mount(
+            `<label for="country">Country</label><l-select id="country" ${multiple}>${OPTIONS}</l-select>`,
+          );
+          await userEvent.click(page.getByRole('combobox'));
+          await settle(el);
+          expect(page.getByRole('listbox', { name: 'Country' }).elements()).toHaveLength(1);
+        });
+
+        it('follows a label added later, then its text as it changes', async () => {
+          const el = await mount(`<l-select id="country" ${multiple}>${OPTIONS}</l-select>`);
+          const label = document.createElement('label');
+          label.htmlFor = 'country';
+          label.textContent = 'Country';
+          host.prepend(label);
+          await waitUntil(() => trigger().query() !== null);
+          expect(trigger().elements()).toHaveLength(1);
+          label.textContent = 'Destination';
+          const renamed = page.getByRole('combobox', { name: 'Destination' });
+          await waitUntil(() => renamed.query() !== null);
+          await settle(el);
+          expect(renamed.elements()).toHaveLength(1);
+        });
+
+        it('leaves label text hidden from assistive technology out of the name', async () => {
+          await mount(
+            `<label for="country">Country <span aria-hidden="true">*</span><span hidden>(required)</span></label><l-select id="country" ${multiple}>${OPTIONS}</l-select>`,
+          );
+          expect(
+            page.getByRole('combobox', { name: 'Country', exact: true }).elements(),
+          ).toHaveLength(1);
+        });
+
+        it('follows label text shown or hidden later', async () => {
+          const el = await mount(
+            `<label for="country">Country <span hidden>(required)</span></label><l-select id="country" ${multiple}>${OPTIONS}</l-select>`,
+          );
+          const extra = host.querySelector('span')!;
+          extra.hidden = false;
+          const shown = page.getByRole('combobox', { name: 'Country (required)', exact: true });
+          await waitUntil(() => shown.query() !== null);
+          expect(shown.elements()).toHaveLength(1);
+          extra.setAttribute('aria-hidden', 'true');
+          const hidden = page.getByRole('combobox', { name: 'Country', exact: true });
+          await waitUntil(() => hidden.query() !== null);
+          await settle(el);
+          expect(hidden.elements()).toHaveLength(1);
+        });
+
+        it('keeps `label` over a <label> element', async () => {
+          await mount(
+            `<label for="country">Destination</label><l-select id="country" label="Country" ${multiple}>${OPTIONS}</l-select>`,
+          );
+          expect(trigger().elements()).toHaveLength(1);
+        });
+      });
+    }
   });
 
   describe('Keyboard interaction (APG listbox)', () => {

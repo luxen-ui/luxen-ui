@@ -8,6 +8,7 @@ import { onMounted } from 'vue'
 import { titleAndDescriptionFilter } from '../.vitepress/examples/rich-option-filter.js'
 import selectNative from '../.vitepress/examples/select/Select.html?raw'
 import selectNativeRich from '../.vitepress/examples/select/SelectRichOptions.html?raw'
+import selectLabel from '../.vitepress/examples/select/SelectLabel.html?raw'
 import selectSearchable from '../.vitepress/examples/select/SelectSearchable.html?raw'
 import selectMultiple from '../.vitepress/examples/select/SelectMultiple.html?raw'
 import selectRich from '../.vitepress/examples/select/SelectRich.html?raw'
@@ -130,6 +131,17 @@ Don't add a `label` attribute to native options: a labelled option paints its la
 When the native tier isn't enough, the `<l-select>` custom element adds in-popover search, multi-select with removable chips, and async options. It needs its JS module (`import 'luxen-ui/select'`). Options are authored as a native `<datalist>` of `<option>` — the same surface as [`<l-combobox>`](/elements/combobox) — with `<option selected>` for pre-selection.
 
 <ElementSpec element="select" />
+
+### Label
+
+Put a `<label>` and the `<l-select>` in an [`<l-form-field>`](/elements/form-field), or point a `<label for>` at its `id`: the label's text names the trigger and the list. With no visible label, set `label` to the name instead; it wins over a `<label>`.
+
+<ComponentWrapper :html="selectLabel" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectLabel.html [HTML]
+:::
 
 ### Searchable
 
@@ -292,7 +304,7 @@ The native tier is a `<select>`: the browser provides its role, its states and i
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Combobox and listbox roles exposed', Description: 'The trigger has `role=&quot;combobox&quot;`; each option has `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`, which carries `aria-multiselectable` with `multiple`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },
-  { Category: 'Roles and names', Check: 'Trigger named from `label`', Description: 'The chosen value is read after the name, as the value of the field', Note: 'The list takes the same name, else a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Trigger named from its label', Description: 'From `label`, else from the text of a `<label for>`, a `<label>` wrapping it or the label of its `<l-form-field>`; the chosen value is read after the name, as the value of the field', Note: 'The list takes the same name, else a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: '`aria-expanded` on the trigger follows the list, and `aria-controls` points at it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Selected options exposed', Description: 'Every chosen option carries `aria-selected=&quot;true&quot;`, next to its check mark', Note: 'The option the arrow keys are on is given by `aria-activedescendant`, on the search box or on the list', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
@@ -310,8 +322,8 @@ The native tier is a `<select>`: the browser provides its role, its states and i
   { Category: 'Display', Check: 'Text contrast passes', Description: 'A rich option’s description keeps at least 4.5:1 against the row, hovered or not, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Category: 'Display', Check: 'Border contrast passes', Description: 'The trigger’s resting border keeps at least 3:1 against the surface: 3.3:1 in light mode, 3.7:1 in dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'On `<l-select>`, set `label`, also inside an `<l-form-field>`. On a native `<select>`, use a `<label>` or `aria-label`', Note: 'The trigger of `<l-select>` lives in a shadow root: a `<label>` in the page cannot name it', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
-  { Check: 'Show the label on the page', Description: 'With `<l-select>`, put the same text in a visible `<label>` or heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
+  { Check: 'Label the field', Description: 'Use a `<label>`, in an `<l-form-field>` or with `for`; with no visible label, `aria-label` on a native `<select>` or `label` on `<l-select>`', Note: 'On `<l-select>`, `label` wins over a `<label>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
+  { Check: 'Show the label on the page', Description: 'With `label` on `<l-select>`, put the same text in a visible heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
   { Check: 'Keep real text in every `<option>`', Description: 'Text, not only an image or an icon', Note: 'It is the option’s name, what typing a letter matches, and all that is left in a browser without customizable select', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'native' },
   { Check: 'Write option suffixes as words', Description: 'A `.l-select-item-suffix` and a description are read with their option: write “12 members”, not “12”', Note: 'Give a decorative image in an option an empty `alt`' },
 ]">
@@ -326,7 +338,7 @@ With `multiple`, the trigger is a focusable `<div>` with the same role, because 
 
 <template #label>
 
-`<l-form-field>` links its `<label>` to the `<l-select>` element, but the element that takes focus and carries the role is the trigger inside its shadow root, and an `id` reference [cannot cross a shadow boundary](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The element copies `label` into an `aria-label` on the trigger instead.
+A `<label for>`, or the one `<l-form-field>` links, names the `<l-select>` element, but the element that takes focus and carries the role is the trigger inside its shadow root, and an `id` reference [cannot cross a shadow boundary](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The element copies the label's text, or `label`, into an `aria-label` on the trigger and the list instead, and updates it when a label is added or its text changes.
 
 For the same reason, an `.l-hint` or `.l-error` of the form field is shown but not announced with the trigger. A native `<select class="l-select">` has none of these limits.
 

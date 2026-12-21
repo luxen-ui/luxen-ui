@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
+import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/popover/index.js';
 import '../../src/html/translations/fr.js';
@@ -9,6 +10,7 @@ import { PeriodChangeEvent } from '../../src/html/elements/period-picker/period-
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
+import { waitUntil } from './support/timing.js';
 
 // Drive l-period-picker like a person — clicking tabs, cells and durations,
 // pressing grid and tab keys — and assert what they and their screen reader observe:
@@ -718,6 +720,63 @@ describe('Localization', () => {
 
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
+    describe('Without `label`, a <label> names the field and its panel', () => {
+      const PICKER = `value="2026-Q4" max="2026-12-17"`;
+      const named = (name: string) => page.getByRole('combobox', { name, exact: true });
+
+      it('takes its name from the label of its l-form-field (WCAG 4.1.2 / RGAA 11.1)', async () => {
+        await mount(
+          `<l-form-field><label>Period compared</label><l-period-picker ${PICKER}></l-period-picker></l-form-field>`,
+          { open: false },
+        );
+        await waitUntil(() => named('Period compared').query() !== null);
+        expect(named('Period compared').elements()).toHaveLength(1);
+      });
+
+      it('leaves its own content out of the name of a label wrapping it', async () => {
+        await mount(
+          `<label>Period compared <l-period-picker ${PICKER}><span slot="icon" aria-hidden="true">📅</span></l-period-picker></label>`,
+          { open: false },
+        );
+        expect(named('Period compared').elements()).toHaveLength(1);
+      });
+
+      it('follows a label added later, then its text as it changes', async () => {
+        await mount(`<l-period-picker id="p" ${PICKER}></l-period-picker>`, { open: false });
+        expect(named('Period').elements()).toHaveLength(1);
+        const label = document.createElement('label');
+        label.htmlFor = 'p';
+        label.textContent = 'Period compared';
+        host.prepend(label);
+        await waitUntil(() => named('Period compared').query() !== null);
+        expect(named('Period compared').elements()).toHaveLength(1);
+        label.textContent = 'Reference period';
+        await waitUntil(() => named('Reference period').query() !== null);
+        expect(named('Reference period').elements()).toHaveLength(1);
+        await openPanel();
+        expect(page.getByRole('dialog', { name: 'Reference period' }).elements()).toHaveLength(1);
+      });
+
+      it('takes the name of the label it is moved under', async () => {
+        await mount(
+          `<label>Period compared <l-period-picker ${PICKER}></l-period-picker></label><label>Reference period</label>`,
+          { open: false },
+        );
+        expect(named('Period compared').elements()).toHaveLength(1);
+        host.querySelectorAll('label')[1].append(picker());
+        await waitUntil(() => named('Reference period').query() !== null);
+        expect(named('Reference period').elements()).toHaveLength(1);
+      });
+
+      it('keeps `label` over a <label> element', async () => {
+        await mount(
+          `<label for="p">Reference period</label><l-period-picker id="p" label="Period compared" ${PICKER}></l-period-picker>`,
+          { open: false },
+        );
+        expect(named('Period compared').elements()).toHaveLength(1);
+      });
+    });
+
     it('names each grid after its title (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(`<l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker>`);
       expect(page.getByRole('grid', { name: '2026' }).query()).not.toBeNull();

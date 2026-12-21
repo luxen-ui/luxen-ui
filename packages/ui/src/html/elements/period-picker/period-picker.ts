@@ -5,6 +5,7 @@ import { property, state } from 'lit/decorators.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
 import type { Placement } from '../../shared/placement.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { FormLabelsController } from '../../shared/controllers/form-labels.js';
 import { cls, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import hostStyles from '../../shared/styles/host.styles.js';
@@ -147,6 +148,10 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   static override styles = [hostStyles, visuallyHiddenStyles, pickerCoreStyles, styles];
 
   private _localize = new LocalizeController(this);
+  // A `<label for>` or an `l-form-field` names the host, not the shadow
+  // field: copy the labels' text onto the field and its panel. A stopgap
+  // until Reference Target is Baseline: see FormLabelsController.
+  private _labels = new FormLabelsController(this);
   private readonly _titleId = uniqueId('period-picker-title');
   private readonly _id = uniqueId('period-picker');
 
@@ -174,8 +179,10 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   accessor presets = 'P30D P90D P12M';
 
   /**
-   * Accessible name of the field. Default: the text of its `<label>`, else
-   * “Period” in the page's language.
+   * Accessible name of the field and its panel. Leave it empty to take the
+   * name from a `<label for>` pointing at the element, a `<label>` wrapping it,
+   * or the label of its `l-form-field`, else “Period” in the page's language;
+   * set, it wins over them.
    */
   @property()
   accessor label = '';
@@ -291,9 +298,6 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     this.addEventListener('focusout', this._onHostFocusOut);
     this.addEventListener('click', this._onHostClick);
     this.addEventListener('invalid', this._onInvalid);
-    // A `<label for>` wired after the first render (l-form-field does it on
-    // setup) names the field on the next one.
-    setTimeout(() => this.requestUpdate());
   }
 
   override disconnectedCallback() {
@@ -351,9 +355,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   /** The field's name: `label`, else its `<label>` elements, else “Period”. */
   private _name(): string {
-    if (this.label) return this.label;
-    const labels = [...this.formLabels].map((l) => l.textContent?.trim()).filter(Boolean);
-    return labels.join(' ') || this._localize.term('period');
+    return this.label || this._labels.text || this._localize.term('period');
   }
 
   override get validationTarget() {
