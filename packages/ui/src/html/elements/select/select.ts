@@ -7,6 +7,7 @@ import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-e
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { DatalistObserverController } from '../../shared/controllers/datalist-observer.js';
+import { FormLabelsController } from '../../shared/controllers/form-labels.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
@@ -158,11 +159,20 @@ export class Select extends LuxenFormAssociatedElement {
   // re-read it so the closed trigger tracks the options it was given.
   private _options = new DatalistObserverController(this, () => this._syncItems());
 
+  // A `<label for>` or an `l-form-field` names the host, not the shadow
+  // combobox: copy the labels' text onto the trigger and the listbox. A
+  // stopgap until Reference Target is Baseline: see FormLabelsController.
+  private _labels = new FormLabelsController(this);
+
   /** Placeholder shown in the trigger when nothing is selected. */
   @property()
   accessor placeholder = '';
 
-  /** Accessible label for the trigger. */
+  /**
+   * Accessible name of the trigger and its listbox. Leave it empty to take the name from a
+   * `<label for>` pointing at the element, a `<label>` wrapping it, or the label of its `l-form-field`;
+   * set, it wins over them.
+   */
   @property()
   accessor label = '';
 
@@ -209,6 +219,11 @@ export class Select extends LuxenFormAssociatedElement {
   }
   set value(v: string | string[]) {
     this._values = Array.isArray(v) ? [...v] : v ? [v] : [];
+  }
+
+  /** The name of the trigger and the listbox: `label`, else the associated `<label>` elements. */
+  private get _name(): string {
+    return this.label || this._labels.text;
   }
 
   private get _triggerEl() {
@@ -528,9 +543,10 @@ export class Select extends LuxenFormAssociatedElement {
     `;
     const onClick = () => (this._open ? this.hide() : this.show());
     // Both modes expose role="combobox" (APG select-only combobox). A combobox
-    // doesn't take its name from its content, so `label` stays the accessible
-    // name while the shown value is announced as the value. A plain button would
-    // let `aria-label` hide the chosen value from screen readers (WCAG 2.5.3).
+    // doesn't take its name from its content, so `label` (or the associated
+    // `<label>`) stays the accessible name while the shown value is announced
+    // as the value. A plain button would let `aria-label` hide the chosen value
+    // from screen readers (WCAG 2.5.3).
     // Multiple mode uses a focusable div so the chips' remove buttons are valid
     // interactive children — a <button> trigger can't nest them.
     return this.multiple
@@ -542,7 +558,7 @@ export class Select extends LuxenFormAssociatedElement {
           aria-haspopup="listbox"
           aria-expanded=${this._open ? 'true' : 'false'}
           aria-controls=${this._listId}
-          aria-label=${this.label || nothing}
+          aria-label=${this._name || nothing}
           aria-required=${this.required ? 'true' : nothing}
           aria-invalid=${invalid ? 'true' : nothing}
           @click=${onClick}
@@ -559,7 +575,7 @@ export class Select extends LuxenFormAssociatedElement {
           aria-haspopup="listbox"
           aria-expanded=${this._open ? 'true' : 'false'}
           aria-controls=${this._listId}
-          aria-label=${this.label || nothing}
+          aria-label=${this._name || nothing}
           aria-required=${this.required ? 'true' : nothing}
           aria-invalid=${invalid ? 'true' : nothing}
           @click=${onClick}
@@ -635,7 +651,7 @@ export class Select extends LuxenFormAssociatedElement {
             role="listbox"
             id=${this._listId}
             tabindex=${this.searchable ? nothing : '0'}
-            aria-label=${this.label || this._localize.term('suggestions')}
+            aria-label=${this._name || this._localize.term('suggestions')}
             aria-multiselectable=${this.multiple ? 'true' : nothing}
             aria-busy=${this.loading ? 'true' : nothing}
             aria-activedescendant=${!this.searchable ? (activeId ?? nothing) : nothing}
