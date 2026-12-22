@@ -1,11 +1,16 @@
-import { html, nothing, svg, unsafeCSS } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
+import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import { property, state } from 'lit/decorators.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './avatar.css?inline';
 
 const styles = unsafeCSS(rawStyles);
+
+/** Splits a text into the characters a reader sees, whatever the language. */
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 /**
  * Extracts up to two uppercase initials from a name: the first letter of the
@@ -21,29 +26,27 @@ const styles = unsafeCSS(rawStyles);
  * @example getInitials('Markus Nösterer')     // 'MN'  (accents preserved)
  * @example getInitials('Cher')                // 'C'   (single word → one initial)
  * @example getInitials('  John   Doe  ')      // 'JD'  (extra whitespace ignored)
+ * @example getInitials('हिमांशु शर्मा')           // 'हिश' (a letter keeps its vowel sign)
  * @example getInitials('')                    // ''
  */
 function getInitials(name: string = ''): string {
   const words = name.normalize('NFC').trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return '';
 
-  // Spreading iterates by code point, so an accented letter (or an astral
-  // character like an emoji) is taken whole instead of a broken half.
-  // oxlint-disable-next-line typescript/no-misused-spread -- code-point-safe first char is the intent
-  const firstLetter = (word: string) => [...word][0];
+  // By grapheme, not by code point: a flag, a joined emoji or a letter with its
+  // vowel sign is several code points, and half of it is another character.
+  const firstLetter = (word: string) => [...graphemes.segment(word)][0].segment;
 
   const first = firstLetter(words[0]);
   const last = words.length > 1 ? firstLetter(words[words.length - 1]) : '';
   return (first + last).toUpperCase();
 }
 
-const defaultIcon = svg`<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-  <path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" />
-</svg>`;
-
 /**
  * @summary Represents a person or an entity with an image, initials or an icon.
  * @customElement l-avatar
+ *
+ * @slot - Text or an icon to show in place of the default icon, such as a count ("+5"). Shown only without `name` and `src`.
  *
  * @cssproperty [--size=2.5rem] - Box size (any length; rem follows the text size the user sets). Set it inline (e.g. `style="--size: 1.25rem"`) for an arbitrary size beyond the `size` token scale; the font then follows proportionally. The `size` attribute sets it to the matching token.
  * @cssproperty --color - Background fill color for initials and the default icon.
@@ -56,6 +59,14 @@ const defaultIcon = svg`<svg class="icon" viewBox="0 0 24 24" fill="currentColor
  */
 export class Avatar extends LuxenElement {
   static styles = [hostStyles, styles];
+
+  // `aria-label` is the page's own name, and may change at any time. The other
+  // two are written on the host by `l-dropdown` when the avatar is its trigger.
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label', 'aria-haspopup', 'aria-expanded'];
+  }
+
+  private _slots = new HasSlotController(this, '[default]');
 
   /** Image URL. Falls back to initials (then the default icon) if it fails to load. */
   @property()
@@ -87,14 +98,31 @@ export class Avatar extends LuxenElement {
 
   /** True while the host's `role="img"` is ours, so an authored role is never removed. */
   private _ownsRole = false;
-  /** True while the host's `aria-label` is ours, so an authored one is never replaced. */
-  private _ownsLabel = false;
+  /** The `aria-label` we wrote on the host, to tell it from one the page wrote. */
+  private _ownLabel: string | null = null;
+  /** True during our own write, which `attributeChangedCallback` must not take for the page's. */
+  private _writing = false;
+
+  override attributeChangedCallback(attribute: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(attribute, old, value);
+    if (!attribute.startsWith('aria-') || value === old || this._writing) return;
+    if (attribute === 'aria-label') {
+      // A copy of a rendered avatar (`cloneNode()`, saved HTML) carries the
+      // label we wrote on the original: it is ours, and follows `name`.
+      const copied = value !== null && value === this.getAttribute('name')?.trim();
+      this._ownLabel = copied ? value : null;
+      if (copied && this.getAttribute('role') === 'img') this._ownsRole = true;
+    }
+    this.requestUpdate();
+  }
 
   updated() {
     this._syncHostSemantics();
+  }
 
-    const isCircle = getComputedStyle(this).getPropertyValue('--appearance').trim() === 'circle';
-    this.style.borderRadius = isCircle ? '50%' : '';
+  /** `name` without its outer spaces. A framework binding can write `undefined` or `null`. */
+  private get _trimmedName(): string {
+    return typeof this.name === 'string' ? this.name.trim() : '';
   }
 
   /**
@@ -106,13 +134,16 @@ export class Avatar extends LuxenElement {
    *   technologies, since the children of an image are not exposed.
    * - `interactive`: no role either. The avatar renders a focusable `<button>`,
    *   and an image cannot hold one; the button carries the name (see render()).
+   * - `role="none"` or `"presentation"` from the page: no label, which would
+   *   give a name back to an avatar meant to be decorative.
    */
   private _syncHostSemantics() {
+    const label = this.getAttribute('aria-label');
     const authoredLabel =
-      this.hasAttribute('aria-labelledby') || (!this._ownsLabel && this.hasAttribute('aria-label'));
-    // A framework binding can write `undefined` or `null`: only real text names it.
-    const name = typeof this.name === 'string' ? this.name.trim() : '';
-    const isImage = !this.interactive && (name !== '' || authoredLabel);
+      this.hasAttribute('aria-labelledby') || (label !== null && label !== this._ownLabel);
+    const name = this._trimmedName;
+    const decorative = ['none', 'presentation'].includes(this.getAttribute('role') ?? '');
+    const isImage = !this.interactive && !decorative && (name !== '' || authoredLabel);
 
     if (isImage && !this.hasAttribute('role')) {
       this.setAttribute('role', 'img');
@@ -122,13 +153,13 @@ export class Avatar extends LuxenElement {
       this._ownsRole = false;
     }
 
-    if (isImage && !authoredLabel && name) {
-      this.setAttribute('aria-label', name);
-      this._ownsLabel = true;
-    } else if (this._ownsLabel) {
-      this.removeAttribute('aria-label');
-      this._ownsLabel = false;
-    }
+    const own = isImage && !authoredLabel ? name : null;
+    if (own === this._ownLabel) return;
+    this._writing = true;
+    if (own !== null) this.setAttribute('aria-label', own);
+    else if (label === this._ownLabel) this.removeAttribute('aria-label');
+    this._writing = false;
+    this._ownLabel = own;
   }
 
   private get _tag() {
@@ -136,23 +167,38 @@ export class Avatar extends LuxenElement {
   }
 
   render() {
+    const name = this._trimmedName;
+    // Keyed: a new `src` gets a new `<img>`. The same one would keep showing
+    // the previous person's picture until the next has loaded.
     const content =
       this.src && !this._hasError
-        ? html`<img
-            src=${this.src}
-            alt=${this.name || ''}
-            @error=${this._onError}
-          />`
-        : this.name
-          ? html`<span class="initials">${getInitials(this.name)}</span>`
-          : html`<slot>${defaultIcon}</slot>`;
+        ? keyed(
+            this.src,
+            html`<img
+              src=${this.src}
+              alt=${name}
+              @error=${this._onError}
+            />`,
+          )
+        : name
+          ? html`<span class="initials">${getInitials(name)}</span>`
+          : html`<slot></slot>${
+                this._slots.test('[default]')
+                  ? nothing
+                  : html`<span
+                      class="icon"
+                      aria-hidden="true"
+                    ></span>`
+              }`;
 
     return staticHtml`
       <${this._tag}
         class="base"
         part="avatar"
         type=${this.interactive ? 'button' : nothing}
-        aria-label=${this.interactive && this.name ? this.name : nothing}
+        aria-label=${(this.interactive && name) || nothing}
+        aria-haspopup=${(this.interactive && this.getAttribute('aria-haspopup')) || nothing}
+        aria-expanded=${(this.interactive && this.getAttribute('aria-expanded')) || nothing}
       >
         ${content}
       </${this._tag}>

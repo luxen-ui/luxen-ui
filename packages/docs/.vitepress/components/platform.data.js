@@ -369,6 +369,7 @@ const PLATFORM_FEATURES = [
     reference: 'Web/CSS/Reference/At-rules/@media/forced-colors',
     elements: [
       'alert-dialog',
+      'avatar',
       'calendar',
       'carousel',
       'checkbox',
