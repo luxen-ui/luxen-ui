@@ -72,6 +72,24 @@
       color-mix(in oklab, var(--border-color-focus, var(--l-focus-ring-color)) 22%, transparent);
   }
 
+  /* Invalid wins over focus, as on .l-textarea. */
+  l-prose-editor:is([aria-invalid='true'], :state(user-invalid)):has(
+      .ProseMirror:focus-visible
+    )::part(toolbar),
+  l-prose-editor:is([aria-invalid='true'], :state(user-invalid)):has(
+      .ProseMirror:focus-visible
+    )::part(editor) {
+    border-color: var(--l-form-control-border-color-invalid);
+  }
+
+  l-prose-editor:is([aria-invalid='true'], :state(user-invalid)):has(
+      .ProseMirror:focus-visible
+    )::part(wrapper) {
+    outline-color: var(--l-form-control-border-color-invalid);
+    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+  }
+
   /* Not nested: `&` cannot stand for a selector ending in ::part(). */
   @media (forced-colors: active) {
     l-prose-editor:has(.ProseMirror:focus-visible)::part(wrapper) {

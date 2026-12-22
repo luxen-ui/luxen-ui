@@ -64,6 +64,11 @@ const ko: LuxenTranslation = {
   attachFile: '파일 첨부',
   undo: '실행 취소',
   redo: '다시 실행',
+  apply: '적용',
+  linkAddress: '링크 주소',
+  linkInvalid: 'https://example.com 같은 올바른 주소를 입력하세요',
+  removeLink: '링크 제거',
+  fillField: '이 입력란을 작성하세요.',
 
   columns: '열',
   moveColumnUp: (column) => `${column} 위로 이동`,
