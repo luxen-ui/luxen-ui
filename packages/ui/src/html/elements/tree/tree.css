@@ -16,11 +16,4 @@
 
 .tree {
   display: block;
-  outline: none;
-}
-
-.tree:focus-visible {
-  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
-  outline-offset: var(--l-focus-ring-offset);
-  border-radius: var(--l-radius-md);
 }

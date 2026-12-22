@@ -71,6 +71,32 @@ describe('A keyboard user sees which item has focus', () => {
   });
 });
 
+describe('The selected and disabled rows', () => {
+  it('marks the selected row with a bar, unless it has a checkbox (WCAG 1.4.1 / RGAA 3.1)', async () => {
+    await mount(FILES);
+    const bar = (id: string) => getComputedStyle(row(id), '::before');
+    expect(bar('docs').width).toBe('3px');
+    expect(bar('docs').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(bar('downloads').content).toBe('none');
+
+    host.querySelector<Tree>('l-tree')!.selection = 'multiple';
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bar('docs').content).toBe('none');
+  });
+
+  it('fades a disabled branch but not the enabled items in it', async () => {
+    await mount(`
+      <l-tree aria-label="Files">
+        <l-tree-item id="docs" disabled expanded>Documents
+          <l-tree-item id="photos">Photos</l-tree-item>
+        </l-tree-item>
+      </l-tree>`);
+    expect(getComputedStyle(row('docs')).opacity).toBe('0.4');
+    expect(getComputedStyle(host.querySelector('#docs')!).opacity).toBe('1');
+    expect(getComputedStyle(row('photos')).opacity).toBe('1');
+  });
+});
+
 describe('The expand chevron is a comfortable target', () => {
   it('answers clicks over a 24px square, wider than its 18px glyph (WCAG 2.5.8)', async () => {
     await mount(`
@@ -122,6 +148,11 @@ describe('l-tree honours the system display settings', () => {
 
       expect(getComputedStyle(row('docs')).backgroundColor).toBe(systemColor('Highlight'));
       expect(getComputedStyle(row('docs')).color).toBe(systemColor('HighlightText'));
+      expect(getComputedStyle(row('docs'), '::before').backgroundColor).toBe(
+        systemColor('HighlightText'),
+      );
+      // Or the browser paints a Canvas plate behind the text, hiding it.
+      expect(getComputedStyle(row('docs')).getPropertyValue('forced-color-adjust')).toBe('none');
       expect(getComputedStyle(row('downloads')).backgroundColor).not.toBe(systemColor('Highlight'));
     },
   );

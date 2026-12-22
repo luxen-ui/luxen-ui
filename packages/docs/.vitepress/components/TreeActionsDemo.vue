@@ -1,74 +1,48 @@
 <script setup>
 import { ref } from 'vue';
 
-const tree = [
+const pages = [
   {
-    id: 'acme',
-    label: 'ACME Holding',
-    tag: 'organisation',
-    icon: 'lucide:network',
+    id: 'handbook',
+    label: 'Team handbook',
+    icon: 'lucide:book-open',
     expanded: true,
     children: [
-      { id: 'finance', label: 'Finance', tag: 'direction', icon: 'lucide:landmark' },
-      { id: 'rh', label: 'Ressources humaines', tag: 'direction', icon: 'lucide:landmark' },
+      { id: 'onboarding', label: 'Onboarding', icon: 'lucide:file-text' },
       {
-        id: 'operations',
-        label: 'Opérations',
-        tag: 'direction',
-        icon: 'lucide:landmark',
+        id: 'engineering',
+        label: 'Engineering',
+        icon: 'lucide:folder',
         expanded: true,
         children: [
-          {
-            id: 'production',
-            label: 'Production',
-            tag: 'département',
-            icon: 'lucide:landmark',
-            expanded: true,
-            children: [
-              {
-                id: 'usine-nord',
-                label: 'Usine Nord',
-                tag: 'site',
-                icon: 'lucide:landmark',
-                expanded: true,
-                children: [
-                  {
-                    id: 'assemblage',
-                    label: 'Assemblage',
-                    tag: 'service',
-                    icon: 'lucide:landmark',
-                  },
-                ],
-              },
-            ],
-          },
+          { id: 'code-review', label: 'Code review', icon: 'lucide:file-text' },
+          { id: 'releases', label: 'Releases', icon: 'lucide:file-text' },
         ],
       },
+      { id: 'time-off', label: 'Time off', icon: 'lucide:file-text' },
     ],
   },
+  { id: 'meeting-notes', label: 'Meeting notes', icon: 'lucide:notebook-pen' },
 ];
 
-const selectedId = ref('acme');
+const selectedId = ref('onboarding');
 
 function onSelectionChange(event) {
-  selectedId.value = event.selection[0]?.dataset?.id ?? null;
+  selectedId.value = event.selection[0]?.dataset.id ?? null;
 }
 </script>
 
 <template>
-  <div
-    class="vp-raw component-wrapper bg-surface-sunken"
-    style="padding-block: 24px; padding-inline: 12px"
-  >
+  <div class="vp-raw component-wrapper bg-surface-sunken px-3 py-6">
     <l-tree
-      selection="single"
-      style="width: 100%"
+      aria-label="Pages"
+      class="mx-auto w-full max-w-80"
       @selection-change="onSelectionChange"
     >
       <TreeActionsNode
-        v-for="node in tree"
-        :key="node.id"
-        :node="node"
+        v-for="page in pages"
+        :key="page.id"
+        :node="page"
         :selected-id="selectedId"
       />
     </l-tree>
