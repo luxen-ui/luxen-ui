@@ -9,12 +9,12 @@
  *   <div class="doc-intro">…title, description, hero snippet…</div>
  *   <l-tab-nav class="doc-quicknav vp-raw">
  *     <nav aria-label="Page sections">
- *       <span class="l-tab-nav-indicator" aria-hidden="true"></span>
  *       <ul>
  *         <li><a href="#options" target="_self" data-section="examples" aria-current="location">Examples</a></li>
  *         <li><a href="#accessibility" target="_self" data-section="accessibility">Accessibility</a></li>
  *         <li><a href="#api-reference" target="_self" data-section="api">API reference</a></li>
  *       </ul>
+ *       <span class="l-tab-nav-indicator" aria-hidden="true"></span>
  *     </nav>
  *   </l-tab-nav>
  *   …every section, unchanged…
@@ -25,7 +25,9 @@
  * the header, and theme/support/doc-quicknav.js scrolls on click.
  *
  * - The indicator span is written here rather than left to the element: Vue
- *   hydrates this markup, and finds no child it did not render.
+ *   hydrates this markup, and finds no child it did not render. After the
+ *   list, as the element does: the stylesheet then stops the list from
+ *   drawing a second indicator.
  * - `vp-raw` keeps the prose styles of `.vp-doc` (list markers, item spacing,
  *   underlined links) off the element.
  */
@@ -85,8 +87,8 @@ export function docQuicknavPlugin(md) {
       html('</div>'),
       html(
         `<l-tab-nav class="doc-quicknav vp-raw"><nav aria-label="Page sections">` +
-          `<span class="l-tab-nav-indicator" aria-hidden="true"></span>` +
-          `<ul>${links.join('')}</ul></nav></l-tab-nav>`,
+          `<ul>${links.join('')}</ul>` +
+          `<span class="l-tab-nav-indicator" aria-hidden="true"></span></nav></l-tab-nav>`,
       ),
       ...tokens.slice(sections[0].index),
     ];
