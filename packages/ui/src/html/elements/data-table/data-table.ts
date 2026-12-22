@@ -19,7 +19,6 @@ import {
   createSortedRowModel,
   filterFn_equals,
   filterFn_equalsString,
-  filterFn_includesString,
   filterFn_inNumberRange,
   functionalUpdate,
   globalFilteringFeature,
@@ -28,10 +27,8 @@ import {
   rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
-  sortFn_alphanumeric,
   sortFn_basic,
   sortFn_datetime,
-  sortFn_text,
   tableFeatures,
   type Cell,
   type Column,
@@ -128,6 +125,73 @@ export interface DataTableResponse<TData> {
   total: number;
 }
 
+/** Text to compare in a search: lower case, accents dropped, so "societe" finds "Société". */
+function fold(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/** Keeps the rows whose value contains the text, whatever the case and the accents. */
+function includesText(
+  row: { getValue: (id: string) => unknown },
+  id: string,
+  text: unknown,
+): boolean {
+  return fold(row.getValue(id)).includes(text as string);
+}
+includesText.resolveFilterValue = fold;
+includesText.autoRemove = (value: unknown) => value === undefined || value === null || value === '';
+
+/** A copy of a sort or of filters, which the page may change in place. */
+function copyQuery<T extends { id: string }>(query: readonly T[]): T[] {
+  return query.map((item) => {
+    const copy = { ...item } as T & { value?: unknown };
+    if (Array.isArray(copy.value)) copy.value = [...copy.value];
+    return copy;
+  });
+}
+
+/** Whether two sorts, or two lists of filters, ask for the same rows. */
+function sameQuery(a: readonly object[] | undefined, b: readonly object[]): boolean {
+  const same = (x: unknown, y: unknown): boolean => {
+    if (Array.isArray(x) && Array.isArray(y)) {
+      return x.length === y.length && x.every((item, i) => same(item, y[i]));
+    }
+    return Object.is(x, y) || (x instanceof Date && y instanceof Date && +x === +y);
+  };
+  return (
+    a?.length === b.length &&
+    a.every((item, i) => {
+      const [x, y] = [item, b[i]] as Record<string, unknown>[];
+      return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => same(x[k], y[k]));
+    })
+  );
+}
+
+/** The collator of each table: the order of its page's language, where "É" sorts with "E". */
+const collators = new WeakMap<object, Intl.Collator>();
+
+function collatorFor(lang: string): Intl.Collator {
+  try {
+    return new Intl.Collator(lang, { numeric: true });
+  } catch {
+    // Not a language tag.
+    return new Intl.Collator(undefined, { numeric: true });
+  }
+}
+
+type SortableRow = { getValue: (id: string) => unknown };
+
+/** Sorts text the way the page's language does, digits by their value ("Lot 2" before "Lot 10"). */
+function sortText(a: SortableRow, b: SortableRow, id: string): number {
+  const collator = collators.get((a as SortableRow & { table: object }).table);
+  const x = String(a.getValue(id) ?? '');
+  const y = String(b.getValue(id) ?? '');
+  return collator ? collator.compare(x, y) : x.localeCompare(y);
+}
+
 /**
  * The table-core features the element registers. Exported as a type so a
  * consumer can type its columns with table-core's own helpers:
@@ -145,7 +209,7 @@ const features = tableFeatures({
   filterFns: {
     equals: filterFn_equals,
     equalsString: filterFn_equalsString,
-    includesString: filterFn_includesString,
+    includesString: includesText,
     inNumberRange: filterFn_inNumberRange,
   },
   columnFacetingFeature,
@@ -156,10 +220,10 @@ const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: {
-    alphanumeric: sortFn_alphanumeric,
+    alphanumeric: sortText,
     basic: sortFn_basic,
     datetime: sortFn_datetime,
-    text: sortFn_text,
+    text: sortText,
   },
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
@@ -253,6 +317,7 @@ export type DataTableSelection = 'single' | 'multiple' | 'none';
  * @slot row-detail:<rowId> - Content of the detail row under an expanded row, with `row-detail`.
  * @slot empty - Shown in place of the rows when `data` is empty. Defaults to "No data".
  * @slot no-results - Shown in place of the rows when the filters or the search match none. Defaults to "No results".
+ * @slot error - Shown in place of the rows when `dataSource` rejects. Defaults to a message and a button that loads again.
  * @slot loading - Shown in place of the rows while `loading` with no data. Defaults to placeholder rows.
  *
  * @csspart toolbar - The bar above the table that holds the `toolbar` slot and the column manager button.
@@ -276,7 +341,7 @@ export type DataTableSelection = 'single' | 'multiple' | 'none';
  * @cssproperty [--header-color=var(--l-color-text-secondary)] - Text color of the column titles.
  * @cssproperty [--row-hover-color=var(--l-color-bg-state-hover)] - Tint of the row under the pointer.
  * @cssproperty [--row-stripe-color] - Tint of every other row. Unset, the rows stay plain; detail rows are left out of the count.
- * @cssproperty [--sub-row-indent=0px] - Indent per level of sub-rows. At 0, a sub-row's content lines up with its parent's.
+ * @cssproperty [--sub-row-indent=1rem] - Indent per level of sub-rows. At `0px`, a sub-row's content lines up with its parent's.
  * @cssproperty [--sub-row-background-color=var(--l-color-bg-fill-neutral-soft)] - Background of sub-rows, a level below their parent.
  *
  * @event sort-change - Fired when the sort changes. Not cancelable. Properties: `sorting: SortingState`.
@@ -345,7 +410,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   @property({ attribute: false })
   accessor columnPinning: ColumnPinningState | undefined = undefined;
 
-  /** Expanded rows (TanStack `ExpandedState`): `true` for all, or a map of row ids. */
+  /** Expanded rows (TanStack `ExpandedState`): `true` for all, or a map of row ids. While a filter or the search is on, the parents of the matching sub-rows open by themselves; this state comes back after it. */
   @property({ attribute: false })
   accessor expanded: ExpandedState = {};
 
@@ -393,7 +458,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   @property({ attribute: false })
   accessor columnFilters: ColumnFiltersState = [];
 
-  /** Text of the search: rows show when any column contains it. */
+  /** Text of the search: rows show when a visible column contains it, whatever the case and the accents. It is compared with the column's value, not with the text `cell` makes of it. */
   @property({ attribute: 'global-filter' })
   accessor globalFilter = '';
 
@@ -424,6 +489,10 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   @state() private accessor _politeAnnouncement = '';
   @state() private accessor _serverRows: TData[] = [];
   @state() private accessor _serverTotal = 0;
+  /** The last request failed: a message stands in place of the rows. */
+  @state() private accessor _failed = false;
+  /** What is expanded while a filter is on: everything at first, so a matching sub-row shows. */
+  @state() private accessor _filterExpanded: ExpandedState | undefined = undefined;
 
   private _localize = new LocalizeController(this);
   private _slots = new HasSlotController(this, 'caption', 'toolbar', 'empty', 'loading');
@@ -434,21 +503,40 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   private _focusAfterMove?: string;
   private _announceTimer?: ReturnType<typeof setTimeout>;
   private _politeTimer?: ReturnType<typeof setTimeout>;
+  private _loadingTimer?: ReturnType<typeof setTimeout>;
   private _requestTimer?: ReturnType<typeof setTimeout>;
   private _abort?: AbortController;
   /** A request was pending or under way when the element left the page. */
   private _fetchInterrupted = false;
   /** Shift + Space on a row checkbox: Firefox leaves `shiftKey` off the click it fires. */
   private _rangeKey = false;
+  /** The element changed the page itself (new sort or filter, fewer rows): `page-change` is due. */
+  private _pageMoved = false;
+  /** A page `_fetch()` has asked for already. */
+  private _requestedPage?: PaginationState;
+  /** The search or a filter changed: the number of results is due once the rows are there. */
+  private _resultsDue = false;
+  private _loadingAnnounced = false;
+  private _focusTableNext = false;
+  /** Rows a select all leaves out, while it runs. */
+  private _selectAllSkips = new Set<string>();
+  private _expandReset = false;
+  /** Copies of the last sort and filters, to tell a new array from a new query. */
+  private _lastSorting?: SortingState;
+  private _lastFilters?: ColumnFiltersState;
+  private _filtersSource?: ColumnFiltersState;
+  private _filters: ColumnFiltersState = [];
+  private _collatorLang?: string;
+  private _collatorNow?: Intl.Collator;
   private _columnsSource?: DataTableColumn<TData>[];
   private _columnsResolved: AnyColumnDef[] = [];
 
   /** The TanStack table instance driving the element: its API (`nextPage()`, `getColumn()`…) changes the table and fires the matching events. */
   get table(): Table<DataTableFeatures, TData> {
-    this._table ??= constructTable<DataTableFeatures, TData>({
-      ...this._options(),
-      features,
-    });
+    if (!this._table) {
+      this._table = constructTable<DataTableFeatures, TData>({ ...this._options(), features });
+      collators.set(this._table, this._collator());
+    }
     return this._table;
   }
 
@@ -465,7 +553,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     // Back in the page after a move: the table is already rendered, and no
     // update comes to observe it again.
     const tableEl = this.renderRoot.querySelector('table');
-    if (tableEl) this._resizeObserver.observe(tableEl);
+    if (tableEl) this._observe(tableEl);
     // A request cut short by the move is sent again.
     if (this._fetchInterrupted) {
       this._fetchInterrupted = false;
@@ -479,6 +567,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     this._resizeObserver?.disconnect();
     clearTimeout(this._announceTimer);
     clearTimeout(this._politeTimer);
+    clearTimeout(this._loadingTimer);
     this._fetchInterrupted =
       Boolean(this.dataSource) && (this.loading || this._requestTimer !== undefined);
     clearTimeout(this._requestTimer);
@@ -509,13 +598,37 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
+      // The page is gone (its last row deleted, say): load the last one instead.
+      if (this._movedToLastPage(total)) {
+        this._requestedPage = this.pagination;
+        await this._fetch();
+        return;
+      }
+      this._failed = false;
       this._serverRows = rows;
       this._serverTotal = total;
     } catch (error) {
-      if (!controller.signal.aborted) this.dispatchEvent(new DataErrorEvent(error));
+      if (controller.signal.aborted) return;
+      this._failed = true;
+      this._serverRows = [];
+      this._announcePolite(() => this._localize.term('loadFailed'));
+      this.dispatchEvent(new DataErrorEvent(error));
     } finally {
       if (this._abort === controller) this.loading = false;
     }
+  }
+
+  /** Turns to the last page when the current one is past it. `false` when the page exists. */
+  private _movedToLastPage(total: number): boolean {
+    const { pageIndex, pageSize } = this.pagination;
+    // With no row, the page may be waiting for its data: keep it.
+    // A `total` left out by the server says nothing about the pages.
+    if (!(pageSize > 0) || !Number.isFinite(total) || total <= 0) return false;
+    const last = Math.ceil(total / pageSize) - 1;
+    if (pageIndex <= last) return false;
+    this.pagination = { ...this.pagination, pageIndex: last };
+    this._pageMoved = true;
+    return true;
   }
 
   /**
@@ -534,8 +647,9 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     if (!row) return false;
 
     const parents = row.getParentRows();
-    if (parents.length && this.expanded !== true) {
-      const expanded = { ...this.expanded };
+    const open = this._filterExpanded ?? this.expanded;
+    if (parents.length && open !== true) {
+      const expanded = { ...open };
       for (const parent of parents) expanded[parent.id] = true;
       table.setExpanded(expanded);
     }
@@ -592,11 +706,15 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     return this._columnsResolved as DataTableColumn<TData>[];
   }
 
-  /** Back to the first page: the rows a server returns change with the sort and the filters. */
-  private _firstPageForServer() {
-    if (this.dataSource && this.pagination.pageIndex !== 0) {
-      this.pagination = { ...this.pagination, pageIndex: 0 };
-    }
+  /** Back to the first page: the sort and the filters change what each page holds. */
+  private _firstPage() {
+    if (this.pagination.pageIndex === 0) return;
+    this.pagination = { ...this.pagination, pageIndex: 0 };
+    this._pageMoved = true;
+  }
+
+  private get _filtering() {
+    return this.globalFilter !== '' || this.columnFilters.length > 0;
   }
 
   private _options() {
@@ -604,6 +722,14 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     const subRowsKey = this.subRowsKey;
     const server = Boolean(this.dataSource);
     const selectableRows = this.selectableRows;
+    const visibility = this._visibilityState();
+    // The search leaves hidden columns out: a match there could not be seen.
+    const hidden = new Set(Object.keys(visibility).filter((id) => !visibility[id]));
+    const searchVisible = Object.assign(
+      (row: { getValue: (id: string) => unknown }, id: string, text: unknown) =>
+        !hidden.has(id) && includesText(row, id, text),
+      { resolveFilterValue: fold },
+    );
     return {
       data: server ? this._serverRows : this.data,
       columns: this._columns(),
@@ -616,15 +742,22 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       getRowCanExpand: this.rowDetail ? () => true : undefined,
       state: {
         sorting: this.sorting,
-        columnVisibility: this._visibilityState(),
+        columnVisibility: visibility,
         columnOrder: this.columnOrder,
         columnPinning: this._pinningState(),
-        expanded: this.expanded,
+        expanded: this._filterExpanded ?? this.expanded,
         pagination: this.pagination,
         rowSelection: this.rowSelection,
-        columnFilters: this.columnFilters,
+        columnFilters: this._filters,
         globalFilter: this.globalFilter,
       },
+      // New records keep the page and the expanded rows: an action on a row
+      // replaces `data`. `willUpdate` turns the page, or closes rows that have no
+      // `row-key`, when it has to.
+      autoResetPageIndex: false,
+      autoResetExpanded: false,
+      // A parent stays when one of its sub-rows matches.
+      filterFromLeafRows: true,
       enableRowSelection: this._selecting
         ? selectableRows
           ? (row: DataTableRow<TData>) => selectableRows(row)
@@ -633,7 +766,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       enableMultiRowSelection: this.selection === 'multiple',
       isRowRangeSelectionEvent: (event: unknown) =>
         this._rangeKey || Boolean((event as MouseEvent | undefined)?.shiftKey),
-      globalFilterFn: 'includesString' as const,
+      globalFilterFn: searchVisible,
       manualFiltering: server,
       rowCount: server ? this._serverTotal : undefined,
       // Every column starts ascending, like the APG sortable table; a click
@@ -647,7 +780,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       manualPagination: server || !(this.pagination.pageSize > 0),
       onSortingChange: (updater: Updater<SortingState>) => {
         this.sorting = functionalUpdate(updater, this.sorting);
-        this._firstPageForServer();
+        this._firstPage();
         this._announceSort();
         this.dispatchEvent(new SortChangeEvent(this.sorting));
       },
@@ -664,23 +797,29 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
         this._columnsChanged();
       },
       onRowSelectionChange: (updater: Updater<RowSelectionState>) => {
-        this.rowSelection = functionalUpdate(updater, this.rowSelection);
-        this._announcePolite(
+        const next = functionalUpdate(updater, this.rowSelection);
+        for (const id of this._selectAllSkips) if (!this.rowSelection[id]) delete next[id];
+        this.rowSelection = next;
+        this._announcePolite(() =>
           this._localize.term('rowsSelected', Object.keys(this.rowSelection).length),
         );
         this.dispatchEvent(new RowSelectionChangeEvent(this.rowSelection));
       },
       onColumnFiltersChange: (updater: Updater<ColumnFiltersState>) => {
         this.columnFilters = functionalUpdate(updater, this.columnFilters);
-        this._firstPageForServer();
+        this._firstPage();
         this.dispatchEvent(new FilterChangeEvent(this.columnFilters, this.globalFilter));
       },
       onGlobalFilterChange: (updater: Updater<string>) => {
         this.globalFilter = functionalUpdate(updater, this.globalFilter) ?? '';
-        this._firstPageForServer();
+        this._firstPage();
         this.dispatchEvent(new FilterChangeEvent(this.columnFilters, this.globalFilter));
       },
       onExpandedChange: (updater: Updater<ExpandedState>) => {
+        if (this._filterExpanded !== undefined) {
+          this._filterExpanded = functionalUpdate(updater, this._filterExpanded);
+          return;
+        }
         this.expanded = functionalUpdate(updater, this.expanded);
         this.dispatchEvent(new ExpandChangeEvent(this.expanded));
       },
@@ -755,14 +894,73 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     if (changed.has('pageSize') && this.pagination.pageSize !== this.pageSize) {
       this.pagination = { pageIndex: 0, pageSize: this.pageSize };
     }
-    if (this._table && changed.size > 0) {
-      this._table.setOptions((prev) => ({ ...prev, ...this._options() }));
+    // An equal array, written inline in a template, is not a new query.
+    const sorted = changed.has('sorting') && !sameQuery(this._lastSorting, this.sorting);
+    const filtered =
+      changed.has('globalFilter') ||
+      (changed.has('columnFilters') && !sameQuery(this._lastFilters, this.columnFilters));
+    if (changed.has('sorting')) this._lastSorting = copyQuery(this.sorting);
+    if (changed.has('columnFilters')) this._lastFilters = copyQuery(this.columnFilters);
+    // A sort or a filter set by the page: the user's own went through the
+    // table's handlers. Before the first render, the page's `pagination` stands.
+    if (this.hasUpdated && (filtered || sorted) && !changed.has('pagination')) {
+      this._firstPage();
+    }
+    // The rows kept depend on the columns shown too, which TanStack does not
+    // watch: a new array of filters makes it filter again.
+    if (
+      this._filtersSource !== this.columnFilters ||
+      changed.has('columnVisibility') ||
+      changed.has('columns')
+    ) {
+      this._filtersSource = this.columnFilters;
+      this._filters = [...this.columnFilters];
+    }
+    // Without `row-key`, an id is a place in the list: another record may have
+    // taken it, and must not open in turn.
+    const before = changed as Map<PropertyKey, unknown>;
+    const previousRows = before.get(this.dataSource ? '_serverRows' : 'data') as
+      | TData[]
+      | undefined;
+    const moved = !this.rowKey && Boolean(previousRows?.length);
+    if (
+      moved &&
+      !changed.has('expanded') &&
+      this.expanded !== true &&
+      Object.keys(this.expanded).length > 0
+    ) {
+      this.expanded = {};
+      this._expandReset = true;
+    }
+    // Detail rows open with the same state: leave them as they are.
+    const opens =
+      this._filtering && Boolean(this.subRowsKey) && !this.rowDetail && !this.dataSource;
+    if (!opens) this._filterExpanded = undefined;
+    else if (filtered || moved || this._filterExpanded === undefined) this._filterExpanded = true;
+
+    if (this._table) {
+      collators.set(this._table, this._collator());
+      if (changed.size > 0) {
+        this._syncTable();
+        if (
+          !this.dataSource &&
+          this.pagination.pageIndex > 0 &&
+          this._movedToLastPage(this._table.getPrePaginatedRowModel().rows.length)
+        ) {
+          this._syncTable();
+        }
+      }
+    }
+    if (this.hasUpdated && filtered) this._resultsDue = true;
+    // The button that loads again goes with the message: keep focus in the table.
+    if ((changed as Map<PropertyKey, unknown>).get('_failed') === true && this._retryFocused()) {
+      this._focusTableNext = true;
     }
     if (this.dataSource) {
-      const typing = changed.has('globalFilter') || changed.has('columnFilters');
-      const other =
-        changed.has('dataSource') || changed.has('sorting') || changed.has('pagination');
-      if (typing || other) {
+      const paged =
+        changed.has('pagination') && !this._pageMoved && this.pagination !== this._requestedPage;
+      const other = changed.has('dataSource') || changed.has('sorting') || paged;
+      if (filtered || changed.has('columnFilters') || other) {
         clearTimeout(this._requestTimer);
         // Filters and search wait for a pause in typing; a sort or a page loads at once.
         this._requestTimer = setTimeout(
@@ -774,6 +972,21 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
         );
       }
     }
+    // After the request above is planned: it tells an outdated response.
+    if (changed.has('loading')) this._announceLoading();
+  }
+
+  private _collator(): Intl.Collator {
+    const lang = this._localize.lang();
+    if (!this._collatorNow || lang !== this._collatorLang) {
+      this._collatorLang = lang;
+      this._collatorNow = collatorFor(lang);
+    }
+    return this._collatorNow;
+  }
+
+  private _syncTable() {
+    this._table?.setOptions((prev) => ({ ...prev, ...this._options() }));
   }
 
   protected override updated(changed: PropertyValues<this>) {
@@ -787,9 +1000,33 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       this.dispatchEvent(new RowsChangeEvent(rows as readonly DataTableRow[]));
     }
 
+    if (this._expandReset) {
+      this._expandReset = false;
+      this.dispatchEvent(new ExpandChangeEvent(this.expanded));
+    }
+
+    if (this._pageMoved) {
+      this._pageMoved = false;
+      this.dispatchEvent(new PageChangeEvent(this.pagination));
+    }
+
     const tableEl = this.renderRoot.querySelector('table');
-    if (tableEl) this._resizeObserver?.observe(tableEl);
+    if (tableEl) this._observe(tableEl);
     this._measurePins();
+
+    // A new page starts at its first row; show more keeps the reader's place.
+    const previous = changed.get('pagination');
+    if (previous && previous.pageIndex !== this.pagination.pageIndex && tableEl?.parentElement) {
+      tableEl.parentElement.scrollTop = 0;
+    }
+
+    // A server's results are counted once they are loaded (`_announceLoading`).
+    if (this._resultsDue && !this.dataSource) this._announceResults();
+
+    if (this._focusTableNext) {
+      this._focusTableNext = false;
+      this._focusTable();
+    }
 
     if (this._focusAfterMove) {
       this.renderRoot
@@ -798,6 +1035,46 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       this._focusAfterMove = undefined;
     }
   }
+
+  /** The table and its scroller: either one changing size can start or end the scrolling. */
+  private _observe(tableEl: HTMLElement) {
+    this._resizeObserver?.observe(tableEl);
+    if (tableEl.parentElement) this._resizeObserver?.observe(tableEl.parentElement);
+  }
+
+  /**
+   * A scroller that has something to scroll takes focus, so the arrow keys
+   * scroll it, with the table's name. Set here rather than in the template: it
+   * depends on sizes known once rendered.
+   */
+  private _syncScroller(scroller: HTMLElement) {
+    const scrolls =
+      scroller.scrollWidth > scroller.clientWidth + 1 ||
+      scroller.scrollHeight > scroller.clientHeight + 1;
+    const captioned = !this.label && this._slots.test('caption');
+    const named = scrolls && (Boolean(this.label) || captioned);
+    const set = (name: string, value: string | false) => {
+      if (value === false) scroller.removeAttribute(name);
+      else scroller.setAttribute(name, value);
+    };
+    set('tabindex', scrolls && '0');
+    set('role', named && 'region');
+    set('aria-label', named && !captioned && this.label);
+    set('aria-labelledby', named && captioned && 'caption');
+  }
+
+  /** Browsers leave a control half under a pinned column where it is: bring it all into view. */
+  private _onFocusIn = (e: FocusEvent) => {
+    const control = e.target as HTMLElement;
+    if (e.currentTarget === control || !control.matches(':focus-visible')) return;
+    const path = e.composedPath().filter((node) => node instanceof HTMLElement);
+    if (path.some((node) => node.dataset.pinned !== undefined)) return;
+    const scroller = e.currentTarget as HTMLElement;
+    const top = scroller.scrollTop;
+    control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // The header sticks: only its sideways position can hide a control.
+    if (path.some((node) => node.localName === 'thead')) scroller.scrollTop = top;
+  };
 
   /** Sticky offsets of pinned columns: the widths of the pinned columns before them. */
   private _measurePins() {
@@ -809,6 +1086,13 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       '--_header-height',
       `${thead?.getBoundingClientRect().height ?? 0}px`,
     );
+    if (tableEl.parentElement) this._syncScroller(tableEl.parentElement);
+    // Each row of a grouped header sticks under the rows above it.
+    let top = 0;
+    for (const tr of thead?.rows ?? []) {
+      tr.style.setProperty('--_header-top', `${top}px`);
+      top += tr.getBoundingClientRect().height;
+    }
     const sides = {
       start: this._table.getStartVisibleLeafColumns(),
       end: this._table.getEndVisibleLeafColumns(),
@@ -824,10 +1108,12 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
         const column = columns[side === 'start' ? index : columns.length - 1 - index];
         tableEl.style.setProperty(`--_pin-${side}-${index}`, `${offset}px`);
         const th = tableEl.querySelector<HTMLElement>(
-          `thead > tr:last-child > th[data-column-id="${CSS.escape(column.id)}"]`,
+          `thead th[data-column-id="${CSS.escape(column.id)}"]:not([data-group])`,
         );
         offset += th?.getBoundingClientRect().width ?? 0;
       }
+      // Kept clear when a control takes focus, or it would sit under the pinned columns.
+      tableEl.parentElement?.style.setProperty(`--_pinned-${side}`, `${offset}px`);
     }
   }
 
@@ -854,10 +1140,46 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     this._announceTimer = setTimeout(() => (this._announcement = message), 100);
   }
 
-  private _announcePolite(message: string) {
+  /** `message` is read when it is said: the rows may still change until then. */
+  private _announcePolite(message: () => string, delay = 100) {
     this._politeAnnouncement = '';
     clearTimeout(this._politeTimer);
-    this._politeTimer = setTimeout(() => (this._politeAnnouncement = message), 100);
+    this._politeTimer = setTimeout(() => (this._politeAnnouncement = message()), delay);
+  }
+
+  /** How many records match, after a pause in typing. */
+  private _announceResults() {
+    this._resultsDue = false;
+    this._announcePolite(
+      () => {
+        const count = this.dataSource
+          ? this._serverTotal
+          : this.table.getFilteredRowModel().rows.length;
+        if (count) return this._localize.term('resultCount', count);
+        return this._localize.term(this._filtering ? 'noResults' : 'noData');
+      },
+      this.dataSource ? 100 : 500,
+    );
+  }
+
+  /** Says a load that lasts, then how many rows it brought. A quick one goes unsaid. */
+  private _announceLoading() {
+    clearTimeout(this._loadingTimer);
+    if (this.loading) {
+      this._loadingTimer = setTimeout(() => {
+        this._loadingAnnounced = true;
+        this._announcePolite(() => this._localize.term('loading'), 0);
+      }, 500);
+      return;
+    }
+    // This response answers an earlier query: the count waits for the next one.
+    if (this._requestTimer !== undefined) return;
+    if (this._failed) {
+      this._resultsDue = false;
+    } else if (this._loadingAnnounced || (this._resultsDue && this.dataSource)) {
+      this._announceResults();
+    }
+    this._loadingAnnounced = false;
   }
 
   // --- Column manager -------------------------------------------------------
@@ -978,7 +1300,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       : pageSize > 0
         ? table.getPrePaginatedRowModel().rows.length
         : rows.length;
-    const partial = pageSize > 0 && total > rows.length && !this.rowDetail;
+    const partial = pageSize > 0 && total > rows.length;
     const firstIndex = partial ? (this.pager === 'show-more' ? 0 : pageIndex * pageSize) : 0;
     const hasToolbar = this.withColumnManager || this.withSearch || this._slots.test('toolbar');
     const hasMore = this.pager === 'show-more' && pageSize > 0 && rows.length < total;
@@ -988,7 +1310,21 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     // A totals row: the leaf footers, once a column sets one. Hidden with no rows to sum.
     const footers = table.getFooterGroups()[0]?.headers ?? [];
     const hasTotals = hasRows && footers.some((h) => h.column.columnDef.footer !== undefined);
-    const rowCount = headerGroups.length + total + (hasTotals ? 1 : 0);
+    // Open detail rows are rows too. A server's are known for its page only.
+    const openDetails = (list: typeof rows) =>
+      this.rowDetail ? list.filter((row) => row.getIsExpanded()).length : 0;
+    const allRows = partial && !server ? table.getPrePaginatedRowModel().rows : rows;
+    const rowCount = headerGroups.length + total + openDetails(allRows) + (hasTotals ? 1 : 0);
+    let rowIndex =
+      headerGroups.length +
+      firstIndex +
+      (partial && !server ? openDetails(allRows.slice(0, firstIndex)) : 0);
+    const rowIndexes = rows.map((row) => {
+      rowIndex += 1;
+      const index = rowIndex;
+      if (this.rowDetail && row.getIsExpanded()) rowIndex += 1;
+      return index;
+    });
 
     return html`
       <div
@@ -1003,6 +1339,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       <div
         part="scroller"
         class="scroller"
+        @focusin=${this._onFocusIn}
       >
         <table
           part="table"
@@ -1011,7 +1348,10 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
           aria-busy=${this.loading ? 'true' : nothing}
           aria-rowcount=${partial ? rowCount : nothing}
         >
-          <caption ?hidden=${!this._slots.test('caption')}>
+          <caption
+            id="caption"
+            ?hidden=${!this._slots.test('caption')}
+          >
             <slot name="caption"></slot>
           </caption>
           <thead>
@@ -1019,7 +1359,9 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
               (group, i) =>
                 html`<tr aria-rowindex=${partial ? i + 1 : nothing}>
                   ${selecting && i === 0 ? this._renderSelectAll(headerGroups.length, stickySelect) : nothing}
-                  ${group.headers.map((header) => this._renderHeader(header, pins))}
+                  ${this._headerCells(headerGroups, i).map(({ header, rowSpan }) =>
+                    this._renderHeader(header, pins, rowSpan),
+                  )}
                 </tr>`,
             )}
           </thead>
@@ -1035,7 +1377,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
                         expandable,
                         columnCount,
                         stickySelect,
-                        rowIndex: partial ? headerGroups.length + firstIndex + i + 1 : undefined,
+                        rowIndex: partial ? rowIndexes[i] : undefined,
                       }),
                   )
                 : this._renderMessage(columnCount)
@@ -1140,9 +1482,35 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     </nav>`;
   }
 
+  /** Parents that match no filter themselves, shown for a sub-row that does. */
+  private _keptParents() {
+    const kept = new Set<string>();
+    if (!this._filtering || !this.subRowsKey) return kept;
+    for (const row of this.table.getFilteredRowModel().flatRows) {
+      if (Object.values(row.columnFilters ?? {}).includes(false)) kept.add(row.id);
+    }
+    return kept;
+  }
+
+  /** Select all is about the rows that match: not the parents shown around them. */
+  private _allSelected(kept: Set<string>) {
+    if (kept.size === 0) return this.table.getIsAllRowsSelected();
+    const rows = this.table
+      .getFilteredRowModel()
+      .flatRows.filter((row) => !kept.has(row.id) && row.getCanSelect());
+    return rows.length > 0 && rows.every((row) => row.getIsSelected());
+  }
+
+  private _onSelectAll = (e: Event) => {
+    this._selectAllSkips = this._keptParents();
+    this.table.getToggleAllRowsSelectedHandler()(e);
+    this._selectAllSkips = new Set();
+  };
+
   private _renderSelectAll(rowSpan: number, sticky: boolean) {
     const table = this.table;
     const multiple = this.selection === 'multiple';
+    const all = multiple && this._allSelected(this._keptParents());
     return html`<th
       scope="col"
       part="header-cell"
@@ -1156,9 +1524,9 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
               type="checkbox"
               class=${cls('checkbox')}
               aria-label=${this._localize.term('selectAllRows')}
-              .checked=${live(table.getIsAllRowsSelected())}
-              .indeterminate=${live(table.getIsSomeRowsSelected())}
-              @click=${(e: Event) => table.getToggleAllRowsSelectedHandler()(e)}
+              .checked=${live(all)}
+              .indeterminate=${live(table.getIsSomeRowsSelected() && !all)}
+              @click=${this._onSelectAll}
             />`
           : html`<span class=${cls('visually-hidden')}>${this._localize.term('selectRow')}</span>`
       }
@@ -1197,16 +1565,54 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     await this.updateComplete;
     // The button goes once every row shows: keep focus in the table.
     const footer = this.renderRoot.querySelector<HTMLElement>('.footer');
+    if (footer?.hidden) this._focusTable();
+  };
+
+  private _focusTable() {
     const table = this.renderRoot.querySelector<HTMLElement>('table');
-    if (!footer?.hidden || !table) return;
+    if (!table) return;
     // Focusable only while it holds focus: at any other time a click in a
     // cell focuses nothing, as on a native table, instead of the whole table.
     table.tabIndex = -1;
     table.addEventListener('blur', () => table.removeAttribute('tabindex'), { once: true });
     table.focus();
+  }
+
+  /** Focus is on the button that loads again: the element's, or one in the `error` slot. */
+  private _retryFocused() {
+    if ((this.renderRoot as ShadowRoot).activeElement?.classList.contains('retry')) return true;
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    return [...this.children].some((child) => child.slot === 'error' && child.contains(active));
+  }
+
+  private _onRetry = () => {
+    if (!this.loading) void this.reload();
   };
 
   private _renderMessage(columnCount: number) {
+    // Stays while loading again, so its button keeps focus until the rows are there.
+    if (this._failed && this.dataSource) {
+      return html`<tr>
+        <td
+          class="message"
+          colspan=${columnCount}
+        >
+          <slot name="error">
+            <span class="error">
+              ${this._localize.term('loadFailed')}
+              <button
+                type="button"
+                class=${`${cls('button')} retry`}
+                aria-disabled=${this.loading ? 'true' : nothing}
+                @click=${this._onRetry}
+              >
+                ${this._localize.term('retry')}
+              </button>
+            </span>
+          </slot>
+        </td>
+      </tr>`;
+    }
     if (this.loading) {
       if (this._slots.test('loading')) {
         return html`<tr>
@@ -1230,8 +1636,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
           </tr>`,
       );
     }
-    const filtered = this.globalFilter !== '' || this.columnFilters.length > 0;
-    const noResults = filtered && (this.dataSource ? true : this.data.length > 0);
+    const noResults = this._filtering && (this.dataSource ? true : this.data.length > 0);
     return html`<tr>
       <td
         class="message"
@@ -1257,27 +1662,68 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     };
   }
 
+  /**
+   * The cells of a header row. TanStack fills the rows above an ungrouped
+   * column with placeholders: its header spans them instead, one cell in all.
+   */
+  private _headerCells(groups: { headers: Header<DataTableFeatures, TData>[] }[], index: number) {
+    const real = (header: Header<DataTableFeatures, TData>) => {
+      let rowSpan = 1;
+      while (header.isPlaceholder && header.subHeaders[0]) {
+        header = header.subHeaders[0];
+        rowSpan += 1;
+      }
+      return { header, rowSpan };
+    };
+    const above = new Set(
+      groups.slice(0, index).flatMap((group) => group.headers.map((h) => real(h).header)),
+    );
+    return groups[index].headers.map(real).filter(({ header }) => !above.has(header));
+  }
+
+  /**
+   * The pin of a group: the one of its outermost column, and the edge of its
+   * innermost one. A group pinned in part scrolls: stuck, it would cover the next.
+   */
+  private _groupPinAttrs(
+    header: Header<DataTableFeatures, TData>,
+    pins: ReturnType<DataTable['_pinInfo']>,
+  ) {
+    const ids = header
+      .getLeafHeaders()
+      .filter((h) => h.subHeaders.length === 0)
+      .map((h) => h.column.id);
+    const side = pins.get(ids[0])?.side;
+    if (!ids.every((id) => pins.get(id)?.side === side)) {
+      return { side: undefined, edge: undefined, style: undefined };
+    }
+    const end = side === 'end';
+    const outer = this._pinAttrs(end ? ids[ids.length - 1] : ids[0], pins);
+    const inner = this._pinAttrs(end ? ids[0] : ids[ids.length - 1], pins);
+    return { ...outer, edge: inner.edge };
+  }
+
   private _renderHeader(
     header: Header<DataTableFeatures, TData>,
     pins: ReturnType<DataTable['_pinInfo']>,
+    rowSpan: number,
   ) {
     const column = header.column;
     const meta = column.columnDef.meta;
     const leaf = header.subHeaders.length === 0;
-    const pin: ReturnType<DataTable['_pinAttrs']> = leaf
-      ? this._pinAttrs(column.id, pins)
-      : { side: undefined, edge: undefined, style: undefined };
+    const pin = leaf ? this._pinAttrs(column.id, pins) : this._groupPinAttrs(header, pins);
     const sorted = column.getIsSorted();
-    const label = header.isPlaceholder ? nothing : this._headerContent(header);
-    const content = html`<slot name=${`header:${column.id}`}>${label}</slot>`;
+    const content = html`<slot name=${`header:${column.id}`}>${this._headerContent(header)}</slot>`;
     const width =
       leaf && meta?.width ? `inline-size: ${meta.width}; min-inline-size: ${meta.width}` : '';
     const style = [width, pin.style].filter(Boolean).join('; ');
     return html`<th
-      scope="col"
+      scope=${leaf ? 'col' : 'colgroup'}
       part=${sorted ? 'header-cell sorted' : 'header-cell'}
       colspan=${header.colSpan > 1 ? header.colSpan : nothing}
+      rowspan=${rowSpan > 1 ? rowSpan : nothing}
       data-column-id=${column.id}
+      ?data-group=${!leaf}
       data-align=${meta?.align ?? nothing}
       data-pinned=${pin.side ?? nothing}
       data-pinned-edge=${pin.edge ?? nothing}
@@ -1285,7 +1731,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       aria-sort=${sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : nothing}
     >
       ${
-        leaf && column.getCanSort() && !header.isPlaceholder
+        leaf && column.getCanSort()
           ? html`<button
               type="button"
               part=${sorted ? 'sort-button sorted' : 'sort-button'}
@@ -1295,7 +1741,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
             </button>`
           : content
       }
-      ${leaf && meta?.filter && !header.isPlaceholder ? this._renderFilter(column, meta.filter) : nothing}
+      ${leaf && meta?.filter ? this._renderFilter(column, meta.filter) : nothing}
     </th>`;
   }
 
@@ -1508,6 +1954,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
           pins: opts.pins,
           expander: opts.expandable && i === 0 ? { rowHeaderId } : undefined,
           id: cell === rowHeaderCell ? rowHeaderId : undefined,
+          level: row.depth > 0 && cell === (rowHeaderCell ?? cells[0]) ? row.depth + 1 : undefined,
         }),
       )}
     </tr>`;
@@ -1515,6 +1962,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     return html`${tr}
       <tr
         class="detail-row"
+        aria-rowindex=${opts.rowIndex === undefined ? nothing : opts.rowIndex + 1}
         data-detail-for=${row.id}
       >
         <td colspan=${opts.columnCount}><slot name=${`row-detail:${row.id}`}></slot></td>
@@ -1542,6 +1990,8 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       pins: ReturnType<DataTable['_pinInfo']>;
       expander?: { rowHeaderId: string };
       id?: string;
+      /** Level of a sub-row, said in the cell that names it: the indent and the tint only show it. */
+      level?: number;
     },
   ) {
     const column = cell.column;
@@ -1555,7 +2005,13 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     const pin = this._pinAttrs(column.id, opts.pins);
     const content = html`${
         opts.expander ? this._renderExpander(cell.row, opts.expander.rowHeaderId) : nothing
-      }<slot name=${`cell:${column.id}:${cell.row.id}`}>${value ?? nothing}</slot>`;
+      }<slot name=${`cell:${column.id}:${cell.row.id}`}>${value ?? nothing}</slot>${
+        opts.level
+          ? html`<span class=${cls('visually-hidden')}>
+              ${this._localize.term('rowLevel', opts.level)}</span
+            >`
+          : nothing
+      }`;
     const attrs = {
       align: meta?.align,
       depth: opts.expander ? String(cell.row.depth) : undefined,

@@ -57,6 +57,8 @@ slot {
 /* The sticky header and pinned columns stick to this box. Without a height
    or `--max-height`, it only scrolls sideways in practice. */
 .scroller {
+  /* Holds the visually hidden texts of the cells, which would escape it. */
+  position: relative;
   overflow: auto;
   block-size: 100%;
   max-block-size: var(--max-height, none);
@@ -79,17 +81,24 @@ table:focus {
   outline: none;
 }
 
-/* The table holds focus only after show more removes its button. The ring
-   goes around the scroller: drawn on the table, inside the scroller, the
+/* The scroller takes focus when it scrolls; the table, only after the button
+   that held it goes (show more, try again). The ring goes around the scroller: drawn on the table, inside the scroller, the
    sticky header and the pinned columns would cover parts of it. */
-.scroller:has(table:focus-visible) {
+.scroller:is(:focus-visible, :has(table:focus-visible)) {
   outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
   outline-offset: var(--l-focus-ring-offset);
 }
 
-/* A row scrolled into view, or a control focused in it, clears the sticky header. */
+/* A row scrolled into view, or a control focused in it, clears the sticky
+   header and the pinned columns. */
 .scroller {
   scroll-padding-block-start: var(--_header-height, 0px);
+  scroll-padding-inline: var(--_pinned-start, 0px) var(--_pinned-end, 0px);
+}
+
+/* The rows of a grouped header stick one under the other. */
+.l-table > thead > tr > th {
+  inset-block-start: var(--_header-top, 0px);
 }
 
 /* ── Pinned columns ───────────────────────────────────────────────────── */
@@ -127,6 +136,14 @@ tbody > tr[aria-current='true'] > :is(th, td) {
   background-color: var(--l-color-bg-state-selected);
 }
 
+/* Forced colors drop the tint: outline the row. */
+@media (forced-colors: active) {
+  tbody > tr[aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 /* Pinned cells keep an opaque surface under the tint, and the stripe. */
 tbody > tr[aria-current='true'] > :is(th, td)[data-pinned] {
   background-image:
@@ -137,8 +154,8 @@ tbody > tr[aria-current='true'] > :is(th, td)[data-pinned] {
 
 /* ── Sub-rows and detail rows ─────────────────────────────────────────── */
 
-/* A sub-row keeps its content aligned with its parent's and sits on a tinted
-   ground, the level below. It becomes the cells' opaque base, so pinned cells
+/* A sub-row sits on a tinted ground, a level below its parent, and steps in
+   (`--sub-row-indent`). It becomes the cells' opaque base, so pinned cells
    and the selected and current tints sit on it too. `:where()` leaves those
    states the stronger rule. */
 tbody > tr:where([data-depth]:not([data-depth='0'])) > :is(th, td) {
@@ -150,7 +167,7 @@ tbody > tr:where([data-depth]:not([data-depth='0'])) > :is(th, td) {
    the content lines up on every line, and a narrow column never wraps it
    under the button. A pinned cell is already positioned (sticky). */
 [data-expander-cell] {
-  --_indent: calc(var(--_depth, 0) * var(--sub-row-indent, 0px));
+  --_indent: calc(var(--_depth, 0) * var(--sub-row-indent, 1rem));
   position: relative;
   padding-inline-start: calc(var(--_padding-inline) + var(--_indent) + 1.5rem + var(--l-spacing-1));
 }
@@ -221,6 +238,17 @@ td.message {
   padding-block: var(--l-spacing-6);
   color: var(--l-color-text-secondary);
   text-align: center;
+}
+
+.error {
+  display: inline-grid;
+  justify-items: center;
+  gap: var(--l-spacing-3);
+}
+
+.retry[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .placeholder {
@@ -448,6 +476,14 @@ thead > tr > th > .filter-menu > .filter-button {
       background-color: var(--l-color-bg-state-hover);
     }
   }
+
+  /* See "Forced colors" at the end of the file. */
+  @media (forced-colors: active) {
+    &::before,
+    &[data-active]::after {
+      background-color: ButtonText;
+    }
+  }
 }
 
 .filter-panel {
@@ -536,4 +572,19 @@ thead > tr > th > .filter-menu > .filter-button {
 
 .footer:has(.pager) {
   justify-content: flex-end;
+}
+
+/* ── Forced colors ────────────────────────────────────────────────────── */
+
+/* Forced colors paint `background-color` in Canvas, which would erase the
+   masked glyphs: repaint them in the system color of a control's text. */
+@media (forced-colors: active) {
+  .expander::before,
+  .move::before {
+    background-color: ButtonText;
+  }
+
+  .placeholder {
+    background-color: GrayText;
+  }
 }

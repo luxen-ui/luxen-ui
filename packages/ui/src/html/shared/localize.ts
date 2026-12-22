@@ -144,6 +144,9 @@ export interface LuxenTranslation {
   previousPage?: string;
   nextPage?: string;
   pageOf?: (page: number, count: number) => string;
+  rowLevel?: (level: number) => string;
+  loadFailed?: string;
+  retry?: string;
 
   // stories-viewer
   stories: string;

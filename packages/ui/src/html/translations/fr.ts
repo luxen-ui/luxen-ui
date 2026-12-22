@@ -100,6 +100,9 @@ const fr: LuxenTranslation = {
   previousPage: 'Précédent',
   nextPage: 'Suivant',
   pageOf: (page, count) => `Page ${page} sur ${count}`,
+  rowLevel: (level) => `niveau ${level}`,
+  loadFailed: 'Impossible de charger les données',
+  retry: 'Réessayer',
 
   stories: 'Stories',
   storyProgress: 'Progression de la story',

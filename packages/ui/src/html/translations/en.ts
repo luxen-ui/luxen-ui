@@ -97,6 +97,9 @@ const en: LuxenTranslation = {
   previousPage: 'Previous',
   nextPage: 'Next',
   pageOf: (page, count) => `Page ${page} of ${count}`,
+  rowLevel: (level) => `level ${level}`,
+  loadFailed: 'Couldn’t load the data',
+  retry: 'Try again',
 
   stories: 'Stories',
   storyProgress: 'Story progress',

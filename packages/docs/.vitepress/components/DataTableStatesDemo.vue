@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { products } from './data-table/products.js';
 
 const columns = [
@@ -17,12 +17,16 @@ const columns = [
 
 const loading = ref(false);
 const data = ref([]);
+const clearButton = ref();
 
 async function load() {
   loading.value = true;
   await new Promise((r) => setTimeout(r, 1500));
   data.value = products.slice(0, 5);
   loading.value = false;
+  // The button that loaded them went with the empty state: move focus to Clear.
+  await nextTick();
+  clearButton.value.focus();
 }
 
 function clear() {
@@ -33,6 +37,7 @@ function clear() {
 <template>
   <div class="flex flex-col items-start gap-3">
     <button
+      ref="clearButton"
       type="button"
       class="l-button"
       data-size="sm"
