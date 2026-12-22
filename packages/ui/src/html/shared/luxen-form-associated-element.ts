@@ -29,8 +29,24 @@ export class LuxenFormAssociatedElement extends LuxenElement {
   @property({ reflect: true })
   name = '';
 
-  @property({ type: Boolean, reflect: true })
-  disabled = false;
+  private _ownDisabled = false;
+  /** Disabled as the browser sees it: by its own attribute or by a `<fieldset disabled>`. */
+  private _formDisabled = false;
+
+  /**
+   * Disables the control: it takes no focus and is not submitted. Also `true` inside a
+   * `<fieldset disabled>`, which leaves the control's own attribute alone.
+   */
+  // Not `reflect: true`: Lit would write the fieldset's state on the element,
+  // and the attribute would keep it disabled once the fieldset is enabled again.
+  @property({ type: Boolean })
+  get disabled(): boolean {
+    return this._ownDisabled || this._formDisabled;
+  }
+  set disabled(value: boolean) {
+    this._ownDisabled = Boolean(value);
+    this.toggleAttribute('disabled', this._ownDisabled);
+  }
 
   @property({ type: Boolean, reflect: true })
   required = false;
@@ -139,7 +155,9 @@ export class LuxenFormAssociatedElement extends LuxenElement {
   formAssociatedCallback(_form: HTMLFormElement | null): void {}
 
   formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
+    this._formDisabled = disabled;
+    // Fires only when the state flips, so the old value is the opposite one.
+    this.requestUpdate('disabled', !disabled);
   }
 
   formResetCallback(): void {

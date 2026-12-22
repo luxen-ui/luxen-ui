@@ -140,7 +140,7 @@
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   Whole-control disabled (host `disabled` attribute, form-associated)
+   Whole-control disabled (its own attribute, or a `<fieldset disabled>`)
    Placed after the segments so it outranks the `[aria-checked]` label colour;
    JS also mirrors `aria-disabled` onto each segment, so the rule above covers
    the same ground once upgraded. No opacity fade — fading the group washed the
@@ -150,7 +150,7 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
-  l-segmented-control[disabled] {
+  l-segmented-control:is([disabled], :disabled) {
     pointer-events: none;
 
     &::before {
@@ -158,7 +158,7 @@
     }
   }
 
-  l-segmented-control[disabled] button {
+  l-segmented-control:is([disabled], :disabled) button {
     cursor: not-allowed;
     color: var(--l-color-text-disabled);
   }
