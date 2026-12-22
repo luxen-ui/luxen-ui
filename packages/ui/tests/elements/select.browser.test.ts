@@ -1300,3 +1300,102 @@ describe('Accessibility of the states and the keyboard', () => {
     expect(active(el)).toBe('Suède');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Found in review
+// ---------------------------------------------------------------------------
+
+describe('An error shows only when it is reported to the user', () => {
+  const FORM = `<form><l-select required name="country" label="Country">${COUNTRIES}</l-select><button>Send</button></form>`;
+  const isInvalid = () => trigger().element().getAttribute('aria-invalid') === 'true';
+
+  it('stays quiet when the page only checks the form', async () => {
+    const el = await mount(FORM);
+    expect(host.querySelector('form')!.checkValidity()).toBe(false);
+    expect(el.checkValidity()).toBe(false);
+    await settle(el);
+    expect(isInvalid()).toBe(false);
+  });
+
+  it('shows after the user submits, even from a field that keeps the focus', async () => {
+    const el = await mount(FORM.replace('<form>', '<form><input required aria-label="City" />'));
+    await userEvent.click(page.getByRole('textbox', { name: 'City' }));
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(isInvalid()).toBe(true);
+  });
+
+  it('goes away while the field is disabled', async () => {
+    const el = await mount(FORM);
+    el.reportValidity();
+    await settle(el);
+    expect(isInvalid()).toBe(true);
+    el.disabled = true;
+    await settle(el);
+    expect(isInvalid()).toBe(false);
+  });
+});
+
+describe('An empty option that says nothing leaves the placeholder', () => {
+  const shown = () => inShadow(host.querySelector<Select>('l-select')!, '.value-text');
+
+  it('keeps the placeholder next to a blank option', async () => {
+    await mount(`
+      <l-select label="Country" placeholder="Select a country">
+        <datalist><option value=""></option><option value="fr">France</option></datalist>
+      </l-select>`);
+    expect(shown().textContent).toBe('Select a country');
+  });
+
+  it('shows a disabled empty option as a placeholder', async () => {
+    await mount(`
+      <l-select label="Country">
+        <datalist><option value="" disabled selected>Choose…</option><option value="fr">France</option></datalist>
+      </l-select>`);
+    expect(shown().textContent).toBe('Choose…');
+    expect(shown().classList.contains('placeholder')).toBe(true);
+  });
+});
+
+describe('The highlight goes where the user expects', () => {
+  const active = (el: Select) => inShadow(el, '[data-active]')?.textContent?.trim();
+
+  it('typing a letter reaches the first option, then the next match', async () => {
+    const el = await mount(`
+      <l-select label="Country"><datalist>
+        <option value="es">Spain</option><option value="kr">South Korea</option>
+      </datalist></l-select>`);
+    el.focus();
+    await userEvent.keyboard('s');
+    await settle(el);
+    expect(active(el)).toBe('Spain');
+    await userEvent.keyboard('s');
+    await settle(el);
+    expect(active(el)).toBe('South Korea');
+  });
+
+  it('is dropped when its option goes away, so Enter picks nothing', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    await userEvent.click(trigger());
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(active(el)).toBe('France');
+    el.querySelector('option[value="fr"]')!.remove();
+    await settle(el);
+    await userEvent.keyboard('{Enter}');
+    expect(el.value).toBe('');
+  });
+});
+
+it('fires `after-show` once when reopened while it fades in', async () => {
+  const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+  let shown = 0;
+  el.addEventListener('after-show', () => shown++);
+  el.show();
+  await new Promise((r) => setTimeout(r, 40));
+  expect(shown).toBe(0);
+  el.hide();
+  el.show();
+  await new Promise((r) => setTimeout(r, 400));
+  expect(shown).toBe(1);
+});
