@@ -476,7 +476,7 @@ export function toast(options: ToastOptions): HTMLElement {
 
 // Narrows the (globally-typed) `show`/`hide`/`after-*` listeners to this
 // element's `Toast*Event` subclasses, which carry the extra `toast` property.
-// See the Tabs interface in tabs.ts for the full rationale and the gotchas.
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
 export interface Toast {
   addEventListener<K extends keyof ToastEventMap>(
     type: K,

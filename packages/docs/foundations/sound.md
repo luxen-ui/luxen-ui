@@ -33,7 +33,7 @@ Listen to each sound, then turn interface sounds on and use the elements. The sw
 | Sound    | Meaning              | Played when                                                                                                                                                   |
 | -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tap`    | An action            | A plain button is clicked, with the `clicks` option on                                                                                                        |
-| `toggle` | A state flipped      | A native checkbox or radio changes; `change` from `l-tabs`, `l-segmented-control`, `l-tag`, `l-rating` or `l-slider`                                          |
+| `toggle` | A state flipped      | A native checkbox or radio changes; `tab-change` from `l-tabs`; `change` from `l-segmented-control`, `l-tag`, `l-rating` or `l-slider`                        |
 | `select` | A value picked       | `select` from `l-dropdown`, or from `l-carousel` when the visitor moves it; `change` from `l-select`, `l-combobox` or a native `<select>`                     |
 | `open`   | Something opened     | `show` from `l-dialog`, `l-drawer`, `l-dropdown`, `l-select`, `l-combobox` or `l-stories-viewer`; `expand` from `l-tree-item`; a `<details>` or popover opens |
 | `close`  | Something closed     | `hide`; `collapse` from `l-tree-item`; `remove` from `l-tag`; a `<dialog>`, `<details>` or popover closes                                                     |

@@ -1586,7 +1586,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   }
 }
 
-// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed listeners, see tabs.ts.
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed listeners, see segmented-control.ts.
 export interface DataTable<TData extends RowData = RowData> {
   addEventListener(
     type: 'selection-change',

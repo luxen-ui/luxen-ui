@@ -31,8 +31,8 @@ src/html/elements/
   `src/html/define.ts`. No `@customElement()` decorator — the class carries a
   `@customElement l-<name>` JSDoc tag for the manifest instead.
 - **Light DOM** (`custom` / `progressive`): `createRenderRoot() { return this; }`.
-- **Set up light-DOM markup synchronously**, with a `setTimeout` fallback when
-  children may arrive late. Never wait on `requestAnimationFrame`: it does not
+- **Set up light-DOM markup synchronously**, with a `MutationObserver` that waits
+  for children arriving late. Never wait on `requestAnimationFrame`: it does not
   fire in a hidden tab.
 - **Shared behavior** lives in reactive controllers under
   `shared/controllers/` (`popover.ts` for floating positioning and show/hide
@@ -40,6 +40,10 @@ src/html/elements/
 - **No property for a visual-only knob.** Size, radius, gap and the like are
   CSS custom properties, not `@property` fields. A property earns its place
   when it changes behavior, semantics or a fixed set of variants.
+- **Set `type="button"` on a consumer's `<button>`** the element takes over (a
+  tab, a segment): without it, a click submits the enclosing form.
+- **Remember a selected item as the item, not its index**: items added or
+  removed around it must not move the selection (`tabs.ts`, `_active`).
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - Remove in `disconnectedCallback()` every listener added outside the element's
@@ -108,7 +112,9 @@ Conventions:
   - Lifecycle (`show`/`hide`/`after-*`, `expand`/`collapse`): `bubbles: false,
     composed: false` — listen on the element itself (like `toggle`/`close`).
   - Value/change (`change`, `select`): `bubbles: true, composed: false` — like
-    native `change` (bubbles, but does not cross shadow boundaries).
+    native `change` (bubbles, but does not cross shadow boundaries). Never on an
+    element that holds the consumer's own fields (`l-tabs`): their native
+    `change` reaches the same listener. Name it `<thing>-change`, not bubbling.
   - Informational/media-like (`story-*`, `mute-change`, `slides-in-view`,
     `selection-change`…): `bubbles: false, composed: false`.
   - Internal parent↔child contracts (tree-item → tree `selection-toggle`):
@@ -124,7 +130,7 @@ Conventions:
   everywhere. For names that **do** collide (`change`, `select`, `input`,
   `toggle`), you cannot augment the global map — instead declaration-merge typed
   `addEventListener`/`removeEventListener` overloads onto the element interface
-  (see `tabs.ts`). That interface merge must come **after** the class
+  (see `segmented-control.ts`). That interface merge must come **after** the class
   declaration (CEM dedups on the first declaration of the name — an interface
   before the class shadows it and the manifest extracts nothing), and carries an
   `// oxlint-disable-next-line typescript/no-unsafe-declaration-merging` on the
@@ -181,7 +187,7 @@ string literal or a type.
   `LuxenEmitTypesConfig` in `src/html/config.ts`) — the library must not ship a
   fixed-prefix augmentation. Typed event listeners still use the
   declaration-merged `interface Foo { addEventListener… }` pattern (see
-  `tabs.ts` / `alert-dialog.ts`); that merge carries no tag-name key, so it's
+  `segmented-control.ts` / `alert-dialog.ts`); that merge carries no tag-name key, so it's
   fine.
 
 Rule of thumb: if you typed the characters `l-` (or `L-`) anywhere in a `.ts`
