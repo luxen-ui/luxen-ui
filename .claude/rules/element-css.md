@@ -74,6 +74,17 @@ are not layered: the shadow root already scopes them.
 - Off-screen text for screen readers uses `.l-visually-hidden`
   (`src/html/shared/styles/visually-hidden.css`).
 
+## Forced colors
+
+- Backgrounds are repainted with `Canvas`: paint a fill that carries meaning (a
+  selected pill, an underline) with a system color (`Highlight`).
+- **A label on such a fill needs `forced-color-adjust: none`** next to
+  `color: HighlightText`. Otherwise the browser paints a `Canvas` box behind the
+  text and the label disappears. The computed `color` looks right either way:
+  check a screenshot, not only the style.
+- `box-shadow` is removed, and an `aria-disabled` control is not greyed for you
+  (`color: GrayText`).
+
 ## Animation
 
 - **Enter**: `@starting-style` holds the before-open state; the open state is

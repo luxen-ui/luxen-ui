@@ -306,12 +306,12 @@ describe('A brand re-skins a system icon once, on :root', () => {
 });
 
 describe('An element-level icon property still beats the token', () => {
-  it.runIf(HAS_BASE_SELECT)('lets --caret-icon re-skin one native select', async () => {
+  it.runIf(HAS_BASE_SELECT)('lets --chevron-icon re-skin one native select', async () => {
     const select = await mount(
-      '<select class="l-select" style=\'--caret-icon: url("data:,own-caret")\'><option>France</option></select>',
+      '<select class="l-select" style=\'--chevron-icon: url("data:,own-chevron")\'><option>France</option></select>',
       'select',
     );
-    expect(maskOf(select, '::picker-icon')).toContain('own-caret');
+    expect(maskOf(select, '::picker-icon')).toContain('own-chevron');
   });
 
   it('lets --caret-icon set on an ancestor re-skin the .l-button carets inside', async () => {
@@ -322,16 +322,14 @@ describe('An element-level icon property still beats the token', () => {
     expect(maskOf(button, '::after')).toContain('own-caret');
   });
 
-  // One name, one reach: --caret-icon set on a toolbar re-skins the select
-  // carets in it as well as the button carets.
   it.runIf(HAS_BASE_SELECT)(
-    'lets --caret-icon set on an ancestor re-skin the native select carets inside',
+    'lets --chevron-icon set on an ancestor re-skin the native select chevrons inside',
     async () => {
       const select = await mount(
-        `<div style='--caret-icon: url("data:,own-caret")'><select class="l-select"><option>France</option></select></div>`,
+        `<div style='--chevron-icon: url("data:,own-chevron")'><select class="l-select"><option>France</option></select></div>`,
         'select',
       );
-      expect(maskOf(select, '::picker-icon')).toContain('own-caret');
+      expect(maskOf(select, '::picker-icon')).toContain('own-chevron');
     },
   );
 

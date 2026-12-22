@@ -1076,7 +1076,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       </button>
       <${popover}
         class="popover"
-        exportparts="body:panel"
+        exportparts="panel"
         for="trigger"
         placement=${this.placement}
         without-arrow
@@ -1455,7 +1455,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     return staticHtml`<${calendarTag}
       class="calendar"
       selection="range"
-      range-end=${this._activeEnd}
+      active-end=${this._activeEnd}
       lang=${gregorianLang(lang)}
       .value=${live(draft)}
       .month=${month}
@@ -1469,7 +1469,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
 // Types `addEventListener('change', …)` as `PeriodChangeEvent` on this element
 // (the global event map can't be augmented for the colliding name `change`).
-// See the Tabs interface in tabs.ts for the full rationale and the gotchas.
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
 export interface PeriodPicker {
   addEventListener<K extends keyof PeriodPickerEventMap>(
     type: K,

@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
+import '../../src/html/elements/dialog/index.js';
+import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/popover/index.js';
 import type { Popover } from '../../src/html/elements/popover/popover.js';
 import { deepActiveElement } from './support/a11y.js';
 import { userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
+import { canTapWithFinger, tapWithFinger } from './support/touch.js';
 
 // `l-popover` shares `PopoverController` with `l-tooltip`, so it inherits the
 // same anchoring contract: a panel whose `for` moves while it is open has to
@@ -81,7 +84,7 @@ describe('Retargeting an open panel', () => {
     expect(panelX()).toBeCloseTo(anchorX('anchor-b'), 0);
   });
 
-  it('moves aria-expanded to the new anchor and collapses the old one', async () => {
+  it('moves aria-expanded to the new anchor and takes it back from the old one', async () => {
     await mount(RETARGET);
     const p = panel('panel');
 
@@ -94,7 +97,7 @@ describe('Retargeting an open panel', () => {
     await settle();
 
     expect(anchor('anchor-b').getAttribute('aria-expanded')).toBe('true');
-    expect(anchor('anchor-a').getAttribute('aria-expanded')).toBe('false');
+    expect(anchor('anchor-a').hasAttribute('aria-expanded')).toBe(false);
   });
 
   it('collapses the anchor that was expanded, not whatever `for` names at close time', async () => {
@@ -110,9 +113,9 @@ describe('Retargeting an open panel', () => {
     p.open = false;
     await settle();
     // Re-resolving `for` at close time used to strand aria-expanded="true" on
-    // the anchor that actually had it. Closing keeps the resting "false" — the
-    // buttons are still triggers, just collapsed.
-    expect(anchor('anchor-a').getAttribute('aria-expanded')).toBe('false');
+    // the anchor that actually had it. The last anchor keeps the resting
+    // "false": it is still the trigger, just collapsed.
+    expect(anchor('anchor-a').hasAttribute('aria-expanded')).toBe(false);
     expect(anchor('anchor-b').getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -128,7 +131,7 @@ describe('Retargeting an open panel', () => {
     await settle();
 
     expect(p.open).toBe(false);
-    expect(anchor('anchor-a').getAttribute('aria-expanded')).toBe('false');
+    expect(anchor('anchor-a').hasAttribute('aria-expanded')).toBe(false);
   });
 
   it('drops aria-expanded entirely when the panel itself leaves the DOM', async () => {
@@ -222,11 +225,11 @@ async function unhandledRejections(run: () => Promise<void>) {
 
 describe('A panel that never opened', () => {
   // A docs figure or a style guide draws the closed panel in flow through
-  // `::part(body)`. Running the close path on mount left a forwards-filled hide
+  // `::part(panel)`. Running the close path on mount left a forwards-filled hide
   // animation on it, which held it at opacity 0 for good.
   it('runs no hide animation on mount, so a panel drawn in flow stays visible', async () => {
     await mount(`
-      <style>l-popover::part(body) { display: block; position: static; }</style>
+      <style>l-popover::part(panel) { display: block; position: static; }</style>
       <button id="trigger">Rename</button>
       <l-popover id="panel" for="trigger">Detail</l-popover>
     `);
@@ -308,6 +311,347 @@ async function focusTriggerByTab() {
   await waitUntil(() => anchor('trigger').getAttribute('aria-expanded') === 'true');
 }
 
+const NO_ANIMATION = 'style="--show-duration: 0ms; --hide-duration: 0ms"';
+const FAR = '<button id="far" style="position: fixed; right: 4px; bottom: 4px">Far</button>';
+/** Longer than the 200ms after which a pointer resting off the panel closes it. */
+const pastHoverEnd = () => new Promise((r) => setTimeout(r, 400));
+
+const withTrigger = (trigger: string, content = '<input id="name" aria-label="Name" />') => `
+  <div style="padding: 40px">
+    <button id="trigger">Preview</button>
+    <l-popover id="panel" for="trigger" trigger="${trigger}" ${NO_ANIMATION}>${content}</l-popover>
+  </div>
+  ${FAR}
+`;
+
+describe('A press on the trigger of a panel opened by hover or focus', () => {
+  it('leaves a panel opened by hover open', async () => {
+    await mount(withTrigger('hover focus'));
+    await userEvent.click(anchor('trigger'));
+    await pastHoverEnd();
+    expect(isOpen()).toBe(true);
+    expect(nativePanel().matches(':popover-open')).toBe(true);
+  });
+
+  it('opens on the click that focuses a field', async () => {
+    await mount(ON_FOCUS);
+    await userEvent.click(anchor('trigger'));
+    await pastHoverEnd();
+    expect(isOpen()).toBe(true);
+  });
+
+  it('keeps the panel with `hover click`, then closes it at the next click', async () => {
+    await mount(withTrigger('hover click'));
+    await userEvent.click(anchor('trigger'));
+    await userEvent.hover(anchor('far'));
+    await pastHoverEnd();
+    expect(isOpen()).toBe(true);
+
+    await userEvent.click(anchor('trigger'));
+    await waitUntil(() => !isOpen());
+    expect(isOpen()).toBe(false);
+  });
+
+  it.runIf(canTapWithFinger).for(['hover', 'hover focus', 'hover click'])(
+    'opens at the first tap with `%s`, and closes at the second',
+    async (trigger: string) => {
+      await mount(withTrigger(trigger));
+      await tapWithFinger('#trigger');
+      await pastHoverEnd();
+      expect(isOpen()).toBe(true);
+
+      await tapWithFinger('#trigger');
+      await waitUntil(() => !isOpen());
+      expect(isOpen()).toBe(false);
+    },
+  );
+
+  it('closes at a click outside, and at Escape wherever focus is', async () => {
+    await mount(withTrigger('hover click'));
+    await userEvent.click(anchor('trigger'));
+    await waitUntil(isOpen);
+    await userEvent.click(anchor('far'));
+    await waitUntil(() => !isOpen());
+    expect(isOpen()).toBe(false);
+
+    await userEvent.hover(anchor('trigger'));
+    await waitUntil(isOpen);
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => !isOpen());
+    expect(isOpen()).toBe(false);
+  });
+
+  it('closes when another one opens', async () => {
+    await mount(`
+      <div style="padding: 40px">
+        <button id="one">One</button>
+        <l-popover id="panel" for="one" trigger="hover click" ${NO_ANIMATION}>1</l-popover>
+        <button id="two">Two</button>
+        <l-popover id="second" for="two" trigger="hover click" ${NO_ANIMATION}>2</l-popover>
+      </div>
+    `);
+    await userEvent.click(anchor('one'));
+    await waitUntil(isOpen);
+    await userEvent.hover(anchor('two'));
+    await waitUntil(() => panel('second').open);
+    expect(isOpen()).toBe(false);
+  });
+});
+
+describe('A panel opened by hover, in use', () => {
+  it('stays while the user types in it, wherever the pointer goes', async () => {
+    await mount(withTrigger('hover focus'));
+    await userEvent.hover(anchor('trigger'));
+    await waitUntil(isOpen);
+    await userEvent.click(anchor('name'));
+    await userEvent.hover(anchor('far'));
+    await pastHoverEnd();
+    await userEvent.keyboard('Jane');
+
+    expect(isOpen()).toBe(true);
+    expect((anchor('name') as HTMLInputElement).value).toBe('Jane');
+  });
+
+  it('lets the pointer reach a popover opened inside it', async () => {
+    await mount(
+      withTrigger(
+        'hover',
+        `<button id="more">More</button>
+         <l-popover id="inner" for="more" placement="bottom" distance="60" ${NO_ANIMATION}><button id="deep">Deep</button></l-popover>`,
+      ),
+    );
+    await userEvent.hover(anchor('trigger'));
+    await waitUntil(isOpen);
+    await userEvent.click(anchor('more'));
+    await waitUntil(() => anchor('more').getAttribute('aria-expanded') === 'true');
+    await userEvent.click(anchor('deep'));
+    await pastHoverEnd();
+    expect(isOpen()).toBe(true);
+    expect(panel('inner').open).toBe(true);
+  });
+});
+
+describe('An overlay inside the panel', () => {
+  it.for(['click', 'hover focus'])(
+    'keeps the panel open around a modal dialog, with `%s`',
+    async (trigger: string) => {
+      await mount(
+        withTrigger(
+          trigger,
+          `<button id="edit">Edit</button>
+           <l-dialog id="dialog" title="Edit"><input id="field" aria-label="Field" /></l-dialog>`,
+        ),
+      );
+      const dialog = host.querySelector<HTMLElement & { open: boolean }>('#dialog')!;
+      anchor('edit').addEventListener('click', () => (dialog.open = true));
+      await userEvent.click(anchor('trigger'));
+      await waitUntil(isOpen);
+      await userEvent.click(anchor('edit'));
+      await waitUntil(() => deepActiveElement() === anchor('field'));
+      await settle();
+      expect(isOpen()).toBe(true);
+      expect(anchor('field').checkVisibility()).toBe(true);
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !dialog.open);
+      expect(dialog.open).toBe(false);
+      expect(isOpen()).toBe(true);
+    },
+  );
+
+  it('leaves Escape to a picker whose panel is two shadow roots down', async () => {
+    await mount(withTrigger('hover focus', '<l-period-picker id="picker"></l-period-picker>'));
+    await userEvent.click(anchor('trigger'));
+    await waitUntil(isOpen);
+    const inner = () => anchor('picker').shadowRoot!.querySelector<Popover>('.popover')!;
+    await userEvent.click(anchor('picker').shadowRoot!.querySelector('#trigger'));
+    await waitUntil(() => inner().open);
+
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => !inner().open);
+    expect(inner().open).toBe(false);
+    expect(isOpen()).toBe(true);
+  });
+
+  it('stays when a component inside it opens a popover of its own', async () => {
+    await mount(withTrigger('hover', '<div id="component"></div>'));
+    const root = anchor('component').attachShadow({ mode: 'open' });
+    root.innerHTML = `<button id="more">More</button>
+      <l-popover for="more" trigger="hover" ${NO_ANIMATION}>Deep</l-popover>`;
+    await userEvent.hover(anchor('trigger'));
+    await waitUntil(isOpen);
+    await userEvent.hover(root.querySelector('#more'));
+    await waitUntil(() => root.querySelector<Popover>('l-popover')!.open);
+    await settle();
+    expect(root.querySelector<Popover>('l-popover')!.open).toBe(true);
+    expect(isOpen()).toBe(true);
+  });
+});
+
+describe('A trigger that changes', () => {
+  it('works when it is rendered after the popover', async () => {
+    await mount(`<div id="slot"></div><l-popover id="panel" for="trigger">Detail</l-popover>`);
+    anchor('slot').innerHTML = '<button id="trigger">Details</button>';
+    await settle();
+    expect(anchor('trigger').getAttribute('aria-expanded')).toBe('false');
+    await openByClick();
+    expect(isOpen()).toBe(true);
+  });
+
+  it('works when a framework replaces it under the same id', async () => {
+    await mount(
+      `<div id="slot"><button id="trigger">A</button></div><l-popover id="panel" for="trigger">Detail</l-popover>`,
+    );
+    anchor('slot').innerHTML = '<button id="trigger">B</button>';
+    await settle();
+    await openByClick();
+    expect(isOpen()).toBe(true);
+  });
+
+  it('closes the panel when it leaves the page', async () => {
+    await mount(FORM);
+    await openByClick();
+    anchor('trigger').remove();
+    await waitUntil(() => !isOpen());
+    expect(isOpen()).toBe(false);
+  });
+
+  it('takes aria-expanded back from the one a closed popover no longer names', async () => {
+    await mount(`
+      <button id="trigger">A</button><button id="other">B</button>
+      <l-popover id="panel" for="trigger">Detail</l-popover>
+    `);
+    panel('panel').for = 'other';
+    await settle();
+    expect(anchor('trigger').hasAttribute('aria-expanded')).toBe(false);
+    expect(anchor('other').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('leaves a manual anchor that is not a control without aria-expanded', async () => {
+    await mount(
+      `<div id="spot">Spot</div><l-popover id="panel" for="spot" trigger="manual">Tip</l-popover>`,
+    );
+    panel('panel').show();
+    await waitUntil(() => nativePanel().matches(':popover-open'));
+    await settle();
+    expect(anchor('spot').hasAttribute('aria-expanded')).toBe(false);
+  });
+});
+
+describe('An open panel', () => {
+  it('starts closed when it is moved in the page, and opens at the next click', async () => {
+    await mount(FORM);
+    await openByClick();
+    host.append(panel('panel'));
+    await settle();
+    expect(isOpen()).toBe(false);
+
+    await openByClick();
+    expect(nativePanel().matches(':popover-open')).toBe(true);
+  });
+
+  it('follows a new placement and a new distance', async () => {
+    await mount(RETARGET);
+    panel('panel').show();
+    await waitUntil(() => anchor('anchor-a').hasAttribute('aria-expanded'));
+    const gap = () =>
+      anchor('anchor-a').getBoundingClientRect().top - nativePanel().getBoundingClientRect().bottom;
+
+    panel('panel').placement = 'top';
+    await waitUntil(() => Math.round(gap()) === 8);
+    expect(gap()).toBeCloseTo(8, 0);
+    panel('panel').distance = 30;
+    await waitUntil(() => Math.round(gap()) === 30);
+    expect(gap()).toBeCloseTo(30, 0);
+  });
+});
+
+describe('Events', () => {
+  const record = () => {
+    const names: string[] = [];
+    for (const name of ['show', 'after-show', 'hide', 'after-hide']) {
+      panel('panel').addEventListener(name, () => names.push(name));
+    }
+    return names;
+  };
+
+  it('tells the opening, then the closing, once each', async () => {
+    await mount(FORM);
+    const names = record();
+    await openByClick();
+    await waitUntil(() => names.includes('after-show'));
+    await userEvent.click(anchor('trigger'));
+    await waitUntil(() => names.includes('after-hide'));
+    await settle();
+    expect(names).toEqual(['show', 'after-show', 'hide', 'after-hide']);
+  });
+
+  it('tells a close by Escape or by a click outside', async () => {
+    await mount(FORM);
+    const names = record();
+    await openByClick();
+    await userEvent.click(anchor('name'));
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => names.includes('after-hide'));
+    await openByClick();
+    await userEvent.click(anchor('before'));
+    await waitUntil(() => names.filter((n) => n === 'after-hide').length === 2);
+    expect(names.filter((n) => n === 'hide')).toHaveLength(2);
+  });
+
+  it('sends `after-show` once the panel has faded in', async () => {
+    await mount(`
+      <button id="trigger">Details</button>
+      <l-popover id="panel" for="trigger" style="--show-duration: 300ms">Detail</l-popover>
+    `);
+    const names = record();
+    await openByClick();
+    expect(names).toEqual(['show']);
+    await waitUntil(() => names.includes('after-show'));
+    expect(names).toEqual(['show', 'after-show']);
+  });
+
+  it('stays closed when `show` is cancelled', async () => {
+    await mount(FORM);
+    panel('panel').addEventListener('show', (e) => e.preventDefault());
+    await userEvent.click(anchor('trigger'));
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(nativePanel().matches(':popover-open')).toBe(false);
+  });
+
+  it('leaves focus in the field when `hide` is cancelled after Escape', async () => {
+    await mount(FORM);
+    await openByClick();
+    await userEvent.click(anchor('name'));
+    let asked = 0;
+    panel('panel').addEventListener('hide', (e) => {
+      asked++;
+      e.preventDefault();
+    });
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => asked === 1);
+    await settle();
+    expect(asked).toBe(1);
+    expect(isOpen()).toBe(true);
+    expect(deepActiveElement()).toBe(anchor('name'));
+  });
+
+  it.for(['trigger', 'before'])(
+    'stays open when `hide` is cancelled, click on #%s',
+    async (id: string) => {
+      await mount(FORM);
+      panel('panel').addEventListener('hide', (e) => e.preventDefault());
+      await openByClick();
+      await userEvent.click(anchor(id));
+      await settle();
+      await settle();
+      expect(isOpen()).toBe(true);
+      expect(nativePanel().matches(':popover-open')).toBe(true);
+    },
+  );
+});
+
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
     it('tells the trigger is collapsed before it has ever opened (WCAG 4.1.2 / RGAA 7.1)', async () => {
@@ -360,6 +704,30 @@ describe('Accessibility', () => {
       expect(isOpen()).toBe(false);
     });
 
+    it('closes the panel alone, not the dialog around it, with Escape under reduced motion', async () => {
+      await emulateReducedMotion(true);
+      await mount(`<l-dialog id="dialog" title="Edit">${withTrigger('click')}</l-dialog>`);
+      const dialog = host.querySelector<HTMLElement & { open: boolean }>('#dialog')!;
+      dialog.open = true;
+      await waitUntil(() => dialog.shadowRoot!.querySelector('dialog')!.open);
+      await openByClick();
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !isOpen());
+      await new Promise((r) => setTimeout(r, 100));
+      expect(isOpen()).toBe(false);
+      expect(dialog.open).toBe(true);
+    });
+
+    it('goes back from the panel to the trigger with Shift+Tab (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(ON_FOCUS);
+      await focusTriggerByTab();
+      await userEvent.tab();
+      await userEvent.tab({ shift: true });
+      expect(deepActiveElement()).toBe(anchor('trigger'));
+      expect(isOpen()).toBe(true);
+    });
+
     it('moves into a panel opened by focus with Tab, and keeps it open (WCAG 2.1.1 / RGAA 12.11)', async () => {
       await mount(ON_FOCUS);
       await focusTriggerByTab();
@@ -383,6 +751,44 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
+    it('focuses the `autofocus` field of a panel opened by a click (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FORM.replace('aria-label="Name"', 'aria-label="Name" autofocus'));
+      await openByClick();
+      await waitUntil(() => deepActiveElement() === anchor('name'));
+      expect(deepActiveElement()).toBe(anchor('name'));
+    });
+
+    it('stays closed when hide() returns focus to a trigger that opens on focus (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(ON_FOCUS);
+      await focusTriggerByTab();
+      await userEvent.tab();
+      panel('panel').hide();
+      await waitUntil(() => deepActiveElement() === anchor('trigger'));
+      await settle();
+      expect(isOpen()).toBe(false);
+    });
+
+    it.for(['click', 'hover focus'])(
+      'returns focus to the trigger after a dialog opened from the panel, with `%s` (WCAG 2.4.3 / RGAA 12.8)',
+      async (trigger: string) => {
+        await mount(`
+          ${withTrigger(trigger, '<button id="edit">Edit</button>')}
+          <l-dialog id="dialog" title="Edit"><input id="field" aria-label="Field" /></l-dialog>
+        `);
+        const dialog = host.querySelector<HTMLElement & { open: boolean }>('#dialog')!;
+        anchor('edit').addEventListener('click', () => (dialog.open = true));
+        await userEvent.click(anchor('trigger'));
+        await waitUntil(() => anchor('trigger').getAttribute('aria-expanded') === 'true');
+        await userEvent.click(anchor('edit'));
+        await waitUntil(() => deepActiveElement() === anchor('field') && !isOpen());
+
+        await userEvent.keyboard('{Escape}');
+        await waitUntil(() => deepActiveElement() === anchor('trigger'));
+        expect(deepActiveElement()).toBe(anchor('trigger'));
+        expect(isOpen()).toBe(false);
+      },
+    );
+
     it('does not move focus into the panel on open (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(FORM);
       await openByClick();
@@ -446,6 +852,10 @@ describe('Accessibility', () => {
       await mount(ANIMATED);
       await emulateReducedMotion(true);
       await openByClick();
+      expect(showDuration()).toBe(0);
+
+      await userEvent.click(anchor('trigger'));
+      await waitUntil(() => !isOpen());
       expect(showDuration()).toBe(0);
     });
 

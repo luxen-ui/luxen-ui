@@ -130,7 +130,7 @@ describe('Period picker styles', () => {
       `<style>.styled::part(panel) { border-radius: 3px; }</style>
       <l-period-picker class="styled" value="2026-Q4" max="2026-12-17"></l-period-picker>`,
     );
-    const body = root.querySelector('.popover')!.shadowRoot!.querySelector('[part="body"]')!;
+    const body = root.querySelector('.popover')!.shadowRoot!.querySelector('[part="panel"]')!;
     expect(getComputedStyle(body).borderTopLeftRadius).toBe('3px');
   });
 

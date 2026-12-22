@@ -39,6 +39,7 @@ const en: LuxenTranslation = {
   selectOption: 'Please select an option.',
   suggestions: 'Suggestions',
   search: 'Search',
+  options: 'Options',
   resultCount: (count) => (count === 1 ? '1 result' : `${count} results`),
 
   remove: 'Remove',
@@ -96,6 +97,9 @@ const en: LuxenTranslation = {
   previousPage: 'Previous',
   nextPage: 'Next',
   pageOf: (page, count) => `Page ${page} of ${count}`,
+  rowLevel: (level) => `level ${level}`,
+  loadFailed: 'Couldn’t load the data',
+  retry: 'Try again',
 
   stories: 'Stories',
   storyProgress: 'Story progress',

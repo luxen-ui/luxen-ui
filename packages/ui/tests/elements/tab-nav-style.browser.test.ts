@@ -44,7 +44,7 @@ function navMarkup({ variant, withoutSpan, current = 'Profile', dir, animated }:
       `<li><a href="#${name.toLowerCase()}"${name === current ? ' aria-current="page"' : ''}>${name}</a></li>`,
   ).join('');
   const span = withoutSpan ? '' : '<span class="l-tab-nav-indicator" aria-hidden="true"></span>';
-  return `<l-tab-nav${variant ? ` variant="${variant}"` : ''}><nav ${attrs}>${span}<ul>${items}</ul></nav></l-tab-nav>`;
+  return `<l-tab-nav${variant ? ` variant="${variant}"` : ''}><nav ${attrs}><ul>${items}</ul>${span}</nav></l-tab-nav>`;
 }
 
 function mount(...navs: Options[]): void {

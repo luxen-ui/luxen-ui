@@ -235,7 +235,7 @@ import 'luxen-ui/period-picker';
   { property: '--selected-color', target: '.cell[data-range=edge]', side: 'start', at: 'start', y: 0.3 },
   { property: '--selected-text-color', target: '.cell[data-range=edge] span', side: 'start', at: 'start', x: -0.25, dy: 14 },
   { property: '--chevron-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.37 },
-  { property: '--width', target: ['.popover', '[part=body]'], side: 'end', at: 'end', y: 0.12 },
+  { property: '--width', target: ['.popover', '[part=panel]'], side: 'end', at: 'end', y: 0.12 },
   { property: '--range-color', target: '.row:last-child .cell:last-child', side: 'end', at: 'end' },
 ]">
 <l-period-picker value="2026" max="2026-12-17" class="w-74 [--width:18rem] [&::part(panel)]:static [&::part(panel)]:mt-1 [&::part(panel)]:block"></l-period-picker>

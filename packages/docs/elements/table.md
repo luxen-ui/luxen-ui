@@ -16,7 +16,7 @@ Shows data in rows and columns.
 
 <ElementSpec element="table" />
 
-A stylesheet, no JavaScript. The sort state it shows is written in the markup, with `aria-sort`. The same markup works in a server-rendered page and in a framework template.
+A stylesheet, no JavaScript. The sort state it shows is written in the markup, with `aria-sort`. The same markup works in a server-rendered page and in a framework template. For filters, selection, pages or columns users can rearrange, use [`l-data-table`](./data-table).
 
 ## Options
 

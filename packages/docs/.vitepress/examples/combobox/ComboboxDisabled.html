@@ -1,12 +1,14 @@
 <div class="w-72">
-  <l-combobox
-    label="Country"
-    value="fr"
-    disabled
-  >
-    <datalist>
-      <option value="fr">France</option>
-      <option value="de">Germany</option>
-    </datalist>
-  </l-combobox>
+  <l-form-field>
+    <label>Time zone</label>
+    <l-combobox
+      value="paris"
+      disabled
+    >
+      <datalist>
+        <option value="paris">Europe/Paris</option>
+        <option value="tokyo">Asia/Tokyo</option>
+      </datalist>
+    </l-combobox>
+  </l-form-field>
 </div>

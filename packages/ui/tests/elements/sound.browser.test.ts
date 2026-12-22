@@ -12,6 +12,7 @@ import '../../src/html/elements/rating/index.js';
 import '../../src/html/elements/segmented-control/index.js';
 import '../../src/html/elements/select/index.js';
 import '../../src/html/elements/slider/index.js';
+import '../../src/html/elements/popover/index.js';
 import '../../src/html/elements/sticky-bar/index.js';
 import '../../src/html/elements/tabs/index.js';
 import '../../src/html/elements/tag/index.js';
@@ -929,6 +930,19 @@ describe('The interface speaking on its own', () => {
 
     expect(await heard()).toEqual([]);
     window.scrollTo(0, 0);
+  });
+
+  it('stays silent when an l-popover opens and closes', async () => {
+    await mount(`
+      <button id="preview">Preview</button>
+      <l-popover for="preview" style="--show-duration: 0ms; --hide-duration: 0ms">Detail</l-popover>
+    `);
+    const hidden = waitForEvent($('l-popover'), 'after-hide', 3000);
+    await userEvent.click(page.getByText('Preview'));
+    await userEvent.click(page.getByText('Preview'));
+    await hidden;
+
+    expect(await heard()).toEqual([]);
   });
 
   it('stays silent while a tooltip comes and goes on hover', async () => {

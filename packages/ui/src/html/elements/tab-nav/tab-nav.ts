@@ -163,19 +163,13 @@ export class TabNav extends LuxenElement {
     this._initialized = true;
     this._nav = nav;
 
-    // A real element, not the list's ::before: Safari drops the transition of
-    // an anchored pseudo-element some of the time.
-    // https://bugs.webkit.org/show_bug.cgi?id=332060
-    const indicatorClass = cls('tab-nav-indicator');
-    if (!nav.querySelector(`:scope > .${indicatorClass}`)) {
-      const indicator = document.createElement('span');
-      indicator.className = indicatorClass;
-      indicator.setAttribute('aria-hidden', 'true');
-      nav.prepend(indicator);
-    }
+    this._ensureIndicator(nav);
 
     nav.addEventListener('click', this._onClick);
-    this._mutationObserver = new MutationObserver(() => this._track());
+    this._mutationObserver = new MutationObserver(() => {
+      this._ensureIndicator(nav);
+      this._track();
+    });
     this._mutationObserver.observe(nav, {
       childList: true,
       subtree: true,
@@ -191,6 +185,24 @@ export class TabNav extends LuxenElement {
 
     this._track();
     this._followHash();
+  }
+
+  /**
+   * A real element, not the list's `::before`: Safari drops the transition of an
+   * anchored pseudo-element some of the time.
+   * https://bugs.webkit.org/show_bug.cgi?id=332060
+   *
+   * After the list, never before: a framework hydrating server-rendered markup
+   * pairs its nodes by position, and a span in first place makes it recreate the
+   * list. A trailing one is dropped, then put back by the mutation observer.
+   */
+  private _ensureIndicator(nav: HTMLElement) {
+    const className = cls('tab-nav-indicator');
+    if (nav.querySelector(`:scope > .${className}`)) return;
+    const indicator = document.createElement('span');
+    indicator.className = className;
+    indicator.setAttribute('aria-hidden', 'true');
+    nav.append(indicator);
   }
 
   private _teardown() {

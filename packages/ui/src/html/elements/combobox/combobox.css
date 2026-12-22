@@ -128,3 +128,45 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅻🅾🅰🅳🅸🅽🅶  (spinner in the control, row under the options)
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+/* The spinner takes the chevron's square and glyph size, so the input keeps
+   its width while the options load. */
+:host([loading]) .chevron::before {
+  display: none;
+}
+
+.chevron > * {
+  --size: var(--l-form-control-icon-size);
+}
+
+/* A sibling of the listbox, like the "no results" message: it stays in view
+   under a long list that scrolls. */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  color: var(--l-color-text-tertiary);
+}
+
+/* Forced colors repaint every background: a glyph drawn as a masked background
+   vanishes, and so does the tint of the active option. */
+@media (forced-colors: active) {
+  :is(.chevron, .clear-button)::before,
+  .option[data-current]::after {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  .option[aria-selected='true'] {
+    outline: var(--l-focus-ring-width) solid Highlight;
+    outline-offset: calc(var(--l-focus-ring-width) * -1);
+  }
+}

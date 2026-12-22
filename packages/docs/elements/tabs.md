@@ -1,5 +1,5 @@
 ---
-description: 'Switches between panels of content, one at a time, with enclosed and line variants, full width, disabled tabs and searchable panels. A progressive custom element.'
+description: 'Switches between panels of content, one at a time, with enclosed and line variants, vertical tabs, disabled tabs and searchable panels. A progressive custom element.'
 outline: deep
 ---
 
@@ -11,6 +11,10 @@ import tabsDefaultValue from '../.vitepress/examples/tabs/TabsDefaultValue.html?
 import tabsLineColors from '../.vitepress/examples/tabs/TabsLineColors.html?raw'
 import tabsDisabled from '../.vitepress/examples/tabs/TabsDisabled.html?raw'
 import tabsPanelFocus from '../.vitepress/examples/tabs/TabsPanelFocus.html?raw'
+import tabsVertical from '../.vitepress/examples/tabs/TabsVertical.html?raw'
+import tabsBadge from '../.vitepress/examples/tabs/TabsBadge.html?raw'
+import tabsForm from '../.vitepress/examples/tabs/TabsForm.html?raw'
+import tabsOverflow from '../.vitepress/examples/tabs/TabsOverflow.html?raw'
 import tabsHiddenUntilFound from '../.vitepress/examples/tabs/TabsHiddenUntilFound.html?raw'
 </script>
 
@@ -35,7 +39,7 @@ Add `variant="enclosed"` for a pill-shaped tablist with a sliding background ind
 
 ### Line variant
 
-Add `variant="line"` for a tablist with a sliding underline indicator.
+Add `variant="line"`, the default, for a tablist with a sliding underline indicator.
 
 <ComponentWrapper :html="tabsLine" />
 
@@ -49,6 +53,8 @@ Hovering a tab reveals a subtle pill behind its label, detached from the bottom 
 - `--hover-color`, `--hover-inset`: the hover pill, and its gap.
 - `--indicator-color`, `--indicator-thickness`: the active underline.
 - `--track-color`, `--track-thickness`: the static bottom border.
+
+Set them on the tablist, the first child, when a panel holds an element that reads the same names (`l-segmented-control`, a nested `l-tabs`): a CSS custom property set on `l-tabs` reaches the panels too.
 
 <ComponentWrapper :html="tabsLineColors" />
 
@@ -68,9 +74,20 @@ Add `full-width` to stretch tabs across the container.
 <<< @/.vitepress/examples/tabs/TabsFullWidth.html [HTML]
 :::
 
-### Default active tab
+### Vertical
 
-Set `value="1"` to activate a specific tab on load (0-based index). Mark that tab with `aria-selected="true"` so it is styled as selected before the script loads.
+Add `orientation="vertical"` to stack the tabs beside the open panel.
+
+<ComponentWrapper vertical :html="tabsVertical" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tabs/TabsVertical.html [HTML]
+:::
+
+### Selected tab
+
+Give each tab a `value`, and set `value` on `l-tabs` to the one to open. A tab without a `value` answers to its index, from `0`. Mark the same tab with `aria-selected="true"` so it is styled as selected before the script loads.
 
 <ComponentWrapper :html="tabsDefaultValue" />
 
@@ -85,7 +102,8 @@ Add `disabled` to a tab button to take it out of play:
 
 - arrow keys, `Home` and `End` skip it;
 - a click or `value` cannot select it;
-- it never shows the hover pill.
+- it never shows the hover pill;
+- disabled while selected, it hands over to the next enabled tab.
 
 `aria-disabled="true"` behaves identically. Reach for it only when the native attribute is out of reach (a framework binding).
 
@@ -133,6 +151,57 @@ Dropping the stop on a panel that opens with text would send a keyboard user pas
 
 The check runs again whenever a panel's content changes, so a panel filled after mount (a framework rendering into it once its data lands) is treated the same as one present in the initial markup. A `tabindex` you write on a panel yourself is left alone.
 
+## Examples
+
+### Icon and counter
+
+A tab can hold an icon and a badge beside its label.
+
+<ComponentWrapper :html="tabsBadge" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tabs/TabsBadge.html [HTML]
+:::
+
+### Form in the panels
+
+Fields keep their value when another tab opens, and a tab never submits the form around it.
+
+<ComponentWrapper vertical :html="tabsForm" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tabs/TabsForm.html [HTML]
+:::
+
+### Many tabs
+
+Tabs that do not fit stay on one line and scroll; the selected one is brought into view.
+
+<ComponentWrapper :html="tabsOverflow" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tabs/TabsOverflow.html [HTML]
+:::
+
+### Keep the tab in the URL
+
+Listen to `tab-change` to store the selected tab, and set `value` to open it again.
+
+```js
+const tabs = document.querySelector('l-tabs');
+const url = new URL(location.href);
+
+tabs.value = url.searchParams.get('tab') ?? 'account';
+
+tabs.addEventListener('tab-change', (event) => {
+  url.searchParams.set('tab', event.value);
+  history.replaceState(null, '', url);
+});
+```
+
 ## Accessibility
 
 ### Criteria
@@ -145,12 +214,14 @@ Follows the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) w
   { Category: 'Roles and names', Check: 'Selection exposed', Description: 'The selected tab carries `aria-selected=&quot;true&quot;`, the others `aria-selected=&quot;false&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Vertical orientation exposed', Description: '`aria-orientation` on the tablist follows the `orientation` attribute', Note: 'It tells a screen reader user which arrow keys to press', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Inactive panels hidden', Description: 'They carry the `hidden` attribute: out of sight, out of the tab order and out of the accessibility tree', WCAG: '[WCAG 1.3.2](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 10.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.8)' },
-  { Category: 'Focus and keyboard', Check: 'One Tab stop for the tablist', Description: 'Tab enters on the selected tab and the arrow keys reach the others, through the browser’s [`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/) where supported, a roving tabindex elsewhere', Note: 'A disabled tab is never the entry point, so the tablist always keeps one', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Category: 'Focus and keyboard', Check: 'One Tab stop for the tablist', Description: 'Tab enters on the selected tab and the arrow keys reach the others, through the browser’s [`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/) where supported, a roving tabindex elsewhere', Note: 'When the selected tab is disabled, the next enabled one takes over, so the tablist always keeps an entry point', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Panel reachable with `Tab`', Description: 'A panel takes `tabindex=&quot;0&quot;` unless its first content is already focusable, per the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#wai-ariaroles,states,andproperties)', Note: 'Decided again whenever the panel content changes; a `tabindex` written by hand is left alone', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)', Details: 'panel' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'A tab draws an outline inside its box, a focused panel one around it, both via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Category: 'Focus and keyboard', Check: 'Arrow keys move between tabs', Description: '`ArrowRight` and `ArrowLeft` (`ArrowDown` and `ArrowUp` when vertical) focus and select the next or previous tab, wrapping at the ends; `Home` and `End` go to the first and last', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'activation' },
+  { Category: 'Focus and keyboard', Check: 'Arrow keys move between tabs', Description: '`ArrowRight` and `ArrowLeft` (`ArrowDown` and `ArrowUp` when vertical) focus and select the next or previous tab, wrapping at the ends; `Home` and `End` go to the first and last', Note: 'In a right-to-left page `ArrowLeft` goes to the next tab; with Alt, Ctrl or Meta, the key stays with the browser', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'activation' },
   { Category: 'Focus and keyboard', Check: 'Disabled tabs skipped', Description: 'Arrow keys, `Home` and `End` pass over tabs with `disabled` or `aria-disabled=&quot;true&quot;`, and a click cannot select them', Note: 'The [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) keeps a disabled tab focusable instead; here selection follows focus, so focusing it would select it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Category: 'Display', Check: 'Selected tab marked by more than color', Description: 'A 2px underline in the `line` variant, a raised pill in the `enclosed` variant, on top of the darker label', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Category: 'Display', Check: 'Tabs reflow in a 320px-wide screen', Description: 'The tablist scrolls sideways on one line instead of widening the page, and brings the focused or selected tab into view', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Category: 'Display', Check: 'Selected tab marked by more than color', Description: 'A 2px line on the edge of the tab in the `line` variant, a ringed pill in the `enclosed` variant, on top of the darker label', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Category: 'Display', Check: 'Selected tab contrast passes', Description: 'The underline and the ring of the pill reach 3:1 on the surface around them', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Category: 'Display', Check: 'Text contrast passes', Description: 'Selected and unselected labels reach 4.5:1 on their background, in both variants', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'A tab is `--l-size-control-xl` tall, 44px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Category: 'Display', Check: 'Reduced motion respected', Description: 'The indicator moves and the hover fill appears in 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
@@ -160,11 +231,11 @@ Follows the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) w
   { Check: 'Name the tablist', Description: 'Put `aria-labelledby` on the first child when a visible heading introduces the tabs, else an `aria-label`', Note: 'Two sets of tabs on a page are told apart by their names', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'name' },
   { Check: 'Label every tab', Description: 'Use visible text, or an `aria-label` when the tab shows only an icon', Note: 'The tab’s name is also the name of its panel', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'label' },
   { Check: 'Disable a tab with `disabled`', Description: 'Put the native attribute on the `<button>`; `aria-disabled=&quot;true&quot;` behaves the same', Note: 'Its panel cannot be opened, so content that everyone needs does not belong there', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Don’t add ARIA yourself', Description: 'Leave `role`, `id`, `tabindex`, `aria-controls` and `aria-labelledby` to the custom element', Note: 'It overwrites them when it upgrades, and updates `aria-selected` and the tab stop on every selection' },
+  { Check: 'Don’t add ARIA yourself', Description: 'Leave `role`, `tabindex`, `aria-controls` and `aria-labelledby` to the custom element', Note: 'It writes them when it upgrades, and updates `aria-selected` and the tab stop on every selection; an `id` of yours is kept' },
   { Check: 'Freeze with `inert`, not `disabled`', Description: 'Put `inert` on the tablist `div` to stop tab switching', Note: '`l-tabs` has no host-level `disabled` attribute', Code: 'freeze' },
   { Check: 'Fill the panels up front', Description: 'Render every panel’s content before its tab is selected', Note: 'Arrow keys select each tab they pass, so a panel that loads on selection makes every key press wait, per the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#decidingwhentomakeselectionautomaticallyfollowfocus)' },
-  { Check: 'Fit the tabs in a 320px-wide screen', Description: 'Use few tabs, with short labels', Note: 'The tablist stays on one line and neither wraps nor scrolls: tabs that do not fit widen the page', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
-  { Check: 'Stack a vertical tablist yourself', Description: 'With `orientation=&quot;vertical&quot;`, lay the first child out as a column in your own CSS', Note: 'The attribute only sets `aria-orientation` and switches the arrow keys to `ArrowDown` and `ArrowUp`; the stylesheet keeps the tabs in a row' },
+  { Check: 'Prefer few tabs, with short labels', Description: 'Tabs that do not fit scroll out of sight', Note: 'No scrollbar shows: a tab cut at the edge is the only sign of the ones after it' },
+  { Check: 'Don’t show a closed panel with CSS', Description: 'A `display` on a panel (`flex`, `grid`) beats the `hidden` attribute that closes it; put the layout on an element inside the panel', Note: 'Tailwind’s base styles already guard against it' },
 ]">
 
 <template #panel>
@@ -234,8 +305,8 @@ Showing another panel is not a [change of context](https://www.w3.org/WAI/WCAG22
 <KeyboardTable :data="[
   { Key: 'Tab', Description: 'Into the tablist: focuses the selected tab. From a tab: moves to the active panel, or straight to its first control when the panel opens with one' },
   { Key: 'Shift + Tab', Description: 'From the panel, moves back to the selected tab' },
-  { Key: 'ArrowRight', Description: 'Focuses and selects the next enabled tab, wrapping to the first (horizontal orientation)' },
-  { Key: 'ArrowLeft', Description: 'Focuses and selects the previous enabled tab, wrapping to the last (horizontal orientation)' },
+  { Key: 'ArrowRight', Description: 'Focuses and selects the next enabled tab, wrapping to the first (horizontal orientation; the previous one in a right-to-left page)' },
+  { Key: 'ArrowLeft', Description: 'Focuses and selects the previous enabled tab, wrapping to the last (horizontal orientation; the next one in a right-to-left page)' },
   { Key: 'ArrowDown', Description: 'Focuses and selects the next enabled tab, wrapping to the first (vertical orientation)' },
   { Key: 'ArrowUp', Description: 'Focuses and selects the previous enabled tab, wrapping to the last (vertical orientation)' },
   { Key: 'Home', Description: 'Focuses and selects the first enabled tab' },
@@ -278,7 +349,7 @@ import 'luxen-ui/tabs';
   { property: '--indicator-thickness', target: 'button[aria-selected=true]', side: 'start', at: 'bottom-start' },
   { property: '--indicator-color', target: 'button[aria-selected=true]', side: 'start', at: 'bottom', dy: 18 },
   { property: '--track-thickness', target: '[role=tablist]', side: 'end', at: 'bottom-end' },
-  { property: '--track-color', target: 'button:last-child', side: 'end', at: 'bottom', dy: 18 },
+  { property: '--track-color', target: 'button:last-of-type', side: 'end', at: 'bottom', dy: 18 },
 ]">
 <l-tabs variant="line"><div><button aria-selected="true">Profile</button><button>Password</button><button>Billing</button></div><div class="p-4 text-sm text-secondary">Your profile.</div><div class="p-4 text-sm text-secondary">Your password.</div><div class="p-4 text-sm text-secondary">Your invoices.</div></l-tabs>
 </CssPropertiesFigure>

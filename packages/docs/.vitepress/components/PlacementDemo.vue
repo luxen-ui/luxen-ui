@@ -51,7 +51,7 @@ const previewing = computed(() => hovered.value && hovered.value !== placement.v
 const flipped = computed(() => side.value && side.value !== placement.value.split('-')[0]);
 
 function panel() {
-  return host.value?.shadowRoot?.querySelector('[part="body"]') ?? null;
+  return host.value?.shadowRoot?.querySelector('[popover]') ?? null;
 }
 
 /** Read the side from the rendered boxes: the element reports none for a tooltip. */

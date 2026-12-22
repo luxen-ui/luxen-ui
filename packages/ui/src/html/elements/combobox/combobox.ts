@@ -1,5 +1,6 @@
 import { html, nothing, unsafeCSS } from 'lit';
-import type { TemplateResult } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
+import { html as staticHtml } from 'lit/static-html.js';
 import { property, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { Placement } from '../../shared/placement.js';
@@ -7,15 +8,21 @@ import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-e
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { DatalistObserverController } from '../../shared/controllers/datalist-observer.js';
+import { FormLabelsController } from '../../shared/controllers/form-labels.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, uniqueId } from '../../registry.js';
+import { staticTag } from '../../static-tag.js';
+import { ShowEvent } from '../../events/show.js';
+import { HideEvent } from '../../events/hide.js';
 import { adoptRichContentStyles, richOptionLabel } from '../../shared/rich-option.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
 import suffixStyles from '../../shared/styles/select-item-suffix.styles.js';
 import pickerCoreStyles from '../../shared/styles/picker-core.styles.js';
 import rawStyles from './combobox.css?inline';
+// Registers the spinner shown while `loading`.
+import '../spinner/index.js';
 import { ComboboxChangeEvent, ComboboxInputEvent } from './events.js';
 export { ComboboxChangeEvent, ComboboxInputEvent } from './events.js';
 
@@ -31,6 +38,8 @@ export interface ComboboxItem {
   /** Plain text used for filtering and the input display. */
   label: string;
   disabled: boolean;
+  /** Authored `selected` attribute — seeds the initial value. */
+  selected: boolean;
   /** Rich inner markup (from a non-empty `<option>`), projected into the row. */
   html?: string;
 }
@@ -69,18 +78,23 @@ interface ComboboxEventMap {
  * </l-combobox>
  * ```
  *
- * @event change - Fired when an option is selected, or with `allow-custom` when typed text is committed (Enter, or leaving the field). Bubbles. Not cancelable. Properties: `value: string`.
+ * @event change - Fired when the user changes the value: an option is selected, the field is cleared, or with `allow-custom` typed text is committed (Enter, or leaving the field). Not fired when the value stays the same. Bubbles. Not cancelable. Properties: `value: string`.
  * @event input - Fired as the user types, and when they clear the text. Bubbles. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
  * @event show - Fired before the list opens. Cancelable.
  * @event hide - Fired before the list closes. Cancelable.
  *
+ * @slot prefix - An icon or short text before the input.
+ *
  * @csspart combobox - The host wrapper.
  * @csspart control - The input control row (input + clear + chevron).
  * @csspart input - The text input.
+ * @csspart clear - The clear button.
+ * @csspart chevron - The chevron that opens and closes the list.
  * @csspart panel - The floating popover panel.
  * @csspart listbox - The options container.
  * @csspart option - Each option row.
  * @csspart empty - The "no results" message.
+ * @csspart loading - The "Loading" row shown under the options while `loading`.
  *
  * @cssproperty [--height=var(--l-form-control-height)] - Control height. The clear button and the chevron
  *   each take a square of this height (borders excluded), so their hit area and spacing follow it.
@@ -142,7 +156,15 @@ export class Combobox extends LuxenFormAssociatedElement {
   // re-read it so the input tracks the options it was given.
   private _options = new DatalistObserverController(this, () => this._syncItems());
 
-  /** Selected value (the chosen option's `value`). */
+  // A `<label for>` or an `l-form-field` names the host, not the shadow input:
+  // copy the labels' text onto the input and the listbox. A stopgap until
+  // Reference Target is Baseline: see FormLabelsController.
+  private _labels = new FormLabelsController(this);
+
+  /**
+   * Selected value: the chosen option's `value`, or the typed text with `allow-custom`. Without it,
+   * an `<option selected>` sets the initial value.
+   */
   @property({ reflect: true })
   accessor value = '';
 
@@ -150,7 +172,11 @@ export class Combobox extends LuxenFormAssociatedElement {
   @property()
   accessor placeholder = '';
 
-  /** Accessible label for the input. */
+  /**
+   * Accessible name of the input and its listbox. Leave it empty to take the name from a
+   * `<label for>` pointing at the element, a `<label>` wrapping it, or the label of its `l-form-field`;
+   * set, it wins over them.
+   */
   @property()
   accessor label = '';
 
@@ -164,25 +190,34 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   /**
    * Accept a typed value that matches no option. Enter or leaving the field
-   * commits the text; text naming an option (case, accents and surrounding
-   * spaces aside) selects that option.
+   * commits the text, without its surrounding spaces; text naming an option
+   * (case and accents aside) selects that option.
    */
   @property({ type: Boolean, reflect: true, attribute: 'allow-custom' })
   accessor allowCustom = false;
 
   /**
-   * Wrap the matching substring of each option in `<mark>` — the label of a
-   * plain option, the title and description of a rich one.
+   * Options are being fetched: a spinner takes the place of the chevron, and the open list shows a
+   * "Loading" row and is marked `aria-busy`. The options already there stay selectable.
    */
-  @property({ type: Boolean })
-  accessor highlight = true;
+  @property({ type: Boolean, reflect: true })
+  accessor loading = false;
+
+  /** Nothing is filtered: every option of the `<datalist>` is shown, for a server that filters. */
+  @property({ type: Boolean, reflect: true, attribute: 'no-filter' })
+  accessor noFilter = false;
+
+  /** Don't mark the part of each option that matches the typed text. */
+  @property({ type: Boolean, reflect: true, attribute: 'no-highlight' })
+  accessor noHighlight = false;
 
   /** Panel placement relative to the control. */
   @property()
   accessor placement: Placement = 'bottom-start';
 
-  /** Override the option filter. `(item, query) => boolean`. */
-  filter: ComboboxFilter = defaultFilter;
+  /** Override the option filter. `(item, query) => boolean`. Setting it filters the list again. */
+  @property({ attribute: false })
+  accessor filter: ComboboxFilter = defaultFilter;
 
   @state() private accessor _open = false;
   @state() private accessor _query = '';
@@ -195,6 +230,23 @@ export class Combobox extends LuxenFormAssociatedElement {
    */
   private _edited = false;
 
+  /**
+   * The label last shown for `value`: a search that replaces the options may
+   * drop the chosen one, and the input must go on naming it.
+   */
+  private _known: { value: string; label: string } | null = null;
+
+  /** Whether an `<option selected>` may still set the initial value. */
+  private _seedable = true;
+
+  /** Message set with `setCustomValidity()`, kept until it is cleared, as on a native field. */
+  private _customError = '';
+
+  /** The name of the input and the listbox: `label`, else the associated `<label>` elements. */
+  private get _name(): string {
+    return this.label || this._labels.text;
+  }
+
   private get _controlEl() {
     return this.shadowRoot?.querySelector<HTMLElement>('.control') ?? null;
   }
@@ -205,22 +257,72 @@ export class Combobox extends LuxenFormAssociatedElement {
     return this.shadowRoot?.querySelector<HTMLInputElement>('.input') ?? null;
   }
 
+  override get validationTarget() {
+    return this._inputEl ?? undefined;
+  }
+
+  // An `l-form-field` lists its hint and error on the host as it goes: the
+  // input, which is what gets focus, has to follow.
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-describedby'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-describedby') this.requestUpdate();
+  }
+
   override connectedCallback() {
     super.connectedCallback();
+    // First connection only: moved in the page, the element would otherwise
+    // take its current value as the one a form reset restores.
+    if (!this.hasUpdated) this._defaultFormValue = this.value;
+    if (this.value) this._seedable = false;
     // Sync rather than plain-read: the observer is disconnected while detached,
     // so options may have been re-labelled behind our back and the input — which
     // holds its own text, not a render of `_items` — would stay on the old one.
     this._syncItems();
-    this._defaultFormValue = this.value;
     this._syncFormValue(this.value);
+    this.addEventListener('click', this._onHostClick);
+    this.addEventListener('invalid', this._onInvalid);
   }
 
-  override updated(changed: Map<string, unknown>) {
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener('click', this._onHostClick);
+    this.removeEventListener('invalid', this._onInvalid);
+    // The browser closes the popover of a removed element: follow it, or the
+    // element comes back believing its list is open.
+    if (this._open) this._close();
+  }
+
+  override willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('value') && this.value) this._seedable = false;
+    if (!this._open) return;
+    if (this.disabled) this._close();
+    else if (changed.has('filter') || changed.has('noFilter')) this._reanchorActive(changed);
+    else if (changed.has('value') && !this._edited) this._activateSelected();
+  }
+
+  /**
+   * Keep the active option when the filter changes, if the new one still lets it
+   * through: a filter written inline is a new function at each render of the page.
+   */
+  private _reanchorActive(changed: PropertyValues<this>) {
+    const filter = changed.get('filter') ?? this.filter;
+    const noFilter = changed.get('noFilter') ?? this.noFilter;
+    const before = noFilter ? this._items : this._items.filter((i) => filter(i, this._query));
+    const active = before[this._nav.activeIndex];
+    this._nav.setActive(active ? this._filtered.indexOf(active) : -1);
+  }
+
+  override updated(changed: PropertyValues<this>) {
     if (changed.has('value')) {
       this._syncFormValue(this.value);
-      this._updateValidity();
-      if (!this._open) this._resetDisplay();
+      if (!this._open || !this._edited) this._resetDisplay();
     }
+    if (changed.has('value') || changed.has('required')) this._updateValidity();
+    this._syncDescription();
   }
 
   override formResetCallback() {
@@ -229,11 +331,45 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._nav.reset();
     super.formResetCallback();
     this._resetDisplay();
+    this.requestUpdate();
   }
 
   override formStateRestoreCallback(state: string) {
     this.value = state;
     this._syncFormValue(state);
+  }
+
+  /** Focuses the input, without opening the list. */
+  override focus(options?: FocusOptions) {
+    this._inputEl?.focus(options);
+  }
+
+  /** A click on its `<label>` reaches the element itself: focus the input, as for a native field. */
+  private _onHostClick = (e: Event) => {
+    if (e.composedPath()[0] === this) this.focus();
+  };
+
+  /**
+   * A form that refused to submit it shows the field as invalid. `checkValidity()`
+   * does too, unlike with `:user-invalid`: it fires the same `invalid` event as a
+   * submit, with nothing to tell them apart. `validity` reads the state silently.
+   */
+  private _onInvalid = () => {
+    this.hasInteracted = true;
+    this.requestUpdate();
+  };
+
+  /**
+   * Point the input at the elements the host's `aria-describedby` lists. An
+   * IDREF cannot leave the shadow root; ARIA element reflection can (outwards).
+   */
+  private _syncDescription() {
+    const input = this._inputEl;
+    if (!input) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const ids = this.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+    const elements = ids.map((id) => id && root.getElementById?.(id)).filter((el) => !!el);
+    input.ariaDescribedByElements = elements.length ? elements : null;
   }
 
   // --- Items (read from the light-DOM <datalist>) ---
@@ -245,7 +381,13 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._items = opts.map((o) => {
       const rich = o.childElementCount > 0;
       const label = richOptionLabel(o);
-      return { value: o.value, label, disabled: o.disabled, html: rich ? o.innerHTML : undefined };
+      return {
+        value: o.value,
+        label,
+        disabled: o.disabled,
+        selected: o.hasAttribute('selected'),
+        html: rich ? o.innerHTML : undefined,
+      };
     });
     adoptRichContentStyles(this.shadowRoot, this._items);
   }
@@ -268,6 +410,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     const displayed = this._inputEl?.value;
     const untouched = displayed === undefined || displayed === this._labelForValue(this.value);
     this._readItems();
+    this._seedFromSelected();
     if (!this._open) {
       if (untouched) this._resetDisplay();
       return;
@@ -275,11 +418,31 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._nav.setActive(active ? this._filtered.findIndex((i) => i.value === active.value) : -1);
   }
 
+  /**
+   * Take the initial value from `<option selected>`, as `l-select` does, unless
+   * a value was set or the user has acted. Options parsed or rendered after the
+   * element connected still count.
+   */
+  private _seedFromSelected() {
+    if (!this._seedable || this.value) return;
+    const selected = this._items.find((i) => i.selected);
+    if (!selected) return;
+    this.value = selected.value;
+    this._defaultFormValue = selected.value;
+  }
+
   private _labelForValue(value: string): string {
-    return this._items.find((i) => i.value === value)?.label ?? (this.allowCustom ? value : '');
+    const label = this._items.find((i) => i.value === value)?.label;
+    if (label !== undefined) {
+      this._known = { value, label };
+      return label;
+    }
+    if (this._known?.value === value) return this._known.label;
+    return this.allowCustom ? value : '';
   }
 
   private get _filtered(): ComboboxItem[] {
+    if (this.noFilter) return this._items;
     return this._items.filter((i) => this.filter(i, this._query));
   }
 
@@ -292,15 +455,22 @@ export class Combobox extends LuxenFormAssociatedElement {
   // --- Validity ---
 
   private _updateValidity() {
-    if (this.required && !this.value) {
-      this.setValidity(
-        { valueMissing: true },
-        this._localize.term('selectOption'),
-        this._inputEl ?? undefined,
-      );
-    } else {
+    const valueMissing = this.required && !this.value;
+    if (!valueMissing && !this._customError) {
       this.setValidity({});
+      return;
     }
+    this.setValidity(
+      { valueMissing, customError: !!this._customError },
+      this._customError || this._localize.term('selectOption'),
+    );
+  }
+
+  /** Set a custom validity message. Pass `''` to clear. */
+  override setCustomValidity(message: string): void {
+    this._customError = message;
+    this._updateValidity();
+    this.requestUpdate();
   }
 
   // --- Open / close ---
@@ -309,67 +479,112 @@ export class Combobox extends LuxenFormAssociatedElement {
   show() {
     if (this._open || this.disabled) return;
     this._readItems();
-    if (!this.dispatchEvent(new Event('show', { cancelable: true }))) return;
+    if (!this.dispatchEvent(new ShowEvent())) return;
     this._open = true;
     // Pre-activate the chosen option so a screen reader announces the current
-    // selection when the list opens (only when not actively filtering).
-    if (this.value && !this._query) {
-      this._nav.setActive(this._filtered.findIndex((i) => i.value === this.value));
-    }
-    this.updateComplete.then(() => {
+    // selection when the list opens (only when not actively filtering, nor
+    // when the user has just emptied the text).
+    if (!this._query && !this._edited) this._activateSelected();
+    document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
+    void this.updateComplete.then(() => {
       const panel = this._panelEl;
-      panel?.showPopover?.();
+      // Closed again, or removed, in the meantime.
+      if (!this._open || !panel || panel.matches(':popover-open')) return;
+      panel.showPopover();
       this._floating.startPositioning({
         placement: this.placement,
         distance: 4,
         minWidth: 'trigger',
         fitViewport: true,
       });
+      this._scrollToActive();
+      // Once more when the panel took its final height.
+      setTimeout(() => this._scrollToActive());
     });
   }
 
   /** Closes the list of options and puts the input back to the selected option's label. Does nothing when a listener cancels the `hide` event. */
   hide() {
     if (!this._open) return;
-    if (!this.dispatchEvent(new Event('hide', { cancelable: true }))) return;
+    if (!this.dispatchEvent(new HideEvent())) return;
+    this._close();
+  }
+
+  /** Close without asking: the element was disabled or removed, or `hide` was let through. */
+  private _close() {
     this._open = false;
     // The input goes back to the value's label: a query left behind would
     // filter the next opening by text that is no longer there.
     this._query = '';
     this._nav.reset();
+    this._nav.keyboard = false;
     const panel = this._panelEl;
-    if (panel?.matches?.(':popover-open')) panel.hidePopover?.();
+    if (panel?.matches(':popover-open')) panel.hidePopover();
     this._floating.stopPositioning();
+    document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
     this._resetDisplay();
+  }
+
+  /**
+   * An outside press closes a list opened by script while the input is not
+   * focused. With focus, leaving the input does it, after committing the text.
+   */
+  private _onDocumentPointerDown = (e: PointerEvent) => {
+    if (this.shadowRoot?.activeElement || e.composedPath().includes(this)) return;
+    this.hide();
+  };
+
+  /** Make the chosen option the active one, or none when it is not in the list. */
+  private _activateSelected() {
+    this._nav.setActive(
+      this.value ? this._filtered.findIndex((i) => i.value === this.value && !i.disabled) : -1,
+    );
+  }
+
+  /** Scroll the list, and only the list, to the active option. */
+  private _scrollToActive() {
+    const row = this.shadowRoot?.querySelector<HTMLElement>('.option[aria-selected="true"]');
+    const list = row?.parentElement;
+    if (!row || !list) return;
+    const top = row.offsetTop - list.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight)
+      list.scrollTop = bottom - list.clientHeight;
   }
 
   // --- Selection ---
 
-  /** `refocus: false` when focus is already leaving (blur), so it is not pulled back. */
-  private _commit(item: ComboboxItem, refocus = true) {
-    if (item.disabled) return;
-    this.value = item.value;
+  /**
+   * Take `value` as chosen by the user and close the list. `change` fires only
+   * when the value changes, as on a native field.
+   */
+  private _setValue(value: string, label = value) {
+    const changed = value !== this.value;
+    this.value = value;
+    this._known = { value, label };
     this._query = '';
-    this.hasInteracted = true;
     this._edited = false;
+    this._seedable = false;
+    this.hasInteracted = true;
     const input = this._inputEl;
-    if (input) input.value = item.label;
-    this._syncFormValue(this.value);
+    if (input) input.value = label;
+    this._syncFormValue(value);
     this._updateValidity();
-    this.dispatchEvent(new ComboboxChangeEvent(this.value));
+    if (changed) this.dispatchEvent(new ComboboxChangeEvent(value));
     this.hide();
-    if (refocus) input?.focus();
   }
 
-  private _commitActiveOrCustom() {
-    const filtered = this._filtered;
-    const active = this._nav.activeIndex;
-    if (active >= 0 && filtered[active]) {
-      this._commit(filtered[active]);
-      return;
-    }
-    const input = this._inputEl;
-    if (this.allowCustom && input) this._commitText(input.value);
+  private _commit(item: ComboboxItem) {
+    if (!item.disabled) this._setValue(item.value, item.label);
+  }
+
+  /** Enter: the active option, else the text as it stands. Untouched text has nothing to commit: just close. */
+  private _commitActiveOrText() {
+    const active = this._filtered[this._nav.activeIndex];
+    if (active) this._commit(active);
+    else if (this._edited) this._commitText();
+    else this.hide();
   }
 
   /**
@@ -387,47 +602,37 @@ export class Combobox extends LuxenFormAssociatedElement {
   }
 
   /**
-   * Commit typed text (`allow-custom`): the option it names, else the text
-   * itself as a custom value. Shared by Enter and blur so both resolve the same
-   * text to the same value. The text of a disabled option commits nothing, and
-   * no `change` fires when the value stays the same.
+   * Commit the text the user edited. Shared by Enter and blur, so both resolve
+   * the same text to the same value: emptied, it clears the value; with
+   * `allow-custom`, it selects the option it names, else becomes the value.
+   * The text of a disabled option commits nothing. Returns whether the text was
+   * dealt with, and the list asked to close.
    */
-  private _commitText(text: string, refocus = true) {
+  private _commitText(): boolean {
+    if (!this._edited) return false;
+    const text = this._inputEl?.value.trim() ?? '';
+    if (!text) {
+      this._setValue('');
+      return true;
+    }
+    if (!this.allowCustom) return false;
     const match = this._optionForText(text);
-    if (match?.disabled || (match ? match.value : text) === this.value) {
+    if (match?.disabled) {
       this.hide();
       this._resetDisplay();
-      return;
-    }
-    if (match) {
-      this._commit(match, refocus);
-      return;
-    }
-    this.value = text;
-    this._query = '';
-    this._edited = false;
-    this._syncFormValue(this.value);
-    this._updateValidity();
-    this.dispatchEvent(new ComboboxChangeEvent(this.value));
-    this.hide();
-  }
-
-  /**
-   * On blur, `allow-custom` keeps what the user typed, as Enter would, instead
-   * of reverting it. Nothing is committed unless the user edited the text, nor
-   * when it is blank: emptying the text is not taken as clearing the selection
-   * — the clear button and Escape do that.
-   */
-  private _commitTextOnBlur() {
-    const text = this._inputEl?.value ?? '';
-    if (!this._edited || !text.trim()) return;
-    this._commitText(text, false);
+    } else if (match) this._commit(match);
+    else if (text === this.value) this._setValue(text, this._labelForValue(text));
+    else this._setValue(text);
+    return true;
   }
 
   private _clear() {
     const hadText = Boolean(this._inputEl?.value);
+    const hadValue = Boolean(this.value);
     this.value = '';
     this._query = '';
+    this._edited = false;
+    this._seedable = false;
     this._nav.reset();
     if (this._inputEl) this._inputEl.value = '';
     this._syncFormValue('');
@@ -436,38 +641,76 @@ export class Combobox extends LuxenFormAssociatedElement {
     // native search field: a host following the query through `input` must see
     // it go back to ''. `input` comes before `change`, as on the platform.
     if (hadText) this.dispatchEvent(new ComboboxInputEvent(''));
-    this.dispatchEvent(new ComboboxChangeEvent(''));
+    if (hadValue) this.dispatchEvent(new ComboboxChangeEvent(''));
     this._inputEl?.focus();
   }
 
   // --- Keyboard (navigation delegated to ListboxNavController) ---
 
   private _onKeyDown = (e: KeyboardEvent) => {
-    // Arrow Up/Down move aria-activedescendant. Home/End are left to the input's
-    // text cursor (APG editable combobox).
-    if (this._nav.onKeyDown(e)) return;
+    // The key belongs to the IME: Enter accepts its text, the arrows move in
+    // its own list.
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      this._onArrow(e);
+      return;
+    }
     switch (e.key) {
       case 'Enter':
         if (this._open) {
           e.preventDefault();
-          this._commitActiveOrCustom();
+          this._commitActiveOrText();
         }
         break;
       case 'Escape':
-        if (this._open) {
-          e.preventDefault();
-          this.hide();
-        } else if (this.value || this._inputEl?.value) {
-          this._clear();
-        }
+        if (!this._open && !this.value && !this._inputEl?.value) break;
+        // Used here: an enclosing dialog, drawer or popover stays open.
+        e.preventDefault();
+        e.stopPropagation();
+        if (this._open) this.hide();
+        else this._clear();
         break;
       case 'Tab':
-        if (this._open && this._nav.activeIndex >= 0) this._commitActiveOrCustom();
+        // An option the arrow keys reached, not one the mouse rests on.
+        if (this._open && this._nav.keyboard && this._nav.activeIndex >= 0)
+          this._commitActiveOrText();
         break;
       default:
         break;
     }
   };
+
+  /**
+   * Arrow Up/Down move `aria-activedescendant`. Home/End, and an arrow with
+   * Shift, Ctrl or ⌘, are left to the text cursor (APG editable combobox).
+   */
+  private _onArrow(e: KeyboardEvent) {
+    if (e.shiftKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey) {
+      // Like a native select: Alt+Down opens the list, Alt+Up closes it.
+      e.preventDefault();
+      if (e.key === 'ArrowDown') this.show();
+      // Closing puts the value's label back: keep the typed text first, as leaving the field does.
+      else if (this._open && !this._commitText()) this.hide();
+      return;
+    }
+    if (!this._open) {
+      // Open on the chosen option when there is one, else on the first or last.
+      this.show();
+      if (!this._open) {
+        e.preventDefault();
+        return;
+      }
+      if (this._nav.activeIndex >= 0) {
+        e.preventDefault();
+        this._nav.keyboard = true;
+        this.requestUpdate();
+        return;
+      }
+      if (e.key === 'ArrowUp') this._nav.activeIndex = this._filtered.length;
+    }
+    this._nav.onKeyDown(e);
+  }
 
   private _onInput = (e: Event) => {
     // Swallow the inner <input>'s native `input`: it is composed, so it would
@@ -478,6 +721,8 @@ export class Combobox extends LuxenFormAssociatedElement {
     e.stopPropagation();
     this._query = (e.target as HTMLInputElement).value;
     this._edited = true;
+    this._seedable = false;
+    this._nav.keyboard = false;
     this._nav.reset();
     if (!this._open) this.show();
     this.dispatchEvent(
@@ -486,6 +731,8 @@ export class Combobox extends LuxenFormAssociatedElement {
   };
 
   private _onControlPointerDown = (e: PointerEvent) => {
+    // A right-click asks for the context menu (paste), not for the list.
+    if (e.button !== 0) return;
     // Toggle on clicking the control chrome (not while typing).
     if ((e.target as HTMLElement).closest('.clear-button')) {
       // Keep focus in the input. Where a click does not focus a button (Safari),
@@ -521,31 +768,43 @@ export class Combobox extends LuxenFormAssociatedElement {
     const next = e.relatedTarget as Node | null;
     if (next && this.shadowRoot?.contains(next)) return;
     this.hasInteracted = true;
-    if (this.allowCustom) this._commitTextOnBlur();
+    this._commitText();
     this._updateValidity();
     this.hide();
+    this.requestUpdate();
   };
 
   // --- Render ---
 
   private _highlight(label: string): TemplateResult | string {
-    return this.highlight ? highlightText(label, this._query) : label;
+    return this.noHighlight ? label : highlightText(label, this._query);
   }
 
   private _highlightRich(markup: string): string {
-    return this.highlight ? this._richHighlighter.highlight(markup, this._query) : markup;
+    return this.noHighlight ? markup : this._richHighlighter.highlight(markup, this._query);
+  }
+
+  /** Decorative: the "Loading" text and the live region carry the state. */
+  private _renderSpinner() {
+    const spinner = staticTag('spinner');
+    return staticHtml`<${spinner} aria-hidden="true"></${spinner}>`;
   }
 
   override render() {
     const filtered = this._filtered;
     const activeId = this._nav.activeDescendant;
     const activeIndex = this._nav.activeIndex;
-    const invalid = this.required && !this.value && this.hasInteracted;
+    const invalid =
+      this.hasInteracted && ((this.required && !this.value) || Boolean(this._customError));
+    // While loading, an empty list is not yet a "no results": announce the
+    // fetch instead, then the count once the options arrive.
     const status = !this._open
       ? ''
-      : filtered.length === 0
-        ? this._localize.term('noResults')
-        : `${filtered.length} ${this._localize.term('suggestions')}`;
+      : this.loading
+        ? this._localize.term('loading')
+        : filtered.length === 0
+          ? this._localize.term('noResults')
+          : this._localize.term('resultCount', filtered.length);
 
     return html`
       <div
@@ -568,7 +827,7 @@ export class Combobox extends LuxenFormAssociatedElement {
             spellcheck="false"
             .placeholder=${this.placeholder}
             ?disabled=${this.disabled}
-            aria-label=${this.label || nothing}
+            aria-label=${this._name || nothing}
             aria-autocomplete="list"
             aria-haspopup="listbox"
             aria-expanded=${this._open ? 'true' : 'false'}
@@ -584,6 +843,7 @@ export class Combobox extends LuxenFormAssociatedElement {
               this.withClear && (this.value || this._query)
                 ? html`<button
                     class="clear-button"
+                    part="clear"
                     type="button"
                     tabindex="-1"
                     aria-label=${this._localize.term('clear')}
@@ -593,8 +853,10 @@ export class Combobox extends LuxenFormAssociatedElement {
             }
             <span
               class="chevron"
+              part="chevron"
               aria-hidden="true"
-            ></span>
+              >${this.loading ? this._renderSpinner() : nothing}</span
+            >
           </span>
         </div>
 
@@ -609,7 +871,8 @@ export class Combobox extends LuxenFormAssociatedElement {
             part="listbox"
             role="listbox"
             id=${this._listId}
-            aria-label=${this.label || this._localize.term('suggestions')}
+            aria-label=${this._name || this._localize.term('suggestions')}
+            aria-busy=${this.loading ? 'true' : nothing}
             data-nav=${this._nav.keyboard ? 'keyboard' : 'pointer'}
             @pointermove=${this._nav.onPointerMove}
             @pointerleave=${this._nav.onPointerLeave}
@@ -635,20 +898,28 @@ export class Combobox extends LuxenFormAssociatedElement {
             )}
           </ul>
           ${
-            filtered.length === 0
+            this.loading
               ? html`<div
-                  class="empty"
-                  part="empty"
+                  class="loading"
+                  part="loading"
                 >
-                  ${this._localize.term('noResults')}
+                  ${this._renderSpinner()} ${this._localize.term('loading')}
                 </div>`
-              : nothing
+              : filtered.length === 0
+                ? html`<div
+                    class="empty"
+                    part="empty"
+                  >
+                    ${this._localize.term('noResults')}
+                  </div>`
+                : nothing
           }
         </div>
 
         <div
           class=${cls('visually-hidden')}
           aria-live="polite"
+          aria-atomic="true"
         >
           ${status}
         </div>

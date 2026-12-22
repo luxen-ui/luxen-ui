@@ -115,13 +115,21 @@ function topOf(name: string, offset = 48): number {
 }
 
 describe('l-tab-nav draws its indicator with a real element', () => {
-  it('inserts one hidden indicator before the list', async () => {
+  it('inserts one hidden indicator after the list, which hydration expects first', async () => {
     await mount();
     const indicators = nav().querySelectorAll('.l-tab-nav-indicator');
 
     expect(indicators).toHaveLength(1);
     expect(indicators[0].getAttribute('aria-hidden')).toBe('true');
-    expect(indicators[0].nextElementSibling).toBe(nav().querySelector('ul'));
+    expect(nav().firstElementChild).toBe(nav().querySelector('ul'));
+    expect(indicators[0].previousElementSibling).toBe(nav().querySelector('ul'));
+  });
+
+  it('puts the indicator back when a framework drops it while hydrating', async () => {
+    await mount();
+    nav().querySelector('.l-tab-nav-indicator')!.remove();
+
+    await vi.waitFor(() => expect(nav().querySelectorAll('.l-tab-nav-indicator')).toHaveLength(1));
   });
 
   it('sets up when its nav arrives after the element, as a framework renders it', async () => {
@@ -142,8 +150,8 @@ describe('l-tab-nav draws its indicator with a real element', () => {
   it('keeps an indicator already in the markup instead of adding a second', async () => {
     host = document.createElement('div');
     host.innerHTML = markup().replace(
-      '<ul>',
-      '<span class="l-tab-nav-indicator" aria-hidden="true"></span><ul>',
+      '</ul>',
+      '</ul><span class="l-tab-nav-indicator" aria-hidden="true"></span>',
     );
     document.body.append(host);
     await settle();

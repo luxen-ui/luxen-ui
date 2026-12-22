@@ -371,7 +371,7 @@ export class NumberInput extends LuxenElement {
 
 // Types `addEventListener('change', …)` as `NumberInputChangeEvent` on this element
 // (the global event map can't be augmented for the colliding name `change`).
-// See the Tabs interface in tabs.ts for the full rationale and the gotchas.
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
 export interface NumberInput {
   addEventListener<K extends keyof NumberInputEventMap>(
     type: K,

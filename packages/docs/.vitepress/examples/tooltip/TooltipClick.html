@@ -1,12 +1,17 @@
-<button
-  id="tooltip-click"
-  class="l-button"
->
-  Click me
-</button>
+<div class="flex items-center gap-2">
+  12 GB of 15 GB used
+  <button
+    id="tooltip-quota"
+    class="l-button"
+    data-icon-only
+    aria-label="About the storage quota"
+  >
+    <l-icon name="lucide:info"></l-icon>
+  </button>
+</div>
 <l-tooltip
-  for="tooltip-click"
+  for="tooltip-quota"
   trigger="click"
 >
-  Click-triggered tooltip
+  Deleted files count for 30 days
 </l-tooltip>

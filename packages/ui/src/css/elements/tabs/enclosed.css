@@ -11,21 +11,26 @@
 
   l-tabs[variant='enclosed'] {
     & > :first-child {
+      /* The ring marks the selected tab: the pill alone is 1.1:1 against the
+         track, and WCAG 1.4.11 asks for 3:1. The control border only reaches
+         2.1:1 on the dark track. */
+      --_ring-color: light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+
       background: var(--l-color-bg-fill-neutral-subtle);
       border-radius: var(--l-radius-lg);
       padding: var(--l-spacing-1);
       gap: var(--l-spacing-1);
       box-shadow: inset 0 0 0 1px var(--l-color-divider);
+    }
 
-      &::before {
-        background: var(--l-color-surface);
-        border-radius: var(--l-radius-md);
-        box-shadow:
-          0 1px 3px 0 rgb(0 0 0 / 0.08),
-          0 1px 2px -1px rgb(0 0 0 / 0.08);
-        inset-block: var(--l-spacing-1);
-        z-index: 0;
-      }
+    & > :first-child::before,
+    & > :first-child > .l-tabs-indicator {
+      background: var(--indicator-color, var(--l-color-surface));
+      border-radius: var(--l-radius-md);
+      box-shadow:
+        inset 0 0 0 1px var(--_ring-color),
+        0 1px 3px 0 rgb(0 0 0 / 0.08),
+        0 1px 2px -1px rgb(0 0 0 / 0.08);
     }
 
     & > :first-child button {
@@ -36,16 +41,35 @@
     }
   }
 
+  l-tabs[variant='enclosed'][orientation='vertical'] > :first-child {
+    align-self: start;
+  }
+
+  @supports not (anchor-name: --tabs-selected) {
+    l-tabs[variant='enclosed'] > :first-child button[aria-selected='true'] {
+      background: var(--indicator-color, var(--l-color-surface));
+      box-shadow: inset 0 0 0 1px var(--_ring-color);
+    }
+  }
+
   /* Forced colors repaint every background with Canvas, which would erase the
      pill — the one cue of the selected tab. System colors are kept as written,
      so paint the pill and its label with the selection pair. */
   @media (forced-colors: active) {
-    l-tabs[variant='enclosed'] > :first-child::before {
+    l-tabs[variant='enclosed'] > :first-child::before,
+    l-tabs[variant='enclosed'] > :first-child > .l-tabs-indicator {
       background: Highlight;
     }
 
     l-tabs[variant='enclosed'] > :first-child button[aria-selected='true'] {
+      /* Otherwise the browser paints a Canvas box behind the text, on top of
+         the pill, and the label cannot be read on it. */
+      forced-color-adjust: none;
       color: HighlightText;
+
+      &:focus-visible {
+        outline-color: HighlightText;
+      }
     }
   }
 }

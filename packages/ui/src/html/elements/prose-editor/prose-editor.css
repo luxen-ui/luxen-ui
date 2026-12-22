@@ -36,7 +36,7 @@
   inline-size: 100%;
 }
 
-:host([disabled]) {
+:host(:disabled) {
   opacity: 0.5;
   pointer-events: none;
 }

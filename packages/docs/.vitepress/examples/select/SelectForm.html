@@ -1,0 +1,47 @@
+<form
+  class="flex w-80 flex-col gap-4"
+  onsubmit="event.preventDefault()"
+>
+  <l-form-field>
+    <label>Shipping country</label>
+    <l-select
+      required
+      searchable
+      name="country"
+      placeholder="Select a country…"
+    >
+      <datalist>
+        <option value="fr">France</option>
+        <option value="de">Germany</option>
+        <option value="it">Italy</option>
+        <option value="es">Spain</option>
+      </datalist>
+    </l-select>
+    <p class="l-error">Select the country we ship to.</p>
+  </l-form-field>
+  <l-form-field>
+    <label>Delivery options</label>
+    <l-select
+      multiple
+      name="options"
+      placeholder="None"
+    >
+      <datalist>
+        <option
+          value="gift"
+          selected
+        >
+          Gift wrap
+        </option>
+        <option value="signature">Signature on delivery</option>
+        <option value="weekend">Weekend delivery</option>
+      </datalist>
+    </l-select>
+  </l-form-field>
+  <button
+    class="l-button self-end"
+    data-variant="primary"
+  >
+    Continue
+  </button>
+</form>

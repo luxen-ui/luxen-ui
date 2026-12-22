@@ -13,14 +13,40 @@ import comboboxCustom from '../.vitepress/examples/combobox/ComboboxCustom.html?
 import comboboxRich from '../.vitepress/examples/combobox/ComboboxRich.html?raw'
 import comboboxRichSuffix from '../.vitepress/examples/combobox/ComboboxRichSuffix.html?raw'
 import comboboxDisabled from '../.vitepress/examples/combobox/ComboboxDisabled.html?raw'
+import comboboxServer from '../.vitepress/examples/combobox/ComboboxServer.html?raw'
+import comboboxPrefix from '../.vitepress/examples/combobox/ComboboxPrefix.html?raw'
+import comboboxForm from '../.vitepress/examples/combobox/ComboboxForm.html?raw'
 import comboboxFilter from '../.vitepress/examples/combobox/ComboboxFilter.html?raw'
 
-// `filter` is a JS property — set it for the Custom filter demo once the element is defined
-// (a value set before the upgrade is overwritten by the class field).
+// Server search demo: a simulated request answers each search.
+const CUSTOMERS = [
+  ['northwind', 'Northwind Bakery'],
+  ['harbor', 'Harbor Dental Clinic'],
+  ['alpine', 'Alpine Cycling Club'],
+  ['lumen', 'Lumen Print Studio'],
+  ['orchard', 'Orchard Street School'],
+]
+
 onMounted(async () => {
-  await customElements.whenDefined('l-combobox')
-  const el = document.getElementById('demo-combobox-filter')
-  if (el) el.filter = titleAndDescriptionFilter
+  const filtered = document.getElementById('demo-combobox-filter')
+  if (filtered) filtered.filter = titleAndDescriptionFilter
+
+  const server = document.getElementById('demo-combobox-server')
+  let latest = 0
+  const search = (text) => {
+    const id = ++latest
+    server.loading = true
+    setTimeout(() => {
+      if (id !== latest) return
+      const found = CUSTOMERS.filter(([, name]) => name.toLowerCase().includes(text.toLowerCase()))
+      server
+        .querySelector('datalist')
+        .replaceChildren(...found.map(([id, name]) => new Option(name, id)))
+      server.loading = false
+    }, 800)
+  }
+  server?.addEventListener('show', () => search(''))
+  server?.addEventListener('input', (event) => search(event.value))
 })
 </script>
 
@@ -33,34 +59,54 @@ Picks an option by typing to narrow its list.
 ::: code-group
 
 ```html [HTML]
-<l-combobox
-  label="Country"
-  name="country"
-  placeholder="Search a country…"
->
-  <datalist>
-    <option value="us">United States</option>
-    <option value="fr">France</option>
-    <option value="de">Germany</option>
-  </datalist>
-</l-combobox>
+<l-form-field>
+  <label>Country</label>
+  <l-combobox
+    name="country"
+    placeholder="Search a country…"
+  >
+    <datalist>
+      <option value="us">United States</option>
+      <option value="fr">France</option>
+      <option value="de">Germany</option>
+    </datalist>
+  </l-combobox>
+</l-form-field>
 ```
 
 :::
 
-Options are authored as a native `<datalist>` of `<option>` — the same authoring surface as [`<select>`](/elements/select).
+## When to use it
+
+| The user…                                                          | Use                                 |
+| ------------------------------------------------------------------ | ----------------------------------- |
+| picks one option and knows its name, or types a value of their own | Combobox                            |
+| picks from a short list they need to read first                    | [Select](/elements/select)          |
+| picks several options                                              | [Select](/elements/select#multiple) |
+| runs an action or goes to a page                                   | [Command](/elements/command)        |
 
 ## Options
 
 ### Basic
 
-Author the choices as `<option>` inside a `<datalist>`. `label` names the input; `name` submits the chosen `value`.
+Write the choices as `<option>` in a `<datalist>`: the form submits the chosen `value` under `name`. Add `selected` to an option, or set `value`, to start with a choice.
 
 <ComponentWrapper :html="comboboxDefault" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/combobox/ComboboxDefault.html [HTML]
+:::
+
+### Prefix
+
+An icon or a short text can sit before the input.
+
+<ComponentWrapper :html="comboboxPrefix" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/combobox/ComboboxPrefix.html [HTML]
 :::
 
 ### Clearable
@@ -95,10 +141,10 @@ Add `allow-custom` to accept a typed value that matches no option.
 
 Enter or leaving the field (a click elsewhere, Tab) commits the typed text as `value` and fires `change`:
 
-- **Option name**: text that names an option, ignoring case, accents and surrounding spaces, selects that option.
+- **Option name**: text that names an option, ignoring case and accents, selects that option.
 - **Disabled option**: its label commits nothing.
 - **Same value**: no `change` fires.
-- **Emptied text**: leaving the field keeps the selection. Clear it with the clear button or Escape.
+- **Surrounding spaces**: they are removed.
 
 <ComponentWrapper :html="comboboxCustom" />
 
@@ -151,7 +197,7 @@ Native `disabled` attribute.
 
 ### Custom filter
 
-By default options are matched case- and accent-insensitively (every space-separated keyword must appear). Override the `filter` property — `(item, query) => boolean` — for `startsWith`, fuzzy, or remote-driven filtering.
+By default options are matched case- and accent-insensitively (every space-separated keyword must appear). Override the `filter` property — `(item, query) => boolean` — for `startsWith` or fuzzy matching. For a search done by a server, see [Server search](#server-search).
 
 The default filter only reads the label (a rich option's title). To search the description too, match against the text of `item.html` — the match is then highlighted in the description as well. Try a capital or a continent:
 
@@ -179,9 +225,42 @@ combobox.filter = (item, query) =>
 
 :::
 
+### Server search
+
+Add `no-filter` to show the options as the server returns them, and set `loading` during each request. Search when the list opens (`show`) as well as when the text changes (`input`), or it opens on the results of the previous search.
+
+<ComponentWrapper :html="comboboxServer" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/combobox/ComboboxServer.html [HTML]
+
+```js [JS]
+const combobox = document.querySelector('l-combobox');
+let latest;
+
+async function search(value) {
+  latest = value;
+  combobox.loading = true;
+  const url = `/api/customers?search=${encodeURIComponent(value)}`;
+  const customers = await fetch(url).then((response) => response.json());
+  // An older request that answers late.
+  if (value !== latest) return;
+  combobox
+    .querySelector('datalist')
+    .replaceChildren(...customers.map(({ id, name }) => new Option(name, id)));
+  combobox.loading = false;
+}
+
+combobox.addEventListener('show', () => search(''));
+combobox.addEventListener('input', ({ value }) => search(value));
+```
+
+:::
+
 ### Match highlight
 
-The part of each option that matches the query is wrapped in `<mark>`. Theme it with two form-control tokens, or set the `highlight` property to `false` to turn it off.
+The part of each option that matches the query is wrapped in `<mark>`. Theme it with two form-control tokens, or add `no-highlight` to turn it off.
 
 ::: code-group
 
@@ -209,6 +288,19 @@ option.label = 'Français';
 
 :::
 
+## Examples
+
+### Required field in a form
+
+An empty field shows its error when the user leaves it or submits the form. `checkValidity()` shows it too: read `validity.valid` to test the field without showing anything.
+
+<ComponentWrapper :html="comboboxForm" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/combobox/ComboboxForm.html [HTML]
+:::
+
 ## Accessibility
 
 ### Criteria
@@ -217,22 +309,24 @@ Follows the APG [combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/comb
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Combobox and listbox roles exposed', Description: 'The input has `role=&quot;combobox&quot;` and `aria-autocomplete=&quot;list&quot;`; each option has `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Roles and names', Check: 'Listbox named after the field', Description: 'The list takes the text of `label`, else a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Input and list named after the field', Description: 'The input and the list take the text of the field’s `<label>`, or of `label`; with neither, the list alone is named by a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: '`aria-expanded` on the input follows the list, and `aria-controls` points at it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Active option exposed', Description: 'The input points at it with `aria-activedescendant`, and the option carries `aria-selected=&quot;true&quot;`', Note: 'Keyboard focus never leaves the input, so typing keeps working while the arrow keys move in the list', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'active' },
   { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required field left empty gets `aria-invalid=&quot;true&quot;` once the user has left it', Note: 'The form then reports “Please select an option.” on the input, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required field left empty gets `aria-invalid=&quot;true&quot;` once the user has left it or submitted the form, and so does an error set with `setCustomValidity()`', Note: 'The form then reports “Please select an option.” on the input, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Category: 'Roles and names', Check: 'Hint and error read with the field', Description: 'The input is described by the elements the host lists in `aria-describedby`: in an `<l-form-field>`, its `.l-hint`, then its `.l-error` while the field is invalid', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Category: 'Roles and names', Check: 'Clear button named', Description: 'The `with-clear` button is a `<button>` named “Clear”, in the page’s language', Note: 'It is out of the Tab order: from the keyboard, `Escape` on the closed field clears it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The field border takes the focus color; once the arrow keys move in the list, the active option draws a ring inside its row', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Category: 'Focus and keyboard', Check: 'Tab leaves the open list', Description: '`Tab` selects the active option if there is one, closes the list and moves to the next field', WCAG: '[WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)' },
-  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 Suggestions”, or “No results”, each time the list is filtered', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Details: 'status' },
+  { Category: 'Focus and keyboard', Check: 'Tab leaves the open list', Description: '`Tab` selects the option reached with the arrow keys, if any, closes the list and moves to the next field', WCAG: '[WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)' },
+  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 results”, or “No results”, when the list opens and each time it is filtered; “Loading” while `loading`, then the count', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Details: 'status' },
   { Category: 'Motion', Check: 'Reduced motion respected', Description: 'The list opens and the chevron turns without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'List taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; the options that do not fit scroll inside the list', Note: 'The panel is fixed to the viewport, so the page cannot scroll it into view, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
+  { Category: 'Display', Check: 'Icons visible in forced colors', Description: 'In a high contrast theme, the chevron, the clear button and the check mark take the text color, and the active option gets an outline', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'An option is at least `--l-menu-item-min-height` tall, 36px by default; the clear button and the chevron are squares as tall as the field, 34px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Category: 'Display', Check: 'Text contrast passes', Description: 'A rich option’s description keeps at least 4.5:1 against the row, hovered or not, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Set `label`, also when the combobox sits in an `<l-form-field>`', Note: 'The input lives in a shadow root: a `<label>` in the page cannot name it', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
-  { Check: 'Show the label on the page', Description: 'Put the same text in a visible `<label>` or heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)', Code: 'visible-label' },
+  { Check: 'Label the field', Description: 'Use a `<label>`, in an `<l-form-field>` or with `for`; with no visible label, set `label`', Note: '`label` wins over a `<label>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
+  { Check: 'Show the label on the page', Description: 'With `label`, put the same text in a visible heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
   { Check: 'Don’t use the placeholder as a label', Description: 'It disappears as soon as the user types, and its color is lighter than the value’s', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
   { Check: 'Write option suffixes as words', Description: 'A `.l-select-item-suffix` is read with its option: write “12 members”, not “12”', Note: 'Give a decorative image in an option an empty `alt`' },
 ]">
@@ -253,20 +347,7 @@ A sighted user sees the list shrink while typing. A screen reader user hears the
 
 <template #label>
 
-`<l-form-field>` links its `<label>` to the `<l-combobox>` element, but the element that takes focus and carries the role is the `<input>` inside its shadow root, and an `id` reference [cannot cross a shadow boundary](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The element copies `label` into an `aria-label` on that input instead.
-
-For the same reason, an `.l-hint` or `.l-error` of the form field is shown but not announced with the input.
-
-</template>
-
-<template #visible-label>
-
-```html
-<l-form-field>
-  <label>Country</label>
-  <l-combobox label="Country">…</l-combobox>
-</l-form-field>
-```
+A `<label for>`, or the one `<l-form-field>` links, names the `<l-combobox>` element, but the element that takes focus and carries the role is the `<input>` inside its shadow root, and an `id` reference [cannot cross a shadow boundary](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes#reflected_element_reference_scope). The element copies the label's text, or `label`, into an `aria-label` on that input and on the list, and updates it when the label changes.
 
 </template>
 
@@ -276,12 +357,13 @@ For the same reason, an `.l-hint` or `.l-error` of the form field is shown but n
 
 <KeyboardTable :data="[
   { Key: 'ArrowDown', Description: 'Opens the list and makes the first option active, or the selected one if there is one; then moves to the next option (wraps, skips disabled options)' },
-  { Key: 'ArrowUp', Description: 'Opens the list on the last option; then moves to the previous option (wraps, skips disabled options)' },
+  { Key: 'ArrowUp', Description: 'Opens the list and makes the last option active, or the selected one if there is one; then moves to the previous option (wraps, skips disabled options)' },
+  { Key: 'Alt + ArrowDown / Alt + ArrowUp', Description: 'Opens the list without moving in it / closes it, treating the typed text as when leaving the field' },
   { Key: 'Any printable character', Description: 'Types in the input, opens the list and filters it' },
-  { Key: 'Enter', Description: 'Selects the active option and closes the list. With `allow-custom` and no active option, keeps the typed text as the value' },
-  { Key: 'Escape', Description: 'Closes the list and puts the selected value’s text back. When the list is already closed, clears the field' },
+  { Key: 'Enter', Description: 'Selects the active option and closes the list. With no active option: clears the value if the text was emptied, or with `allow-custom` keeps the typed text as the value' },
+  { Key: 'Escape', Description: 'Closes the list and puts the selected value’s text back. When the list is already closed, clears the field; on an empty field, left to the page (an enclosing dialog closes)' },
   { Key: 'Home / End', Description: 'Move the text cursor to the start or the end of the input' },
-  { Key: 'Tab', Description: 'Selects the active option if there is one, closes the list and moves focus to the next element. With `allow-custom`, typed text is kept as the value' },
+  { Key: 'Tab', Description: 'Selects the option reached with the arrow keys, if any, closes the list and moves focus to the next element. Emptied text clears the value; with `allow-custom`, typed text is kept as the value' },
 ]" />
 
 ## API reference
@@ -307,6 +389,10 @@ import 'luxen-ui/combobox';
 ### Events
 
 <ApiTable element="combobox" section="events" />
+
+### Slots
+
+<ApiTable element="combobox" section="slots" />
 
 ### CSS parts
 

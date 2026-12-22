@@ -5,8 +5,9 @@ import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/select/index.js';
+import { Select as SelectClass } from '../../src/html/elements/select/select.js';
 import type { Select } from '../../src/html/elements/select/select.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
 import { emulateReducedMotion } from './support/media.js';
@@ -114,13 +115,12 @@ describe('A user can open, search, and select', () => {
 });
 
 describe('A host page can follow what the user searches', () => {
-  it('hears a single `input` per keystroke, carrying the typed query', async () => {
+  it('hears one `search` per keystroke, carrying the typed query, and no `input`', async () => {
     const el = await mount(FIXTURE);
     const seen: Array<{ value?: string; isComposing?: boolean }> = [];
-    el.addEventListener('input', (e) => {
-      const { value, isComposing } = e as Event & { value?: string; isComposing?: boolean };
-      seen.push({ value, isComposing });
-    });
+    el.addEventListener('search', ({ value, isComposing }) => seen.push({ value, isComposing }));
+    let inputs = 0;
+    host.addEventListener('input', () => inputs++);
     await userEvent.click(trigger());
     await userEvent.keyboard('fr');
     await settle(el);
@@ -128,6 +128,7 @@ describe('A host page can follow what the user searches', () => {
       { value: 'f', isComposing: false },
       { value: 'fr', isComposing: false },
     ]);
+    expect(inputs).toBe(0);
   });
 });
 
@@ -209,7 +210,7 @@ describe('Search is opt-in (off by default)', () => {
   it('navigates and selects by keyboard without a search box', async () => {
     const el = await mount(PLAIN);
     await userEvent.click(trigger());
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
     await settle(el);
     expect(el.value).toBe('fr');
   });
@@ -531,7 +532,7 @@ describe('Accessibility', () => {
       await userEvent.click(trigger());
       await userEvent.keyboard('fr');
       await settle(el);
-      expect(status.textContent.trim()).toBe('1 Suggestions');
+      expect(status.textContent.trim()).toBe('1 result');
       await userEvent.keyboard('zzz');
       await settle(el);
       expect(status.textContent.trim()).toBe('No results');
@@ -557,7 +558,7 @@ describe('Accessibility', () => {
       el.querySelector('datalist')!.append(new Option('France', 'fr'), new Option('Germany', 'de'));
       el.loading = false;
       await settle(el);
-      expect(status.textContent.trim()).toBe('2 Suggestions');
+      expect(status.textContent.trim()).toBe('2 results');
     });
 
     it('hides the spinners from assistive tech: the "Loading" text names the state', async () => {
@@ -685,7 +686,7 @@ describe('Accessibility', () => {
     it('selects the active option with Space when the list has no search box (WCAG 2.1.1 / RGAA 7.3)', async () => {
       const el = await mount(PLAIN);
       await userEvent.click(trigger());
-      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard(' ');
       await settle(el);
       expect(el.value).toBe('fr');
@@ -875,4 +876,526 @@ describe('The list opens without animation under reduced motion', () => {
     expect(getComputedStyle(panel).transitionDuration).not.toContain('0.12s');
     expect(parseFloat(getComputedStyle(panel).transitionDuration)).toBe(0);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Form participation
+// ---------------------------------------------------------------------------
+
+const COUNTRIES = `
+  <datalist>
+    <option value="us">United States</option>
+    <option value="fr">France</option>
+    <option value="de">Germany</option>
+  </datalist>
+`;
+const TAGS = `
+  <datalist>
+    <option value="design" selected>Design</option>
+    <option value="dev" selected>Development</option>
+    <option value="qa">QA</option>
+  </datalist>
+`;
+
+const inShadow = (el: Select, selector: string) =>
+  el.shadowRoot!.querySelector<HTMLElement>(selector)!;
+const isShown = (el: Select) => inShadow(el, '.panel').matches(':popover-open');
+const option = (name: string) => page.getByRole('option', { name });
+const formData = () => new FormData(host.querySelector('form')!);
+
+describe('A form always holds the current selection', () => {
+  it('gives a `change` listener the new value', async () => {
+    const el = await mount(
+      `<form><l-select name="country" label="Country">${COUNTRIES}</l-select></form>`,
+    );
+    let seen: FormDataEntryValue | null = null;
+    host.addEventListener('change', () => (seen = formData().get('country')));
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(option('France'));
+    expect(seen).toBe('fr');
+  });
+
+  it('holds a value set by the page right away', async () => {
+    const el = await mount(
+      `<form><l-select name="country" label="Country">${COUNTRIES}</l-select></form>`,
+    );
+    el.value = 'de';
+    expect(formData().get('country')).toBe('de');
+  });
+
+  it('submits several values under a `name` set later, and nothing without a name', async () => {
+    const el = await mount(`<form><l-select multiple label="Tags">${TAGS}</l-select></form>`);
+    expect([...formData()]).toEqual([]);
+    el.name = 'tags';
+    await settle(el);
+    expect(formData().getAll('tags')).toEqual(['design', 'dev']);
+  });
+
+  it('restores several values from the entries the browser saved', async () => {
+    const el = await mount(`<l-select multiple name="tags" label="Tags">${COUNTRIES}</l-select>`);
+    const saved = new FormData();
+    saved.append('tags', 'us');
+    saved.append('tags', 'de');
+    el.formStateRestoreCallback(saved);
+    expect(el.value).toEqual(['us', 'de']);
+  });
+
+  it('fires no `change` when the current option is picked again', async () => {
+    const el = await mount(`<l-select value="fr" label="Country">${COUNTRIES}</l-select>`);
+    let changes = 0;
+    el.addEventListener('change', () => changes++);
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(option('France'));
+    expect(changes).toBe(0);
+    expect(trigger().element().getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('Validity follows the field', () => {
+  it('follows `required` set or removed later', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    el.required = true;
+    await settle(el);
+    expect(el.checkValidity()).toBe(false);
+    expect(el.validationMessage).toBe('Please select an option.');
+    el.required = false;
+    await settle(el);
+    expect(el.checkValidity()).toBe(true);
+  });
+
+  it('is not met by the empty option', async () => {
+    const el = await mount(`
+      <l-select required label="Country">
+        <datalist><option value="">None</option><option value="fr">France</option></datalist>
+      </l-select>`);
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(option('None'));
+    expect(el.checkValidity()).toBe(false);
+  });
+
+  it('keeps a custom message until the page clears it', async () => {
+    const el = await mount(`<l-select value="fr" label="Country">${COUNTRIES}</l-select>`);
+    el.setCustomValidity('Not available');
+    el.reportValidity();
+    el.value = 'de';
+    await settle(el);
+    expect(el.validationMessage).toBe('Not available');
+    expect(trigger().element().getAttribute('aria-invalid')).toBe('true');
+    el.setCustomValidity('');
+    await settle(el);
+    expect(el.checkValidity()).toBe(true);
+    expect(trigger().element().hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  const FIELD = (attrs = '') => `
+    <l-form-field>
+      <label>Country</label>
+      <l-select required ${attrs}>${COUNTRIES}</l-select>
+      <p class="l-error">Pick a country</p>
+    </l-form-field>`;
+  const field = () => host.querySelector<HTMLElement & { invalid: boolean }>('l-form-field')!;
+
+  it('hides the error of its form field as soon as an option is picked', async () => {
+    const el = await mount(FIELD());
+    el.reportValidity();
+    expect(field().invalid).toBe(true);
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(option('France'));
+    expect(field().invalid).toBe(false);
+  });
+
+  it('shows no error while the user is still searching', async () => {
+    const el = await mount(FIELD('searchable'));
+    await userEvent.click(trigger());
+    await userEvent.keyboard('f');
+    await settle(el);
+    expect(field().invalid).toBe(false);
+  });
+});
+
+describe('A disabled select cannot be changed', () => {
+  it('leaves nothing to reach with Tab', async () => {
+    const el = await mount(`
+      <l-select disabled with-clear multiple label="Tags">${TAGS}</l-select>
+      <input aria-label="Next field" />`);
+    await tabInto(host);
+    expect(document.activeElement).toBe(
+      page.getByRole('textbox', { name: 'Next field' }).element(),
+    );
+    expect(el.value).toEqual(['design', 'dev']);
+  });
+
+  it('closes its list when it becomes disabled', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    await userEvent.click(trigger());
+    await settle(el);
+    el.disabled = true;
+    await settle(el);
+    expect(isShown(el)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Upgrade, late options, moves in the page
+// ---------------------------------------------------------------------------
+
+describe('The value survives what a framework does to the element', () => {
+  it('takes a `value` and a `filter` set before the element is defined', async () => {
+    host = document.createElement('div');
+    host.innerHTML = `<x-late-select label="Country">${COUNTRIES}</x-late-select>`;
+    document.body.append(host);
+    const el = host.firstElementChild as Select;
+    const filter = () => true;
+    Object.assign(el, { value: 'fr', filter });
+    customElements.define('x-late-select', class extends SelectClass {});
+    await settle(el);
+    expect(el.value).toBe('fr');
+    expect(el.filter).toBe(filter);
+    expect(inShadow(el, '.value-text').textContent).toContain('France');
+  });
+
+  it('follows the `value` attribute', async () => {
+    const el = await mount(`<l-select value="fr" label="Country">${COUNTRIES}</l-select>`);
+    el.setAttribute('value', 'de');
+    expect(el.value).toBe('de');
+  });
+
+  it('pre-selects an option that arrives later, unless a value was set', async () => {
+    const el = await mount(`<l-select label="Country"></l-select>`);
+    el.innerHTML = `<datalist><option value="fr" selected>France</option></datalist>`;
+    await settle(el);
+    expect(el.value).toBe('fr');
+    el.value = '';
+    el.querySelector('datalist')!.append(new Option('Spain', 'es'));
+    await settle(el);
+    expect(el.value).toBe('');
+  });
+
+  it('keeps its value and its reset value when moved', async () => {
+    const el = await mount(`
+      <form><l-select name="country" label="Country">
+        <datalist><option value="us" selected>US</option><option value="fr">France</option></datalist>
+      </l-select></form>`);
+    const form = host.querySelector('form')!;
+    el.value = '';
+    form.append(el);
+    expect(el.value).toBe('');
+    el.value = 'fr';
+    form.append(el);
+    form.reset();
+    expect(el.value).toBe('us');
+  });
+
+  it('comes back closed when removed while open', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    await userEvent.click(trigger());
+    await settle(el);
+    el.remove();
+    host.append(el);
+    await settle(el);
+    expect(trigger().element().getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(trigger());
+    await settle(el);
+    expect(isShown(el)).toBe(true);
+  });
+});
+
+describe('An empty option stands for no value', () => {
+  it('is shown when nothing else is chosen', async () => {
+    const el = await mount(`
+      <l-select value="fr" label="Country" placeholder="Select a country">
+        <datalist><option value="">All countries</option><option value="fr">France</option></datalist>
+      </l-select>`);
+    el.value = '';
+    await settle(el);
+    expect(trigger().element().textContent?.trim()).toBe('All countries');
+  });
+});
+
+describe('A page can open and close the list', () => {
+  it('stays closed when closed in the same tick', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    el.show();
+    el.hide();
+    await settle(el);
+    expect(isShown(el)).toBe(false);
+  });
+
+  it('fires the lifecycle events in order', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    const seen: string[] = [];
+    for (const type of ['show', 'after-show', 'hide', 'after-hide'] as const) {
+      el.addEventListener(type, () => seen.push(type));
+    }
+    const shown = waitForEvent(el, 'after-show');
+    el.show();
+    await shown;
+    const hidden = waitForEvent(el, 'after-hide');
+    el.hide();
+    await hidden;
+    expect(seen).toEqual(['show', 'after-show', 'hide', 'after-hide']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Accessibility: focus, states and keys
+// ---------------------------------------------------------------------------
+
+describe('Accessibility of the states and the keyboard', () => {
+  it('takes the focus from its <label> without opening (WCAG 1.3.1 / RGAA 11.1)', async () => {
+    const el = await mount(
+      `<label for="c">Country</label><l-select id="c">${COUNTRIES}</l-select>`,
+    );
+    await userEvent.click(page.getByText('Country', { exact: true }));
+    expect(deepActiveElement()).toBe(inShadow(el, '.trigger'));
+    expect(isShown(el)).toBe(false);
+  });
+
+  it('keeps the focus in the search box when a <label> wraps the select', async () => {
+    const el = await mount(
+      `<label>Country <l-select multiple searchable>${COUNTRIES}</l-select></label>`,
+    );
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(option('France'));
+    await settle(el);
+    expect(el.value).toEqual(['fr']);
+    expect(deepActiveElement()).toBe(inShadow(el, '.search'));
+  });
+
+  it('exposes the disabled state with `multiple` (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    await mount(`<l-select disabled multiple label="Tags">${TAGS}</l-select>`);
+    expect(page.getByRole('combobox', { name: 'Tags', disabled: true }).elements()).toHaveLength(1);
+  });
+
+  it('exposes a disabled option, skips it and ignores a click (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    const el = await mount(`
+      <l-select label="Country"><datalist>
+        <option value="us">United States</option>
+        <option value="fr" disabled>France</option>
+        <option value="de">Germany</option>
+      </datalist></l-select>`);
+    await userEvent.click(trigger());
+    await settle(el);
+    const france = option('France').element() as HTMLElement;
+    expect(france.getAttribute('aria-disabled')).toBe('true');
+    france.click();
+    expect(el.value).toBe('');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(el.value).toBe('de');
+  });
+
+  const REQUIRED = `<form><l-select required name="country" label="Country">${COUNTRIES}</l-select></form><input aria-label="Next field" />`;
+
+  it('is invalid once left empty, not while it is used (WCAG 3.3.1 / RGAA 11.10)', async () => {
+    const el = await mount(REQUIRED);
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.keyboard('{Escape}');
+    await settle(el);
+    expect(trigger().element().hasAttribute('aria-invalid')).toBe(false);
+    await userEvent.tab();
+    await settle(el);
+    expect(trigger().element().getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('is invalid after a refused submission (WCAG 3.3.1 / RGAA 11.10)', async () => {
+    const el = await mount(REQUIRED);
+    host.querySelector('form')!.requestSubmit();
+    await settle(el);
+    expect(trigger().element().getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('closes with Escape after the value was cleared from an open list', async () => {
+    const el = await mount(
+      `<l-select with-clear value="fr" label="Country">${COUNTRIES}</l-select>`,
+    );
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await settle(el);
+    expect(deepActiveElement()).toBe(inShadow(el, '.listbox'));
+    await userEvent.keyboard('{Escape}');
+    expect(isShown(el)).toBe(false);
+  });
+
+  it('keeps the search box focused when "No results" is clicked', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(trigger());
+    await userEvent.keyboard('zzz');
+    await settle(el);
+    await userEvent.click(page.elementLocator(inShadow(el, '.empty')));
+    expect(deepActiveElement()).toBe(inShadow(el, '.search'));
+  });
+
+  it('moves the focus to a neighbour, then to the trigger, as chips are removed (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    const el = await mount(`<l-select multiple label="Tags">${TAGS}</l-select>`);
+    const remove = (name: string) =>
+      page.getByRole('button', { name: `Remove ${name}` }).element() as HTMLElement;
+    remove('Development').focus();
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(deepActiveElement()).toBe(remove('Design'));
+    await userEvent.keyboard('{Delete}');
+    await settle(el);
+    expect(el.value).toEqual([]);
+    expect(deepActiveElement()).toBe(inShadow(el, '.trigger'));
+  });
+
+  const active = (el: Select) => inShadow(el, '[data-active]')?.textContent?.trim();
+
+  it('opens on the first option, or on the chosen one, scrolled into view', async () => {
+    const el = await mount(`
+      <l-select label="Country"><datalist>
+        ${Array.from({ length: 50 }, (_, i) => `<option value="c${i}">Country ${i}</option>`).join('')}
+      </datalist></l-select>`);
+    el.show();
+    await settle(el);
+    expect(active(el)).toBe('Country 0');
+    el.hide();
+    el.value = 'c40';
+    el.show();
+    await settle(el);
+    expect(active(el)).toBe('Country 40');
+    const list = inShadow(el, '.listbox');
+    const row = inShadow(el, '[data-active]');
+    const top = row.offsetTop - list.offsetTop - list.scrollTop;
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top + row.offsetHeight).toBeLessThanOrEqual(list.clientHeight);
+  });
+
+  it('goes to the last and the first option with End and Home', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    await userEvent.click(trigger());
+    await userEvent.keyboard('{End}');
+    await settle(el);
+    expect(active(el)).toBe('Germany');
+    await userEvent.keyboard('{Home}');
+    await settle(el);
+    expect(active(el)).toBe('United States');
+  });
+
+  it('goes to the option being typed, from the closed trigger too', async () => {
+    const el = await mount(`
+      <l-select label="Country"><datalist>
+        <option value="fr">France</option>
+        <option value="es">Spain</option>
+        <option value="kr">South Korea</option>
+        <option value="se">Suède</option>
+      </datalist></l-select>`);
+    el.focus();
+    await userEvent.keyboard('s');
+    await settle(el);
+    expect(active(el)).toBe('Spain');
+    await userEvent.keyboard('s');
+    await settle(el);
+    expect(active(el)).toBe('South Korea');
+    await new Promise((r) => setTimeout(r, 550));
+    await userEvent.keyboard('sue');
+    await settle(el);
+    expect(active(el)).toBe('Suède');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Found in review
+// ---------------------------------------------------------------------------
+
+describe('An error shows only when it is reported to the user', () => {
+  const FORM = `<form><l-select required name="country" label="Country">${COUNTRIES}</l-select><button>Send</button></form>`;
+  const isInvalid = () => trigger().element().getAttribute('aria-invalid') === 'true';
+
+  it('stays quiet when the page only checks the form', async () => {
+    const el = await mount(FORM);
+    expect(host.querySelector('form')!.checkValidity()).toBe(false);
+    expect(el.checkValidity()).toBe(false);
+    await settle(el);
+    expect(isInvalid()).toBe(false);
+  });
+
+  it('shows after the user submits, even from a field that keeps the focus', async () => {
+    const el = await mount(FORM.replace('<form>', '<form><input required aria-label="City" />'));
+    await userEvent.click(page.getByRole('textbox', { name: 'City' }));
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(isInvalid()).toBe(true);
+  });
+
+  it('goes away while the field is disabled', async () => {
+    const el = await mount(FORM);
+    el.reportValidity();
+    await settle(el);
+    expect(isInvalid()).toBe(true);
+    el.disabled = true;
+    await settle(el);
+    expect(isInvalid()).toBe(false);
+  });
+});
+
+describe('An empty option that says nothing leaves the placeholder', () => {
+  const shown = () => inShadow(host.querySelector<Select>('l-select')!, '.value-text');
+
+  it('keeps the placeholder next to a blank option', async () => {
+    await mount(`
+      <l-select label="Country" placeholder="Select a country">
+        <datalist><option value=""></option><option value="fr">France</option></datalist>
+      </l-select>`);
+    expect(shown().textContent).toBe('Select a country');
+  });
+
+  it('shows a disabled empty option as a placeholder', async () => {
+    await mount(`
+      <l-select label="Country">
+        <datalist><option value="" disabled selected>Choose…</option><option value="fr">France</option></datalist>
+      </l-select>`);
+    expect(shown().textContent).toBe('Choose…');
+    expect(shown().classList.contains('placeholder')).toBe(true);
+  });
+});
+
+describe('The highlight goes where the user expects', () => {
+  const active = (el: Select) => inShadow(el, '[data-active]')?.textContent?.trim();
+
+  it('typing a letter reaches the first option, then the next match', async () => {
+    const el = await mount(`
+      <l-select label="Country"><datalist>
+        <option value="es">Spain</option><option value="kr">South Korea</option>
+      </datalist></l-select>`);
+    el.focus();
+    await userEvent.keyboard('s');
+    await settle(el);
+    expect(active(el)).toBe('Spain');
+    await userEvent.keyboard('s');
+    await settle(el);
+    expect(active(el)).toBe('South Korea');
+  });
+
+  it('is dropped when its option goes away, so Enter picks nothing', async () => {
+    const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+    await userEvent.click(trigger());
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(active(el)).toBe('France');
+    el.querySelector('option[value="fr"]')!.remove();
+    await settle(el);
+    await userEvent.keyboard('{Enter}');
+    expect(el.value).toBe('');
+  });
+});
+
+it('fires `after-show` once when reopened while it fades in', async () => {
+  const el = await mount(`<l-select label="Country">${COUNTRIES}</l-select>`);
+  let shown = 0;
+  el.addEventListener('after-show', () => shown++);
+  el.show();
+  await new Promise((r) => setTimeout(r, 40));
+  expect(shown).toBe(0);
+  el.hide();
+  el.show();
+  await new Promise((r) => setTimeout(r, 400));
+  expect(shown).toBe(1);
 });

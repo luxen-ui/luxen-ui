@@ -41,6 +41,7 @@ const fr: LuxenTranslation = {
   selectOption: 'Veuillez sélectionner une option.',
   suggestions: 'Suggestions',
   search: 'Rechercher',
+  options: 'Options',
   resultCount: (count) => (count === 1 ? '1 résultat' : `${count} résultats`),
 
   remove: 'Supprimer',
@@ -99,6 +100,9 @@ const fr: LuxenTranslation = {
   previousPage: 'Précédent',
   nextPage: 'Suivant',
   pageOf: (page, count) => `Page ${page} sur ${count}`,
+  rowLevel: (level) => `niveau ${level}`,
+  loadFailed: 'Impossible de charger les données',
+  retry: 'Réessayer',
 
   stories: 'Stories',
   storyProgress: 'Progression de la story',

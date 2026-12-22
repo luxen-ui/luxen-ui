@@ -1156,7 +1156,7 @@ export class ProseEditor extends LuxenFormAssociatedElement {
 
 // Types `addEventListener('change', …)` as `EditorChangeEvent` on this element
 // (the global event map can't be augmented for the colliding name `change`).
-// See the Tabs interface in tabs.ts for the full rationale and the gotchas.
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
 export interface ProseEditor {
   addEventListener<K extends keyof ProseEditorEventMap>(
     type: K,

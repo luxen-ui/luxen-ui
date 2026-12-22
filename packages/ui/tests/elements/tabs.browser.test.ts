@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/tabs/index.js';
 import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
@@ -7,8 +7,8 @@ import { userEvent } from './support/user-event.js';
 
 // These tests drive l-tabs the way a person would — clicking tabs, pressing
 // arrow keys — and assert what a user (or their screen reader, or their CSS)
-// observes: selection state, accessible roles, keyboard focus, and the
-// animated indicator. All interactions use userEvent (trusted CDP events).
+// observes: selection state, accessible roles and keyboard focus. What is
+// painted, the indicator included, is in `tabs-selection-style`. All interactions use userEvent (trusted CDP events).
 // l-tabs is a light-DOM progressive element, so document.activeElement works
 // directly — no deepActiveElement needed.
 
@@ -121,76 +121,19 @@ describe('l-tabs survives being moved in the DOM', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Indicator (ResizeObserver-based — no user interaction to convert)
-// ---------------------------------------------------------------------------
-
-describe('l-tabs positions its indicator without animation frames', () => {
-  it('sets --_indicator-width on the tablist after mount in a visible document', async () => {
-    await mount(TABS);
-    const tablistEl = el().querySelector<HTMLElement>('[role="tablist"]')!;
-    expect(tablistEl.style.getPropertyValue('--_indicator-width')).not.toBe('');
-  });
-
-  it('recovers and sets --_indicator-width when the element starts hidden and becomes visible', async () => {
-    const wrapper = document.createElement('div');
-    wrapper.style.display = 'none';
-    wrapper.innerHTML = TABS;
-    document.body.append(wrapper);
-    host = wrapper;
-    await customElements.whenDefined('l-tabs');
-    await settle();
-
-    // Still hidden — indicator may be '' or '0px'
-    const tablistEl = wrapper.querySelector<HTMLElement>('[role="tablist"]')!;
-
-    // Make visible — ResizeObserver fires when box size transitions from 0
-    wrapper.style.display = '';
-
-    // Wait for ResizeObserver to fire (poll up to ~10 macrotasks)
-    await vi.waitFor(
-      () => {
-        const width = tablistEl.style.getPropertyValue('--_indicator-width');
-        if (!width || width === '0px') throw new Error(`indicator not set yet: "${width}"`);
-      },
-      { timeout: 500 },
-    );
-
-    const width = tablistEl.style.getPropertyValue('--_indicator-width');
-    expect(width).not.toBe('');
-    expect(width).not.toBe('0px');
-  });
-
-  it('moves --_indicator-left when the second tab is clicked', async () => {
-    await mount(TABS);
-    const tablistEl = el().querySelector<HTMLElement>('[role="tablist"]')!;
-    await userEvent.click(tab('Tab 2'));
-    await settle();
-    const left = parseFloat(tablistEl.style.getPropertyValue('--_indicator-left'));
-    expect(left).toBeGreaterThan(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // No initialization after immediate disconnect
 // ---------------------------------------------------------------------------
 
 describe('l-tabs does not initialize after an immediate disconnect', () => {
-  it('has no role attributes when connected without children then removed before the retry fires', async () => {
+  it('has no role attributes when connected without children then removed before they arrive', async () => {
     // Simulate the parser-upgrade case: the element is appended with no children
-    // yet (children arrive later). The synchronous _trySetup() bails and queues
-    // a setTimeout retry. If we disconnect before that timer fires, setup must
-    // not run.
+    // yet: the element waits for them. Once disconnected, it must not.
     await customElements.whenDefined('l-tabs');
     const tabs = document.createElement('l-tabs');
-    // Add children so they are present but connect without them first to force
-    // the retry path, then disconnect before the macrotask.
     document.body.append(tabs);
-    // At this point no children — _trySetup() returned false and set a timer.
     tabs.remove();
-    // Now add children (as would happen mid-parse) and wait for the macrotask.
     tabs.innerHTML = `<div><button>Tab 1</button><button>Tab 2</button></div><div>Content 1</div>`;
     await settle();
-    // The timer fired after disconnect; _trySetup() must have bailed on !isConnected.
     expect(tabs.querySelector('[role="tablist"]')).toBeNull();
     expect(tabs.querySelector('[role="tab"]')).toBeNull();
   });
@@ -201,16 +144,16 @@ describe('l-tabs does not initialize after an immediate disconnect', () => {
 // ---------------------------------------------------------------------------
 
 describe('Clicking a tab selects it', () => {
-  it('selects Tab 2 when clicked and fires a change event with the right index', async () => {
+  it('selects Tab 2 when clicked and fires tab-change with its value and index', async () => {
     await mount(TABS);
-    let detail: { index: number; name: string | null } | null = null;
-    el().addEventListener('change', (e) => {
-      detail = { index: e.index, name: e.name };
+    let detail: { value: string; index: number } | null = null;
+    el().addEventListener('tab-change', (e) => {
+      detail = { value: e.value, index: e.index };
     });
     await userEvent.click(tab('Tab 2'));
     await settle();
     expect(tab('Tab 2', { selected: true }).elements()).toHaveLength(1);
-    expect(detail).toEqual({ index: 1, name: null });
+    expect(detail).toEqual({ value: '1', index: 1 });
   });
 
   it('shows the corresponding panel and hides the others after clicking Tab 2', async () => {
@@ -243,7 +186,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     // Click Tab 1 to establish focus on it (click selects + focuses per element contract)
     await userEvent.click(tab('Tab 1'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowRight}');
     await changed;
     await settle();
@@ -255,7 +198,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     await mount(TABS);
     await userEvent.click(tab('Tab 2'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowLeft}');
     await changed;
     await settle();
@@ -267,7 +210,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     await mount(THREE_TABS);
     await userEvent.click(tab('Tab 3'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowRight}');
     await changed;
     await settle();
@@ -279,7 +222,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     await mount(THREE_TABS);
     await userEvent.click(tab('Tab 1'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowLeft}');
     await changed;
     await settle();
@@ -291,7 +234,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     await mount(THREE_TABS);
     await userEvent.click(tab('Tab 3'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{Home}');
     await changed;
     await settle();
@@ -303,7 +246,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     await mount(THREE_TABS);
     await userEvent.click(tab('Tab 1'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{End}');
     await changed;
     await settle();
@@ -319,6 +262,35 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
     await settle();
     expect(tab('Tab 2', { selected: true }).elements()).toHaveLength(1);
     expect(document.activeElement?.textContent?.trim()).toBe('Tab 2');
+  });
+
+  it('leaves Alt, Ctrl and Meta with an arrow to the browser', async () => {
+    await mount(THREE_TABS);
+    await userEvent.click(tab('Tab 1'));
+    // Dispatched: the real combination would send the test page back in history.
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+        [modifier]: true,
+      });
+      document.activeElement!.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(selected()).toEqual(['Tab 1']);
+  });
+
+  it('follows the reading direction in a right-to-left page', async () => {
+    await mount(`<div dir="rtl">${THREE_TABS}</div>`);
+    await userEvent.click(tab('Tab 1'));
+    await userEvent.keyboard('{ArrowLeft}');
+    await settle();
+    expect(focused()).toBe('Tab 2');
+    // Shift goes through the element's own key handling in every browser.
+    await userEvent.keyboard('{Shift>}{ArrowLeft}{/Shift}');
+    await settle();
+    expect(focused()).toBe('Tab 3');
   });
 
   it('answers an arrow keydown dispatched by a script', async () => {
@@ -407,7 +379,7 @@ describe('A keyboard user cannot land on a disabled tab', () => {
     await mount(DISABLED_MIDDLE);
     await userEvent.click(tab('Tab 1'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowRight}');
     await changed;
     await settle();
@@ -419,7 +391,7 @@ describe('A keyboard user cannot land on a disabled tab', () => {
     await mount(DISABLED_MIDDLE);
     await userEvent.click(tab('Tab 3'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowLeft}');
     await changed;
     await settle();
@@ -431,7 +403,7 @@ describe('A keyboard user cannot land on a disabled tab', () => {
     await mount(DISABLED_FIRST);
     await userEvent.click(tab('Tab 3'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{Home}');
     await changed;
     await settle();
@@ -454,7 +426,7 @@ describe('A keyboard user cannot land on a disabled tab', () => {
     `);
     await userEvent.click(tab('Tab 1'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{End}');
     await changed;
     await settle();
@@ -516,12 +488,12 @@ describe('A disabled tab cannot be selected', () => {
     expect(tab('Tab 2', { disabled: true }).elements()).toHaveLength(1);
   });
 
-  it('does not fire change when arrowing past a disabled tab', async () => {
+  it('does not fire tab-change when arrowing past a disabled tab', async () => {
     await mount(DISABLED_MIDDLE);
     await userEvent.click(tab('Tab 1'));
     await settle();
     const events: Array<{ index: number }> = [];
-    el().addEventListener('change', (e) => events.push({ index: e.index }));
+    el().addEventListener('tab-change', (e) => events.push({ index: e.index }));
     await userEvent.keyboard('{ArrowRight}');
     await settle();
     // One event, for Tab 3 — never an intermediate one for the disabled Tab 2.
@@ -570,6 +542,339 @@ describe('A disabled tab cannot be selected', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Selection by value, and tabs that change at runtime
+// ---------------------------------------------------------------------------
+
+const NAMED = `
+  <l-tabs value="billing">
+    <div>
+      <button value="account">Account</button>
+      <button value="billing">Billing</button>
+      <button value="team">Team</button>
+    </div>
+    <div>Your account.</div>
+    <div>Your invoices.</div>
+    <div>Your team.</div>
+  </l-tabs>
+`;
+
+const selected = () =>
+  page
+    .getByRole('tab', { selected: true })
+    .elements()
+    .map((e: Element) => e.textContent?.trim());
+const openPanels = () =>
+  page
+    .getByRole('tabpanel')
+    .elements()
+    .map((e: Element) => e.textContent?.trim());
+
+/** Adds a tab and its panel at `index`, as a framework list would. */
+function addTab(label: string, index: number, attrs = '') {
+  const list = el().querySelector('div')!;
+  const button = `<button ${attrs}>${label}</button>`;
+  const tabs = list.querySelectorAll('button');
+  if (tabs[index]) tabs[index].insertAdjacentHTML('beforebegin', button);
+  else list.insertAdjacentHTML('beforeend', button);
+  el().children[index].insertAdjacentHTML('afterend', `<div>${label} panel</div>`);
+}
+
+function removeTab(index: number) {
+  el().children[index + 1].remove();
+  el().querySelectorAll('div:first-child > button')[index].remove();
+}
+
+function recordChanges() {
+  const events: Array<[string, number]> = [];
+  el().addEventListener('tab-change', (e) => events.push([e.value, e.index]));
+  return events;
+}
+
+describe('An app selects a tab by its value', () => {
+  it('opens the tab named by the value attribute', async () => {
+    await mount(NAMED);
+    expect(selected()).toEqual(['Billing']);
+    expect(openPanels()).toEqual(['Your invoices.']);
+  });
+
+  it('reports the name of the tab the user picks, and holds it in value', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    await userEvent.click(tab('Team'));
+    expect(events).toEqual([['team', 2]]);
+    expect(el().value).toBe('team');
+  });
+
+  it('follows value silently when the app sets it', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    el().value = 'account';
+    await settle();
+    expect(selected()).toEqual(['Account']);
+    expect(events).toEqual([]);
+  });
+
+  it('starts on the tab marked aria-selected when there is no value', async () => {
+    await mount(
+      NAMED.replace(' value="billing"', '').replace('value="team"', '$& aria-selected="true"'),
+    );
+    expect(selected()).toEqual(['Team']);
+  });
+
+  it('selects a tab rendered after its value was set', async () => {
+    await mount(TABS.replace('<l-tabs>', '<l-tabs value="2">'));
+    expect(selected()).toEqual(['Tab 1']);
+    addTab('Tab 3', 2);
+    await settle();
+    expect(selected()).toEqual(['Tab 3']);
+    expect(el().value).toBe('2');
+  });
+
+  it('selects a new tab whether value is set before or after adding it', async () => {
+    await mount(NAMED);
+    el().value = 'orders';
+    addTab('Orders', 3, 'value="orders"');
+    await settle();
+    expect(selected()).toEqual(['Orders']);
+
+    addTab('Reports', 4, 'value="reports"');
+    el().value = 'reports';
+    await settle();
+    expect(selected()).toEqual(['Reports']);
+    expect(el().value).toBe('reports');
+  });
+
+  it('forgets a value that matched no tab once the user picks one', async () => {
+    await mount(NAMED);
+    el().value = 'orders';
+    await settle();
+    expect(el().value).toBe('billing');
+    await userEvent.click(tab('Account'));
+    addTab('Orders', 3, 'value="orders"');
+    await settle();
+    expect(selected()).toEqual(['Account']);
+  });
+});
+
+describe('A value that waits for its tab can be cancelled', () => {
+  it('when the app sets the current value again', async () => {
+    await mount(NAMED);
+    el().value = 'orders';
+    await settle();
+    el().value = 'billing';
+    addTab('Orders', 3, 'value="orders"');
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+  });
+
+  it('when the app then asks for a disabled tab', async () => {
+    await mount(NAMED.replace('value="team"', '$& disabled'));
+    el().value = 'orders';
+    await settle();
+    el().value = 'team';
+    await settle();
+    addTab('Orders', 3, 'value="orders"');
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+    expect(el().value).toBe('billing');
+  });
+});
+
+/** Removes a tab as a list without keys does: the buttons and panels are reused. */
+function removeTabInPlace(index: number) {
+  const tabs = [...el().querySelectorAll<HTMLButtonElement>('div:first-child > button')];
+  const panels = [...el().children].slice(1);
+  for (let i = index; i < tabs.length - 1; i++) {
+    tabs[i].textContent = tabs[i + 1].textContent;
+    tabs[i].value = tabs[i + 1].value;
+    panels[i].textContent = panels[i + 1].textContent;
+  }
+  tabs[tabs.length - 1].remove();
+  panels[panels.length - 1].remove();
+}
+
+describe('The selected tab stays selected when the tabs around it change', () => {
+  it('when a framework reuses the buttons for other tabs', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    removeTabInPlace(0);
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+    expect(openPanels()).toEqual(['Your invoices.']);
+    expect(el().value).toBe('billing');
+    expect(events).toEqual([]);
+  });
+
+  it('says so when its button is reused after it was removed', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    removeTabInPlace(1);
+    await settle();
+    expect(selected()).toEqual(['Team']);
+    expect(events).toEqual([['team', 1]]);
+  });
+
+  it('hands over to the next tab when a tab before it is removed as well', async () => {
+    await mount(`
+      <l-tabs value="c">
+        <div>${['a', 'b', 'c', 'd', 'e'].map((v) => `<button value="${v}">${v}</button>`).join('')}</div>
+        ${'<div>Content</div>'.repeat(5)}
+      </l-tabs>
+    `);
+    removeTab(2);
+    removeTab(0);
+    await settle();
+    expect(selected()).toEqual(['d']);
+  });
+
+  it('when a tab before it is removed', async () => {
+    await mount(THREE_TABS);
+    await userEvent.click(tab('Tab 3'));
+    const events = recordChanges();
+    removeTab(0);
+    await settle();
+    expect(selected()).toEqual(['Tab 3']);
+    expect(openPanels()).toEqual(['Content 3']);
+    expect(el().value).toBe('1');
+    expect(events).toEqual([]);
+  });
+
+  it('when a tab is inserted before it', async () => {
+    await mount(NAMED);
+    addTab('Orders', 0);
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+    expect(openPanels()).toEqual(['Your invoices.']);
+  });
+
+  it('when a framework renders every tab again', async () => {
+    await mount(NAMED);
+    await userEvent.click(tab('Team'));
+    const events = recordChanges();
+    const copy = document.createElement('div');
+    copy.innerHTML = NAMED;
+    el().replaceChildren(...copy.firstElementChild!.children);
+    await settle();
+    expect(selected()).toEqual(['Team']);
+    expect(events).toEqual([]);
+  });
+
+  it('hands over to the next tab, and says so, when it is removed itself', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    removeTab(1);
+    await settle();
+    expect(selected()).toEqual(['Team']);
+    expect(openPanels()).toEqual(['Your team.']);
+    expect(events).toEqual([['team', 1]]);
+  });
+});
+
+describe('Tabs disabled or enabled at runtime', () => {
+  it('reaches a tab with the arrow keys once it is enabled', async () => {
+    await mount(DISABLED_MIDDLE);
+    (tab('Tab 2').element() as HTMLButtonElement).disabled = false;
+    await settle();
+    await userEvent.click(tab('Tab 1'));
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(focused()).toBe('Tab 2');
+    expect(selected()).toEqual(['Tab 2']);
+  });
+
+  it('skips a tab with the arrow keys once it is aria-disabled', async () => {
+    await mount(THREE_TABS);
+    await userEvent.click(tab('Tab 1'));
+    tab('Tab 2').element().setAttribute('aria-disabled', 'true');
+    await settle();
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(focused()).toBe('Tab 3');
+    expect(selected()).toEqual(['Tab 3']);
+  });
+
+  it('hands selection and focus to the next tab when the selected one is disabled', async () => {
+    await mount(THREE_TABS);
+    await userEvent.click(tab('Tab 1'));
+    const events = recordChanges();
+    (tab('Tab 1').element() as HTMLButtonElement).disabled = true;
+    await settle();
+    expect(selected()).toEqual(['Tab 2']);
+    expect(focused()).toBe('Tab 2');
+    expect(events).toEqual([['1', 1]]);
+  });
+});
+
+describe('l-tabs lives with the markup around it', () => {
+  it('does not submit the form it sits in', async () => {
+    await mount(`<form>${TABS}</form>`);
+    let submits = 0;
+    host.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submits++;
+    });
+    await userEvent.click(tab('Tab 2'));
+    await settle();
+    expect(selected()).toEqual(['Tab 2']);
+    expect(submits).toBe(0);
+  });
+
+  it('sets itself up when its children come long after it', async () => {
+    host = document.createElement('div');
+    host.innerHTML = '<l-tabs></l-tabs>';
+    document.body.append(host);
+    await new Promise((r) => setTimeout(r, 50));
+    const source = document.createElement('div');
+    source.innerHTML = TABS;
+    el().append(...source.firstElementChild!.children);
+    await settle();
+    expect(selected()).toEqual(['Tab 1']);
+    expect(openPanels()).toEqual(['Content 1']);
+  });
+
+  it('does not report the tab changes of an l-tabs nested in a panel', async () => {
+    await mount(`
+      <l-tabs>
+        <div><button>Outer 1</button><button>Outer 2</button></div>
+        <div>${TABS}</div>
+        <div>Content</div>
+      </l-tabs>
+    `);
+    const events = recordChanges();
+    await userEvent.click(tab('Tab 2'));
+    await settle();
+    expect(events).toEqual([]);
+    expect(selected()).toEqual(['Outer 1', 'Tab 2']);
+  });
+
+  it('leaves the tabs first in the tablist, where hydration expects them', async () => {
+    await mount(TABS);
+    expect(page.getByRole('tablist').element().firstElementChild).toBe(tab('Tab 1').element());
+  });
+
+  it('keeps the ids the author wrote', async () => {
+    await mount(`
+      <l-tabs>
+        <div><button id="t-account">Account</button><button>Billing</button></div>
+        <div>Your account.</div>
+        <div id="p-billing">Your invoices.</div>
+      </l-tabs>
+    `);
+    expect(tab('Account').element().id).toBe('t-account');
+    expect(tab('Billing').element().getAttribute('aria-controls')).toBe('p-billing');
+    expect(tabpanel('Account').elements()).toHaveLength(1);
+  });
+
+  it('gives a copy of itself ids of its own', async () => {
+    await mount(TABS);
+    host.append(el().cloneNode(true));
+    await settle();
+    const ids = [...host.querySelectorAll('[role="tab"], [role="tabpanel"]')].map((e) => e.id);
+    expect(new Set(ids).size).toBe(8);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Vertical orientation
 // ---------------------------------------------------------------------------
 
@@ -587,7 +892,7 @@ describe('A keyboard user navigates a vertical tab list with up/down arrows', ()
     `);
     await userEvent.click(tab('Tab 1'));
     await settle();
-    const changed = waitForEvent(el(), 'change');
+    const changed = waitForEvent(el(), 'tab-change');
     await userEvent.keyboard('{ArrowDown}');
     await changed;
     await settle();
@@ -692,6 +997,46 @@ describe('A panel joins the tab sequence only when its first content is not focu
     await settle();
     await userEvent.tab();
     expect(document.activeElement?.textContent?.trim()).toBe('Refresh');
+  });
+
+  it('keeps the stop when that first button is out of the tab sequence', async () => {
+    await mount(`
+      <l-tabs>
+        <div><button>Tab 1</button><button>Tab 2</button></div>
+        <div><button tabindex="-1">Copy</button><p>Then some text.</p></div>
+        <div>Content 2</div>
+      </l-tabs>
+    `);
+    expect(tabpanel('Tab 1').query()!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('keeps the stop when the tab stop is in a group around the tabs', async () => {
+    await mount(`
+      <div role="toolbar" aria-label="Page">
+        <button tabindex="0">Help</button>
+        <l-tabs>
+          <div><button>Tab 1</button><button>Tab 2</button></div>
+          <div><button tabindex="-1">Copy</button><p>Then some text.</p></div>
+          <div>Content 2</div>
+        </l-tabs>
+      </div>
+    `);
+    expect(tabpanel('Tab 1').query()!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('drops the stop for a toolbar entered on another of its buttons', async () => {
+    await mount(`
+      <l-tabs>
+        <div><button>Tab 1</button><button>Tab 2</button></div>
+        <div>
+          <div role="toolbar" aria-label="Format">
+            <button tabindex="-1">Bold</button><button tabindex="0">Italic</button>
+          </div>
+        </div>
+        <div>Content 2</div>
+      </l-tabs>
+    `);
+    expect(tabpanel('Tab 1').query()!.hasAttribute('tabindex')).toBe(false);
   });
 
   it('keeps the stop when that first button is disabled', async () => {
@@ -1040,7 +1385,7 @@ describe.runIf(supportsUntilFound)('A reader can find text in a closed tab', () 
 
   it('selects the tab whose panel holds the found text', async () => {
     await mount(SEARCHABLE);
-    const change = waitForEvent(el(), 'change');
+    const change = waitForEvent(el(), 'tab-change');
     navigateToFragment('billing-total');
     const event = (await change) as Event & { index: number };
     await settle();
@@ -1101,7 +1446,7 @@ describe.runIf(supportsUntilFound)('A reader can find text in a closed tab', () 
     await mount(SEARCHABLE);
     expect(tabpanel('Billing').elements()).toHaveLength(0);
 
-    const change = waitForEvent(el(), 'change');
+    const change = waitForEvent(el(), 'tab-change');
     navigateToFragment('billing-total');
     await change;
     await settle();
@@ -1120,7 +1465,7 @@ describe.runIf(supportsUntilFound)('A reader can find text in a closed tab', () 
         <div hidden="until-found"><p id="billing-note">Billing note.</p></div>
       </l-tabs>
     `);
-    const change = waitForEvent(el(), 'change');
+    const change = waitForEvent(el(), 'tab-change');
     navigateToFragment('billing-note');
     await change;
     await settle();
@@ -1254,11 +1599,6 @@ describe('Accessibility', () => {
       expect(page.getByRole('tablist', { name: 'Settings' }).elements()).toHaveLength(1);
     });
 
-    it('names each panel after its tab (WCAG 4.1.2 / RGAA 7.1)', async () => {
-      await mount(TABS);
-      expect(tabpanel('Tab 1').elements()).toHaveLength(1);
-    });
-
     it('hides the inactive panels with the hidden attribute (WCAG 4.1.2 / RGAA 10.8)', async () => {
       await mount(TABS);
       const panels = [...host.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
@@ -1283,7 +1623,7 @@ describe('Accessibility', () => {
       await mount(THREE_TABS);
       await userEvent.click(tab('Tab 1'));
       await settle();
-      const changed = waitForEvent(el(), 'change');
+      const changed = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{ArrowRight}');
       await changed;
       await settle();
@@ -1294,7 +1634,7 @@ describe('Accessibility', () => {
       await mount(THREE_TABS);
       await userEvent.click(tab('Tab 3'));
       await settle();
-      const changed = waitForEvent(el(), 'change');
+      const changed = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{ArrowLeft}');
       await changed;
       await settle();
@@ -1306,13 +1646,13 @@ describe('Accessibility', () => {
       // Wrap forward: Tab 3 → Tab 1
       await userEvent.click(tab('Tab 3'));
       await settle();
-      const changed1 = waitForEvent(el(), 'change');
+      const changed1 = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{ArrowRight}');
       await changed1;
       await settle();
       expect(tab('Tab 1', { selected: true }).elements()).toHaveLength(1);
       // Wrap backward: Tab 1 → Tab 3
-      const changed2 = waitForEvent(el(), 'change');
+      const changed2 = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{ArrowLeft}');
       await changed2;
       await settle();
@@ -1324,33 +1664,33 @@ describe('Accessibility', () => {
       await userEvent.click(tab('Tab 2'));
       await settle();
       // End → Tab 3
-      const changed1 = waitForEvent(el(), 'change');
+      const changed1 = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{End}');
       await changed1;
       await settle();
       expect(tab('Tab 3', { selected: true }).elements()).toHaveLength(1);
       // Home → Tab 1
-      const changed2 = waitForEvent(el(), 'change');
+      const changed2 = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{Home}');
       await changed2;
       await settle();
       expect(tab('Tab 1', { selected: true }).elements()).toHaveLength(1);
     });
 
-    it('fires a change event with index and name on every keyboard selection (WCAG 2.1.1 / RGAA 7.3)', async () => {
+    it('fires tab-change with value and index on every keyboard selection (WCAG 2.1.1 / RGAA 7.3)', async () => {
       await mount(TABS);
       await userEvent.click(tab('Tab 1'));
       await settle();
-      const events: Array<{ index: number; name: string | null }> = [];
-      el().addEventListener('change', (e) => {
-        events.push({ index: e.index, name: e.name });
+      const events: Array<{ value: string; index: number }> = [];
+      el().addEventListener('tab-change', (e) => {
+        events.push({ value: e.value, index: e.index });
       });
-      const changed = waitForEvent(el(), 'change');
+      const changed = waitForEvent(el(), 'tab-change');
       await userEvent.keyboard('{ArrowRight}');
       await changed;
       await settle();
       expect(events).toHaveLength(1);
-      expect(events[0]).toEqual({ index: 1, name: null });
+      expect(events[0]).toEqual({ value: '1', index: 1 });
     });
   });
 

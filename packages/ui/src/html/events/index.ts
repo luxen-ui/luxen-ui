@@ -55,7 +55,7 @@ export { PeriodChangeEvent } from '../elements/period-picker/events.js';
 export { EditorChangeEvent, AddFileEvent } from '../elements/prose-editor/events.js';
 export { RatingChangeEvent } from '../elements/rating/events.js';
 export { SegmentChangeEvent } from '../elements/segmented-control/events.js';
-export { SelectChangeEvent, SelectInputEvent } from '../elements/select/events.js';
+export { SelectChangeEvent, SelectSearchEvent } from '../elements/select/events.js';
 export { SliderInputEvent, SliderChangeEvent } from '../elements/slider/events.js';
 export {
   StoryChangeEvent,
@@ -64,7 +64,7 @@ export {
   MuteChangeEvent,
 } from '../elements/stories-viewer/events.js';
 export { StoryOpenEvent } from '../elements/stories/events.js';
-export { TabsChangeEvent } from '../elements/tabs/events.js';
+export { TabChangeEvent } from '../elements/tabs/events.js';
 export { TagRemoveEvent, TagChangeEvent } from '../elements/tag/events.js';
 export {
   ToastShowEvent,
