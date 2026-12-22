@@ -10,15 +10,6 @@
   --hide-duration: 200ms;
 }
 
-/* Restated: this sheet comes after dialog.css, so the default above would
-   otherwise win over its reduced-motion override. */
-@media (prefers-reduced-motion: reduce) {
-  :host {
-    --show-duration: 0ms;
-    --hide-duration: 0ms;
-  }
-}
-
 /* Override dialog's opacity fade with a slide from the inline-start edge. */
 dialog {
   inset: 0;
