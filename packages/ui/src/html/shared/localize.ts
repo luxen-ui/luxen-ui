@@ -179,6 +179,8 @@ export interface LuxenTranslation {
   analyzed?: string;
   toDate?: string;
   rollingPeriods?: string;
+  dateOrLater?: (date: string) => string;
+  dateOrEarlier?: (date: string) => string;
   quarterShort?: (n: number) => string;
   halfShort?: (n: number) => string;
   quarterOfYear?: (n: number, year: number) => string;

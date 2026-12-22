@@ -1,12 +1,17 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
+import '../../src/html/elements/dialog/index.js';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/popover/index.js';
 import '../../src/html/translations/fr.js';
+import '../../src/html/translations/ko.js';
 import type { PeriodPicker } from '../../src/html/elements/period-picker/period-picker.js';
 import type { Popover } from '../../src/html/elements/popover/popover.js';
-import { PeriodChangeEvent } from '../../src/html/elements/period-picker/period-picker.js';
+import {
+  PeriodChangeEvent,
+  resolvePeriod,
+} from '../../src/html/elements/period-picker/period-picker.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
@@ -19,7 +24,10 @@ import { waitUntil } from './support/timing.js';
 
 let host: HTMLElement;
 
-afterEach(() => host?.remove());
+afterEach(() => {
+  host?.remove();
+  vi.restoreAllMocks();
+});
 
 type Picker = PeriodPicker & { updateComplete: Promise<unknown> };
 
@@ -85,6 +93,15 @@ async function tap(target: Element) {
   } finally {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
   }
+}
+
+/** Press outside the panel, on a spot nothing covers. */
+async function pressOutside() {
+  const spot = document.createElement('div');
+  spot.style.cssText = 'position: fixed; inset: auto 0 0 auto; width: 20px; height: 20px';
+  host.append(spot);
+  await userEvent.click(spot);
+  await settle();
 }
 
 /** Type a date the way a person fills a date field, then settle. */
@@ -236,6 +253,97 @@ describe('A completed pick closes the panel', () => {
   });
 });
 
+describe('The panel opens on the selection', () => {
+  const PICKER = `<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`;
+
+  it('comes back to the selected cell after a look at another year', async () => {
+    await mount(PICKER);
+    await click(button('Previous year'));
+    await press('{Escape}');
+    await openPanel();
+    expect(focusedName()).toBe('November 2026');
+  });
+
+  it('forgets a range left with one end', async () => {
+    const el = await mount(PICKER);
+    await click(tab('Exact dates'));
+    await click(cell('Tuesday, December 1, 2026'));
+    await pressOutside();
+    expect(el.value).toBe('2026-11');
+    await openPanel();
+    expect(page.getByRole('tab', { name: 'Calendar', selected: true }).query()).not.toBeNull();
+    await click(tab('Exact dates'));
+    expect(fieldValue('From')).toBe('');
+  });
+
+  it('opens on the year of a max set later', async () => {
+    const el = await mount(`<l-period-picker></l-period-picker>`, { open: false });
+    el.max = '2024-06-30';
+    await settle();
+    await openPanel();
+    expect(focusedName()).toBe('June 2024');
+  });
+
+  it('follows the day when the page stays open past midnight', async () => {
+    await mount(`<l-period-picker></l-period-picker>`, { open: false });
+    const year = Temporal.Now.plainDateISO().year + 1;
+    vi.spyOn(Temporal.Now, 'plainDateISO').mockReturnValue(
+      Temporal.PlainDate.from({ year, month: 1, day: 2 }),
+    );
+    await openPanel();
+    expect(focusedName()).toBe(`January ${year}`);
+    expect(cell(`January ${year}`).element().hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('closes when the picker becomes disabled', async () => {
+    const el = await mount(PICKER);
+    el.disabled = true;
+    await settle();
+    expect(isOpen()).toBe(false);
+  });
+});
+
+describe('Periods past min and max', () => {
+  it('cuts a period to the days between them', () => {
+    const limits = { min: '2026-04-10', max: '2026-12-17' };
+    expect(resolvePeriod('2026-Q2', limits)).toMatchObject({
+      start: '2026-04-10',
+      end: '2026-06-30',
+    });
+    expect(resolvePeriod('2026-03-01/2027-01-31', limits)).toMatchObject({
+      start: '2026-04-10',
+      end: '2026-12-17',
+      inProgress: false,
+    });
+  });
+
+  it('leaves whole a period with no day between them', () => {
+    expect(resolvePeriod('2026-Q1', { min: '2026-04-10', max: '2026-12-17' })).toMatchObject({
+      start: '2026-01-01',
+      end: '2026-03-31',
+    });
+  });
+
+  it('reads a duration too long for a calendar as malformed', () => {
+    expect(resolvePeriod('P999999999D')).toBeNull();
+  });
+
+  it('makes the picker invalid with a period out of reach, saying the limit', async () => {
+    const el = await mount(
+      `<l-period-picker value="2030-Q1" min="2026-04-10" max="2026-12-17"></l-period-picker>`,
+      { open: false },
+    );
+    expect(el.validity.rangeOverflow).toBe(true);
+    expect(el.validationMessage).toBe('Choose Dec 17, 2026 or earlier');
+    el.value = '2026-Q1';
+    await settle();
+    expect(el.validity.rangeUnderflow).toBe(true);
+    el.value = '2026-Q2';
+    await settle();
+    expect(el.checkValidity()).toBe(true);
+  });
+});
+
 describe('The field names the period', () => {
   it('shows the name of the value, and “to date” while it is in progress', async () => {
     const el = await mount(`<l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker>`, {
@@ -281,6 +389,22 @@ describe('The field names the period', () => {
     expect(deepActiveElement()).toBe(trigger().element());
   });
 
+  it('applies typed dates once Tab leaves the panel, focus going on', async () => {
+    const el = await mount(
+      `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker><button>After</button>`,
+    );
+    await type('From', '2026-12-05');
+    const after = host.querySelector('button')!;
+    for (let i = 0; i < 20 && deepActiveElement() !== after; i++) {
+      // oxlint-disable-next-line no-await-in-loop -- each Tab moves from where the last one left focus.
+      await userEvent.tab();
+    }
+    await settle();
+    expect(deepActiveElement()).toBe(after);
+    expect(isOpen()).toBe(false);
+    expect(el.value).toBe('2026-12-05/2026-12-10');
+  });
+
   it('closes once Tab leaves the panel', async () => {
     host = document.createElement('div');
     host.innerHTML = `<l-period-picker value="P30D" max="2026-12-17"></l-period-picker><button>After</button>`;
@@ -323,6 +447,30 @@ describe('A form submits the period', () => {
     await openPanel();
     await click(cell('November 2026'));
     expect(new FormData(form).get('period')).toBe('2026-11');
+  });
+
+  it('holds the new value when change fires', async () => {
+    const form = await mountForm(
+      `<l-period-picker name="period" required max="2026-12-17"></l-period-picker>`,
+    );
+    const seen: unknown[] = [];
+    form.addEventListener('change', () =>
+      seen.push(new FormData(form).get('period'), form.checkValidity()),
+    );
+    await click(cell('October 2026'));
+    expect(seen).toEqual(['2026-10', true]);
+  });
+
+  it('drops the error when the form is reset', async () => {
+    const form = await mountForm(
+      `<l-period-picker name="period" required max="2026-12-17"></l-period-picker>`,
+    );
+    form.checkValidity();
+    await settle();
+    expect(trigger().element().getAttribute('aria-invalid')).toBe('true');
+    form.reset();
+    await settle();
+    expect(trigger().element().hasAttribute('aria-invalid')).toBe(false);
   });
 
   it('refuses an empty required value, until a period is picked', async () => {
@@ -456,6 +604,15 @@ describe('Picking a rolling period', () => {
     expect(page.getByRole('tabpanel', { name: 'Rolling' }).query()).not.toBeNull();
   });
 
+  it('presses the duration of a value in lower case, and keeps it when picked again', async () => {
+    const el = await mount(`<l-period-picker value="p30d" max="2026-12-17"></l-period-picker>`);
+    expect(button('Last 30 days').element().getAttribute('aria-pressed')).toBe('true');
+    let fired = 0;
+    el.addEventListener('change', () => fired++);
+    await click(button('Last 30 days'));
+    expect(fired).toBe(0);
+  });
+
   it('offers the durations listed in presets', async () => {
     await mount(`<l-period-picker presets="P7D P6M" max="2026-12-17"></l-period-picker>`);
     await click(tab('Rolling'));
@@ -540,7 +697,7 @@ describe('Picking exact dates', () => {
     expect(hint()).toBe('Choose the end date');
   });
 
-  it('types a distant start, applied once the fields are left', async () => {
+  it('types a distant start, applied once the panel is left', async () => {
     const el = await mount(
       `<l-period-picker value="2026-12-01/2026-12-17" max="2026-12-17"></l-period-picker>`,
     );
@@ -554,9 +711,15 @@ describe('Picking exact dates', () => {
     expect(el.value).toBe('2026-12-01/2026-12-17');
     expect(fired).toBe(0);
 
+    // Elsewhere in the panel, the range goes on.
     await click(page.getByRole('status'));
+    expect(isOpen()).toBe(true);
+    expect(fired).toBe(0);
+
+    await pressOutside();
     expect(el.value).toBe('2023-03-01/2026-12-17');
     expect(fired).toBe(1);
+    expect(isOpen()).toBe(false);
   });
 
   it('applies the fields with Enter, in order', async () => {
@@ -571,14 +734,83 @@ describe('Picking exact dates', () => {
     expect(fieldValue('To')).toBe('2026-12-10');
   });
 
-  it('puts back a date after max instead of applying it', async () => {
+  it('refuses a date after max and says the limit, the panel staying open (WCAG 3.3.1 / RGAA 11.10)', async () => {
     const el = await mount(
-      `<l-period-picker value="2026-12-01/2026-12-17" max="2026-12-17"></l-period-picker>`,
+      `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker>`,
     );
     await type('To', '2027-01-05');
     await press('{Enter}');
-    expect(el.value).toBe('2026-12-01/2026-12-17');
-    expect(fieldValue('To')).toBe('2026-12-17');
+    expect(el.value).toBe('2026-12-01/2026-12-10');
+    expect(isOpen()).toBe(true);
+    expect(field('To').element().getAttribute('aria-invalid')).toBe('true');
+    expect(page.getByRole('alert').element().textContent?.trim()).toBe(
+      'Choose Dec 17, 2026 or earlier',
+    );
+    await type('To', '2026-12-15');
+    expect(field('To').element().hasAttribute('aria-invalid')).toBe(false);
+    await press('{Enter}');
+    expect(el.value).toBe('2026-12-01/2026-12-15');
+  });
+
+  it('waits for the end after a new start, the value’s own end staying in view', async () => {
+    const el = await mount(
+      `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker>`,
+    );
+    await click(cell('Thursday, December 3, 2026'));
+    expect(isOpen()).toBe(true);
+    expect(el.value).toBe('2026-12-01/2026-12-10');
+    expect(fieldValue('To')).toBe('2026-12-10');
+    expect(hint()).toBe('Choose the end date');
+    await click(cell('Tuesday, December 15, 2026'));
+    expect(el.value).toBe('2026-12-03/2026-12-15');
+    expect(isOpen()).toBe(false);
+  });
+
+  it('ends a typed start with a click in the calendar', async () => {
+    const el = await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+    await click(tab('Exact dates'));
+    await type('From', '2026-12-01');
+    await click(cell('Tuesday, December 15, 2026'));
+    expect(el.value).toBe('2026-12-01/2026-12-15');
+  });
+
+  it('completes the range with a start picked after its end', async () => {
+    const el = await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+    await click(tab('Exact dates'));
+    await click(field('To'));
+    await click(cell('Tuesday, December 15, 2026'));
+    expect(hint()).toBe('Choose the start date');
+    await click(cell('Tuesday, December 1, 2026'));
+    expect(el.value).toBe('2026-12-01/2026-12-15');
+  });
+
+  it('goes to the field still empty with Enter', async () => {
+    await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+    await click(tab('Exact dates'));
+    await type('From', '2026-12-01');
+    await press('{Enter}');
+    expect(isOpen()).toBe(true);
+    expect(deepActiveElement()).toBe(field('To').element());
+  });
+
+  it('keeps the panel open for another tab after a typed date', async () => {
+    const el = await mount(
+      `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker>`,
+    );
+    await type('From', '2026-11-05');
+    await click(tab('Calendar'));
+    expect(isOpen()).toBe(true);
+    expect(el.value).toBe('2026-12-01/2026-12-10');
+  });
+
+  it('keeps the typing to itself: no input event reaches the page', async () => {
+    await mount(
+      `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker>`,
+    );
+    let heard = 0;
+    host.addEventListener('input', () => heard++);
+    await type('From', '2026-11-05');
+    expect(heard).toBe(0);
   });
 
   it('leaves a quarter a quarter when its fields are only visited', async () => {
@@ -620,7 +852,7 @@ describe('Picking exact dates', () => {
     expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(10);
   });
 
-  it('applies a typed date when Tab leaves for the calendar (WCAG 2.1.1 / RGAA 7.3)', async () => {
+  it('reaches the calendar with Tab after a typed date, the panel staying open (WCAG 3.2.2)', async () => {
     const el = await mount(
       `<l-period-picker value="2026-12-01/2026-12-17" max="2026-12-17"></l-period-picker>`,
     );
@@ -633,7 +865,9 @@ describe('Picking exact dates', () => {
     }
     await settle();
     expect(deepActiveElement()).not.toBe(to);
-    expect(el.value).toBe('2026-12-01/2026-12-10');
+    expect(isOpen()).toBe(true);
+    expect(el.value).toBe('2026-12-01/2026-12-17');
+    expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(10);
   });
 
   it.skipIf(server.browser !== 'chromium')(
@@ -674,6 +908,17 @@ describe('A dashboard compares the period', () => {
     });
   });
 
+  it('compares a quarter cut by min from the same day of the one before', async () => {
+    const el = await mount(
+      `<l-period-picker value="2026-Q4" min="2026-10-10" max="2026-12-17"></l-period-picker>`,
+      { open: false },
+    );
+    expect(el.comparisonPeriod('previous-period')).toMatchObject({
+      start: '2026-07-10',
+      end: '2026-09-16',
+    });
+  });
+
   it('gives the days just before a rolling period', async () => {
     const el = await mount(`<l-period-picker value="P30D" max="2026-12-17"></l-period-picker>`, {
       open: false,
@@ -703,6 +948,24 @@ describe('Localization', () => {
     }
     await click(tab('Glissant'));
     expect(button('30 derniers jours').query()).not.toBeNull();
+  });
+
+  it('speaks Korean', async () => {
+    await mount(
+      `<div lang="ko"><l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker></div>`,
+    );
+    expect(cell('2026년 4분기').query()).not.toBeNull();
+    expect(cell('2026년 하반기').query()).not.toBeNull();
+  });
+
+  it('names Gregorian months in a language with another calendar', async () => {
+    await mount(
+      `<div lang="th"><l-period-picker value="2026-12-01/2026-12-05" max="2026-12-17"></l-period-picker></div>`,
+    );
+    expect(trigger().element().textContent).toContain('2026');
+    expect(trigger().element().textContent).not.toContain('2569');
+    const grid = page.getByRole('grid').element();
+    expect(grid.getAttribute('aria-label')).toContain('2026');
   });
 
   it('passes its language to the calendar of the exact dates', async () => {
@@ -798,6 +1061,15 @@ describe('Accessibility', () => {
       expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(3);
     });
 
+    it('marks the current month with aria-current', async () => {
+      await mount(`<l-period-picker></l-period-picker>`);
+      const now = Temporal.Now.plainDateISO().toLocaleString('en', {
+        month: 'long',
+        year: 'numeric',
+      });
+      expect(cell(now).element().getAttribute('aria-current')).toBe('date');
+    });
+
     it('marks the current year with aria-current', async () => {
       await mount(`<l-period-picker value="P30D"></l-period-picker>`);
       await click(tab('Calendar'));
@@ -881,7 +1153,7 @@ describe('Accessibility', () => {
       );
       await press('{PageUp}');
       expect(page.getByRole('grid', { name: '2025' }).query()).not.toBeNull();
-      expect(focusedName()).toMatch(/2025$/);
+      expect(focusedName()).toBe('November 2025');
       await press('{PageDown}');
       expect(page.getByRole('grid', { name: '2026' }).query()).not.toBeNull();
       expect(el.value).toBe('2026-11');
@@ -917,6 +1189,47 @@ describe('Accessibility', () => {
       await press('{ArrowLeft}');
       await press(' ');
       expect(el.value).toBe('2026-Q4');
+    });
+
+    it('leaves the browser its own shortcuts, such as Alt+ArrowLeft', async () => {
+      await focusGrid(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+      await press('{Alt>}{ArrowUp}{/Alt}');
+      expect(focusedName()).toBe('November 2026');
+    });
+
+    it('goes back from the years with Escape, then closes', async () => {
+      await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+      await click(button('2026, choose a year'));
+      await press('{Escape}');
+      expect(isOpen()).toBe(true);
+      expect(focusedName()).toBe('November 2026');
+      await press('{Escape}');
+      expect(isOpen()).toBe(false);
+    });
+
+    it('puts the dates back with Escape instead of applying what is typed', async () => {
+      const el = await mount(
+        `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker>`,
+      );
+      let fired = 0;
+      el.addEventListener('change', () => fired++);
+      await type('From', '2026-11-05');
+      await press('{Escape}');
+      expect(isOpen()).toBe(true);
+      expect(fieldValue('From')).toBe('2026-12-01');
+      await press('{Escape}');
+      expect(isOpen()).toBe(false);
+      expect(el.value).toBe('2026-12-01/2026-12-10');
+      expect(fired).toBe(0);
+    });
+
+    it('leaves the dialog around it open with Escape', async () => {
+      await mount(
+        `<l-dialog title="Report" open><l-period-picker value="2026-11" max="2026-12-17"></l-period-picker></l-dialog>`,
+      );
+      await press('{Escape}');
+      expect(isOpen()).toBe(false);
+      expect(page.getByRole('dialog', { name: 'Report' }).query()).not.toBeNull();
     });
 
     it('drops a range with one end set with Escape, without closing the panel', async () => {
