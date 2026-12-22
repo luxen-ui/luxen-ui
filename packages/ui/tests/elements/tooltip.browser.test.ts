@@ -8,6 +8,8 @@ import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
 import { canTapWithFinger, pressWithFinger, tapWithFinger } from './support/touch.js';
 import '../../src/html/elements/number-input/index.js';
+import '../../src/html/elements/dropdown/index.js';
+import '../../src/html/elements/dropdown-item/index.js';
 
 // These tests drive l-tooltip the way a person would — hovering triggers with a
 // real (CDP) pointer, tabbing, pressing Escape — and assert what a user or
@@ -371,6 +373,58 @@ describe('A tooltip stays while the pointer or focus is on it (WCAG 1.4.13)', ()
     expect(tip('tip').open).toBe(false);
   });
 
+  it('keeps a tooltip opened by focus while the pointer reads its bubble', async () => {
+    await mount(SINGLE);
+    await tabToFirst(host);
+    await waitUntil(() => isPainted());
+
+    await userEvent.hover(bubble());
+    await userEvent.tab();
+    await sleep(100);
+    expect(tip('tip').open).toBe(true);
+
+    await userEvent.hover(cell('away'));
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('gives way to the menu its trigger opens, which gets the first Escape', async () => {
+    await mount(`
+      <div style="padding: 120px 40px 200px">
+        <l-dropdown id="menu">
+          <button slot="trigger" id="more">More</button>
+          <l-dropdown-item>Duplicate</l-dropdown-item>
+          <l-dropdown-item>Archive</l-dropdown-item>
+        </l-dropdown>
+        <l-tooltip id="tip" for="more" ${NO_ANIMATION}>Other actions</l-tooltip>
+      </div>
+    `);
+    const menu = cell('menu') as HTMLElement & { open: boolean };
+    await tabInto(host);
+    await userEvent.hover(cell('more'));
+    await waitUntil(() => isPainted());
+
+    await userEvent.keyboard('{Enter}');
+    await waitUntil(() => menu.open && document.activeElement?.textContent === 'Duplicate');
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
+
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => !menu.open);
+    expect(menu.open).toBe(false);
+  });
+
+  it('hides a bubble that moved while the pointer was leaving', async () => {
+    await mount(SINGLE);
+    await userEvent.hover(cell('lonely'));
+    await waitUntil(() => isPainted());
+    // Moves the bubble between the leave and the `pointermove` that follows it.
+    cell('lonely').addEventListener('pointerleave', () => (tip('tip').distance = 20));
+    await userEvent.hover(cell('park'));
+    await waitUntil(() => !tip('tip').open, 1000);
+    expect(tip('tip').open).toBe(false);
+  });
+
   it('stays at least hide-delay when the pointer leaves and rests', async () => {
     await mount(`
       <div style="padding: 120px 40px 200px">
@@ -428,6 +482,45 @@ describe('Clicks and taps', () => {
     await sleep(400);
     expect(tip('tip').open).toBe(false);
   });
+
+  it('keeps a click on the bubble from the row the tooltip is written in', async () => {
+    await mount(`
+      <div style="padding: 120px 40px 200px">
+        <a id="row" href="#opened">
+          <button id="trigger">Edit</button>
+          <l-tooltip id="tip" for="trigger" ${NO_ANIMATION}>Edit the invoice</l-tooltip>
+        </a>
+      </div>
+    `);
+    let clicks = 0;
+    cell('row').addEventListener('click', () => clicks++);
+    await userEvent.hover(cell('trigger'));
+    await waitUntil(() => isPainted());
+    await userEvent.click(bubble());
+
+    expect(clicks).toBe(0);
+    expect(location.hash).not.toBe('#opened');
+    expect(tip('tip').open).toBe(true);
+  });
+
+  it.skipIf(!canTapWithFinger)(
+    'keeps a hover and click tooltip as the long press ends',
+    async () => {
+      await mount(`
+      <div style="padding: 120px 40px 200px">
+        <button id="trigger">Quota</button>
+        <l-tooltip id="tip" for="trigger" trigger="hover click" ${NO_ANIMATION}>Counts deleted files</l-tooltip>
+      </div>
+    `);
+      await pressWithFinger('#trigger', { holdMs: 700 });
+      await sleep(300);
+      expect(tip('tip').open).toBe(true);
+
+      await tapWithFinger('#trigger');
+      await waitUntil(() => !tip('tip').open);
+      expect(tip('tip').open).toBe(false);
+    },
+  );
 
   it.skipIf(!canTapWithFinger)('stays hidden on a tap', async () => {
     await mount(SINGLE);
@@ -491,6 +584,29 @@ describe('A trigger that comes, goes or changes', () => {
     await userEvent.hover(cell('trigger'));
     await waitUntil(() => isPainted());
     expect(tip('tip').open).toBe(true);
+  });
+
+  it('hides on blur after a trigger was replaced during show-delay', async () => {
+    await mount(DELAY);
+    await userEvent.hover(cell('dwell'));
+    cell('dwell').remove();
+    await sleep(350);
+    await userEvent.hover(cell('park'));
+    host.firstElementChild!.insertAdjacentHTML('afterbegin', '<button id="dwell">Save</button>');
+
+    // Not `tabInto`: the pointer must not pass over the new trigger.
+    const before = document.createElement('button');
+    before.textContent = 'Before';
+    before.style.cssText = 'position: fixed; left: 4px; bottom: 4px';
+    host.prepend(before);
+    await userEvent.click(before);
+    await userEvent.tab();
+    await waitUntil(() => isPainted());
+    expect(tip('tip').open).toBe(true);
+
+    await userEvent.tab();
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
   });
 
   it('is hidden, and can show again, after a move in the page', async () => {
@@ -861,6 +977,44 @@ describe('Accessibility', () => {
       const input = page.getByRole('spinbutton', { name: 'Quantity' }).element();
       await waitUntil(() => input.hasAttribute('aria-describedby'));
       expect(input.getAttribute('aria-describedby')).toBe('tip');
+    });
+
+    it('shows the tooltip of the focused control, not the one of its wrapper', async () => {
+      await mount(`
+        <div style="padding: 120px 40px 200px">
+          <div id="tools"><button id="bold">Bold</button></div>
+          <l-tooltip id="tip-bold" for="bold" ${NO_ANIMATION}>Ctrl B</l-tooltip>
+          <l-tooltip id="tip-tools" for="tools" ${NO_ANIMATION}>Text formatting</l-tooltip>
+        </div>
+      `);
+      // Not into `#tools`: the pointer would hover it.
+      await tabInto(host);
+      await waitUntil(() => tip('tip-bold').open);
+      await sleep(50);
+      expect(openTips().map((t) => t.id)).toEqual(['tip-bold']);
+    });
+
+    it('leaves Escape to the dialog once its trigger is scrolled out of view', async () => {
+      await mount(`
+        <dialog id="modal">
+          <div id="list" style="height: 80px; overflow: auto">
+            <button id="trigger">Save</button>
+            <div style="height: 600px"></div>
+          </div>
+          <l-tooltip id="tip" for="trigger" trigger="focus" ${NO_ANIMATION}>Save the draft</l-tooltip>
+        </dialog>
+      `);
+      const modal = cell('modal') as HTMLDialogElement;
+      modal.showModal();
+      await tabInto(cell('list'));
+      await waitUntil(() => isPainted());
+      cell('list').scrollTop = 200;
+      const body = tip('tip').shadowRoot!.querySelector('[popover]')!;
+      await waitUntil(() => getComputedStyle(body).visibility === 'hidden');
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !modal.open);
+      expect(modal.open).toBe(false);
     });
 
     it('dismisses only the tooltip with Escape, leaving the dialog it sits in open (WCAG 1.4.13)', async () => {

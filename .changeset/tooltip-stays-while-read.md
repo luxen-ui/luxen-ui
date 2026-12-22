@@ -7,13 +7,13 @@
 What keeps it open:
 
 - The bubble of a hover tooltip takes the pointer, so reading it over another trigger no longer opens that trigger's tooltip. Clicks no longer go through it.
-- The pointer passing over a focused trigger no longer hides its tooltip, and neither does focus leaving a trigger the pointer is still on.
+- The pointer passing over a focused trigger no longer hides its tooltip, and neither does focus leaving a trigger the pointer is still on. It does hide when focus goes into a menu or dialog the trigger opens.
 - `hide-delay` also counts when the pointer leaves and stops.
 
 Triggers:
 
 - A trigger added late, or replaced by a new element with the same `id`, shows its tooltip.
-- When `for` names a wrapper such as `l-number-input`, keyboard focus on the control inside it shows the tooltip, and that control gets the `aria-describedby`.
+- When `for` names a wrapper such as `l-number-input`, keyboard focus on the control inside it shows the tooltip, and that control gets the `aria-describedby`. A control with its own tooltip shows that one.
 - A tooltip whose trigger is removed hides, and one without a trigger never shows. It is not drawn while its trigger is scrolled out of view.
 
 Clicks, touch and keyboard:

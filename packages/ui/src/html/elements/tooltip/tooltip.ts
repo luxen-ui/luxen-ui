@@ -26,6 +26,28 @@ let activeTooltip: Tooltip | null = null;
 /** How long a finger rests on the trigger before its tooltip shows, in ms. */
 const LONG_PRESS_MS = 500;
 
+/** Time left to reach a bubble that moved while the pointer was on its way, in ms. */
+const MOVED_GRACE_MS = 200;
+
+/** The controls whose own click a bubble lets through. */
+const CONTROLS = 'a[href], button, input, select, textarea, label, summary';
+
+/**
+ * The open popover or modal dialog `node` is drawn in, through the slots of
+ * shadow roots: the panel of an `l-dropdown` is in its shadow root, its items
+ * are not.
+ */
+function openOverlayOf(node: Node | null): Element | null {
+  for (let current = node; current;) {
+    if (current instanceof Element && current.matches(':popover-open, :modal')) return current;
+    current =
+      (current instanceof Element ? current.assignedSlot : null) ??
+      current.parentNode ??
+      (current instanceof ShadowRoot ? current.host : null);
+  }
+  return null;
+}
+
 /**
  * The trigger events, heard once per document or shadow root rather than on
  * each trigger: a trigger added late, or replaced by a new element with the
@@ -53,6 +75,10 @@ function onTriggerEvent(this: Node, e: Event) {
   const ids = new Set(path.map((node) => (node instanceof Element ? node.id : '')));
   ids.delete('');
   if (!ids.size) return;
+  // A press on a bubble is not one on the trigger the tooltip is written in.
+  if ((e.type === 'click' || e.type === 'pointerdown') && path.some((n) => n instanceof Tooltip)) {
+    return;
+  }
   for (const tooltip of tooltips) {
     if (ids.has(tooltip.for)) tooltip.handleTriggerEvent(e, path);
   }
@@ -221,6 +247,7 @@ export class Tooltip extends LuxenElement {
     // The browser closes the bubble of an element that leaves the page. Left
     // true, `open` would claim a visible tooltip once it is inserted again.
     this.open = false;
+    this._releaseHolds();
     if (this._ownsId) {
       this.removeAttribute('id');
       this._ownsId = false;
@@ -230,8 +257,14 @@ export class Tooltip extends LuxenElement {
   }
 
   override updated(changed: PropertyValues<this>) {
-    // A queued show/hide targets the old trigger.
-    if (changed.has('for')) this._clearTimers();
+    if (changed.has('for')) {
+      // A queued show targets the old trigger. So does a queued hide, unless
+      // the pointer is not on the new one either.
+      this._cancelShow();
+      if (this._trigger?.matches(':hover')) this._cancelHide();
+      else this._hovered = false;
+      if (!this._trigger?.matches(':focus-within')) this._focused = false;
+    }
     // When `open` changes in the same update, the open path owns the
     // positioning outright.
     const moved = (['for', 'placement', 'distance', 'withoutArrow'] as const).some((name) =>
@@ -291,9 +324,15 @@ export class Tooltip extends LuxenElement {
    * the two cannot drift apart.
    */
   private async _repositionToTrigger() {
-    // The polygon was armed against the anchor's previous geometry.
+    // The polygon was armed against the anchor's previous geometry. It was also
+    // what would hide the bubble of a pointer that has left: a timer takes over,
+    // unless the pointer is on the bubble, whose own `pointerleave` will do it.
+    const leaving = this._tracking;
     this._stopTracking();
     this._anchor = this._trigger;
+    if (leaving && !this._popover.matches(':hover') && !this._anchor?.matches(':hover')) {
+      this._scheduleHide(Math.max(this.hideDelay, MOVED_GRACE_MS));
+    }
     const openFor = this.for;
     const result = await this._floating.reposition(
       this._positionOptions(),
@@ -390,9 +429,7 @@ export class Tooltip extends LuxenElement {
       this._stopListeningToDocument();
       this._triggerObserver.disconnect();
       this._anchor = null;
-      this._hovered = false;
-      this._focused = false;
-      this._openedByTouch = false;
+      this._releaseHolds();
       if (activeTooltip === this) activeTooltip = null;
       this._floating.stopPositioning();
       this._stopTracking();
@@ -417,6 +454,15 @@ export class Tooltip extends LuxenElement {
   /** Shown by a long press: no hover holds it, a tap elsewhere hides it. */
   private _openedByTouch = false;
 
+  /** The click some browsers send as the finger of a long press lifts. */
+  private _ignoreClick = false;
+
+  private _releaseHolds() {
+    this._hovered = false;
+    this._focused = false;
+    this._openedByTouch = false;
+  }
+
   /** True while the safe polygon decides whether the pointer has left. */
   private _tracking = false;
 
@@ -438,17 +484,19 @@ export class Tooltip extends LuxenElement {
       case 'pointerleave':
         return this._onPointerLeave(e as PointerEvent);
       case 'pointerdown':
+        this._ignoreClick = false;
         // Pressing the trigger answers the question the tooltip was waiting to
         // answer. A finger's press is the long press itself.
         if ((e as PointerEvent).pointerType !== 'touch') this._cancelShow();
         return;
       case 'focusin':
-        return this._onFocusIn(e as FocusEvent);
+        return this._onFocusIn(e as FocusEvent, trigger);
       case 'focusout':
         return this._onFocusOut(e as FocusEvent, trigger);
       case 'click':
         this._cancelShow();
-        if (this._hasTrigger('click')) this.toggle();
+        if (this._hasTrigger('click') && !this._ignoreClick) this.toggle();
+        this._ignoreClick = false;
     }
   }
 
@@ -458,6 +506,7 @@ export class Tooltip extends LuxenElement {
       // A tap acts on the control; only a finger that rests asks for its tooltip.
       this._scheduleShow(LONG_PRESS_MS, () => {
         this._openedByTouch = true;
+        this._ignoreClick = true;
       });
       return;
     }
@@ -501,12 +550,28 @@ export class Tooltip extends LuxenElement {
     });
   }
 
-  /** Back on the bubble within `hide-delay`: stay, it is being read. */
-  private _onBubbleEnter = () => this._cancelHide();
+  /** The pointer reads the bubble: that is hover too, even one that focus opened. */
+  private _onBubbleEnter = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' || !this.open) return;
+    this._hovered = true;
+    this._cancelHide();
+  };
 
   /** The safe polygon watches the bubble while it runs; past it, this does. */
   private _onBubbleLeave = () => {
     if (this._hovered && this.open && !this._tracking) this._scheduleHide(this.hideDelay);
+  };
+
+  /**
+   * The bubble is drawn over the page, but a click on it would still go up to
+   * the clickable row, the link or the label the tooltip is written in.
+   */
+  private _onBubbleClick = (e: MouseEvent) => {
+    const path = e.composedPath();
+    const inside = path.slice(0, path.indexOf(e.currentTarget!));
+    if (inside.some((node) => node instanceof Element && node.matches(CONTROLS))) return;
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   private _scheduleShow(delay: number, before?: () => void) {
@@ -514,7 +579,10 @@ export class Tooltip extends LuxenElement {
     if (!this._hasTrigger('manual')) this._listenToDocument();
     this._showTimer = setTimeout(() => {
       this._showTimer = undefined;
-      if (!this._trigger) return;
+      if (!this._trigger) {
+        this._releaseHolds();
+        return;
+      }
       before?.();
       this.show();
     }, delay);
@@ -542,7 +610,7 @@ export class Tooltip extends LuxenElement {
     this._hideTimer = undefined;
   }
 
-  private _onFocusIn(e: FocusEvent) {
+  private _onFocusIn(e: FocusEvent, trigger: HTMLElement) {
     if (!this._hasTrigger('focus')) return;
     // Keyboard focus only. A pointer click focuses the trigger too, but the
     // pointer already drives the `hover` trigger — showing on mouse focus would
@@ -552,6 +620,13 @@ export class Tooltip extends LuxenElement {
     // Asked of the control that took focus, which the trigger may only wrap.
     const focused = e.composedPath()[0];
     if (!(focused instanceof Element) || !focused.matches(':focus-visible')) return;
+    // The control has a tooltip of its own, or a closer wrapper does: theirs.
+    for (const peer of tooltipInstances) {
+      if (peer === this || !peer._hasTrigger('focus')) continue;
+      const inner = peer._trigger;
+      if (inner && inner !== trigger && trigger.contains(inner) && e.composedPath().includes(inner))
+        return;
+    }
     this._focused = true;
     if (this.open) this._describe();
     // Focus is a discrete affordance — show immediately, ignoring the dwell delay.
@@ -563,7 +638,18 @@ export class Tooltip extends LuxenElement {
     // Focus moving between the controls the trigger wraps has not left it.
     if (e.relatedTarget instanceof Node && trigger.contains(e.relatedTarget)) return;
     this._focused = false;
-    if (!this._hovered) this.hide();
+    if (!this._hovered || this._entersOverlay(e.relatedTarget, trigger)) this.hide();
+  }
+
+  /**
+   * Focus goes into a menu or a dialog the trigger opened. The tooltip would
+   * lie over it and take its first Escape, even with the pointer still here.
+   */
+  private _entersOverlay(next: EventTarget | null, trigger: HTMLElement) {
+    if (!(next instanceof Element)) return false;
+    // A shadow host stands for the control focused inside it.
+    const overlay = next.shadowRoot?.querySelector(':popover-open, :modal') ?? openOverlayOf(next);
+    return overlay !== null && overlay !== openOverlayOf(trigger);
   }
 
   // --- Document listeners, while the tooltip is open or about to open ---
@@ -590,6 +676,12 @@ export class Tooltip extends LuxenElement {
       this._cancelShow();
       return;
     }
+    // Not drawn while its trigger is scrolled out of view: the user can't see
+    // what the key would dismiss, so it is meant for something else.
+    if (this._popover.style.visibility === 'hidden') {
+      this.hide();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     this.hide();
@@ -612,6 +704,7 @@ export class Tooltip extends LuxenElement {
         ?data-hoverable=${this.open && this._hasTrigger('hover') && !this._hasTrigger('manual')}
         @pointerenter=${this._onBubbleEnter}
         @pointerleave=${this._onBubbleLeave}
+        @click=${this._onBubbleClick}
       >
         ${
           this.withoutArrow
