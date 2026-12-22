@@ -32,5 +32,14 @@ export default defineA11yFixture({
         (host.querySelector('l-form-field') as HTMLElement & { invalid?: boolean }).invalid = true;
       },
     },
+    'radio group': `
+      <l-form-field invalid>
+        <fieldset class="l-radio-group" data-orientation="vertical">
+          <legend>Plan</legend>
+          <label><input type="radio" class="l-radio" name="plan" required /> Free</label>
+          <label><input type="radio" class="l-radio" name="plan" /> Pro</label>
+        </fieldset>
+        <p class="l-error">Pick a plan.</p>
+      </l-form-field>`,
   },
 });

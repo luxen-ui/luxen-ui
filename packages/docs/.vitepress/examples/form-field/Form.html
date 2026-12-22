@@ -1,0 +1,55 @@
+<form
+  class="grid w-80 max-w-full gap-4"
+  onsubmit="event.preventDefault()"
+>
+  <p class="text-sm text-secondary">Fields marked * are required.</p>
+  <l-form-field>
+    <label>Email</label>
+    <input
+      type="email"
+      name="email"
+      autocomplete="email"
+      required
+    />
+    <p class="l-hint">For the receipt and the tracking link.</p>
+    <p class="l-error">Enter an email address, like jane@example.com.</p>
+  </l-form-field>
+  <l-form-field>
+    <label>Country</label>
+    <l-combobox
+      name="country"
+      required
+    >
+      <datalist>
+        <option value="be">Belgium</option>
+        <option value="fr">France</option>
+        <option value="lu">Luxembourg</option>
+        <option value="ch">Switzerland</option>
+      </datalist>
+    </l-combobox>
+    <p class="l-error">Choose a country we ship to.</p>
+  </l-form-field>
+  <l-form-field>
+    <label>I accept the terms of sale</label>
+    <input
+      type="checkbox"
+      name="terms"
+      required
+    />
+    <p class="l-error">Accept the terms to place the order.</p>
+  </l-form-field>
+  <div class="flex justify-end gap-2">
+    <button
+      type="reset"
+      class="l-button"
+    >
+      Clear
+    </button>
+    <button
+      class="l-button"
+      data-variant="primary"
+    >
+      Place order
+    </button>
+  </div>
+</form>

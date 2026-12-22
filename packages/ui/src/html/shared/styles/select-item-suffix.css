@@ -28,7 +28,7 @@
   initial-value: 0px;
 }
 
-:is(.l-select option, :host .option) {
+:is(.l-select option, :where(l-form-field:not([unstyled])) > select option, :host .option) {
   --_select-item-line: 1lh;
 }
 
@@ -55,6 +55,7 @@
    too, so the title shares the suffix's line in a centred row (l-combobox).
    Scoped to the rows: the trigger's copy of the selected option (where the
    suffix is hidden) keeps its own centring. */
-:is(.l-select option, :host .option) > .l-select-item-text:has(~ .l-select-item-suffix) {
+:is(.l-select option, :where(l-form-field:not([unstyled])) > select option, :host .option)
+  > .l-select-item-text:has(~ .l-select-item-suffix) {
   align-self: flex-start;
 }

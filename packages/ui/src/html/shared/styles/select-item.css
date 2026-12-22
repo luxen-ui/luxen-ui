@@ -20,6 +20,7 @@
  */
 
 .l-select option,
+:where(l-form-field:not([unstyled])) > select option,
 :host .option {
   display: flex;
   position: relative;
@@ -54,7 +55,8 @@
    (ListboxNavController.onPointerMove), whose `[data-active]` tint is the one
    highlight — a `:hover` tint there would add a second row. */
 @media (hover: hover) {
-  .l-select option:hover {
+  .l-select option:hover,
+  :where(l-form-field:not([unstyled])) > select option:hover {
     background: var(--l-color-bg-state-hover);
   }
 }

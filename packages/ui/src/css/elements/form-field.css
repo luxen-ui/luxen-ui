@@ -26,19 +26,30 @@
       color: var(--l-form-control-label-color);
       font-size: var(--l-text-sm);
       font-weight: var(--l-font-weight-medium);
+      /* `anywhere`, not `break-word`: the label is as wide as its content, so its
+         min-content has to shrink too. */
+      overflow-wrap: anywhere;
     }
 
-    /* Required indicator on the label. */
-    &[required] > label::after {
-      content: var(--l-form-control-required-content);
+    /* Required indicator on the label, or on the legend of a radio group. The
+       empty alternative text keeps it out of the accessible name: the control
+       itself is announced as required. */
+    &[required] > label::after,
+    &[required] > fieldset > legend::after {
+      content: var(--l-form-control-required-content) / '';
       margin-inline-start: 0.25ch;
       color: var(--l-form-control-required-color);
     }
 
     /* Inline layout for toggle controls (checkbox / radio / switch):
        control on the left, label on the right, messages below the label. */
-    &[layout='inline'] {
-      grid-template-columns: auto 1fr;
+    &[layout='inline'] > label {
+      cursor: pointer;
+    }
+
+    /* A label that wraps its control is a row of its own: no column for the control. */
+    &[layout='inline']:not(:has(> label :is(input, select, textarea))) {
+      grid-template-columns: auto minmax(0, 1fr);
       column-gap: var(--l-form-control-choice-label-gap);
       align-items: center;
 
@@ -50,7 +61,15 @@
       & > label {
         grid-column: 2;
         grid-row: 1;
-        cursor: pointer;
+      }
+
+      /* Centered on the first line of a label that wraps. `1lh` is the label's
+         line only if the control has the label's font size and line height. */
+      & > input:is([type='checkbox'], [type='radio']) {
+        align-self: start;
+        margin-block: max(0px, (1lh - var(--size, 1em)) / 2) 0;
+        font-size: var(--l-text-sm);
+        line-height: inherit;
       }
 
       & > :is(.l-hint, .l-error) {
@@ -67,20 +86,38 @@
 
      Matches a native control anywhere in the field, not just a direct child —
      `l-input-group`, `l-number-input` and `l-otp-input` keep the real `<input>`
-     one level down — plus a form-associated element carrying `disabled` on the
-     host (`l-segmented-control`). Placed after the layout block so it outranks
-     the inline label rule at equal specificity. */
-  l-form-field:has(:is(input, select, textarea):disabled),
-  l-form-field:has(> [disabled]) {
+     one level down — plus a radio group or a form-associated element that is
+     disabled, itself or by a `<fieldset>` around the field. A button beside the
+     control, or one radio of a group, says nothing about the field. Placed after
+     the layout block so it outranks the inline label rule at equal specificity. */
+  l-form-field:not(:has(> fieldset)):has(
+      :is(
+        input:not(
+          [type='hidden'],
+          [type='button'],
+          [type='submit'],
+          [type='reset'],
+          [type='image']
+        ),
+        select,
+        textarea
+      ):disabled
+    ),
+  l-form-field:has(> :disabled:not(button, input)) {
     & > label,
     & > .l-hint {
       color: var(--l-form-control-text-color-disabled);
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
     }
 
     /* The indicator is decorative once nothing can be submitted; a red asterisk on
        an inert field reads as an unmet requirement the user could act on. */
-    &[required] > label::after {
-      color: var(--l-form-control-text-color-disabled);
+    &[required] > label::after,
+    &[required] > fieldset > legend::after {
+      color: inherit;
     }
 
     /* Undo the inline layout's `cursor: pointer` — clicking the label would
@@ -102,6 +139,10 @@
     & :is(legend, label),
     & .l-hint {
       color: var(--l-form-control-text-color-disabled);
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
     }
 
     & label {
