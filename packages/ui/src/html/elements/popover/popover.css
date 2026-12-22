@@ -1,6 +1,6 @@
 :host {
   --background: var(--l-color-surface-overlay);
-  --color: inherit;
+  --color: var(--l-color-text-primary);
   --border-radius: var(--l-popover-border-radius);
   --max-width: 320px;
   --shadow: var(--l-popover-shadow);
@@ -19,13 +19,22 @@
   isolation: isolate;
   box-sizing: border-box;
   width: max-content;
-  max-width: var(--max-width);
+  /* 8px left on each side of a narrow screen. */
+  max-width: min(var(--max-width), 100vw - 16px);
+  padding: 0;
   border: 1px solid var(--_border-color);
   border-radius: var(--border-radius);
   background: var(--background);
   color: var(--color);
   font-size: var(--l-popover-font-size);
   line-height: var(--l-popover-line-height);
+  /* The panel is a surface of its own: the text settings of the place its tag
+     sits in (a dark header, a table heading) stay there. */
+  font-weight: normal;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
   box-shadow: var(--shadow);
 }
 

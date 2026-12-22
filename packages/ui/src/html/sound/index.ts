@@ -244,10 +244,11 @@ function isPicker(element: Element): boolean {
 /**
  * Elements whose `show`/`hide` follow the page rather than the visitor:
  * `l-sticky-bar` reveals itself when its target scrolls away — keyboard
- * scrolling included, so the input window alone cannot keep it quiet.
+ * scrolling included, so the input window alone cannot keep it quiet. And
+ * `l-popover`, which may open each time the pointer passes over its trigger.
  */
 function isAmbient(element: Element): boolean {
-  return element.localName === tagName('sticky-bar');
+  return element.localName === tagName('sticky-bar') || element.localName === tagName('popover');
 }
 
 /**

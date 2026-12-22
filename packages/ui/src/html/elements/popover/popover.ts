@@ -3,7 +3,12 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
-import { uniqueId } from '../../registry.js';
+import { observeIds } from '../../shared/trigger-observer.js';
+import { ShowEvent } from '../../events/show.js';
+import { AfterShowEvent } from '../../events/after-show.js';
+import { HideEvent } from '../../events/hide.js';
+import { AfterHideEvent } from '../../events/after-hide.js';
+import { tagName } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './popover.css?inline';
 
@@ -11,32 +16,83 @@ const styles = unsafeCSS(rawStyles);
 
 export type { Placement };
 
+/** The open popovers that close themselves (see `_native`): opening one closes the others. */
+const selfDismissed = new Set<Popover>();
+
+/** What can carry `aria-expanded`: a `manual` popover may be anchored to anything. */
+const CONTROL =
+  'button, summary, a[href], [role="button"], [role="link"], [role="combobox"], [role="tab"], [role="menuitem"]';
+
+/** An open overlay inside the panel. A tooltip is not one: it goes with the pointer. */
+const OPEN_OVERLAY = ':is(:popover-open:not([role="tooltip"]), :modal)';
+
+/** Whether `root` holds an open overlay, in the shadow roots inside it too, however deep. */
+function holdsOpenOverlay(root: Element | ShadowRoot): boolean {
+  return [...root.querySelectorAll('*')].some(
+    (el) => el.matches(OPEN_OVERLAY) || (el.shadowRoot !== null && holdsOpenOverlay(el.shadowRoot)),
+  );
+}
+
+/** `from` and what is around it, out of shadow roots and slots. */
+function* around(from: Element | null): Generator<Node> {
+  let node: Node | null = from;
+  while (node) {
+    yield node;
+    if (node instanceof ShadowRoot) node = node.host;
+    else node = (node as Element).assignedSlot ?? node.parentNode;
+  }
+}
+
+/** Whether `node` is inside `container`, as displayed. */
+function isWithin(node: Element | null, container: EventTarget | null): boolean {
+  for (const ancestor of around(node)) if (ancestor === container) return true;
+  return false;
+}
+
+/** The modal `<dialog>` that holds `from`. */
+function modalAround(from: Element | null): HTMLDialogElement | null {
+  for (const node of around(from)) {
+    if (node instanceof HTMLDialogElement && node.matches(':modal')) return node;
+  }
+  return null;
+}
+
+/** The focused element, looking into open shadow roots. */
+function deepActiveElement(): Element | null {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el;
+}
+
 /**
  * @summary Shows extra content or controls next to the element that opens it.
  * @customElement l-popover
  *
  * @slot - Popover content.
  *
- * @csspart body - The popover container.
+ * @csspart panel - The popover container.
  * @csspart arrow - The directional arrow element.
  *
  * @cssproperty --background - Background color. Default `var(--l-color-surface-overlay)`.
- * @cssproperty --color - Text color. Default: inherited.
+ * @cssproperty --color - Text color. Default `var(--l-color-text-primary)`.
  * @cssproperty --border-radius - Border radius. Default `var(--l-popover-border-radius)` (6px).
- * @cssproperty --max-width - Maximum width. Default `320px`.
+ * @cssproperty --max-width - Maximum width. Default `320px`; the panel never gets wider than the viewport.
  * @cssproperty --shadow - Box shadow. Default `var(--l-popover-shadow)`.
  * @cssproperty --arrow-size - Arrow size. Default `8px`.
  * @cssproperty --show-duration - Show animation duration. Default `150ms`.
  * @cssproperty --hide-duration - Hide animation duration. Default `100ms`.
+ *
+ * @event show - Fired before the popover opens. Cancelable.
+ * @event after-show - Fired after the open animation completes. Not cancelable.
+ * @event hide - Fired before the popover closes, whatever closes it: `Escape` and a click outside included. Cancelable.
+ * @event after-hide - Fired after the close animation completes. Not cancelable.
  */
 export class Popover extends LuxenElement {
   static override styles = [hostStyles, styles];
 
-  private _popoverId = uniqueId('popover');
-
   private _floating = new PopoverController(this, {
     getTriggerElement: () => this._trigger,
-    getFloatingElement: () => this._popoverEl,
+    getFloatingElement: () => this._panel,
     getArrowElement: () => this._arrowEl,
     onPlacementChange: (p) => {
       this.dataset.placement = p;
@@ -67,33 +123,50 @@ export class Popover extends LuxenElement {
   @property({ type: Boolean, reflect: true, attribute: 'full-width' })
   accessor fullWidth = false;
 
-  /** Space-separated list of trigger modes: `click`, `hover`, `focus`, `manual`. */
+  /**
+   * What opens the popover, as a space-separated list: `click`, `hover` (a tap
+   * on a touch screen), `focus`, or `manual` when only the page opens it, with
+   * `show()` or `open`. A click outside and `Escape` close it in every mode.
+   */
   @property()
   accessor trigger = 'click';
 
   private _hasTrigger(type: string) {
-    return this.trigger.split(' ').includes(type);
+    return this.trigger.split(/\s+/).includes(type);
+  }
+
+  /**
+   * Whether the panel is a native `auto` popover, which the browser dismisses.
+   * Not with `hover` or `focus`: the browser takes a press on the trigger for a
+   * press outside, and closes the panel that this very press, or the hover
+   * before it, has just opened. The element then dismisses the panel itself.
+   */
+  private get _native() {
+    return !this._hasTrigger('hover') && !this._hasTrigger('focus');
   }
 
   private get _trigger(): HTMLElement | null {
-    return this._triggerFor(this.for);
-  }
-
-  private _triggerFor(id: string): HTMLElement | null {
-    if (!id) return null;
+    if (!this.for) return null;
     // A detached popover's root is a plain element with no getElementById —
     // async open/close work may land after removal.
     const root = this.getRootNode();
-    return root instanceof Document || root instanceof ShadowRoot ? root.getElementById(id) : null;
+    return root instanceof Document || root instanceof ShadowRoot
+      ? root.getElementById(this.for)
+      : null;
   }
 
-  private get _popoverEl(): HTMLElement {
+  private get _panel(): HTMLElement {
     return this.shadowRoot!.querySelector('[popover]')!;
   }
 
   private get _arrowEl(): HTMLElement | null {
     return this.withoutArrow ? null : this.shadowRoot!.querySelector('i');
   }
+
+  /** `open` as last acted on. The two differ while an open or a close is due. */
+  private _shown = false;
+  /** What opened the panel. A click on the trigger of a panel opened by hover or focus keeps it open. */
+  private _openedBy: 'click' | 'hover' | 'focus' | null = null;
 
   /**
    * Turns the content into a scroller only while it is taller than the panel
@@ -104,8 +177,10 @@ export class Popover extends LuxenElement {
   private _overflowObserver = new ResizeObserver(() => {
     const slot = this.shadowRoot?.querySelector('slot');
     if (!slot) return;
-    this._popoverEl.toggleAttribute('data-scrolls', slot.scrollHeight > slot.clientHeight + 1);
+    this._panel.toggleAttribute('data-scrolls', slot.scrollHeight > slot.clientHeight + 1);
   });
+
+  private _unobserveIds?: () => void;
 
   override connectedCallback() {
     super.connectedCallback();
@@ -114,43 +189,42 @@ export class Popover extends LuxenElement {
       const slot = this.shadowRoot?.querySelector('slot');
       if (this.isConnected && slot) this._overflowObserver.observe(slot);
     });
-    // Synchronous, then once more after the current task for a trigger parsed
-    // after us. Not `requestAnimationFrame`: it never fires in a hidden tab.
-    this._addTriggerListeners();
-    setTimeout(() => {
-      if (this.isConnected) this._addTriggerListeners();
-    });
+    // The trigger may be parsed after us, or rendered again under the same id.
+    this._unobserveIds = observeIds(this.getRootNode(), this._syncTrigger);
+    this._syncTrigger();
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('focusout', this._onPanelFocusOut);
     this._overflowObserver.disconnect();
-    this._clearRestingExpanded();
-    // `aria-expanded` is dropped (not set to "false") by the controller's
-    // hostDisconnected: with the panel gone the trigger expands nothing.
-    this._removeTriggerListeners();
+    this._unobserveIds?.();
+    // The browser hides the panel of an element that leaves the page, without
+    // an event: put back elsewhere, it starts closed.
+    this._settleClosed();
+    this._shown = false;
+    this.open = false;
+    // Dropped, not set to "false": with the panel gone the trigger expands nothing.
+    this._expandedOn?.removeAttribute('aria-expanded');
+    this._expandedOn = null;
+    this._wired = null;
   }
 
   override updated(changed: PropertyValues<this>) {
-    // `for` before `open`: retargeting an already-open panel has to settle
-    // against the new anchor, and when both change in the same update the open
-    // path owns the positioning outright (see the guard below).
-    if (changed.has('for')) {
-      this._removeTriggerListeners(changed.get('for'));
-      this._addTriggerListeners();
-      if (this.open && !changed.has('open')) {
-        void this._repositionToTrigger();
-      }
-    }
-    // `open` reads as changed on the first update even when it stays false. A
-    // panel that was never opened has nothing to close, and running the close
-    // path there leaves a forwards-filled hide animation on it: shown later in
-    // flow (a `::part()` override), it would stay at opacity 0. React to real
-    // transitions only.
-    const wasOpen = changed.get('open');
-    if (changed.has('open') && (this.open || wasOpen !== undefined)) {
-      void this._handleOpenChange();
+    if (changed.has('for')) this._syncTrigger();
+    if (changed.has('trigger')) this._syncExpanded();
+    if (this.open !== this._shown) {
+      if (this.open) void this._show();
+      else void this._hide();
+    } else if (
+      this.open &&
+      (changed.has('placement') ||
+        changed.has('distance') ||
+        changed.has('fullWidth') ||
+        changed.has('withoutArrow'))
+    ) {
+      void this._repositionToTrigger();
     }
   }
 
@@ -179,28 +253,23 @@ export class Popover extends LuxenElement {
     await this._repositionToTrigger();
   }
 
-  /**
-   * Move the open panel onto whatever `for` names now — a move, not a re-open,
-   * so it deliberately bypasses `_handleOpenChange` and its show animation.
-   * Shared by the public `reposition()` and the retarget path so the two
-   * cannot drift apart.
-   */
+  /** Move the open panel onto whatever `for` names now: a move, with no animation. */
   private async _repositionToTrigger() {
     this._floating.cleanupSafePolygon();
     const openFor = this.for;
     const result = await this._floating.reposition(
       this._positionOptions(),
-      () => this.open && this.for === openFor,
+      () => this._shown && this.for === openFor,
     );
     // Closed or retargeted again while `computePosition` was in flight.
     if (result === 'stale') return;
-    // Retargeted onto an id that resolves to nothing: a panel left floating
-    // over unrelated content is worse than none.
+    // The id resolves to nothing: a panel left floating over unrelated content
+    // is worse than none.
     if (result === 'no-anchor') {
       this.hide();
       return;
     }
-    this._floating.markTrigger('aria-expanded', 'true', 'false');
+    this._syncExpanded();
   }
 
   private _positionOptions() {
@@ -209,50 +278,201 @@ export class Popover extends LuxenElement {
       distance: this.distance,
       fullWidth: this.fullWidth,
       fitViewport: true,
+      edgeGap: this.fullWidth ? 0 : 8,
     };
   }
 
-  private async _handleOpenChange() {
-    const popover = this._popoverEl;
-    if (!popover) return;
-
-    const posOpts = this._positionOptions();
-
-    if (this.open) {
-      popover.showPopover();
-      await this._floating.updatePosition(posOpts);
-      if (!this.open) return;
-      await this._floating.animateShow(popover);
-      this._floating.startPositioning(posOpts);
-      this._floating.markTrigger('aria-expanded', 'true', 'false');
-      // No aria-controls: the panel's id lives in this element's shadow root and
-      // IDREFs don't cross shadow boundaries, so the reference would never
-      // resolve (invalid per WCAG 4.1.2). aria-expanded alone conveys the state.
-    } else {
-      this._floating.stopPositioning();
-      this._floating.cleanupSafePolygon();
-      this._floating.releaseTrigger('false');
-      if (!(await this._floating.animateHide(popover))) return;
-      if (popover.matches(':popover-open')) popover.hidePopover();
+  private async _show() {
+    // Opened while out of the page: `connectedCallback` asks for this again.
+    if (!this.isConnected) return;
+    if (!this.dispatchEvent(new ShowEvent())) {
+      // Outside the current update, which must not schedule another.
+      queueMicrotask(() => {
+        this.open = false;
+        this._openedBy = null;
+      });
+      return;
+    }
+    const panel = this._panel;
+    this._shown = true;
+    panel.showPopover();
+    if (!this._native) this._startSelfDismiss();
+    this.ownerDocument.addEventListener('focusin', this._followModal, true);
+    await this._floating.updatePosition(this._positionOptions());
+    if (!this._shown) return;
+    if (this._openedBy === 'click') this._focusAutofocus();
+    await this._floating.animateShow(panel);
+    this._floating.startPositioning(this._positionOptions());
+    this._syncExpanded();
+    if ((await this._animationsEnd(panel)) && this._shown) {
+      this.dispatchEvent(new AfterShowEvent());
     }
   }
 
+  private async _hide() {
+    const panel = this._panel;
+    if (!this.dispatchEvent(new HideEvent())) {
+      // The press on the trigger that asked for this also made the browser
+      // hide a native panel.
+      this._reopenNative(panel);
+      queueMicrotask(() => {
+        this.open = true;
+      });
+      return;
+    }
+    this._shown = false;
+    this._settleClosed();
+    this._syncExpanded();
+    if (!(await this._floating.animateHide(panel)) || this._shown) return;
+    if (panel.matches(':popover-open')) panel.hidePopover();
+    this.dispatchEvent(new AfterHideEvent());
+  }
+
+  /** Resolves once the panel's animations end; `false` when one was cancelled by a close. */
+  private _animationsEnd(panel: HTMLElement): Promise<boolean> {
+    return Promise.all(panel.getAnimations().map((a) => a.finished)).then(
+      () => true,
+      () => false,
+    );
+  }
+
+  /** Undo what an open panel set up. */
+  private _settleClosed() {
+    this._floating.stopPositioning();
+    this._floating.cleanupSafePolygon();
+    this._stopSelfDismiss();
+    this.ownerDocument.removeEventListener('focusin', this._followModal, true);
+    this._openedBy = null;
+    this._focusToRestore = null;
+  }
+
+  /**
+   * Focus the `[autofocus]` control of a panel opened by a click. The browser
+   * does so for the content of a native popover, but does not look into slots.
+   */
+  private _focusAutofocus() {
+    const own = [...this.querySelectorAll<HTMLElement>('[autofocus]')].find(
+      (el) => el.closest(tagName('popover')) === this,
+    );
+    own?.focus();
+  }
+
+  // --- Dismissal of a panel the browser does not dismiss ---
+
+  private _startSelfDismiss() {
+    for (const other of selfDismissed) {
+      if (other !== this && !isWithin(this, other)) other.hide();
+    }
+    selfDismissed.add(this);
+    const doc = this.ownerDocument;
+    doc.addEventListener('pointerdown', this._onDocumentPress, true);
+    doc.addEventListener('pointerup', this._onDocumentPress, true);
+    doc.addEventListener('keydown', this._onDocumentKeyDown, true);
+  }
+
+  private _stopSelfDismiss() {
+    selfDismissed.delete(this);
+    this._pointerAway = false;
+    const doc = this.ownerDocument;
+    doc.removeEventListener('pointerdown', this._onDocumentPress, true);
+    doc.removeEventListener('pointerup', this._onDocumentPress, true);
+    doc.removeEventListener('keydown', this._onDocumentKeyDown, true);
+    doc.removeEventListener('pointermove', this._onHeldMove, true);
+  }
+
+  private _isOutside(e: Event) {
+    const path = e.composedPath();
+    const trigger = this._trigger;
+    return !path.includes(this) && !(trigger && path.includes(trigger));
+  }
+
+  private _pressedOutside = false;
+
+  /** Closes on release, like the browser: a finger that scrolls the page (no `pointerup`) closes nothing. */
+  private _onDocumentPress = (e: Event) => {
+    const outside = this._isOutside(e);
+    if (e.type === 'pointerup' && outside && this._pressedOutside) this.hide();
+    this._pressedOutside = e.type === 'pointerdown' && outside;
+  };
+
+  private _onDocumentKeyDown = (e: KeyboardEvent) => {
+    // An overlay open inside the panel closes first.
+    if (e.key !== 'Escape' || e.isComposing || !this.open || this._hasOpenOverlay()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.hide();
+  };
+
   // --- Trigger event handlers ---
 
-  private _onPointerEnter = () => {
-    if (!this._hasTrigger('hover')) return;
-    this._floating.cleanupSafePolygon();
+  private _openBy(source: 'click' | 'hover' | 'focus') {
+    if (this.open) return;
+    this._openedBy = source;
     this.show();
+  }
+
+  private _onPointerEnter = (e: PointerEvent) => {
+    // A finger does not hover: its tap is handled by `_onClick`.
+    if (!this._hasTrigger('hover') || e.pointerType === 'touch') return;
+    this._floating.cleanupSafePolygon();
+    this._stopHolding();
+    this._openBy('hover');
   };
 
   private _onPointerLeave = (e: PointerEvent) => {
-    if (!this._hasTrigger('hover') || !this.open) return;
-    this._floating.handlePointerLeave(e, () => this.hide());
+    if (!this._hasTrigger('hover') || !this.open || e.pointerType === 'touch') return;
+    if (this._openedBy === 'click') return;
+    this._floating.handlePointerLeave(e, this._onHoverEnd);
   };
 
-  private _onFocusIn = () => {
-    if (this._hasTrigger('focus')) this.show();
+  /**
+   * The pointer left the trigger and the panel. The panel stays while it is in
+   * use: focus is inside (someone is typing), or it holds an open overlay the
+   * pointer is on its way to.
+   */
+  private _onHoverEnd = () => {
+    if (!this._isInUse()) {
+      this.hide();
+      return;
+    }
+    this._pointerAway = true;
+    this.ownerDocument.addEventListener('pointermove', this._onHeldMove, true);
   };
+
+  /** The pointer is off a panel kept open by `_onHoverEnd`. */
+  private _pointerAway = false;
+
+  private _onHeldMove = (e: Event) => {
+    this._pointerAway = this._isOutside(e);
+    if (this._pointerAway && !this._isInUse()) this.hide();
+  };
+
+  private _stopHolding() {
+    this._pointerAway = false;
+    this.ownerDocument.removeEventListener('pointermove', this._onHeldMove, true);
+  }
+
+  private _isInUse() {
+    return this._hasFocusInside() || this._hasOpenOverlay();
+  }
+
+  private _hasOpenOverlay() {
+    return holdsOpenOverlay(this);
+  }
+
+  private _hasFocusInside() {
+    // The active element of our own tree, not `:focus-within`: the pseudo-class
+    // stops matching once the page itself has lost focus.
+    const root = this.getRootNode();
+    return (
+      (root instanceof Document || root instanceof ShadowRoot) && this._isInside(root.activeElement)
+    );
+  }
+
+  private _onFocusIn = () => {
+    if (this._hasTrigger('focus') && !this._returningFocus) this._openBy('focus');
+  };
+
   private _onFocusOut = (e: FocusEvent) => {
     if (!this._hasTrigger('focus')) return;
     // Focus going into the panel keeps it open: closing here would hide the
@@ -261,19 +481,31 @@ export class Popover extends LuxenElement {
     this.hide();
   };
 
-  /** A panel opened by focus closes once focus has left both it and its trigger. */
   private _onPanelFocusOut = (e: FocusEvent) => {
-    if (!this._hasTrigger('focus') || !this.open) return;
+    if (!this.open) return;
     const next = e.relatedTarget;
     // No next element (a click on empty space, the window losing focus): the
-    // browser's light dismiss decides.
+    // press outside decides.
     if (!(next instanceof Node)) return;
     if (this._isInside(next) || this._trigger?.contains(next)) return;
-    this.hide();
+    // Opened by focus: closes once focus has left both it and its trigger. Kept
+    // open for its focus while the pointer was away: nothing keeps it any more.
+    if (this._hasTrigger('focus') || this._pointerAway) this.hide();
   };
 
   private _isInside(target: EventTarget | null) {
     return target instanceof Node && this.contains(target);
+  }
+
+  // --- Focus return ---
+
+  /** Focus is on its way back to the trigger: not a reason to open again. */
+  private _returningFocus = false;
+
+  private _focusTrigger() {
+    this._returningFocus = true;
+    this._trigger?.focus();
+    this._returningFocus = false;
   }
 
   /**
@@ -285,74 +517,160 @@ export class Popover extends LuxenElement {
    */
   private _onBeforeToggle = (e: Event) => {
     if ((e as ToggleEvent).newState !== 'closed') return;
-    // The active element of our own tree, not `:focus-within`: the pseudo-class
-    // stops matching once the page itself has lost focus.
-    const root = this.getRootNode();
-    const active =
-      root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
-    if (this._isInside(active)) this._trigger?.focus();
+    if (!this._hasFocusInside()) return;
+    // Still shown for us: the browser closes the panel, and `hide` comes next.
+    if (this._shown) this._focusToRestore = deepActiveElement();
+    this._focusTrigger();
   };
-  private _onClick = () => {
-    if (this._hasTrigger('click')) this.toggle();
+
+  /** What had focus in a panel the browser closed, until `hide` is accepted or cancelled. */
+  private _focusToRestore: Element | null = null;
+
+  /** `hide` was cancelled after the browser hid the panel: put it back as it was. */
+  private _reopenNative(panel: HTMLElement) {
+    if (panel.isConnected && !panel.matches(':popover-open')) panel.showPopover();
+    const target = this._focusToRestore;
+    this._focusToRestore = null;
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+  }
+
+  /**
+   * A control of the panel opened a modal dialog elsewhere in the page: close,
+   * which not every browser does for a native panel. The browser will give
+   * focus back to that control, hidden by then with the panel, and lose it:
+   * send it to the trigger instead. Not read from the focus of the panel:
+   * Safari does not focus a button on click.
+   */
+  private _followModal = () => {
+    const modal = modalAround(deepActiveElement());
+    // One inside the panel needs it open: hidden, it would still block the page.
+    if (!modal || modal === modalAround(this) || isWithin(modal, this)) return;
+    this.hide();
+    modal.addEventListener('close', this._onModalClose, { once: true });
+  };
+
+  private _onModalClose = (e: Event) => {
+    if (!this.isConnected || this.open) return;
+    const active = deepActiveElement();
+    // With nowhere to go, focus is on the page, on the hidden control or still
+    // in the closed dialog. Anywhere else, the page has moved it.
+    const lost =
+      !active ||
+      active === document.body ||
+      this._hasFocusInside() ||
+      isWithin(active, e.currentTarget);
+    if (lost) this._focusTrigger();
+  };
+
+  private _pressType = '';
+
+  private _onPointerDown = (e: PointerEvent) => {
+    this._pressType = e.pointerType;
+  };
+
+  private _onClick = (e: MouseEvent) => {
+    // `detail` is 0 for the click of Enter or Space.
+    const tapped = e.detail > 0 && this._pressType === 'touch';
+    if (!this._hasTrigger('click') && !(tapped && this._hasTrigger('hover'))) return;
+    if (this.open && (this._openedBy === 'hover' || this._openedBy === 'focus')) {
+      this._openedBy = 'click';
+    } else if (this.open) {
+      this.hide();
+    } else {
+      this._openBy('click');
+    }
   };
 
   private _onKeyDown = (e: KeyboardEvent) => {
     if (this.open && e.key === 'Escape') {
+      // The press is spent here: under reduced motion the panel is gone before
+      // the browser looks for something to close, and a dialog around the
+      // trigger would go with it.
+      e.preventDefault();
       e.stopPropagation();
       this.hide();
     }
   };
 
-  /** Sync `open` when popover="auto" light-dismiss fires. */
+  /** The browser closed a native panel: Escape, a press outside, another popover. */
   private _onToggle = (e: Event) => {
-    const toggleEvent = e as ToggleEvent;
-    if (toggleEvent.newState === 'closed' && this.open) {
-      this.open = false;
+    if ((e as ToggleEvent).newState !== 'closed') return;
+    const panel = this._panel;
+    this._followModal();
+    // Our own close clears `_shown` first; reopened since, there is nothing to do.
+    if (!this._shown || panel.matches(':popover-open')) return;
+    if (!this.dispatchEvent(new HideEvent())) {
+      this._reopenNative(panel);
+      return;
     }
+    this._shown = false;
+    this.open = false;
+    this._settleClosed();
+    this._syncExpanded();
+    this.dispatchEvent(new AfterHideEvent());
   };
 
-  private _addTriggerListeners() {
-    // A trigger that has not opened its panel yet still says it can. Left out
-    // for `manual`, where `for` may name a plain anchor that is not a control.
-    const trigger = this._trigger;
-    if (trigger && !this._hasTrigger('manual') && !trigger.hasAttribute('aria-expanded')) {
-      trigger.setAttribute('aria-expanded', 'false');
-      this._restingTrigger = trigger;
-    }
-    this._floating.addTriggerListeners({
-      onPointerEnter: this._onPointerEnter,
-      onPointerLeave: this._onPointerLeave,
-      onFocusIn: this._onFocusIn,
-      onFocusOut: this._onFocusOut,
-      onClick: this._onClick,
-      onKeyDown: this._onKeyDown,
-    });
-  }
+  // --- Trigger ---
 
-  private _removeTriggerListeners(forId?: string) {
-    this._floating.removeTriggerListeners(forId ? this._triggerFor(forId) : undefined);
-  }
+  /** The element our listeners are on. */
+  private _wired: HTMLElement | null = null;
+
+  /** Follow the element `for` names: listeners, ARIA state, and the open panel. */
+  private _syncTrigger = () => {
+    const next = this._trigger;
+    if (next === this._wired) return;
+    this._floating.removeTriggerListeners();
+    this._wired?.removeEventListener('pointerdown', this._onPointerDown);
+    this._wired = next;
+    if (next) {
+      this._floating.addTriggerListeners({
+        onPointerEnter: this._onPointerEnter,
+        onPointerLeave: this._onPointerLeave,
+        onFocusIn: this._onFocusIn,
+        onFocusOut: this._onFocusOut,
+        onClick: this._onClick,
+        onKeyDown: this._onKeyDown,
+      });
+      next.addEventListener('pointerdown', this._onPointerDown);
+    }
+    this._syncExpanded();
+    if (this._shown) void this._repositionToTrigger();
+  };
+
+  /** The element we wrote `aria-expanded` on. */
+  private _expandedOn: HTMLElement | null = null;
 
   /**
-   * The trigger we gave a resting `aria-expanded="false"` before it ever opened
-   * the panel. The controller only takes back what it marked itself, so a panel
-   * leaving the DOM unopened clears this one (as `hostDisconnected` does).
+   * Write the open state on the trigger, and take it back from the element that
+   * no longer is one. No `aria-controls`: the panel's id would live in this
+   * element's shadow root, out of reach of an IDREF of the page.
+   *
+   * With `manual`, `for` may name a plain anchor: only a control gets the
+   * state, and only once the panel has opened.
    */
-  private _restingTrigger: HTMLElement | null = null;
-
-  private _clearRestingExpanded() {
-    const trigger = this._restingTrigger;
-    this._restingTrigger = null;
-    if (trigger?.getAttribute('aria-expanded') === 'false')
-      trigger.removeAttribute('aria-expanded');
+  private _syncExpanded() {
+    const trigger = this._trigger;
+    const manual = this._hasTrigger('manual');
+    const applies =
+      trigger &&
+      (!manual || (trigger.matches(CONTROL) && (this._shown || this._expandedOn === trigger)));
+    const next = applies ? trigger : null;
+    if (this._expandedOn !== next) this._expandedOn?.removeAttribute('aria-expanded');
+    // Closed, and already told by the author: theirs to keep.
+    const authored = next && next !== this._expandedOn && next.hasAttribute('aria-expanded');
+    if (authored && !this._shown) {
+      this._expandedOn = null;
+      return;
+    }
+    this._expandedOn = next;
+    next?.setAttribute('aria-expanded', String(this._shown));
   }
 
   override render() {
     return html`
       <div
-        id=${this._popoverId}
-        popover="auto"
-        part="body"
+        popover=${this._native ? 'auto' : 'manual'}
+        part="panel"
         @beforetoggle=${this._onBeforeToggle}
         @toggle=${this._onToggle}
       >

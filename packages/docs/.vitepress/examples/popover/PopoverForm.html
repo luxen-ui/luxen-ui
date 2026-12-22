@@ -1,0 +1,38 @@
+<div class="flex items-center gap-3">
+  <span class="project-name font-medium text-primary">Spring catalog</span>
+  <button
+    id="popover-form"
+    class="l-button"
+    data-size="sm"
+  >
+    Rename
+  </button>
+  <l-popover
+    for="popover-form"
+    class="rename-project"
+    placement="bottom-start"
+  >
+    <form
+      aria-label="Rename the project"
+      class="flex flex-col gap-3 p-4"
+    >
+      <l-form-field>
+        <label>Project name</label>
+        <input
+          class="l-input"
+          name="name"
+          autocomplete="off"
+          required
+          autofocus
+        />
+      </l-form-field>
+      <button
+        class="l-button self-end"
+        data-size="sm"
+        data-variant="primary"
+      >
+        Save
+      </button>
+    </form>
+  </l-popover>
+</div>

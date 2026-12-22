@@ -1,19 +1,11 @@
-<style>
-  #demo-mega l-popover::part(body) {
-    border: 0;
-    border-bottom: 1px solid var(--l-color-divider);
-  }
-</style>
-
 <nav
-  id="demo-mega"
   aria-label="Shop"
-  class="vp-raw -mx-3 -my-6 bg-[var(--vp-c-bg)] border-b border-[var(--l-color-divider)]"
+  class="vp-raw -mx-3 -my-6 border-b border-default bg-surface"
 >
   <div class="flex items-center px-4">
     <button
       id="mega-women"
-      class="cursor-pointer px-5 py-4 text-sm font-medium hover:underline underline-offset-[6px]"
+      class="cursor-pointer px-5 py-4 text-sm font-medium underline-offset-[6px] hover:underline"
     >
       Women
     </button>
@@ -24,53 +16,160 @@
       distance="1"
       full-width
       without-arrow
-      style="--shadow: none; --border-radius: 0; --show-duration: 0ms; --hide-duration: 0ms"
+      class="[--border-radius:0] [--hide-duration:0ms] [--shadow:none] [--show-duration:0ms] [&::part(panel)]:border-x-0 [&::part(panel)]:border-t-0"
     >
       <div
         role="group"
         aria-label="Women"
-        class="max-w-5xl mx-auto grid grid-cols-4 gap-8 px-6 py-6"
+        class="mx-auto grid max-w-5xl grid-cols-2 gap-8 p-6 sm:grid-cols-4"
       >
         <div>
-          <p class="font-medium mb-3">Clothing</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">New in</button>
-            <button class="cursor-pointer hover:underline">Dresses</button>
-            <button class="cursor-pointer hover:underline">Tops & T-shirts</button>
-            <button class="cursor-pointer hover:underline">Knitwear</button>
-            <button class="cursor-pointer hover:underline">Coats & jackets</button>
-          </div>
+          <p class="mb-3 font-medium text-primary">Clothing</p>
+          <ul class="flex flex-col gap-1.5 text-sm text-secondary">
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                New in
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Dresses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Tops &amp; T-shirts
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Knitwear
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Coats &amp; jackets
+              </a>
+            </li>
+          </ul>
         </div>
         <div>
-          <p class="font-medium mb-3">Shoes</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">Sneakers</button>
-            <button class="cursor-pointer hover:underline">Boots</button>
-            <button class="cursor-pointer hover:underline">Heels</button>
-            <button class="cursor-pointer hover:underline">Flats</button>
-            <button class="cursor-pointer hover:underline">Sandals</button>
-          </div>
+          <p class="mb-3 font-medium text-primary">Shoes</p>
+          <ul class="flex flex-col gap-1.5 text-sm text-secondary">
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Sneakers
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Boots
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Heels
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Flats
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Sandals
+              </a>
+            </li>
+          </ul>
         </div>
         <div>
-          <p class="font-medium mb-3">Accessories</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">Bags</button>
-            <button class="cursor-pointer hover:underline">Jewelry</button>
-            <button class="cursor-pointer hover:underline">Belts</button>
-            <button class="cursor-pointer hover:underline">Sunglasses</button>
-            <button class="cursor-pointer hover:underline">Scarves</button>
-          </div>
+          <p class="mb-3 font-medium text-primary">Accessories</p>
+          <ul class="flex flex-col gap-1.5 text-sm text-secondary">
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Bags
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Jewelry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Belts
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Sunglasses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Scarves
+              </a>
+            </li>
+          </ul>
         </div>
-        <button class="rounded-lg bg-gray-100 p-4 text-left cursor-pointer hover:bg-gray-200">
-          <span class="block text-xs uppercase tracking-wide text-gray-500 mb-1">Featured</span>
-          <span class="block font-medium mb-1">Spring 2026 collection</span>
-          <span class="block text-sm text-gray-600">Up to 30% off this week.</span>
-        </button>
+        <a
+          href="#mega-menu"
+          class="rounded-lg bg-gray-100 p-4 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700"
+        >
+          <span class="mb-1 block font-medium text-primary">Spring collection</span>
+          <span class="block text-sm text-secondary">Up to 30% off this week.</span>
+        </a>
       </div>
     </l-popover>
     <button
       id="mega-men"
-      class="cursor-pointer px-5 py-4 text-sm font-medium hover:underline underline-offset-[6px]"
+      class="cursor-pointer px-5 py-4 text-sm font-medium underline-offset-[6px] hover:underline"
     >
       Men
     </button>
@@ -81,105 +180,155 @@
       distance="1"
       full-width
       without-arrow
-      style="--shadow: none; --border-radius: 0; --show-duration: 0ms; --hide-duration: 0ms"
+      class="[--border-radius:0] [--hide-duration:0ms] [--shadow:none] [--show-duration:0ms] [&::part(panel)]:border-x-0 [&::part(panel)]:border-t-0"
     >
       <div
         role="group"
         aria-label="Men"
-        class="max-w-5xl mx-auto grid grid-cols-4 gap-8 px-6 py-6"
+        class="mx-auto grid max-w-5xl grid-cols-2 gap-8 p-6 sm:grid-cols-4"
       >
         <div>
-          <p class="font-medium mb-3">Clothing</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">New in</button>
-            <button class="cursor-pointer hover:underline">Shirts</button>
-            <button class="cursor-pointer hover:underline">T-shirts & polos</button>
-            <button class="cursor-pointer hover:underline">Jeans</button>
-            <button class="cursor-pointer hover:underline">Jackets & coats</button>
-          </div>
+          <p class="mb-3 font-medium text-primary">Clothing</p>
+          <ul class="flex flex-col gap-1.5 text-sm text-secondary">
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                New in
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Shirts
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                T-shirts &amp; polos
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Jeans
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Jackets &amp; coats
+              </a>
+            </li>
+          </ul>
         </div>
         <div>
-          <p class="font-medium mb-3">Shoes</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">Sneakers</button>
-            <button class="cursor-pointer hover:underline">Boots</button>
-            <button class="cursor-pointer hover:underline">Loafers</button>
-            <button class="cursor-pointer hover:underline">Sandals</button>
-            <button class="cursor-pointer hover:underline">Dress shoes</button>
-          </div>
+          <p class="mb-3 font-medium text-primary">Shoes</p>
+          <ul class="flex flex-col gap-1.5 text-sm text-secondary">
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Sneakers
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Boots
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Loafers
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Sandals
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Dress shoes
+              </a>
+            </li>
+          </ul>
         </div>
         <div>
-          <p class="font-medium mb-3">Accessories</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">Watches</button>
-            <button class="cursor-pointer hover:underline">Wallets</button>
-            <button class="cursor-pointer hover:underline">Belts</button>
-            <button class="cursor-pointer hover:underline">Sunglasses</button>
-            <button class="cursor-pointer hover:underline">Bags</button>
-          </div>
+          <p class="mb-3 font-medium text-primary">Accessories</p>
+          <ul class="flex flex-col gap-1.5 text-sm text-secondary">
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Watches
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Wallets
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Belts
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Sunglasses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#mega-menu"
+                class="hover:underline"
+              >
+                Bags
+              </a>
+            </li>
+          </ul>
         </div>
-        <button class="rounded-lg bg-gray-100 p-4 text-left cursor-pointer hover:bg-gray-200">
-          <span class="block text-xs uppercase tracking-wide text-gray-500 mb-1">Featured</span>
-          <span class="block font-medium mb-1">Workwear essentials</span>
-          <span class="block text-sm text-gray-600">The basics for the new season.</span>
-        </button>
-      </div>
-    </l-popover>
-    <button
-      id="mega-kids"
-      class="cursor-pointer px-5 py-4 text-sm font-medium hover:underline underline-offset-[6px]"
-    >
-      Kids
-    </button>
-    <l-popover
-      for="mega-kids"
-      trigger="hover focus"
-      placement="bottom-start"
-      distance="1"
-      full-width
-      without-arrow
-      style="--shadow: none; --border-radius: 0; --show-duration: 0ms; --hide-duration: 0ms"
-    >
-      <div
-        role="group"
-        aria-label="Kids"
-        class="max-w-5xl mx-auto grid grid-cols-4 gap-8 px-6 py-6"
-      >
-        <div>
-          <p class="font-medium mb-3">Girls</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">New in</button>
-            <button class="cursor-pointer hover:underline">Dresses</button>
-            <button class="cursor-pointer hover:underline">Tops</button>
-            <button class="cursor-pointer hover:underline">Bottoms</button>
-            <button class="cursor-pointer hover:underline">Pajamas</button>
-          </div>
-        </div>
-        <div>
-          <p class="font-medium mb-3">Boys</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">New in</button>
-            <button class="cursor-pointer hover:underline">T-shirts</button>
-            <button class="cursor-pointer hover:underline">Trousers</button>
-            <button class="cursor-pointer hover:underline">Sweatshirts</button>
-            <button class="cursor-pointer hover:underline">Pajamas</button>
-          </div>
-        </div>
-        <div>
-          <p class="font-medium mb-3">Baby</p>
-          <div class="flex flex-col items-start gap-1.5 text-sm text-gray-600">
-            <button class="cursor-pointer hover:underline">Newborn</button>
-            <button class="cursor-pointer hover:underline">Bodysuits</button>
-            <button class="cursor-pointer hover:underline">Pajamas</button>
-            <button class="cursor-pointer hover:underline">Outfits</button>
-            <button class="cursor-pointer hover:underline">Accessories</button>
-          </div>
-        </div>
-        <button class="rounded-lg bg-gray-100 p-4 text-left cursor-pointer hover:bg-gray-200">
-          <span class="block text-xs uppercase tracking-wide text-gray-500 mb-1">Featured</span>
-          <span class="block font-medium mb-1">Back to school</span>
-          <span class="block text-sm text-gray-600">Everything for the new school year.</span>
-        </button>
+        <a
+          href="#mega-menu"
+          class="rounded-lg bg-gray-100 p-4 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700"
+        >
+          <span class="mb-1 block font-medium text-primary">Workwear essentials</span>
+          <span class="block text-sm text-secondary">The basics for the new season.</span>
+        </a>
       </div>
     </l-popover>
   </div>
