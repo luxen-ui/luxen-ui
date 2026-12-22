@@ -29,6 +29,7 @@ import { ShowEvent } from '../../events/show.js';
 import { AfterShowEvent } from '../../events/after-show.js';
 import { HideEvent } from '../../events/hide.js';
 import { AfterHideEvent } from '../../events/after-hide.js';
+import { reportsToUser, watchSubmitAttempts } from '../../shared/submit-attempt.js';
 import { SelectChangeEvent, SelectSearchEvent } from './events.js';
 export { SelectChangeEvent, SelectSearchEvent } from './events.js';
 
@@ -244,6 +245,12 @@ export class Select extends LuxenFormAssociatedElement {
    */
   private _pristine = true;
 
+  /** The active option is only the default of a list with nothing chosen: typing may land on it. */
+  private _defaultActive = false;
+
+  /** Changes on each opening and closing: only the latest one fires its `after-*` event. */
+  private _transition = 0;
+
   private _typeahead = '';
   private _typeaheadTimer?: ReturnType<typeof setTimeout>;
 
@@ -287,13 +294,13 @@ export class Select extends LuxenFormAssociatedElement {
 
   constructor() {
     super();
-    // A refused form submission fires `invalid` here, like on a native field.
-    this.addEventListener('invalid', this._markInteracted);
+    this.addEventListener('invalid', this._onInvalid);
     this.addEventListener('click', this._onHostClick);
   }
 
   override connectedCallback() {
     super.connectedCallback();
+    watchSubmitAttempts();
     this._readItems();
     // Once only: an element moved in the page keeps its value, and the one a
     // form reset goes back to.
@@ -382,15 +389,16 @@ export class Select extends LuxenFormAssociatedElement {
    * shrinks while the listbox is open would silently move the keyboard
    * selection onto a different row (or off the end, leaving Enter dead).
    * Re-anchor it on the option the user had highlighted, and drop it when that
-   * option is gone.
+   * option is gone: Enter must not pick another one. With nothing highlighted
+   * (the options just loaded), start as on open.
    */
   private _syncItems() {
     const active = this._open ? this._filtered[this._nav.activeIndex] : undefined;
     this._readItems();
     this._seedFromOptions();
     if (!this._open) return;
-    this._nav.setActive(active ? this._filtered.findIndex((i) => i.value === active.value) : -1);
-    if (this._nav.activeIndex < 0) this._activateInitial();
+    if (active) this._nav.setActive(this._filtered.findIndex((i) => i.value === active.value));
+    else this._activateInitial();
   }
 
   private _itemFor(value: string): SelectItem | undefined {
@@ -460,6 +468,12 @@ export class Select extends LuxenFormAssociatedElement {
     this.requestUpdate();
   };
 
+  // A refused submission shows the error, as on a native field. A silent
+  // `checkValidity()` fires the same event and must not.
+  private _onInvalid = async (e: Event) => {
+    if (await reportsToUser(e, this)) this._markInteracted();
+  };
+
   private _onFocusOut = (e: FocusEvent) => {
     const next = e.relatedTarget as Node | null;
     if (next && this.shadowRoot?.contains(next)) return;
@@ -474,6 +488,7 @@ export class Select extends LuxenFormAssociatedElement {
     this._readItems();
     if (!this.dispatchEvent(new ShowEvent())) return;
     this._open = true;
+    this._transition++;
     this._query = '';
     this._activateInitial();
     void this.updateComplete.then(() => {
@@ -490,8 +505,9 @@ export class Select extends LuxenFormAssociatedElement {
       this._panelFocusEl?.focus();
       this._scrollToActive();
       document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
+      const transition = ++this._transition;
       void this._afterTransitions(panel).then(() => {
-        if (this._open) this.dispatchEvent(new AfterShowEvent());
+        if (transition === this._transition) this.dispatchEvent(new AfterShowEvent());
       });
     });
   }
@@ -510,13 +526,15 @@ export class Select extends LuxenFormAssociatedElement {
     const panel = this._panelEl;
     if (panel?.matches(':popover-open')) panel.hidePopover();
     this._resetOpenState();
+    const transition = this._transition;
     void this._afterTransitions(panel).then(() => {
-      if (!this._open) this.dispatchEvent(new AfterHideEvent());
+      if (transition === this._transition) this.dispatchEvent(new AfterHideEvent());
     });
   }
 
   private _resetOpenState() {
     this._open = false;
+    this._transition++;
     this._query = '';
     this._nav.reset();
     this._floating.stopPositioning();
@@ -536,6 +554,7 @@ export class Select extends LuxenFormAssociatedElement {
   private _activateInitial() {
     const items = this._filtered;
     let index = items.findIndex((i) => !i.disabled && this._isSelected(i));
+    this._defaultActive = index < 0;
     if (index < 0 && !this.searchable) index = items.findIndex((i) => !i.disabled);
     this._nav.setActive(index);
   }
@@ -666,13 +685,19 @@ export class Select extends LuxenFormAssociatedElement {
     const repeated = [...this._typeahead].every((c) => c === this._typeahead[0]);
     const text = repeated ? this._typeahead[0] : this._typeahead;
     const items = this._filtered;
-    const from = Math.max(this._nav.activeIndex, 0) + (repeated ? 1 : 0);
+    // One letter looks past the active option, but not past a default one, nor
+    // when there is none.
+    const { activeIndex } = this._nav;
+    const past = repeated && !this._defaultActive && activeIndex >= 0;
+    const from = Math.max(activeIndex, 0) + (past ? 1 : 0);
+    this._defaultActive = false;
     for (let n = 0; n < items.length; n++) {
       const index = (from + n) % items.length;
       const item = items[index];
       if (item.disabled || !normalize(item.label).startsWith(text)) continue;
       this._nav.keyboard = true;
       this._nav.setActive(index);
+      this.requestUpdate();
       void this.updateComplete.then(() => this._scrollToActive());
       return;
     }
@@ -683,6 +708,7 @@ export class Select extends LuxenFormAssociatedElement {
     if (e.key === 'Home' || e.key === 'End') {
       this._nav.activeIndex = e.key === 'Home' ? -1 : this._filtered.length;
       this._nav.move(e.key === 'Home' ? 1 : -1);
+      this._defaultActive = false;
     } else if (this._isTypeaheadKey(e) || (e.key === ' ' && this._typeahead)) {
       this._onTypeahead(e.key);
     } else {
@@ -693,7 +719,10 @@ export class Select extends LuxenFormAssociatedElement {
   }
 
   private _onPanelKeyDown = (e: KeyboardEvent) => {
-    if (this._nav.onKeyDown(e)) return;
+    if (this._nav.onKeyDown(e)) {
+      this._defaultActive = false;
+      return;
+    }
     if (!this.searchable && this._onListKeyDown(e)) return;
     switch (e.key) {
       // Space selects too when focus is on the listbox (APG listbox). In the
@@ -739,10 +768,12 @@ export class Select extends LuxenFormAssociatedElement {
   // --- Render ---
 
   private _renderSingleValue() {
-    // No value: an `<option value="">` ("All countries") is shown as chosen.
+    // No value: an `<option value="">` ("All countries") is shown as chosen,
+    // unless it is blank. Disabled ("Choose…"), it only stands for a placeholder.
     const selected = this._itemFor(this._values[0] ?? '');
-    if (!selected) {
-      return html`<span class="value-text placeholder">${this.placeholder}</span>`;
+    if (!selected || (!selected.value && (!selected.label.trim() || selected.disabled))) {
+      const text = selected?.label.trim() || this.placeholder;
+      return html`<span class="value-text placeholder">${text}</span>`;
     }
     return selected.html
       ? html`${unsafeHTML(selected.html)}`
@@ -843,7 +874,8 @@ export class Select extends LuxenFormAssociatedElement {
     const filtered = this._filtered;
     const activeId = this._nav.activeDescendant;
     const activeIndex = this._nav.activeIndex;
-    const invalid = this.hasInteracted && !this.validity.valid;
+    // A disabled field is not validated.
+    const invalid = !this.disabled && this.hasInteracted && !this.validity.valid;
     const hasValue = this._values.length > 0;
     // While loading, an empty list is not yet a "no results": announce the
     // fetch instead, then the count once the options arrive.
