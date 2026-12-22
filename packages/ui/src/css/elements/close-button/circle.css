@@ -1,9 +1,10 @@
 @import './_base.css';
 
 @layer components {
-  .l-close:not([data-appearance]),
-  .l-close[data-appearance='circle'] {
-    --size: 44px;
+  /* One class of specificity, so an element that holds the button (alert, toast)
+     can set its CSS custom properties. */
+  .l-close:where(:not([data-appearance]), [data-appearance='circle']) {
+    --size: var(--l-size-control-xl); /* 44px */
     --background-color: var(--l-color-bg-fill-neutral-subtle);
     --background-color-hover: color-mix(
       in oklab,
@@ -17,12 +18,19 @@
     transition-property: background-color;
     transition-duration: 150ms;
 
-    &:hover {
-      background-color: var(--background-color-hover);
+    @media (hover: hover) {
+      &:not(:disabled, [aria-disabled='true']):hover {
+        background-color: var(--background-color-hover);
+      }
     }
 
-    &:active {
-      background-color: color-mix(in oklab, var(--background-color-hover) 80%, black);
+    /* Toward the ink, like the hover: black would undo it in dark mode. */
+    &:not(:disabled, [aria-disabled='true']):active {
+      background-color: color-mix(
+        in oklab,
+        var(--background-color-hover),
+        var(--l-color-text-primary) 10%
+      );
     }
   }
 }

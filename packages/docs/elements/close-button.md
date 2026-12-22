@@ -4,10 +4,14 @@ outline: deep
 ---
 
 <script setup>
-import closeButton from '../.vitepress/examples/close-button/CloseButton.html?raw'
 import closeButtonRing from '../.vitepress/examples/close-button/CloseButtonRing.html?raw'
 import closeButtonSquare from '../.vitepress/examples/close-button/CloseButtonSquare.html?raw'
 import closeButtonCircle from '../.vitepress/examples/close-button/CloseButtonCircle.html?raw'
+import closeButtonDisabled from '../.vitepress/examples/close-button/CloseButtonDisabled.html?raw'
+import closeButtonBanner from '../.vitepress/examples/close-button/CloseButtonBanner.html?raw'
+import dialogWithoutFooter from '../.vitepress/examples/dialog/DialogWithoutFooter.html?raw'
+import alertDismissible from '../.vitepress/examples/alert/AlertDismissible.html?raw'
+import toastBasic from '../.vitepress/examples/toast/ToastBasic.html?raw'
 </script>
 
 # Close button <Badge type="tip">&lt;button&gt;</Badge>
@@ -20,7 +24,7 @@ Dismisses an overlay, such as a dialog, a drawer or a toast.
 
 ### Appearance
 
-Pick a visual style via `data-appearance`. Each appearance has its own CSS import.
+Pick a visual style via `data-appearance`. Each appearance has its own CSS import. When a page imports several, set `data-appearance` on every close button: without it, their styles mix.
 
 #### Ring
 
@@ -64,6 +68,63 @@ Pick a visual style via `data-appearance`. Each appearance has its own CSS impor
 
 :::
 
+### Disabled
+
+Native `disabled` attribute.
+
+<ComponentWrapper :html="closeButtonDisabled" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/close-button/CloseButtonDisabled.html [HTML]
+:::
+
+## Examples
+
+### In a dialog
+
+Put the button in the `close` slot of [`<l-dialog>`](/elements/dialog) and point it at the dialog with `command="--hide"` and `commandfor`.
+
+<ComponentWrapper :html="dialogWithoutFooter" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/dialog/DialogWithoutFooter.html [HTML]
+:::
+
+### In an alert
+
+[`<l-alert dismissible>`](/elements/alert) adds its own close button: import the `ring` appearance, and write no button.
+
+<ComponentWrapper :html="alertDismissible" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/alert/AlertDismissible.html [HTML]
+:::
+
+### In a toast
+
+[`<l-toast>`](/elements/toast) adds its own close button too, with the `ring` appearance.
+
+<ComponentWrapper :html="toastBasic" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/toast/ToastBasic.html [HTML]
+:::
+
+### On a colored surface
+
+The cross does not follow the text color around it: set `--icon-color`, `--ring-color` and `--l-focus-ring-color` to colors that read on the surface.
+
+<ComponentWrapper :html="closeButtonBanner" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/close-button/CloseButtonBanner.html [HTML]
+:::
+
 ## Accessibility
 
 ### Criteria
@@ -79,6 +140,7 @@ Pick a visual style via `data-appearance`. Each appearance has its own CSS impor
   { Check: 'Use a native `<button>`', Description: 'Never a `<div>` or a `<span>`', Note: 'It brings the button role, the Tab stop and activation with Enter and Space', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard)' },
   { Check: 'Label the close button', Description: 'Add an `aria-label` in the page’s language: `aria-label=&quot;Close&quot;`', Note: 'The button has no text of its own, so without it a screen reader says only “button”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Details: 'name', Code: 'label' },
   { Check: 'Say what each close button closes', Description: 'When several are reachable at once, as with toasts, name the thing: `aria-label=&quot;Close: Draft saved&quot;`', Note: 'A list of buttons all called “Close” does not tell them apart', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Check the cross on a colored surface', Description: 'Set `--icon-color` to a color at 3:1 or more on it', Note: 'The cross keeps the primary text color, which can vanish on a dark or saturated banner', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Keep `--size` at 24px or more', Note: 'A smaller button is hard to hit for people with a tremor or on a touch screen', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
 ]">
 
@@ -100,6 +162,7 @@ A plain `Close` is enough inside a modal dialog: the page behind is inert, so it
 
 ```html
 <button
+  type="button"
   class="l-close"
   aria-label="Close"
 ></button>

@@ -1,29 +1,35 @@
 @import './_base.css';
 
 @layer components {
-  .l-close:not([data-appearance]),
-  .l-close[data-appearance='ring'] {
+  /* One class of specificity, so an element that holds the button (alert, toast)
+     can set its CSS custom properties. */
+  .l-close:where(:not([data-appearance]), [data-appearance='ring']) {
     --ring-color: var(--l-color-border-interactive);
-    --ring-tickness: 0.25rem;
+    --ring-thickness: 0.25rem;
 
     /* Private custom properties */
-    --_ring-tickness: 0;
+    --_ring-thickness: 0;
     --_ring-color: var(--ring-color);
 
     border-radius: var(--l-radius-full);
-    box-shadow: 0 0 0 var(--_ring-tickness) var(--_ring-color);
+    box-shadow: 0 0 0 var(--_ring-thickness) var(--_ring-color);
 
-    &:hover {
-      --_ring-tickness: var(--ring-tickness);
+    transition-property: box-shadow;
+    transition-duration: 250ms;
 
-      @media (prefers-reduced-motion: no-preference) {
-        transition-duration: 250ms;
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0s;
+    }
+
+    @media (hover: hover) {
+      &:not(:disabled, [aria-disabled='true']):hover {
+        --_ring-thickness: var(--ring-thickness);
       }
     }
 
-    &:active {
-      --_ring-color: --darken(var(--ring-color), 5%);
-      --_ring-tickness: calc(var(--ring-tickness) * 0.6);
+    &:not(:disabled, [aria-disabled='true']):active {
+      --_ring-color: color-mix(in oklab, var(--ring-color), var(--l-color-text-primary) 10%);
+      --_ring-thickness: calc(var(--ring-thickness) * 0.6);
     }
   }
 }

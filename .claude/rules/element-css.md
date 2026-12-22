@@ -357,7 +357,7 @@ src/css/elements/
 - **`_base.css`** contains structural/behavioral CSS: layout, sizing, transitions, accessibility, icon rendering. Prefixed with `_` so the build glob `[^_]*.css` excludes it from direct output.
 - **Appearance files** (e.g. `ring.css`) use `@import './_base.css'` (inlined by `postcss-import`) + visual skin. Each output is self-contained.
 - Appearance is selected via `data-appearance` attribute: `<button class="l-close" data-appearance="ring">`.
-- CSS selector pattern: `.l-close:not([data-appearance]), .l-close[data-appearance="ring"]` — applies both when the attribute matches AND when no `data-appearance` is set (so the imported appearance acts as the default).
+- CSS selector pattern: `.l-close:where(:not([data-appearance]), [data-appearance='ring'])` — applies both when the attribute matches AND when no `data-appearance` is set (so the imported appearance acts as the default; with several imported, every button needs its `data-appearance`). `:where()` keeps it at one class, so an element that holds the button (`l-alert > .l-close`) can still set its CSS custom properties. The base block then goes under `:where(.l-close)`: each appearance inlines its own copy, and a copy loaded later must not beat an appearance loaded before it.
 
 ### Consumer import
 
