@@ -181,6 +181,10 @@
   */
 
   l-tab-nav[variant='enclosed'] > nav {
+    /* The ring marks the current link: the pill alone is 1.1:1 against the
+       rail, and WCAG 1.4.11 asks for 3:1 (same as l-tabs enclosed). */
+    --_ring-color: light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+
     & > ul {
       gap: var(--l-spacing-1);
       padding: var(--l-spacing-1);
@@ -195,9 +199,10 @@
       inset-block-start: anchor(self-start, 0px);
       inset-block-end: anchor(self-end, 100%);
       block-size: auto;
-      background: var(--l-color-surface);
+      background: var(--indicator-color, var(--l-color-surface));
       border-radius: var(--l-radius-md);
       box-shadow:
+        inset 0 0 0 1px var(--_ring-color),
         0 1px 3px 0 rgb(0 0 0 / 0.08),
         0 1px 2px -1px rgb(0 0 0 / 0.08);
     }
@@ -237,8 +242,9 @@
     }
 
     l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
-      background: var(--l-color-surface);
+      background: var(--indicator-color, var(--l-color-surface));
       box-shadow:
+        inset 0 0 0 1px var(--_ring-color),
         0 1px 3px 0 rgb(0 0 0 / 0.08),
         0 1px 2px -1px rgb(0 0 0 / 0.08);
     }
@@ -263,7 +269,26 @@
     }
 
     l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
+      /* Otherwise the browser paints a Canvas box behind the text, on top of
+         the pill, and the label cannot be read on it. */
+      forced-color-adjust: none;
       color: HighlightText;
+
+      &:focus-visible {
+        outline-color: HighlightText;
+      }
+    }
+
+    /* The track is a shadow, which forced colors remove: a border stands in. */
+    l-tab-nav:not([variant='enclosed']) > nav > ul {
+      border-block-end: 1px solid;
+    }
+
+    /* No indicator box there: the link itself is the pill. */
+    @supports not (anchor-name: --tab-nav-current) {
+      l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
+        background: Highlight;
+      }
     }
   }
 }

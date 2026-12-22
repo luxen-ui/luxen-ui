@@ -92,6 +92,22 @@ function systemColor(keyword: string): string {
   return color;
 }
 
+/** WCAG contrast ratio of two opaque colors, in any CSS notation. */
+function contrast(a: string, b: string): number {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const luminance = (color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, bl] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 function expectUnder(name: string, nav = navs()[0]): void {
   const bar = indicatorRect(nav);
   const target = link(name, nav).getBoundingClientRect();
@@ -120,6 +136,29 @@ describe('The current link is marked by more than its text color', () => {
     expect(pill.height).toBeCloseTo(target.height, 0);
     expect(indicatorStyle().boxShadow).not.toBe('none');
   });
+
+  it.each(['light', 'dark'])(
+    'rings the enclosed pill at 3:1 against the rail in the %s theme (WCAG 1.4.11 / RGAA 3.3)',
+    (scheme: string) => {
+      mount({ variant: 'enclosed' });
+      host.style.colorScheme = scheme;
+      const ring = indicatorStyle().boxShadow.match(/^(.+?\)) 0px 0px 0px 1px inset/)?.[1];
+      const rail = getComputedStyle(navs()[0].querySelector('ul')!).backgroundColor;
+
+      expect(ring).toBeDefined();
+      expect(contrast(ring!, rail)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each([undefined, 'enclosed'] as const)(
+    'paints the indicator with `--indicator-color` (variant: %s)',
+    (variant?: 'enclosed') => {
+      mount({ variant });
+      host.style.setProperty('--indicator-color', 'rgb(1, 2, 3)');
+
+      expect(indicatorStyle().backgroundColor).toBe('rgb(1, 2, 3)');
+    },
+  );
 
   it('keeps the pill clear of the hover fill, which would grey it out', async () => {
     mount({ variant: 'enclosed' });
@@ -241,6 +280,16 @@ describe('Every link is a large enough target', () => {
   });
 });
 
+describe('A long row keeps to its own box', () => {
+  it('scrolls inside the nav without making the page wider (WCAG 1.4.10 / RGAA 10.11)', () => {
+    mount({});
+    host.style.inlineSize = '8rem';
+
+    expect(navs()[0].scrollWidth).toBeGreaterThan(navs()[0].clientWidth);
+    expect(host.scrollWidth).toBe(host.clientWidth);
+  });
+});
+
 describe('l-tab-nav honours the system display settings', () => {
   it('moves the indicator without a transition under reduced motion (WCAG 2.3.3)', async () => {
     mount({ animated: true });
@@ -271,6 +320,10 @@ describe('l-tab-nav honours the system display settings', () => {
 
       expect(indicatorStyle().backgroundColor).toBe(systemColor('Highlight'));
       expect(getComputedStyle(link('Profile')).color).toBe(systemColor('HighlightText'));
+      // Without it, the browser paints a Canvas box over the pill, behind the text.
+      expect(getComputedStyle(link('Profile')).getPropertyValue('forced-color-adjust')).toBe(
+        'none',
+      );
       expect(getComputedStyle(link('Security')).color).not.toBe(systemColor('HighlightText'));
     },
   );

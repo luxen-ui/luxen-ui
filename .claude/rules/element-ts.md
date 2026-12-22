@@ -54,6 +54,9 @@ src/html/elements/
   remembered item still carries the selected `value`.
 - **A box that scrolls is a Tab stop in Firefox**, even around focusable items:
   give it `tabindex="-1"` when its items handle the keyboard.
+- **A scroll parent must have something to scroll**: `overflow-x: hidden` alone
+  computes to `overflow-y: auto`. Check `scrollHeight > clientHeight` too
+  (`tab-nav.ts`, `scrollParent`).
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - Remove in `disconnectedCallback()` every listener added outside the element's
