@@ -26,6 +26,18 @@ export function watchSubmitAttempts(): void {
   );
 }
 
+/** Whether the user is submitting `form`: one of its submit buttons was clicked in this task. */
+export function isSubmitting(form: HTMLFormElement): boolean {
+  return form === submitted;
+}
+
+/** The first control of `form` that stops a submission: the one the browser focuses. */
+export function firstInvalid(form: HTMLFormElement): Element | undefined {
+  return ([...form.elements] as HTMLInputElement[]).find(
+    (el) => el.willValidate && !el.validity?.valid,
+  );
+}
+
 /**
  * Whether an `invalid` event reports an error to the user (a refused
  * submission, `reportValidity()`) or only answers a silent `checkValidity()`:

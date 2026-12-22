@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
+import { cdp, page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/slider/index.js';
 import '../../src/html/elements/select/index.js';
@@ -166,6 +166,7 @@ describe('l-form-field checks validity without firing invalid at the control', (
 
     await userEvent.type(input, 'a');
     await userEvent.keyboard('{Backspace}');
+    await userEvent.tab();
     await settle(field);
 
     expect(field.hasAttribute('invalid')).toBe(true);
@@ -216,6 +217,7 @@ describe('l-form-field checks validity without firing invalid at the control', (
 
     await userEvent.tab();
     await userEvent.keyboard('a');
+    await userEvent.tab();
     await settle(field);
 
     expect(field.hasAttribute('invalid')).toBe(true);
@@ -273,6 +275,288 @@ describe('l-form-field keeps a long value inside its container', () => {
   });
 });
 
+// --- When the error shows and goes ------------------------------------------
+
+const TEXT_FIELD = (attributes = 'type="email" required') => `
+  <form onsubmit="return false">
+    <l-form-field>
+      <label>Email</label>
+      <input ${attributes} />
+      <p class="l-hint">We only use it to reply.</p>
+      <p class="l-error">Enter an email address.</p>
+    </l-form-field>
+    <button>Send</button>
+    <button type="reset">Reset</button>
+  </form>`;
+
+const RADIOS = `
+  <form onsubmit="return false">
+    <fieldset>
+      <legend>Plan</legend>
+      ${['Free', 'Pro']
+        .map(
+          (name) => `
+      <l-form-field>
+        <label>${name}</label>
+        <input type="radio" name="plan" value="${name}" required />
+        <p class="l-error">Pick a plan.</p>
+      </l-form-field>`,
+        )
+        .join('')}
+    </fieldset>
+    <button>Send</button>
+  </form>`;
+
+const click = (name: string) =>
+  userEvent.click(page.getByRole('button', { name, exact: true }).element());
+
+/** What the user is told: the message on screen, the state and the link for a screen reader. */
+function errorOf(field: HTMLElement, selector = 'input:not([type="hidden"])') {
+  const error = field.querySelector<HTMLElement>('.l-error')!;
+  const control = field.querySelector(selector)!;
+  return {
+    shown: displayOf(error) !== 'none',
+    invalid: control.getAttribute('aria-invalid') === 'true',
+    linked: (control.getAttribute('aria-describedby') ?? '').split(' ').includes(error.id),
+  };
+}
+const ERROR = { shown: true, invalid: true, linked: true };
+const NO_ERROR = { shown: false, invalid: false, linked: false };
+
+describe('The error shows at the right time', () => {
+  it('leaves the user type a first value in peace, then flags it when they leave', async () => {
+    const field = await mount(TEXT_FIELD());
+    await userEvent.type(field.querySelector('input')!, 'a');
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+    await userEvent.tab();
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+  });
+
+  it('goes when the form is reset', async () => {
+    const field = await mount(TEXT_FIELD());
+    await click('Send');
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+    await click('Reset');
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+  });
+
+  it('stays when the page cancels the reset', async () => {
+    const field = await mount(TEXT_FIELD());
+    host.querySelector('form')!.addEventListener('reset', (e) => e.preventDefault());
+    await click('Send');
+    await click('Reset');
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+  });
+
+  it('goes from every radio of a group once one is picked', async () => {
+    await mount(RADIOS);
+    const fields = [...host.querySelectorAll<HTMLElement>('l-form-field')];
+    await click('Send');
+    await settle(fields[1]);
+    expect(fields.map((f) => errorOf(f))).toEqual([ERROR, ERROR]);
+    await userEvent.click(page.getByRole('radio', { name: /^Pro/ }).element());
+    await settle(fields[0]);
+    expect(fields.map((f) => errorOf(f))).toEqual([NO_ERROR, NO_ERROR]);
+  });
+
+  it('never shows for a read-only control, which the browser does not check', async () => {
+    const field = await mount(TEXT_FIELD('type="email" value="jane" readonly'));
+    await userEvent.click(field.querySelector('input')!);
+    await userEvent.tab();
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+  });
+
+  it.each(['input', 'fieldset'])('goes when the %s is disabled', async (disabled: string) => {
+    await mount(`<fieldset>${TEXT_FIELD()}</fieldset>`);
+    const field = host.querySelector<HTMLElement>('l-form-field')!;
+    await click('Send');
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+    host.querySelector<HTMLInputElement>(disabled)!.disabled = true;
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+  });
+
+  it('leaves the browser’s own message when the field has none', async () => {
+    const field = await mount(INPUT_FIELD.replace(/<p class="l-error">.*<\/p>/, ''));
+    const input = field.querySelector('input')!;
+    let canceled: boolean | undefined;
+    input.addEventListener('invalid', (e) => {
+      canceled = e.defaultPrevented;
+      // An open bubble would swallow the submits of the next tests in Firefox.
+      e.preventDefault();
+    });
+    await click('Send');
+    await settle(field);
+    expect(canceled).toBe(false);
+    expect(field.hasAttribute('invalid')).toBe(true);
+  });
+});
+
+describe('The page can flag an error the browser cannot find, such as a server check', () => {
+  const VALID = 'type="email" value="jane@example.com"';
+
+  const CASES: { how: string; html: string; flag?: (field: HTMLElement) => void }[] = [
+    { how: 'aria-invalid in the markup', html: TEXT_FIELD(`${VALID} aria-invalid="true"`) },
+    {
+      how: 'invalid in the markup',
+      html: TEXT_FIELD(VALID).replace('<l-form-field>', '<l-form-field invalid>'),
+    },
+    {
+      how: 'aria-invalid set later',
+      html: TEXT_FIELD(VALID),
+      flag: (field) => field.querySelector('input')!.setAttribute('aria-invalid', 'true'),
+    },
+    {
+      how: 'invalid set later',
+      html: TEXT_FIELD(VALID),
+      flag: (field) => field.toggleAttribute('invalid', true),
+    },
+  ];
+
+  it.each(CASES)('$how shows until the user edits the value', async (c: (typeof CASES)[number]) => {
+    const { html, flag } = c;
+    const field = await mount(html);
+    flag?.(field);
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+
+    await userEvent.click(field.querySelector('input')!);
+    await userEvent.tab();
+    await settle(field);
+    expect(errorOf(field), 'after leaving it as is').toEqual(ERROR);
+
+    await userEvent.type(field.querySelector('input')!, 'x');
+    await settle(field);
+    expect(errorOf(field), 'after an edit').toEqual(NO_ERROR);
+  });
+
+  it('goes when the page removes it', async () => {
+    const field = await mount(TEXT_FIELD(`${VALID} aria-invalid="true"`));
+    field.querySelector('input')!.removeAttribute('aria-invalid');
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+
+    field.toggleAttribute('invalid', true);
+    await settle(field);
+    field.removeAttribute('invalid');
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+  });
+});
+
+describe('The field follows a page that changes its content', () => {
+  it('wires a control that replaces the first one', async () => {
+    const field = await mount(TEXT_FIELD());
+    field.querySelector('input')!.outerHTML = '<input type="email" required />';
+    await settle(field);
+    expect(page.getByRole('textbox', { name: /^Email/ }).query()).not.toBeNull();
+    await click('Send');
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+  });
+
+  it('wires children that arrive after the field', async () => {
+    const field = await mount('<l-form-field></l-form-field>');
+    await settle(field);
+    field.insertAdjacentHTML(
+      'beforeend',
+      '<label>Email</label><input required /><p class="l-hint">To reply.</p>',
+    );
+    await settle(field);
+    expect(page.getByRole('textbox', { name: /^Email/ }).query()).not.toBeNull();
+    expect(field.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+      field.querySelector('.l-hint')!.id,
+    );
+    expect(field.hasAttribute('required')).toBe(true);
+  });
+
+  it('links a message added while the control is invalid', async () => {
+    const field = await mount(TEXT_FIELD().replace(/<p class="l-error">.*<\/p>/, ''));
+    await userEvent.click(field.querySelector('input')!);
+    await userEvent.tab();
+    field.insertAdjacentHTML('beforeend', '<p class="l-error">Enter an email address.</p>');
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+    expect(field.querySelector('.l-error')!.getAttribute('role')).toBe('alert');
+  });
+
+  it('shows the marker when the control becomes required', async () => {
+    const field = await mount(TEXT_FIELD('type="email"'));
+    field.querySelector('input')!.required = true;
+    await settle(field);
+    expect(field.hasAttribute('required')).toBe(true);
+  });
+
+  it('keeps a description added by another element, such as a tooltip', async () => {
+    const field = await mount(TEXT_FIELD());
+    const input = field.querySelector('input')!;
+    input.setAttribute('aria-describedby', `${input.getAttribute('aria-describedby')} tip`);
+    await click('Send');
+    await settle(field);
+    expect(input.getAttribute('aria-describedby')!.split(' ')).toContain('tip');
+    expect(errorOf(field)).toEqual(ERROR);
+  });
+
+  it('keeps showing the error of a field moved in the page', async () => {
+    const field = await mount(TEXT_FIELD());
+    await click('Send');
+    host.querySelector('form')!.append(field);
+    await settle(field);
+    expect(errorOf(field)).toEqual(ERROR);
+    await userEvent.type(field.querySelector('input')!, 'jane@example.com');
+    await settle(field);
+    expect(errorOf(field)).toEqual(NO_ERROR);
+  });
+});
+
+describe('The field finds its control', () => {
+  it('skips the hidden input sent beside a checkbox', async () => {
+    const field = await mount(`
+      <l-form-field>
+        <input type="hidden" name="news" value="0" />
+        <label>Newsletter</label>
+        <input type="checkbox" name="news" value="1" />
+      </l-form-field>`);
+    expect(page.getByRole('checkbox', { name: 'Newsletter' }).query()).not.toBeNull();
+    expect(field.getAttribute('layout')).toBe('inline');
+  });
+
+  it('takes a fieldset of radios as one control', async () => {
+    const field = await mount(`
+      <form onsubmit="return false">
+        <l-form-field>
+          <fieldset>
+            <legend>Plan</legend>
+            <label><input type="radio" name="plan" value="free" required /> Free</label>
+            <label><input type="radio" name="plan" value="pro" /> Pro</label>
+          </fieldset>
+          <p class="l-hint">Change it at any time.</p>
+          <p class="l-error">Pick a plan.</p>
+        </l-form-field>
+        <button>Send</button>
+      </form>`);
+    expect(field.getAttribute('layout')).toBe('stacked');
+    expect(page.getByRole('radiogroup', { name: /^Plan/ }).query()).not.toBeNull();
+    expect(getComputedStyle(field.querySelector('legend')!, '::after').content).toMatch(/^"\*"/);
+
+    await click('Send');
+    await settle(field);
+    expect(errorOf(field, 'fieldset')).toEqual(ERROR);
+    expect(document.activeElement).toBe(field.querySelector('input'));
+
+    await userEvent.click(page.getByRole('radio', { name: /^Pro/ }).element());
+    await settle(field);
+    expect(errorOf(field, 'fieldset')).toEqual(NO_ERROR);
+  });
+});
+
 // --- Accessibility ----------------------------------------------------------
 
 const EMAIL_FIELD = `
@@ -282,6 +566,26 @@ const EMAIL_FIELD = `
     <p class="l-hint">We only use it to reply.</p>
     <p class="l-error">Enter an email address.</p>
   </l-form-field>`;
+
+/** The accessible names Chromium computes for a role, across the frames of the test page. */
+async function axNames(role: string): Promise<string[]> {
+  type Frame = { frame: { id: string }; childFrames?: Frame[] };
+  type AXNode = { role?: { value: string }; name?: { value: string } };
+  const session = cdp() as unknown as {
+    send(method: string, params?: object): Promise<unknown>;
+  };
+  await session.send('Accessibility.enable');
+  const { frameTree } = (await session.send('Page.getFrameTree')) as { frameTree: Frame };
+  const flat = (f: Frame): string[] => [f.frame.id, ...(f.childFrames ?? []).flatMap(flat)];
+  const names: string[] = [];
+  for (const frameId of flat(frameTree)) {
+    const { nodes } = (await session.send('Accessibility.getFullAXTree', { frameId })) as {
+      nodes: AXNode[];
+    };
+    names.push(...nodes.filter((n) => n.role?.value === role).map((n) => n.name?.value ?? ''));
+  }
+  return names;
+}
 
 /** Contrast ratio of two opaque CSS colors, per the WCAG formula. */
 function contrastRatio(a: string, b: string): number {
@@ -350,6 +654,7 @@ describe('Accessibility', () => {
 
       await userEvent.type(input, 'a');
       await userEvent.keyboard('{Backspace}');
+      await userEvent.tab();
       await settle(field);
 
       expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -362,6 +667,7 @@ describe('Accessibility', () => {
 
       await userEvent.type(field.querySelector('input')!, 'a');
       await userEvent.keyboard('{Backspace}');
+      await userEvent.tab();
       await settle(field);
 
       expect(page.getByRole('alert').query()?.textContent).toBe('Enter an email address.');
@@ -373,6 +679,7 @@ describe('Accessibility', () => {
       const error = field.querySelector<HTMLElement>('.l-error')!;
 
       await userEvent.type(input, 'a');
+      await userEvent.tab();
       await settle(field);
       expect(input.getAttribute('aria-invalid')).toBe('true');
 
@@ -387,7 +694,15 @@ describe('Accessibility', () => {
     it('shows a marker on the label of a required control (WCAG 3.3.2 / RGAA 11.10)', async () => {
       const field = await mount(EMAIL_FIELD);
       expect(field.hasAttribute('required')).toBe(true);
-      expect(getComputedStyle(field.querySelector('label')!, '::after').content).toBe('"*"');
+      expect(getComputedStyle(field.querySelector('label')!, '::after').content).toMatch(/^"\*"/);
+    });
+
+    // Read from the browser: `getByRole` does not understand the alternative
+    // text of `content`, and takes the marker for a part of the name.
+    it.runIf(server.browser === 'chromium')('keeps the marker out of the name', async () => {
+      await mount(EMAIL_FIELD);
+      const names = await axNames('textbox');
+      expect(names).toEqual(['Email']);
     });
   });
 
@@ -402,6 +717,44 @@ describe('Accessibility', () => {
     });
   });
 
+  describe('Focus after a refused submit', () => {
+    const FORM = `
+      <form onsubmit="return false">
+        <l-form-field>
+          <label>Name</label>
+          <input value="Jane" required />
+          <p class="l-error">Enter your name.</p>
+        </l-form-field>
+        <l-form-field>
+          <label>Country</label>
+          <l-select required>
+            <datalist><option value="fr">France</option></datalist>
+          </l-select>
+          <p class="l-error">Pick a country.</p>
+        </l-form-field>
+        <l-form-field>
+          <label>Email</label>
+          <input type="email" required />
+          <p class="l-error">Enter an email address.</p>
+        </l-form-field>
+        <button>Send</button>
+      </form>`;
+
+    it('goes to the first control with an error (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      const field = await mount(FORM);
+      await click('Send');
+      await settle(field);
+      expect(document.activeElement).toBe(host.querySelector('l-select'));
+    });
+
+    it('does not move when a script only checks the form', async () => {
+      const field = await mount(FORM);
+      host.querySelector('form')!.checkValidity();
+      await settle(field);
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
   describe('Display', () => {
     it.each(['light', 'dark'])(
       'keeps the label, hint and error text at 4.5:1 or more in %s mode (WCAG 1.4.3 / RGAA 3.2)',
@@ -413,6 +766,7 @@ describe('Accessibility', () => {
         const surface = getComputedStyle(probe).color;
 
         await userEvent.type(field.querySelector('input')!, 'a');
+        await userEvent.tab();
         await settle(field);
 
         for (const part of ['label', '.l-hint', '.l-error']) {

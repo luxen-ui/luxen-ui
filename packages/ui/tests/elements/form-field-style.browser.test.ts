@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it } from 'vite-plus/test';
+import '../../src/html/elements/form-field/index.js';
+import '../../src/html/elements/select/index.js';
+import '../../src/css/tokens.css';
+import '../../src/css/elements/form-field.css';
+import '../../src/css/elements/checkbox.css';
+import '../../src/css/elements/switch.css';
+import '../../src/css/elements/select.css';
+import { emulateForcedColors } from './support/media';
+
+let host: HTMLElement;
+
+afterEach(async () => {
+  host?.remove();
+  await emulateForcedColors(false);
+});
+
+async function mount(html: string): Promise<HTMLElement> {
+  host = document.createElement('div');
+  host.style.lineHeight = '1.5';
+  host.innerHTML = html;
+  document.body.append(host);
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  return host.querySelector<HTMLElement>('l-form-field')!;
+}
+
+const colorOf = (selector: string, pseudo?: string) =>
+  getComputedStyle(host.querySelector(selector)!, pseudo).color;
+const middle = (el: Element) => {
+  const { top, height } = el.getBoundingClientRect();
+  return top + height / 2;
+};
+
+describe('A disabled field reads as unavailable', () => {
+  it('keeps its label at full strength when only a button beside the control is disabled', async () => {
+    await mount(`
+      <l-form-field><label>Code</label><input /><button disabled>Verify</button></l-form-field>
+      <l-form-field id="ref"><label>Code</label><input /></l-form-field>`);
+    expect(colorOf('label')).toBe(colorOf('#ref label'));
+  });
+
+  it('greys the marker of a custom control disabled by a fieldset', async () => {
+    await mount(`
+      <fieldset disabled>
+        <l-form-field><label>Country</label><l-select required></l-select></l-form-field>
+      </fieldset>`);
+    expect(colorOf('label', '::after')).toBe(colorOf('label'));
+  });
+
+  it('greys the label in forced colors', async () => {
+    await emulateForcedColors(true);
+    await mount(`
+      <l-form-field><label>Email</label><input disabled /></l-form-field>
+      <p id="ref" style="color: GrayText">x</p>`);
+    expect(colorOf('label')).toBe(colorOf('#ref'));
+  });
+});
+
+describe('An inline field lines up', () => {
+  it.each(['', 'role="switch"'])(
+    'centers the control %s on the first line of a long label',
+    async (role: string) => {
+      const field = await mount(`
+        <div style="inline-size: 200px">
+          <l-form-field>
+            <label>I accept the terms of sale, the privacy policy and the delivery conditions</label>
+            <input type="checkbox" ${role} />
+          </l-form-field>
+        </div>`);
+      const label = field.querySelector('label')!;
+      const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+      expect(label.getBoundingClientRect().height).toBeGreaterThan(lineHeight * 1.5);
+      const firstLine = label.getBoundingClientRect().top + lineHeight / 2;
+      expect(Math.abs(middle(field.querySelector('input')!) - firstLine)).toBeLessThan(1);
+    },
+  );
+
+  it('centers a one-line label on a larger control', async () => {
+    const field = await mount(`
+      <l-form-field>
+        <label>Newsletter</label>
+        <input type="checkbox" style="--size: 40px" />
+      </l-form-field>`);
+    const [label, input] = [field.querySelector('label')!, field.querySelector('input')!];
+    expect(Math.abs(middle(input) - middle(label))).toBeLessThan(1);
+  });
+
+  it('does not indent a label that wraps its control', async () => {
+    const field = await mount(
+      '<l-form-field><label><input type="checkbox" /> Newsletter</label></l-form-field>',
+    );
+    expect(field.querySelector('label')!.getBoundingClientRect().left).toBe(
+      field.getBoundingClientRect().left,
+    );
+  });
+
+  it('breaks a long word instead of overflowing', async () => {
+    const field = await mount(`
+      <div style="inline-size: 200px">
+        <l-form-field><label>${'x'.repeat(60)}</label><input type="checkbox" /></l-form-field>
+      </div>`);
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+  });
+});
+
+describe('A bare select', () => {
+  const height = (selector: string) => host.querySelector(selector)!.getBoundingClientRect().height;
+
+  it('looks like .l-select inside a field, unless the field is unstyled', async () => {
+    await mount(`
+      <l-form-field id="a"><label>Country</label><select><option>France</option></select></l-form-field>
+      <l-form-field id="b"><label>Country</label><select class="l-select"><option>France</option></select></l-form-field>
+      <l-form-field id="c" unstyled><label>Country</label><select><option>France</option></select></l-form-field>`);
+    expect(height('#a select')).toBe(height('#b select'));
+    expect(height('#c select')).not.toBe(height('#b select'));
+  });
+});

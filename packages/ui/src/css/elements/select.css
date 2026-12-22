@@ -1,5 +1,6 @@
 /* Select — `.l-select` on a native <select> using the customizable
-   `base-select` appearance (the Customizable Select API).
+   `base-select` appearance (the Customizable Select API). A bare <select> in an
+   `l-form-field` gets the same style (`unstyled` opts out).
 
    Progressive enhancement: where `base-select` is unsupported the markup
    degrades to a plain native <select> — the `<button><selectedcontent>` trigger
@@ -23,7 +24,8 @@
 @import '../../html/shared/styles/select-item-suffix.css' layer(components);
 
 @layer components {
-  .l-select {
+  .l-select,
+  :where(l-form-field:not([unstyled])) > select {
     /* Public knobs — mirror l-input so a select sits consistently among the
        other form controls. */
     --height: var(--l-form-control-height);
@@ -211,7 +213,7 @@
   /* Picker panel — mirrors the l-dropdown popover. `anchor-size(width)` keeps
      the panel at least as wide as the trigger; ignored (panel sizes to content)
      where unsupported. */
-  .l-select::picker(select) {
+  :is(.l-select, :where(l-form-field:not([unstyled])) > select)::picker(select) {
     box-sizing: border-box;
     /* At least the trigger width, capped at a readable measure — without an
        explicit max the popover sizes to max-content and rich descriptions
@@ -238,7 +240,7 @@
       overlay 150ms allow-discrete;
   }
 
-  .l-select:open::picker(select) {
+  :is(.l-select, :where(l-form-field:not([unstyled])) > select):open::picker(select) {
     opacity: 1;
     transform: scale(1);
 
@@ -249,7 +251,7 @@
   }
 
   /* Row layout and hover tint: select-item.css (shared with l-select). */
-  .l-select option {
+  :is(.l-select, :where(l-form-field:not([unstyled])) > select) option {
     /* Native selected indicator — absolutely placed in the reserved inline-start
        column and pinned to the first line, so a wrapping description never
        shifts it and unselected rows keep identical text alignment. */
@@ -273,9 +275,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .l-select,
-    .l-select::picker-icon,
-    .l-select::picker(select) {
+    :is(.l-select, :where(l-form-field:not([unstyled])) > select),
+    :is(.l-select, :where(l-form-field:not([unstyled])) > select)::picker-icon,
+    :is(.l-select, :where(l-form-field:not([unstyled])) > select)::picker(select) {
       transition-duration: 0ms;
     }
   }
