@@ -33,7 +33,7 @@ mistake this order prevents.
    element, with no part to tell apart (the spinner's `--size` and
    `--indicator-color`, on one spinning glyph), the page gets no figure.
    - **A property of another mode** (the carousel's `--slide-height`, only
-     with `axis="y"`) and **a property that paints nothing** (the carousel's
+     with `orientation="vertical"`) and **a property that paints nothing** (the carousel's
      `--button-color`) stay out; report the second one, it is a bug.
    - **A panel in the top layer** (a picker, a popover's panel) shows only
      while open, out of the figure. A shadow element whose panel is a part

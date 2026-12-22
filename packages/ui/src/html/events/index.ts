@@ -33,9 +33,9 @@ export {
   CalendarSelectEvent,
 } from '../elements/calendar/events.js';
 export {
-  CarouselSelectEvent,
+  SlideChangeEvent,
   SlidesInViewEvent,
-  FullscreenToggleEvent,
+  FullscreenRequestEvent,
 } from '../elements/carousel/events.js';
 export { ComboboxChangeEvent, ComboboxInputEvent } from '../elements/combobox/events.js';
 export { CommandInputEvent, CommandSelectEvent } from '../elements/command/events.js';

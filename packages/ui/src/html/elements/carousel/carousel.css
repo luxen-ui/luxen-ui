@@ -25,29 +25,28 @@
   container-type: inline-size;
 }
 
-:host([single]) {
-  --slide-size: 100%;
-  --slide-gap: 0;
-}
-
-:host([axis='y']) .container {
-  flex-direction: column;
-  max-height: var(--slide-height);
-}
-
-:host([axis='y']) .viewport {
-  max-height: var(--slide-height);
+/* The arrows over the slides share the viewport's cell, so they center on the
+   slides and not on the dots below. Not a positioned box around both: Embla
+   would then measure the slides and their container from two origins. */
+.wrapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .viewport {
+  grid-area: 1 / 1;
   overflow: hidden;
 }
 
+/* The browser moves the slides: see `useNativeScroll` in carousel.ts. */
 :host([with-scrollbar]) .viewport {
-  overflow-x: scroll;
-  scrollbar-color: var(--scrollbar-color); /* progress / track */
-  scrollbar-gutter: stable both-edges;
+  overflow: scroll hidden;
+  scrollbar-color: var(--scrollbar-color); /* thumb / track */
   scrollbar-width: thin;
+}
+
+:host([with-scrollbar]) .viewport.snapping {
+  scroll-snap-type: x mandatory;
 }
 
 .container {
@@ -57,9 +56,32 @@
   touch-action: pan-y pinch-zoom;
 }
 
-::slotted(l-carousel-item) {
+::slotted(*) {
   flex: 0 0 var(--slide-size);
   min-width: 0;
+  scroll-snap-align: var(--_snap-align);
+}
+
+:host([orientation='vertical']) .viewport,
+:host([orientation='vertical']) .container {
+  height: var(--slide-height);
+}
+
+:host([orientation='vertical']) .container {
+  flex-direction: column;
+  touch-action: pan-x pinch-zoom;
+}
+
+:host([orientation='vertical'][with-scrollbar]) .viewport {
+  overflow: hidden scroll;
+}
+
+:host([orientation='vertical'][with-scrollbar]) .viewport.snapping {
+  scroll-snap-type: y mandatory;
+}
+
+:host([with-scrollbar]) .container {
+  touch-action: auto;
 }
 
 /*
@@ -82,8 +104,8 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 .scroll-buttons--inside {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
   pointer-events: none;
 }
 
@@ -99,9 +121,7 @@
   display: none;
 }
 
-.button-next,
-.button-previous,
-.button-fullscreen {
+.button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,20 +137,30 @@
   -webkit-tap-highlight-color: rgba(49, 49, 49, 0.5);
 }
 
-.scroll-buttons--inside .button-previous,
-.scroll-buttons--inside .button-next,
-.button-fullscreen {
+.scroll-buttons--inside .button {
   position: absolute;
-  top: calc(50% - (var(--button-size) / 2));
+  inset-block-start: calc(50% - (var(--button-size) / 2));
   z-index: 1;
 }
 
 .scroll-buttons--inside .button-previous {
-  left: var(--button-offset);
+  inset-inline-start: var(--button-offset);
 }
 
 .scroll-buttons--inside .button-next {
-  right: var(--button-offset);
+  inset-inline-end: var(--button-offset);
+}
+
+:host([orientation='vertical']) .scroll-buttons--inside .button {
+  inset-inline: calc(50% - (var(--button-size) / 2)) auto;
+}
+
+:host([orientation='vertical']) .scroll-buttons--inside .button-previous {
+  inset-block: var(--button-offset) auto;
+}
+
+:host([orientation='vertical']) .scroll-buttons--inside .button-next {
+  inset-block: auto var(--button-offset);
 }
 
 .scroll-buttons--inside .button:disabled {
@@ -143,16 +173,26 @@
   opacity: 0.4;
 }
 
-.button-fullscreen {
+/* The rotation and fullscreen buttons, in the top corners. */
+.button-corner {
+  position: absolute;
+  inset-block-start: var(--button-offset);
+  z-index: 1;
   border-radius: 4px;
-  right: var(--button-offset);
-  top: var(--button-offset);
   width: calc(var(--button-size) * 0.75);
   height: calc(var(--button-size) * 0.75);
 }
 
+.button-rotation {
+  inset-inline-start: var(--button-offset);
+}
+
+.button-fullscreen {
+  inset-inline-end: var(--button-offset);
+}
+
 @container (min-width: 640px) {
-  .button-fullscreen {
+  .button-corner {
     width: var(--button-size);
     height: var(--button-size);
   }
@@ -174,9 +214,35 @@
   box-shadow: 0 0 0 var(--l-focus-ring-offset) var(--l-color-surface);
 }
 
-.button svg {
+/* Drawn pointing right, the way "next" goes; the other three directions turn it. */
+.arrow {
   width: var(--button-arrow-size);
   height: var(--button-arrow-size);
+  color: var(--button-arrow-color);
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M505 273c9.4-9.4 9.4-24.6 0-33.9L337 71c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l127 127-406.1 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-127 127c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.button-previous .arrow,
+.button-next:dir(rtl) .arrow {
+  rotate: 180deg;
+}
+
+.button-previous:dir(rtl) .arrow {
+  rotate: none;
+}
+
+:host([orientation='vertical']) .button-previous .arrow {
+  rotate: -90deg;
+}
+
+:host([orientation='vertical']) .button-next .arrow {
+  rotate: 90deg;
+}
+
+.icon {
+  font-size: var(--button-arrow-size);
   color: var(--button-arrow-color);
 }
 
@@ -211,6 +277,12 @@
 
 .dot i {
   transition: transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot i {
+    transition-duration: 0s;
+  }
 }
 
 /* Dots sit edge to edge: the ring goes inside the dot's hit box, like a menu
@@ -257,8 +329,12 @@
    gray: draw both with the system button color, the current dot with the
    selection color. */
 @media (forced-colors: active) {
-  .button svg {
+  .icon {
     color: ButtonText;
+  }
+
+  .arrow {
+    background-color: ButtonText;
   }
 
   .dot--bar i {

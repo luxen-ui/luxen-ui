@@ -416,4 +416,4 @@ Never write inline `<svg>` / `<path>` markup in an element template. Pick the te
 
 - **Content icons** — media controls, actions, anything that reads as content rather than as the element's own affordance: `<l-icon name="set:icon">` from an Iconify collection, rendered through the registry tag (see `stories-viewer`), sized with `font-size` and colored with `color`.
 
-Not migrated yet: `l-carousel` arrows (inline `<svg>` carrying `part="button-icon"`, which consumers may style with `fill`); the checkbox and radio marks (baked-white `background-image`, not a mask); the native `.l-select` `::picker-icon` and the `l-disclosure` marker (masks painted through `--caret-color` / `--marker-color` instead of `currentColor`).
+Not migrated yet: the checkbox and radio marks (baked-white `background-image`, not a mask); the native `.l-select` `::picker-icon` and the `l-disclosure` marker (masks painted through `--caret-color` / `--marker-color` instead of `currentColor`).

@@ -884,7 +884,7 @@ describe('The interface speaking on its own', () => {
         <l-carousel-item>Three</l-carousel-item>
       </l-carousel>
     `);
-    const moved = waitForEvent($('l-carousel'), 'select', 3000);
+    const moved = waitForEvent($('l-carousel'), 'slide-change', 3000);
 
     await userEvent.click(page.getByRole('button', { name: 'Next slide' }));
     await moved;
@@ -902,7 +902,7 @@ describe('The interface speaking on its own', () => {
       </l-carousel>
     `);
     const carousel = $<Carousel>('l-carousel');
-    const advanced = waitForEvent(carousel, 'select', 3000);
+    const advanced = waitForEvent(carousel, 'slide-change', 3000);
 
     await userEvent.click(page.getByRole('button', { name: 'Save' }));
     // What autoplay does, inside the input window of that click.

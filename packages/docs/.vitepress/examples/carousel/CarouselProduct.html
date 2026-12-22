@@ -1,30 +1,100 @@
 <l-carousel
-  single
+  id="lodge-photos"
+  aria-label="Photos of the lake lodge"
   with-dots
   with-fullscreen
 >
   <l-carousel-item>
     <img
-      class="object-cover w-full h-96"
+      class="h-96 w-full object-cover"
       src="/images/carousel/mountain-lake.webp"
       alt="Rowboat on a turquoise mountain lake"
-      height="400"
+      width="960"
+      height="560"
     />
   </l-carousel-item>
   <l-carousel-item>
     <img
-      class="object-cover w-full h-96"
-      src="/images/carousel/canyon-road.webp"
-      alt="Road winding through a red rock canyon"
-      height="400"
-    />
-  </l-carousel-item>
-  <l-carousel-item>
-    <img
-      class="object-cover w-full h-96"
+      class="h-96 w-full object-cover"
       src="/images/carousel/forest.webp"
       alt="Sunlit path through a tall forest"
-      height="400"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+  <l-carousel-item>
+    <img
+      class="h-96 w-full object-cover"
+      src="/images/carousel/footbridge.webp"
+      alt="Metal footbridge leading into a forest"
+      width="960"
+      height="560"
+    />
+  </l-carousel-item>
+  <l-carousel-item>
+    <img
+      class="h-96 w-full object-cover"
+      src="/images/carousel/waterfall.webp"
+      alt="Waterfall beneath a stone footbridge in a green gorge"
+      width="960"
+      height="560"
     />
   </l-carousel-item>
 </l-carousel>
+
+<l-dialog
+  id="lodge-photos-dialog"
+  title="Photos of the lake lodge"
+  class="[--width:min(72rem,100vw_-_2rem)]"
+>
+  <button
+    slot="close"
+    type="button"
+    class="l-close"
+    data-appearance="ring"
+    aria-label="Close"
+    command="--hide"
+    commandfor="lodge-photos-dialog"
+  ></button>
+  <l-carousel
+    aria-label="Larger photos"
+    with-dots
+  >
+    <l-carousel-item>
+      <img
+        class="h-[60vh] w-full object-contain"
+        src="/images/carousel/mountain-lake.webp"
+        alt="Rowboat on a turquoise mountain lake"
+        width="960"
+        height="560"
+      />
+    </l-carousel-item>
+    <l-carousel-item>
+      <img
+        class="h-[60vh] w-full object-contain"
+        src="/images/carousel/forest.webp"
+        alt="Sunlit path through a tall forest"
+        width="960"
+        height="560"
+      />
+    </l-carousel-item>
+    <l-carousel-item>
+      <img
+        class="h-[60vh] w-full object-contain"
+        src="/images/carousel/footbridge.webp"
+        alt="Metal footbridge leading into a forest"
+        width="960"
+        height="560"
+      />
+    </l-carousel-item>
+    <l-carousel-item>
+      <img
+        class="h-[60vh] w-full object-contain"
+        src="/images/carousel/waterfall.webp"
+        alt="Waterfall beneath a stone footbridge in a green gorge"
+        width="960"
+        height="560"
+      />
+    </l-carousel-item>
+  </l-carousel>
+</l-dialog>
