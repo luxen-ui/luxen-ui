@@ -6,6 +6,11 @@ import { PopoverController } from '../../shared/controllers/popover.js';
 import { tagName } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import menuPanelStyles from '../../shared/styles/menu-panel.styles.js';
+import { html as staticHtml } from 'lit/static-html.js';
+import { ariaKeyShortcuts, parseShortcut, type Combination } from '../../shared/shortcut.js';
+import { staticTag } from '../../static-tag.js';
+import kbdStyles from '../../shared/styles/kbd.styles.js';
+import '../kbd/index.js';
 import rawStyles from './dropdown-item.css?inline';
 import { DropdownGroupItemsChangeEvent } from '../dropdown-group/events.js';
 import type { DropdownSelectEvent } from '../dropdown/events.js';
@@ -31,6 +36,7 @@ export type DropdownItemCheckPlacement = 'start' | 'end';
  * @csspart item - The row: the check mark, the prefix, the label, the suffix and the submenu chevron.
  * @csspart label - The wrapper of the label.
  * @csspart check - The check mark of a `type="checkbox"` or `type="radio"` item. It keeps its column when unchecked, hidden: `l-dropdown-item[checked]::part(check)` styles the checked one.
+ * @csspart shortcut - The `l-kbd` that shows the keys of `shortcut`, after the suffix.
  * @csspart submenu - The floating submenu panel.
  *
  * @cssproperty [--color=var(--l-color-text-primary)] - Text color; `var(--l-color-text-danger)` on a `destructive` item. Not passed on to its submenu.
@@ -41,7 +47,7 @@ export type DropdownItemCheckPlacement = 'start' | 'end';
  */
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below; no uninitialized properties.
 export class DropdownItem extends LuxenElement {
-  static override styles = [hostStyles, menuPanelStyles, styles];
+  static override styles = [hostStyles, menuPanelStyles, kbdStyles, styles];
 
   private _submenuFloating = new PopoverController(this, {
     getTriggerElement: () => this,
@@ -100,6 +106,25 @@ export class DropdownItem extends LuxenElement {
    */
   @property({ reflect: true, attribute: 'check-placement' })
   accessor checkPlacement: DropdownItemCheckPlacement = 'start';
+
+  /**
+   * Keys that select the item from anywhere on the page, menu open or closed,
+   * except behind a modal dialog: its modifiers then its key, joined by `+`
+   * (`Mod+Shift+D`). `Mod` is ⌘ on Apple platforms and Ctrl elsewhere; the
+   * other modifiers are `Shift`, `Alt`, `Control` and `Meta`. Several
+   * combinations are separated by a space. In a menu opened at a point or by
+   * `trigger="contextmenu"`, they work only while it is open. Shown at the end
+   * of the row as the platform writes it, and set as `aria-keyshortcuts`. An
+   * item with a submenu ignores it.
+   */
+  @property()
+  accessor shortcut = '';
+
+  /** @internal The combinations of `shortcut`, `Mod` resolved for this platform. Read by `l-dropdown`. */
+  get _shortcutCombinations(): Combination[] {
+    return this._hasSubmenu ? [] : this._combos;
+  }
+  private _combos: Combination[] = [];
 
   @state()
   private accessor _hasSubmenu = false;
@@ -212,6 +237,8 @@ export class DropdownItem extends LuxenElement {
   }
 
   override willUpdate(changed: PropertyValues<this>) {
+    // Lit sets a property to null when its attribute is removed.
+    if (changed.has('shortcut')) this._combos = parseShortcut(this.shortcut ?? '');
     // A checked item turned into a radio later on. The first update is left
     // out: there, the checked setter has already settled the group.
     if (this.hasUpdated && changed.has('type') && this.type === 'radio' && this.checked) {
@@ -294,6 +321,8 @@ export class DropdownItem extends LuxenElement {
     const isRadio = this.type === 'radio';
     const checkable = this._checkable;
     const leadingCheck = checkable && this.checkPlacement === 'start';
+    const combos = this._shortcutCombinations;
+    const kbd = staticTag('kbd');
 
     return html`
       <div
@@ -305,6 +334,7 @@ export class DropdownItem extends LuxenElement {
         aria-haspopup=${this._hasSubmenu ? 'menu' : nothing}
         aria-expanded=${this._hasSubmenu ? String(this.submenuOpen) : nothing}
         aria-controls=${this._hasSubmenu ? 'submenu' : nothing}
+        aria-keyshortcuts=${combos.length ? ariaKeyShortcuts(combos) : nothing}
         tabindex="-1"
       >
         <!-- The check owns the leading column by default, which is why a
@@ -323,6 +353,17 @@ export class DropdownItem extends LuxenElement {
           ><slot></slot
         ></span>
         <slot name="suffix"></slot>
+        ${
+          combos.length
+            ? // Hidden from the item's name: `aria-keyshortcuts` gives the keys.
+              staticHtml`<${kbd}
+                class="shortcut"
+                part="shortcut"
+                shortcut=${this.shortcut}
+                aria-hidden="true"
+              ></${kbd}>`
+            : nothing
+        }
         ${checkable && this.checkPlacement === 'end' ? this._renderCheck() : nothing}
         ${
           this._hasSubmenu

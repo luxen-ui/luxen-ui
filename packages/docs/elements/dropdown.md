@@ -7,12 +7,14 @@ outline: deep
 import { onMounted } from 'vue'
 import { fileMenu } from '../.vitepress/examples/dropdown/file-menu.js'
 import { reportMenu } from '../.vitepress/examples/dropdown/report-menu.js'
+import { shortcutMenu } from '../.vitepress/examples/dropdown/shortcut-menu.js'
 import { pinMenu } from '../.vitepress/examples/dropdown/pin-menu.js'
 import dropdownBasic from '../.vitepress/examples/dropdown/DropdownBasic.html?raw'
 import dropdownDisabledItem from '../.vitepress/examples/dropdown/DropdownDisabledItem.html?raw'
 import dropdownCheckbox from '../.vitepress/examples/dropdown/DropdownCheckbox.html?raw'
 import dropdownRadio from '../.vitepress/examples/dropdown/DropdownRadio.html?raw'
 import dropdownCheckPlacement from '../.vitepress/examples/dropdown/DropdownCheckPlacement.html?raw'
+import dropdownShortcuts from '../.vitepress/examples/dropdown/DropdownShortcuts.html?raw'
 import dropdownSuffix from '../.vitepress/examples/dropdown/DropdownSuffix.html?raw'
 import dropdownSelect from '../.vitepress/examples/dropdown/DropdownSelect.html?raw'
 import dropdownDestructive from '../.vitepress/examples/dropdown/DropdownDestructive.html?raw'
@@ -28,6 +30,7 @@ import dropdownAtPoint from '../.vitepress/examples/dropdown/DropdownAtPoint.htm
 onMounted(() => {
   for (const dropdown of document.querySelectorAll('.file-menu')) fileMenu(dropdown)
   for (const dropdown of document.querySelectorAll('.report-menu')) reportMenu(dropdown)
+  for (const dropdown of document.querySelectorAll('.shortcut-menu')) shortcutMenu(dropdown)
   for (const menu of document.querySelectorAll('.pin-menu')) pinMenu(menu)
 })
 </script>
@@ -115,13 +118,29 @@ Set `check-placement="end"` to move the check mark after the label, which leaves
 
 ### Suffix
 
-An item can end with a count, a shortcut or a status.
+An item can end with a count or a status.
 
 <ComponentWrapper :html="dropdownSuffix" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/dropdown/DropdownSuffix.html [HTML]
+:::
+
+### Shortcuts
+
+Set `shortcut` to show an item's keyboard shortcut and select the item with it from anywhere on the page, menu open or closed: try ⌘ E or Ctrl + E. `Mod` stands for ⌘ on a Mac and Ctrl elsewhere.
+
+- **Menu repeated on each row**: leave `shortcut` out, the keys would act on the first row.
+- **Context menu**: the keys work only while the menu is open, as they need the element it was opened on.
+- **Keys handled elsewhere** (⌘ C, a key your app already listens to): show them with an [`<l-kbd>`](./kbd) in the `suffix` slot instead.
+
+<ComponentWrapper :html="dropdownShortcuts" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/dropdown/DropdownShortcuts.html [HTML]
+<<< @/.vitepress/examples/dropdown/shortcut-menu.js [JS]
 :::
 
 ### Destructive items
@@ -252,6 +271,7 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
   { Category: 'Roles and names', Check: 'Submenu state exposed', Description: 'An item with a submenu carries `aria-haspopup=&quot;menu&quot;` and `aria-controls`, and its `aria-expanded` follows the submenu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Checked state exposed', Description: 'Checkbox and radio items carry `aria-checked`; checking a radio item unchecks the others of its group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled state exposed', Description: 'A disabled item carries `aria-disabled=&quot;true&quot;`', Note: 'The arrow keys and typeahead skip it, where the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) keeps a disabled menu item focusable', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Item shortcuts exposed', Description: 'An item’s `shortcut` sets `aria-keyshortcuts`, `Mod` resolved for the platform; the keys drawn in the row are hidden from assistive tech, so the item’s name stays its label', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Groups named', Description: 'An `<l-dropdown-group>` has `role=&quot;group&quot;` and takes its `label` as `aria-label`; its visible heading is hidden from assistive tech, so it is read once', Note: 'An `aria-label` or `aria-labelledby` set on the group is kept', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'group' },
   { Category: 'Focus and keyboard', Check: 'Focus moves into the menu on keyboard open', Description: '`Enter`, `Space` and `ArrowDown` focus the first item, `ArrowUp` the last', Note: 'Opened with a pointer, the menu leaves focus on the trigger; `ArrowDown` then enters it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns to the trigger on close', Description: 'After `Escape`, a selection or a call to `hide()`, unless a `select` listener moved it elsewhere', Note: '`Tab` lets focus move on instead, and the menu closes once focus has left it, per the [APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction)', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
@@ -279,6 +299,7 @@ Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-butt
   { Check: 'Give every item visible text', Description: 'Also next to an icon in the `prefix` slot', Note: 'It is the item’s accessible name, and what typing a letter matches', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Name destructive actions in words', Description: 'Write the action in the item text, such as “Delete project”', Note: '`variant=&quot;destructive&quot;` only changes the color; nothing is exposed to assistive tech', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
   { Check: 'Mark checkable items with `type`', Description: '`type=&quot;checkbox&quot;` for an on/off item, `type=&quot;radio&quot;` for one choice among several', Note: 'The element then sets the role and `aria-checked`; a check icon slotted by hand says nothing to a screen reader', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Give every shortcut a modifier', Description: '`Mod`, `Control` or `Alt` with a key, never a lone letter', Note: 'A single-key shortcut fires on its own while someone dictates', WCAG: '[WCAG 2.1.4](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts), [RGAA 12.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.10)' },
   { Check: 'Separate two radio groups', Description: 'Wrap each in an `<l-dropdown-group>`, or put an `<l-divider>` or an `<hr>` between them', Note: 'Radio items with nothing between them form one group, where a single item can be checked', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Check: 'Give each group a `label`', Description: 'Set a short `label` in the page’s language on every `<l-dropdown-group>`', Note: 'It is the heading a sighted user reads and the name a screen reader announces when focus enters the group', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)' },
 ]">
@@ -353,6 +374,7 @@ The panel is at most as wide as the screen, less a margin of 8px on each side. O
   { Key: 'Home', Description: 'Moves focus to the first item of the current level' },
   { Key: 'End', Description: 'Moves focus to the last item of the current level' },
   { Key: 'Any printable character', Description: 'Moves focus to the next item of the current level whose text starts with the characters typed (wraps)' },
+  { Key: 'An item’s `shortcut`', Description: 'Selects that item from anywhere on the page, except behind a modal dialog; a key without ⌘, Ctrl or Alt is left to the text field that has focus, and a letter to the typeahead of the open menu' },
   { Key: 'Menu', Description: 'On an element focused inside a context-menu area, opens the menu below it and focuses the first item' },
   { Key: 'Shift + F10', Description: 'Same as Menu, in the browsers that fire a context menu event for it' },
   { Key: 'Escape', Description: 'Closes the current submenu and returns focus to its parent item; at the root level, closes the menu and returns focus to the trigger' },
