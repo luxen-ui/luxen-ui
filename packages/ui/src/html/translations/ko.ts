@@ -12,6 +12,12 @@ const ko: LuxenTranslation = {
   nextSlide: '다음 슬라이드',
   toggleFullscreen: '전체 화면 전환',
   goToSlide: (n) => `${n}번 슬라이드로 이동`,
+  goToSlides: (first, last) => `${first}번~${last}번 슬라이드로 이동`,
+  slidePosition: (n, total) => `${total}개 중 ${n}번째`,
+  carousel: '캐러셀',
+  slide: '슬라이드',
+  startRotation: '슬라이드 자동 재생 시작',
+  stopRotation: '슬라이드 자동 재생 중지',
 
   showPassword: '비밀번호 표시',
 

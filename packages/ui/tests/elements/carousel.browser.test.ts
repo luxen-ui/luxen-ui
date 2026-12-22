@@ -39,7 +39,7 @@ async function settle(el: Carousel) {
 /** Three full-width slides, each holding a field a keyboard user can Tab to. */
 const carousel = (attributes = '') => `
   <p>Before the carousel</p>
-  <l-carousel single style="width: 300px" ${attributes}>
+  <l-carousel style="width: 300px" ${attributes}>
     <l-carousel-item aria-label="1 of 3" style="height: 120px"><input aria-label="First field" /></l-carousel-item>
     <l-carousel-item aria-label="2 of 3" style="height: 120px"><input aria-label="Second field" /></l-carousel-item>
     <l-carousel-item aria-label="3 of 3" style="height: 120px"><input aria-label="Third field" /></l-carousel-item>
@@ -136,6 +136,14 @@ describe('A pointer user can move through the slides without dragging', () => {
     expect(slideOffsets(el)).toEqual([-300, 0, 300]);
   });
 
+  // Embla once took a press on a button for a grab of the moving slides.
+  it('counts every press of a button, even while the slides move', async () => {
+    const el = await mount(carousel());
+    await userEvent.dblClick(button('Next slide'));
+    await waitUntil(() => el.embla.selectedSnap() === 2);
+    expect(el.embla.selectedSnap()).toBe(2);
+  });
+
   it('jumps to a slide with its dot', async () => {
     const el = await mount(carousel('with-dots'));
     await press(el, 'Go to slide 3');
@@ -144,7 +152,7 @@ describe('A pointer user can move through the slides without dragging', () => {
 
   it('tells the page when its fullscreen button is pressed', async () => {
     const el = await mount(carousel('with-fullscreen'));
-    const asked = waitForEvent(el, 'fullscreen');
+    const asked = waitForEvent(el, 'fullscreen-request');
     await userEvent.click(button('Toggle fullscreen'));
     await asked;
   });
@@ -155,7 +163,7 @@ describe('An autoplaying carousel', () => {
 
   it('moves to the next slide by itself', async () => {
     const el = await mount(carousel('autoplay="150"'));
-    await waitForEvent(el, 'select');
+    await waitForEvent(el, 'slide-change');
     expect(el.embla.selectedSnap()).toBe(1);
   });
 
@@ -169,7 +177,7 @@ describe('An autoplaying carousel', () => {
     expect(el.embla.selectedSnap()).toBe(index);
 
     autoplay.play();
-    await waitForEvent(el, 'select');
+    await waitForEvent(el, 'slide-change');
     expect(autoplay.isPlaying()).toBe(true);
   });
 
@@ -179,7 +187,7 @@ describe('An autoplaying carousel', () => {
     const el = await mount(carousel('autoplay="150"'));
     el.append(Object.assign(document.createElement('l-carousel-item'), { ariaLabel: '4 of 4' }));
     await waitUntil(() => el.embla.slideNodes().length === 4);
-    await waitForEvent(el, 'select');
+    await waitForEvent(el, 'slide-change');
     expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
   });
 
@@ -208,7 +216,7 @@ describe('An autoplaying carousel', () => {
 
   // Slides fetched after the carousel, or parsed after a script upgraded it.
   it('starts rotating once its slides arrive after it', async () => {
-    const el = await mount('<l-carousel single autoplay="150" style="width: 300px"></l-carousel>');
+    const el = await mount('<l-carousel autoplay="150" style="width: 300px"></l-carousel>');
     el.append(newSlide('1 of 3'), newSlide('2 of 3'), newSlide('3 of 3'));
     await waitUntil(() => el.embla.selectedSnap() === 1);
     expect(el.embla.selectedSnap()).toBe(1);
@@ -218,7 +226,7 @@ describe('An autoplaying carousel', () => {
   it('keeps rotating once the page has moved it', async () => {
     const el = await mount(carousel('autoplay="150"'));
     host.prepend(el);
-    await waitForEvent(el, 'select');
+    await waitForEvent(el, 'slide-change');
     expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
   });
 
@@ -240,13 +248,13 @@ describe('An autoplaying carousel', () => {
     // Counted, not compared: three moves on three looping slides come back to the same one.
     let moves = 0;
     const count = () => moves++;
-    el.addEventListener('select', count);
+    el.addEventListener('slide-change', count);
     await new Promise((r) => setTimeout(r, 500));
-    el.removeEventListener('select', count);
+    el.removeEventListener('slide-change', count);
     expect(moves).toBe(0);
 
     await userEvent.hover(page.getByText('Before the carousel'));
-    await waitForEvent(el, 'select');
+    await waitForEvent(el, 'slide-change');
     expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
   });
 
@@ -269,7 +277,7 @@ describe('An autoplaying carousel', () => {
     await userEvent.click(page.getByText('Before the carousel'));
     await userEvent.hover(el);
     await userEvent.tab();
-    expect(deepActiveElement()?.getAttribute('aria-label')).toBe('First field');
+    expect(deepActiveElement()?.getAttribute('aria-label')).toBe('Start slide rotation');
     await userEvent.hover(page.getByText('Before the carousel'));
     await settle(el);
     const index = el.embla.selectedSnap();
@@ -278,8 +286,43 @@ describe('An autoplaying carousel', () => {
     expect(el.embla.plugins().autoplay!.isPlaying()).toBe(false);
   });
 
+  it('stops when the page takes autoplay away, and starts when it is back', async () => {
+    const el = await mount(carousel('autoplay="150" loop'));
+    el.removeAttribute('autoplay');
+    await settle(el);
+    const index = el.embla.selectedSnap();
+    await new Promise((r) => setTimeout(r, 500));
+    expect(el.embla.selectedSnap()).toBe(index);
+    expect(button('Stop slide rotation').elements()).toHaveLength(0);
+
+    el.autoplay = 150;
+    await waitForEvent(el, 'slide-change');
+  });
+
+  it('waits 4 seconds between two slides when autoplay has no value', async () => {
+    const el = await mount(carousel('autoplay'));
+    expect(el.autoplay).toBe(4000);
+    expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
+  });
+
+  it('keeps the delay of autoplay when autoplay-options sets something else', async () => {
+    const el = await mount(carousel(`autoplay="150" autoplay-options='{"stopOnLastSnap": true}'`));
+    await waitUntil(() => el.embla.selectedSnap() === 2);
+    expect(el.embla.selectedSnap()).toBe(2);
+  });
+
   describe('when the visitor asks for reduced motion (WCAG 2.3.3)', () => {
     afterEach(() => emulateReducedMotion(false));
+
+    it('stops when the visitor asks for it while the slides rotate', async () => {
+      const el = await mount(carousel('autoplay="150" loop'));
+      await waitForEvent(el, 'slide-change');
+      await emulateReducedMotion(true);
+      await waitUntil(() => button('Start slide rotation').elements().length === 1);
+      const index = el.embla.selectedSnap();
+      await new Promise((r) => setTimeout(r, 500));
+      expect(el.embla.selectedSnap()).toBe(index);
+    });
 
     it('does not start rotating by itself', async () => {
       await emulateReducedMotion(true);
@@ -293,7 +336,7 @@ describe('An autoplaying carousel', () => {
       await emulateReducedMotion(true);
       const el = await mount(carousel('autoplay="150"'));
       el.embla.plugins().autoplay!.play();
-      await waitForEvent(el, 'select');
+      await waitForEvent(el, 'slide-change');
       expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
     });
 
@@ -317,7 +360,7 @@ describe('An autoplaying carousel', () => {
       await waitUntil(() => !el.isActive());
       await page.viewport(414, 896);
       await waitUntil(() => el.isActive());
-      await waitForEvent(el, 'select');
+      await waitForEvent(el, 'slide-change');
       expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
     });
 
@@ -326,7 +369,7 @@ describe('An autoplaying carousel', () => {
       const el = await mount(carousel(offWhenWide));
       await page.viewport(414, 896);
       await waitUntil(() => el.isActive());
-      await waitForEvent(el, 'select');
+      await waitForEvent(el, 'slide-change');
       expect(el.embla.plugins().autoplay!.isPlaying()).toBe(true);
     });
   });
@@ -530,7 +573,7 @@ describe('A page can style each slide by its place', () => {
 
     it('is set by the time the page hears of the move', async () => {
       const el = await mount(carousel());
-      const selected = waitForEvent(el, 'select').then(() => withState(el, 'selected'));
+      const selected = waitForEvent(el, 'slide-change').then(() => withState(el, 'selected'));
       await userEvent.click(button('Next slide'));
       expect(await selected).toEqual([1]);
     });
@@ -623,6 +666,71 @@ describe('A page can style each slide by its place', () => {
 
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
+    it('says what the carousel and its slides are (APG carousel)', async () => {
+      const el = await mount(carousel());
+      expect(el.getAttribute('aria-roledescription')).toBe('carousel');
+      expect(el.querySelector('l-carousel-item')!.getAttribute('aria-roledescription')).toBe(
+        'slide',
+      );
+    });
+
+    it('names a slide the page did not, after its place (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      const el = await mount(`
+        <l-carousel style="width: 300px">
+          <l-carousel-item>One</l-carousel-item>
+          <l-carousel-item aria-label="The lake">Two</l-carousel-item>
+        </l-carousel>`);
+      const names = () =>
+        [...el.children].map((slide) => page.elementLocator(slide).element().ariaLabel);
+      expect(names()).toEqual(['1 of 2', 'The lake']);
+      expect(page.getByRole('group', { name: '1 of 2' }).elements()).toHaveLength(1);
+
+      el.append(document.createElement('l-carousel-item'));
+      await waitUntil(() => el.children[2].hasAttribute('aria-label'));
+      await settle(el);
+      expect(names()).toEqual(['1 of 3', 'The lake', '3 of 3']);
+    });
+
+    it('keeps a role the page wrote on a slide, without calling it a slide', async () => {
+      const el = await mount(`
+        <l-carousel><l-carousel-item role="tabpanel" aria-label="Lake">One</l-carousel-item></l-carousel>`);
+      const slide = el.querySelector('l-carousel-item')!;
+      expect(slide.getAttribute('role')).toBe('tabpanel');
+      expect(slide.hasAttribute('aria-roledescription')).toBe(false);
+    });
+
+    it('announces the slide a button brings, and stays quiet when the page moves (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      const el = await mount(carousel());
+      const region = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+      expect(region.textContent.trim()).toBe('');
+
+      await press(el, 'Next slide');
+      expect(region.textContent.trim()).toBe('2 of 3');
+
+      el.goToSnap(0);
+      await settle(el);
+      expect(region.textContent.trim()).toBe('');
+    });
+
+    it('names a dot after every slide of its group (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`
+        <l-carousel with-dots slides-to-scroll="2" style="width: 300px; --slide-size: 50%">
+          ${'<l-carousel-item>Slide</l-carousel-item>'.repeat(4)}
+        </l-carousel>`);
+      expect(button('Go to slides 1 to 2').elements()).toHaveLength(1);
+      expect(button('Go to slides 3 to 4').elements()).toHaveLength(1);
+    });
+
+    it('shows no dot when there is nowhere to go', async () => {
+      await mount(`
+        <l-carousel with-dots><l-carousel-item>Only one</l-carousel-item></l-carousel>`);
+      expect(page.getByRole('button').elements()).toHaveLength(0);
+
+      host.remove();
+      await mount(carousel(`with-dots breakpoints='{"(min-width: 1px)": {"active": false}}'`));
+      expect(page.getByRole('button').elements()).toHaveLength(0);
+    });
+
     it('is a group, so the name the page gives it is announced (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(carousel('aria-label="Product photos"'));
       expect(page.getByRole('group', { name: 'Product photos' }).elements()).toHaveLength(1);
@@ -721,9 +829,80 @@ describe('Accessibility', () => {
       expect(el.embla.selectedSnap()).toBe(1);
     });
 
+    // None of these is a Tab press: the browser alone can't bring the slide.
+    it('brings on screen a field focused by its label, or by a form it blocks (WCAG 2.4.7 / RGAA 10.7)', async () => {
+      const el = await mount(`
+        <form>
+          <label for="last">Last</label>
+          <l-carousel style="width: 300px">
+            <l-carousel-item style="height: 120px"><input id="first" required /></l-carousel-item>
+            <l-carousel-item>Two</l-carousel-item>
+            <l-carousel-item><input id="last" /></l-carousel-item>
+          </l-carousel>
+          <button>Send</button>
+        </form>`);
+      await userEvent.click(page.getByText('Last', { exact: true }));
+      await waitUntil(() => slideOffsets(el)[2] === 0);
+      await new Promise((r) => setTimeout(r, 150));
+      expect(slideOffsets(el)).toEqual([-600, -300, 0]);
+
+      // Backwards: a browser can't scroll before the start of the viewport.
+      await userEvent.click(button('Send'));
+      expect(deepActiveElement()?.id).toBe('first');
+      await waitUntil(() => slideOffsets(el)[0] === 0);
+      expect(slideOffsets(el)).toEqual([0, 300, 600]);
+    });
+
+    it('moves to the slide the browser scrolls to, as for a link to an anchor', async () => {
+      const el = await mount(carousel());
+      el.querySelectorAll('l-carousel-item')[2].scrollIntoView({ inline: 'nearest' });
+      await waitUntil(() => el.embla.selectedSnap() === 2);
+      await waitUntil(() => slideOffsets(el)[2] === 0);
+      expect(slideOffsets(el)).toEqual([-600, -300, 0]);
+      expect(el.embla.selectedSnap()).toBe(2);
+    });
+
+    it('does not move a slide that peeks in from under a press', async () => {
+      const el = await mount(`
+        <l-carousel style="width: 300px; --slide-size: 60%">
+          ${[1, 2, 3].map((n) => `<l-carousel-item><button style="width: 100%; height: 80px">Card ${n}</button></l-carousel-item>`).join('')}
+        </l-carousel>`);
+      let clicked = 0;
+      el.addEventListener('click', () => clicked++);
+      await userEvent.click(button('Card 2'), { position: { x: 20, y: 10 } });
+      await settle(el);
+      expect(clicked).toBe(1);
+      expect(slideOffsets(el)[0]).toBe(0);
+    });
+
+    it('puts a button that stops and starts the slides before them (WCAG 2.2.2 / RGAA 13.8)', async () => {
+      await moveMouseAway();
+      const el = await mount(carousel('autoplay="150" loop'));
+      await waitForEvent(el, 'slide-change');
+
+      await userEvent.click(button('Stop slide rotation'));
+      await userEvent.hover(page.getByText('Before the carousel'));
+      await settle(el);
+      const index = el.embla.selectedSnap();
+      await new Promise((r) => setTimeout(r, 500));
+      expect(el.embla.selectedSnap()).toBe(index);
+
+      await userEvent.click(button('Start slide rotation'));
+      await waitForEvent(el, 'slide-change');
+      expect(button('Stop slide rotation').elements()).toHaveLength(1);
+
+      await userEvent.click(page.getByText('Before the carousel'));
+      await userEvent.tab();
+      // Reached with Tab, it has already stopped the slides: it offers to start them.
+      await settle(el);
+      expect(deepActiveElement()?.getAttribute('aria-label')).toBe('Start slide rotation');
+      await userEvent.keyboard('{Enter}');
+      await waitForEvent(el, 'slide-change');
+    });
+
     it('stops rotating once keyboard focus enters it (WCAG 2.2.2 / RGAA 13.8)', async () => {
       const el = await mount(carousel('autoplay="150"'));
-      await waitForEvent(el, 'select');
+      await waitForEvent(el, 'slide-change');
 
       await tabTo('First field');
       await settle(el);
@@ -739,7 +918,7 @@ describe('Accessibility', () => {
       const el = await mount(`
         <label for="second-field">Go to the second field</label>
         ${carousel('autoplay="150"').replace('aria-label="Second field"', 'id="second-field"')}`);
-      await waitForEvent(el, 'select');
+      await waitForEvent(el, 'slide-change');
 
       await userEvent.click(page.getByText('Go to the second field'));
       expect(deepActiveElement()?.id).toBe('second-field');
@@ -754,12 +933,12 @@ describe('Accessibility', () => {
     it('stops rotating once keyboard focus reaches its buttons (WCAG 2.2.2 / RGAA 13.8)', async () => {
       const el = await mount(`
         <p>Before the carousel</p>
-        <l-carousel single autoplay="150" with-dots style="width: 300px">
+        <l-carousel autoplay="150" with-dots style="width: 300px">
           <l-carousel-item aria-label="1 of 3" style="height: 120px">One</l-carousel-item>
           <l-carousel-item aria-label="2 of 3" style="height: 120px">Two</l-carousel-item>
           <l-carousel-item aria-label="3 of 3" style="height: 120px">Three</l-carousel-item>
         </l-carousel>`);
-      await waitForEvent(el, 'select');
+      await waitForEvent(el, 'slide-change');
 
       await userEvent.click(page.getByText('Before the carousel'));
       await userEvent.tab();
@@ -777,7 +956,7 @@ describe('Accessibility', () => {
       'keeps focus on the dot pressed when the row of dots slides (WCAG 2.4.3 / RGAA 12.8)',
       async () => {
         const el = await mount(`
-          <l-carousel single with-dots max-visible-dots="5" style="width: 300px">
+          <l-carousel with-dots max-visible-dots="5" style="width: 300px">
             ${Array.from({ length: 12 }, (_, i) => `<l-carousel-item aria-label="${i + 1} of 12" style="height: 120px">${i + 1}</l-carousel-item>`).join('')}
           </l-carousel>`);
         await userEvent.click(button('Go to slide 5'));
@@ -885,10 +1064,10 @@ describe('Accessibility', () => {
               `[part~="button-dot"]${current ? '[aria-current]' : ':not([aria-current])'} i`,
             )!,
           ).backgroundColor;
-        const arrow = el.shadowRoot!.querySelector('[part~="button-next"] svg')!;
+        const arrow = el.shadowRoot!.querySelector('[part~="button-next"] [part="button-icon"]')!;
         expect(mark(false)).toBe(systemColor('ButtonText'));
         expect(mark(true)).toBe(systemColor('Highlight'));
-        expect(getComputedStyle(arrow).color).toBe(systemColor('ButtonText'));
+        expect(getComputedStyle(arrow).backgroundColor).toBe(systemColor('ButtonText'));
       },
     );
   });

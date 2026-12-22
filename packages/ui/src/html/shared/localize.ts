@@ -48,6 +48,12 @@ export interface LuxenTranslation {
   nextSlide: string;
   toggleFullscreen: string;
   goToSlide: (n: number) => string;
+  goToSlides?: (first: number, last: number) => string;
+  slidePosition?: (n: number, total: number) => string;
+  carousel?: string;
+  slide?: string;
+  startRotation?: string;
+  stopRotation?: string;
 
   // input-group
   showPassword?: string;

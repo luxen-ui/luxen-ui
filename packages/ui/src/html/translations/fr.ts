@@ -12,6 +12,12 @@ const fr: LuxenTranslation = {
   nextSlide: 'Diapositive suivante',
   toggleFullscreen: 'Basculer en plein écran',
   goToSlide: (n) => `Aller à la diapositive ${n}`,
+  goToSlides: (first, last) => `Aller aux diapositives ${first} à ${last}`,
+  slidePosition: (n, total) => `${n} sur ${total}`,
+  carousel: 'carrousel',
+  slide: 'diapositive',
+  startRotation: 'Lancer le défilement des diapositives',
+  stopRotation: 'Arrêter le défilement des diapositives',
 
   showPassword: 'Afficher le mot de passe',
 

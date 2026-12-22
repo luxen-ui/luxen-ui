@@ -12,6 +12,12 @@ const en: LuxenTranslation = {
   nextSlide: 'Next slide',
   toggleFullscreen: 'Toggle fullscreen',
   goToSlide: (n) => `Go to slide ${n}`,
+  goToSlides: (first, last) => `Go to slides ${first} to ${last}`,
+  slidePosition: (n, total) => `${n} of ${total}`,
+  carousel: 'carousel',
+  slide: 'slide',
+  startRotation: 'Start slide rotation',
+  stopRotation: 'Stop slide rotation',
 
   showPassword: 'Show password',
 
