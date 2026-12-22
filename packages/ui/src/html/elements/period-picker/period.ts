@@ -60,7 +60,8 @@ export function parsePeriod(value: string | null | undefined): Period | null {
   if ((match = /^(\d{4})-H([12])$/i.exec(v))) {
     return { kind: 'half', year: Number(match[1]), index: Number(match[2]) - 1 };
   }
-  if ((match = /^P(\d+)([DWMY])$/i.exec(v))) {
+  // Four digits at most: past that, the first day leaves the range Temporal holds.
+  if ((match = /^P(\d{1,4})([DWMY])$/i.exec(v))) {
     const amount = Number(match[1]);
     const unit = ROLLING_UNITS[match[2].toUpperCase()];
     return amount > 0 && unit ? { kind: 'rolling', amount, unit } : null;
@@ -104,11 +105,11 @@ export function calendarFrame(kind: CalendarUnit, year: number, index: number): 
 }
 
 export interface ResolveOptions {
-  /** Earliest day of the data, ISO 8601. The resolved start never falls before it. */
+  /** Earliest day of the data, ISO 8601: a period that starts before it is cut there. */
   min?: string | null;
   /**
-   * Latest day of the data, ISO 8601: a period still running ends here, and a
-   * rolling period counts back from it. Default: today.
+   * Latest day of the data, ISO 8601: a period that runs past it is cut there,
+   * and a rolling period counts back from it. Default: today.
    */
   max?: string | null;
   /** Today, ISO 8601. Default: the local date at the time of the call. */
@@ -137,32 +138,36 @@ function rollingStart(end: Day, amount: number, unit: RollingUnit): Day {
   return end.subtract({ [`${unit}s`]: amount }).add({ days: 1 });
 }
 
-/** `resolvePeriod()` for a parsed period, in `Day`s. */
+/**
+ * `resolvePeriod()` for a parsed period, in `Day`s. A period with no day
+ * between `min` and the latest day is not cut: there is nothing to cut it to.
+ */
 export function resolveDays(
   period: Period,
   options: ResolveOptions = {},
 ): { start: Day; end: Day; inProgress: boolean } {
   const latest = latestDay(options);
   const min = parseISO(options.min);
-  if (period.kind === 'rolling') {
-    const start = rollingStart(latest, period.amount, period.unit);
-    return {
-      start: min && compare(start, min) < 0 ? min : start,
-      end: latest,
-      inProgress: false,
-    };
+  const [a, b] =
+    period.kind === 'rolling'
+      ? [rollingStart(latest, period.amount, period.unit), latest]
+      : period.kind === 'range'
+        ? [period.start, period.end]
+        : calendarFrame(period.kind, period.year, period.index);
+  if (compare(a, latest) > 0 || (min && compare(b, min) < 0)) {
+    return { start: a, end: b, inProgress: false };
   }
-  if (period.kind === 'range') return { start: period.start, end: period.end, inProgress: false };
-  const [a, b] = calendarFrame(period.kind, period.year, period.index);
-  // A period that has not started yet is not cut: there is nothing to cut it to.
-  const running = compare(b, latest) > 0 && compare(a, latest) <= 0;
-  const start = min && compare(a, min) < 0 ? min : a;
-  return { start, end: running ? latest : b, inProgress: running };
+  const cut = compare(b, latest) > 0;
+  return {
+    start: min && compare(a, min) < 0 ? min : a,
+    end: cut ? latest : b,
+    inProgress: cut && period.kind !== 'range',
+  };
 }
 
 /**
- * The days a period value covers: a calendar period still running ends on the
- * latest day (`max`, or today), and a rolling period counts back from it.
+ * The days a period value covers, cut to `min` and the latest day (`max`, or
+ * today); a rolling period counts back from the latest day.
  * `null` for a malformed value.
  */
 export function resolvePeriod(value: string, options: ResolveOptions = {}): ResolvedPeriod | null {
@@ -192,7 +197,8 @@ export interface ComparisonPeriod {
  *
  * A calendar period still in progress is compared over an equal duration: the
  * first 78 days of Q4 against the first 78 days of Q3, or of Q4 last year;
- * at most the whole previous period, when it is shorter. A complete one is
+ * at most the whole previous period, when it is shorter. One cut at its start by
+ * `min` is compared from the same day of the previous period. A complete one is
  * compared with the whole period (`2025-Q4`).
  */
 export function comparisonPeriod(
@@ -209,7 +215,13 @@ export function comparisonPeriod(
     end: b.toString(),
   });
 
-  if (period.kind === 'rolling' || period.kind === 'range' || inProgress) {
+  // Days `min` cuts off the start of a calendar period.
+  const skipped =
+    period.kind === 'rolling' || period.kind === 'range'
+      ? 0
+      : calendarFrame(period.kind, period.year, period.index)[0].until(start).days;
+
+  if (period.kind === 'rolling' || period.kind === 'range' || inProgress || skipped > 0) {
     if (mode === 'previous-year') {
       return result(start.subtract({ years: 1 }), end.subtract({ years: 1 }));
     }
@@ -221,8 +233,9 @@ export function comparisonPeriod(
     }
     // Never past its own end: 30 days of March against the 28 of February.
     const [a, b] = calendarFrame(period.kind, ...previousIndex(period));
-    const last = a.add({ days: days - 1 });
-    return result(a, compare(last, b) > 0 ? b : last);
+    const within = (day: Day) => (compare(day, b) > 0 ? b : day);
+    const first = within(a.add({ days: skipped }));
+    return result(first, within(first.add({ days: days - 1 })));
   }
 
   const [year, index] =
@@ -259,15 +272,6 @@ export function formatDayRange(a: Day, b: Day, lang: string): string {
   );
 }
 
-/** `30 days`, `12 months`, in the language. */
-export function formatDuration(amount: number, unit: RollingUnit, lang: string): string {
-  try {
-    return new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' }).format(amount);
-  } catch {
-    return `${amount} ${unit}`;
-  }
-}
-
 /**
  * The name of a period value in a language: `December 2026`, `Q4 2026`,
  * `Last 30 days`, `December 1 – 17, 2026`, `Apr 6 – Jun 30, 2026`. Empty for a malformed value.
@@ -296,14 +300,11 @@ export function formatPeriod(value: string | null | undefined, lang = 'en'): str
       // Two: abbreviated, so the field stays short (`6 avr. – 30 juin 2026`).
       const oneMonth =
         period.start.year === period.end.year && period.start.month === period.end.month;
-      // `formatRange` is Baseline 2021; the bundled TypeScript lib predates it.
       const format = dateFormat(lang, {
         day: 'numeric',
         month: oneMonth ? 'long' : 'short',
         year: 'numeric',
-      }) as Intl.DateTimeFormat & {
-        formatRange(a: number, b: number): string;
-      };
+      });
       const a = toEpoch(period.start);
       return period.start.equals(period.end)
         ? format.format(a)

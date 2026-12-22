@@ -71,17 +71,5 @@ export function comparePeriods(header, mode = 'previous-year') {
   });
   picker.addEventListener('change', update);
 
-  // The dot says filters are on; the tags below name them.
-  const applied = header.querySelector('.filters-applied');
-  const showFilters = () => {
-    const on = applied.querySelectorAll('l-tag').length > 0;
-    applied.hidden = !on;
-    header.querySelector('.filters-dot').hidden = !on;
-    header.querySelector('.filters-on').hidden = !on;
-  };
-  for (const tag of applied.querySelectorAll('l-tag')) {
-    // The tag removes itself after the event.
-    tag.addEventListener('remove', () => setTimeout(showFilters));
-  }
   void customElements.whenDefined(picker.localName).then(update);
 }

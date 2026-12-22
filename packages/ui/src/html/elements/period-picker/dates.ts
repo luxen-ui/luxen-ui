@@ -43,12 +43,30 @@ export function toEpoch(a: Day): number {
   return a.toZonedDateTime('UTC').epochMilliseconds;
 }
 
-/** `Intl.DateTimeFormat` in UTC, to format `toEpoch()` timestamps. */
+/**
+ * `Intl.DateTimeFormat` in UTC, to format `toEpoch()` timestamps. Gregorian
+ * whatever the language: a period value is a Gregorian month, quarter or year,
+ * and a Persian or Islamic month covers other days.
+ */
 export function dateFormat(lang: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const format = { ...options, calendar: 'gregory', timeZone: 'UTC' };
   try {
-    return new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC' });
+    return new Intl.DateTimeFormat(lang, format);
   } catch {
-    return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' });
+    return new Intl.DateTimeFormat('en', format);
+  }
+}
+
+/**
+ * The language, asking for the Gregorian calendar where its own is another
+ * (`fa` → `fa-u-ca-gregory`), for the calendar inside the picker.
+ */
+export function gregorianLang(lang: string): string {
+  try {
+    if (new Intl.DateTimeFormat(lang).resolvedOptions().calendar === 'gregory') return lang;
+    return new Intl.Locale(lang, { calendar: 'gregory' }).toString();
+  } catch {
+    return lang;
   }
 }
 
