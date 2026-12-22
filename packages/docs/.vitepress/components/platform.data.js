@@ -203,6 +203,7 @@ const PLATFORM_FEATURES = [
       'checkbox',
       'data-table',
       'input',
+      'otp-input',
       'radio',
       'switch',
       'tag',

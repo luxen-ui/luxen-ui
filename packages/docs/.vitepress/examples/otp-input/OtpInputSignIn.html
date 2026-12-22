@@ -1,0 +1,30 @@
+<form class="grid w-80 max-w-full gap-4 justify-items-start">
+  <l-form-field invalid>
+    <label>Sign-in code</label>
+    <l-otp-input separator-after="3">
+      <input
+        name="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        aria-invalid="true"
+        required
+      />
+    </l-otp-input>
+    <p class="l-hint">6 digits, sent to the phone number ending in 42.</p>
+    <p class="l-error">This code is wrong or has expired. Enter the latest one we sent.</p>
+  </l-form-field>
+  <div class="flex gap-2">
+    <button
+      class="l-button"
+      data-variant="primary"
+    >
+      Sign in
+    </button>
+    <button
+      class="l-button"
+      type="button"
+    >
+      Send a new code
+    </button>
+  </div>
+</form>

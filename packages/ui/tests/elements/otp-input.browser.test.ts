@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/otp-input/index.js';
+import { OtpInput } from '../../src/html/elements/otp-input/index.js';
 import { userEvent } from './support/user-event.js';
+// Which cell a click lands on depends on the layout: the input covers the row.
+import '../../src/css/tokens.css';
+import '../../src/css/elements/otp-input.css';
 
 // These tests drive l-otp-input the way a person would — clicking the input
 // and typing — then assert what a user (or their screen reader, or their CSS)
@@ -21,11 +24,9 @@ async function mount(html: string): Promise<HTMLElement> {
   return host;
 }
 
-// l-otp-input is a progressive light-DOM element: after _setup() the native
-// <input> lives inside .l-otp-input-cells but is still in the DOM. Each
-// decorative cell is aria-hidden="true" (the container is not — it holds the
-// focusable input) and updates run synchronously on input/keyup events, so one
-// macrotask is sufficient for settling.
+// The cells follow the input synchronously, except after a focus or a form reset
+// (a macrotask) and on `selectionchange` (queued by the browser): one macrotask
+// settles them.
 async function settle() {
   await new Promise((r) => setTimeout(r, 0));
 }
@@ -36,6 +37,20 @@ const el = () => host.querySelector('l-otp-input')!;
 const otpInput = () => el().querySelector<HTMLInputElement>('input')!;
 const filledCells = () => el().querySelectorAll('.l-otp-input-cell[data-filled]');
 const activeCells = () => el().querySelectorAll('.l-otp-input-cell[data-active]');
+
+const shown = () =>
+  Array.from(el().querySelectorAll('.l-otp-input-cell'), (c) => c.textContent || '_').join('');
+const activeIndexes = () =>
+  Array.from(el().querySelectorAll('.l-otp-input-cell')).flatMap((c, i) =>
+    c.hasAttribute('data-active') ? [i] : [],
+  );
+const clickCell = (index: number) => {
+  const cell = el().querySelectorAll('.l-otp-input-cell')[index].getBoundingClientRect();
+  const row = otpInput().getBoundingClientRect();
+  return userEvent.click(otpInput(), {
+    position: { x: cell.x - row.x + cell.width / 2, y: cell.height / 2 },
+  });
+};
 
 const OTP = `
   <l-otp-input>
@@ -145,21 +160,218 @@ describe('Typing fills the digit cells', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Pasting
+// ---------------------------------------------------------------------------
+
+describe('Pasting a code', () => {
+  async function paste(text: string) {
+    const source = document.createElement('textarea');
+    source.value = text;
+    host.append(source);
+    await userEvent.click(source);
+    await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+    await userEvent.copy();
+    source.remove();
+    await userEvent.click(otpInput());
+    await userEvent.paste();
+    await settle();
+  }
+
+  for (const text of ['123456', '123 456', '123-456', 'G-123456', 'Your code for 24/7 is 123456']) {
+    it(`takes the code out of "${text}"`, async () => {
+      await mount(OTP);
+      await paste(text);
+      expect(otpInput().value).toBe('123456');
+      expect(shown()).toBe('123456');
+    });
+  }
+
+  it('replaces the code already there', async () => {
+    await mount('<l-otp-input><input value="999" /></l-otp-input>');
+    await paste('123 456');
+    expect(otpInput().value).toBe('123456');
+  });
+
+  it('fires one input event with the clean value', async () => {
+    await mount(OTP);
+    const values: string[] = [];
+    otpInput().addEventListener('input', () => values.push(otpInput().value));
+    await paste('123 456');
+    expect(values).toEqual(['123456']);
+  });
+
+  it('keeps the letters of a code with inputmode="text"', async () => {
+    await mount('<l-otp-input><input inputmode="text" /></l-otp-input>');
+    await paste('A1B-2C3');
+    expect(otpInput().value).toBe('A1B2C3');
+    expect(otpInput().validity.valid).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Correcting a code
+// ---------------------------------------------------------------------------
+
+describe('Correcting a code', () => {
+  const FILLED = '<l-otp-input><input value="123456" /></l-otp-input>';
+
+  it('ignores letters and spaces in a numeric code', async () => {
+    await mount(OTP);
+    await userEvent.click(otpInput());
+    await userEvent.keyboard('12a 3');
+    expect(otpInput().value).toBe('123');
+  });
+
+  it('replaces the digit of the clicked cell', async () => {
+    await mount(FILLED);
+    await clickCell(1);
+    await settle();
+    expect(activeIndexes()).toEqual([1]);
+    await userEvent.keyboard('9');
+    expect(otpInput().value).toBe('193456');
+  });
+
+  it('goes to the first empty cell when a later one is clicked', async () => {
+    await mount('<l-otp-input><input value="12" /></l-otp-input>');
+    await clickCell(4);
+    await settle();
+    expect(activeIndexes()).toEqual([2]);
+  });
+
+  it('types over the next digit of a complete code', async () => {
+    await mount(FILLED);
+    await clickCell(1);
+    await userEvent.keyboard('98');
+    expect(otpInput().value).toBe('198456');
+  });
+
+  it('follows the cursor while an arrow key is held', async () => {
+    await mount(FILLED);
+    await clickCell(5);
+    await userEvent.keyboard('{ArrowLeft>3}');
+    await settle();
+    expect(activeIndexes()).toEqual([otpInput().selectionStart]);
+    await userEvent.keyboard('{/ArrowLeft}');
+  });
+
+  it('marks every selected cell', async () => {
+    await mount(FILLED);
+    await userEvent.click(otpInput());
+    await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+    await settle();
+    expect(activeIndexes()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Changes made by the page
+// ---------------------------------------------------------------------------
+
+describe('The cells follow what the page does', () => {
+  it('empties with input.value = ""', async () => {
+    await mount('<l-otp-input><input value="123456" /></l-otp-input>');
+    otpInput().value = '';
+    expect(shown()).toBe('______');
+  });
+
+  it('gives the native value property back once removed', async () => {
+    await mount(OTP);
+    const input = otpInput();
+    expect(Object.getOwnPropertyDescriptor(input, 'value')).toBeDefined();
+    host.remove();
+    expect(Object.getOwnPropertyDescriptor(input, 'value')).toBeUndefined();
+  });
+
+  it('empties with the form', async () => {
+    await mount(
+      '<form><l-otp-input><input /></l-otp-input><button type="reset">Clear</button></form>',
+    );
+    await userEvent.click(otpInput());
+    await userEvent.keyboard('123');
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await settle();
+    expect(shown()).toBe('______');
+  });
+
+  it('masks the code of a password input', async () => {
+    await mount('<l-otp-input><input type="password" value="1234" /></l-otp-input>');
+    expect(shown()).toBe('••••__');
+  });
+
+  it('takes the number of cells from maxlength', async () => {
+    await mount('<l-otp-input><input maxlength="4" value="1234" /></l-otp-input>');
+    expect(shown()).toBe('1234');
+    expect(otpInput().validity.valid).toBe(true);
+    otpInput().setAttribute('maxlength', '8');
+    await settle();
+    expect(shown()).toBe('1234____');
+    expect(otpInput().pattern).toBe(String.raw`\d{8}`);
+  });
+
+  it('reads --digits again once moved', async () => {
+    await mount(OTP);
+    const otp = el() as HTMLElement;
+    otp.style.setProperty('--digits', '4');
+    host.append(document.createElement('hr'), otp);
+    await settle();
+    expect(shown()).toBe('____');
+    expect(otpInput().maxLength).toBe(4);
+  });
+
+  it('moves the separator with separatorAfter', async () => {
+    await mount(OTP);
+    const otp = el() as OtpInput;
+    otp.separatorAfter = 2;
+    await otp.updateComplete;
+    const separator = el().querySelector('.l-otp-input-separator')!;
+    expect([...separator.parentElement!.children].indexOf(separator)).toBe(2);
+  });
+
+  it('sets up when the input arrives later, or is replaced', async () => {
+    await mount('<l-otp-input></l-otp-input>');
+    el().append(document.createElement('input'));
+    await settle();
+    expect(shown()).toBe('______');
+    const next = document.createElement('input');
+    next.value = '42';
+    otpInput().replaceWith(next);
+    await settle();
+    expect(el().querySelectorAll('.l-otp-input-cells')).toHaveLength(1);
+    expect(shown()).toBe('42____');
+  });
+
+  it('shows the active cell inside a shadow root', async () => {
+    await mount('<div></div>');
+    const root = host.firstElementChild!.attachShadow({ mode: 'open' });
+    root.innerHTML = OTP;
+    await userEvent.click(root.querySelector('input')!);
+    await settle();
+    expect(root.querySelectorAll('[data-active]')).toHaveLength(1);
+  });
+
+  it('keeps the focus when the script loads while the user types', async () => {
+    await mount('<late-otp-input><input /></late-otp-input>');
+    const input = host.querySelector('input')!;
+    await userEvent.click(input);
+    await userEvent.keyboard('12');
+    customElements.define('late-otp-input', class extends OtpInput {});
+    await userEvent.keyboard('3');
+    expect(input.matches(':focus')).toBe(true);
+    expect(input.value).toBe('123');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Accessibility
 // ---------------------------------------------------------------------------
 
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
-    it('each decorative cell carries aria-hidden="true", but the container holding the real <input> does not — the input must not sit in a hidden subtree (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    it('the cells are hidden from assistive tech, the input beside them is not (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(OTP);
       const cells = el().querySelectorAll('.l-otp-input-cell');
       expect(cells.length).toBeGreaterThan(0);
-      for (const cell of cells) {
-        expect(cell.getAttribute('aria-hidden')).toBe('true');
-      }
-      // The wrapper contains the focusable input — hiding it would hide the input
-      // from AT (axe aria-hidden-focus).
-      expect(el().querySelector('.l-otp-input-cells')?.getAttribute('aria-hidden')).toBeNull();
+      for (const cell of cells) expect(cell.closest('[aria-hidden="true"]')).not.toBeNull();
       expect(otpInput().closest('[aria-hidden="true"]')).toBeNull();
     });
 
@@ -218,8 +430,6 @@ describe('Accessibility', () => {
     it('focusing the input marks the first empty cell as data-active (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(OTP);
       await userEvent.click(otpInput());
-      // _scheduleUpdateCells uses rAF; wait for it to settle
-      await new Promise((r) => requestAnimationFrame(r));
       await settle();
       // At least one cell must carry data-active while the input is focused
       expect(activeCells()).toHaveLength(1);
@@ -228,7 +438,6 @@ describe('Accessibility', () => {
     it('the active cell advances as digits are typed (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(OTP);
       await userEvent.click(otpInput());
-      await new Promise((r) => requestAnimationFrame(r));
       await settle();
 
       const firstActiveIndex = () => {

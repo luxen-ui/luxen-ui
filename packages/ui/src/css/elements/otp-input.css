@@ -50,15 +50,14 @@
       /* Same corners as the other text fields, so a themed form rounds its cells too. */
       --cell-border-radius: var(--l-form-control-border-radius);
       --cell-focus-color: var(--l-focus-ring-color);
-      /* The active cell looks focused like any text field: the focus tokens'
-         halo by default. */
-      --cell-focus-ring: 0 0 0 var(--l-form-control-focus-halo-width)
-        color-mix(in oklab, var(--cell-focus-color) 22%, transparent);
       --_cell-font:
         ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono',
         monospace;
 
+      --_separator-size: 0.75rem;
+
       display: inline-block;
+      max-inline-size: 100%;
       position: relative;
     }
 
@@ -69,10 +68,13 @@
     */
 
     .l-otp-input-cells {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: var(--cell-gap, 0.5rem);
-      position: relative;
+      /* A code reads left to right in every language. */
+      direction: ltr;
+      /* The input under the cells takes the pointer. */
+      pointer-events: none;
     }
 
     /*
@@ -82,10 +84,18 @@
     */
 
     .l-otp-input-cell {
-      display: flex;
+      --_border: calc(2 * var(--l-form-control-border-width));
+
+      /* One track from 24px to --cell-size: the cell shrinks when the row lacks
+         room, and tells a parent sized on its content how narrow it can get. */
+      display: grid;
+      grid-template-columns: minmax(
+        calc(min(1.5rem, var(--cell-size)) - var(--_border)),
+        calc(var(--cell-size) - var(--_border))
+      );
       align-items: center;
-      justify-content: center;
-      inline-size: var(--cell-size);
+      justify-items: center;
+      box-sizing: border-box;
       block-size: var(--cell-size);
       border: var(--l-form-control-border-width) solid var(--cell-border-color);
       border-radius: var(--cell-border-radius);
@@ -98,7 +108,25 @@
       transition:
         border-color 150ms ease,
         box-shadow 150ms ease;
-      pointer-events: none;
+    }
+
+    /* The digit and the caret share the track. */
+    .l-otp-input-cell > span,
+    .l-otp-input-cell::after {
+      grid-area: 1 / 1;
+    }
+
+    /* Same mix as --l-form-control-border-color-hover, from the cell's own color.
+       A disabled or invalid field keeps its border, as `input` does. */
+    @media (hover: hover) {
+      :scope:hover:where(:not(:has(input:is(:disabled, :user-invalid, [aria-invalid='true']))))
+        .l-otp-input-cell {
+        border-color: color-mix(
+          in oklab,
+          var(--cell-border-color),
+          var(--l-color-text-primary) 30%
+        );
+      }
     }
 
     /*
@@ -114,7 +142,13 @@
       border-color: var(--cell-focus-color);
       outline: var(--l-form-control-focus-border-width) solid var(--cell-focus-color);
       outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
-      box-shadow: var(--cell-focus-ring);
+      /* The default is written here, not on the host, so the halo follows the
+         color of an invalid cell. */
+      box-shadow: var(
+        --cell-focus-ring,
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--cell-focus-color) 22%, transparent)
+      );
 
       /* Forced colors: the system palette overrides border-color and drops the
          halo. A transparent outline is forced to a visible system color: it is
@@ -136,9 +170,9 @@
 
     :scope:focus-within .l-otp-input-cell[data-active]:not([data-filled])::after {
       content: '';
-      inline-size: 1px;
       block-size: 1em;
-      background: currentColor;
+      /* A border, not a background: forced colors repaint backgrounds. */
+      border-inline-start: 1px solid currentColor;
       animation: l-otp-input-caret 1s steps(2, jump-none) infinite;
     }
 
@@ -157,9 +191,10 @@
     .l-otp-input-separator {
       display: flex;
       align-items: center;
+      justify-content: center;
+      flex: none;
+      inline-size: var(--_separator-size);
       color: var(--l-color-text-tertiary);
-      padding-inline: 0.125rem;
-      pointer-events: none;
 
       &::before {
         content: '\2013'; /* en-dash */
@@ -174,7 +209,7 @@
     It is visually transparent — the cells provide all visual feedback.
     */
 
-    :scope:defined .l-otp-input-cells > input {
+    :scope:defined input {
       position: absolute;
       inset: 0;
       inline-size: 100%;
@@ -184,6 +219,8 @@
       padding: 0;
       margin: 0;
       caret-color: transparent;
+      cursor: text;
+      direction: ltr;
       /* Invisible, but the field that takes focus: at the form-control size,
          16px on a touch screen, iOS Safari does not zoom into it. The digits
          in the cells scale with the cell instead. */
@@ -205,6 +242,24 @@
     }
 
     /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅸🅽🆅🅰🅻🅸🅳
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    Same states and colors as `input`: after interaction (`:user-invalid`), or
+    forced with `aria-invalid` (`l-form-field`, a code the server refused).
+    */
+
+    :scope:has(input:is(:user-invalid, [aria-invalid='true'])) .l-otp-input-cell {
+      --cell-border-color: var(--l-form-control-border-color-invalid);
+      --cell-focus-color: var(--l-form-control-border-color-invalid);
+      --cell-bg-color: color-mix(
+        in oklab,
+        var(--l-form-control-border-color-invalid) 6%,
+        var(--l-form-control-background-color)
+      );
+    }
+
+    /*
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
      🅳🅸🆂🅰🅱🅻🅴🅳
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
@@ -217,8 +272,17 @@
     :scope:has(input:disabled) .l-otp-input-cell {
       --cell-bg-color: var(--l-form-control-background-color-disabled);
       --cell-border-color: var(--l-form-control-border-color-disabled);
-      cursor: not-allowed;
       color: var(--l-form-control-text-color-disabled);
+
+      /* The cells are not a native control: nothing greys them there. */
+      @media (forced-colors: active) {
+        border-color: GrayText;
+        color: GrayText;
+      }
+    }
+
+    :scope:defined input:disabled {
+      cursor: not-allowed;
     }
 
     /*
@@ -235,9 +299,14 @@
       display: inline-block;
       flex-shrink: 0;
       inline-size: calc(
-        var(--cell-size) * var(--digits) + var(--cell-gap, 0.5rem) * (var(--digits) - 1)
+        var(--cell-size) * var(--digits) + var(--cell-gap, 0.5rem) * (var(--digits) - 1) +
+          var(--_separator-space, 0px)
       );
       block-size: var(--cell-size);
+    }
+
+    :scope:not(:defined)[separator-after] {
+      --_separator-space: calc(var(--_separator-size) + var(--cell-gap, 0.5rem));
     }
 
     :scope:not(:defined) > input {

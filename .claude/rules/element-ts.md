@@ -53,6 +53,11 @@ src/html/elements/
   give it `tabindex="-1"` when its items handle the keyboard.
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
+- **Never move the consumer's `<input>`** into a wrapper: moving it drops the
+  focus when the script loads while the user types, and a framework can no
+  longer remove it. Add the generated part after it (`otp-input.ts`).
+- **Safari empties `beforeinput`'s `data` once `maxlength` is reached**: to
+  replace a character in a full field, select it on `keydown` (`otp-input.ts`).
 - Remove in `disconnectedCallback()` every listener added outside the element's
   own subtree.
 - **A `popover="auto"` shown during a press is dismissed by its release.**
