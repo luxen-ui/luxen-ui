@@ -123,6 +123,14 @@ describe('Toolbar buttons', () => {
     expect([opacity, cursor]).toEqual(['0.4', 'not-allowed']);
   });
 
+  it('fade once, with the whole editor, in a disabled fieldset', async () => {
+    const el = await mount(
+      `<fieldset disabled><l-prose-editor readonly toolbar-preset="minimal"></l-prose-editor></fieldset>`,
+    );
+    expect(getComputedStyle(el).opacity).toBe('0.5');
+    expect(getComputedStyle(button(el, 'bold')).opacity).toBe('1');
+  });
+
   it('are at least 24px wide and high (WCAG 2.5.8)', async () => {
     const el = await mount(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
     const { width, height } = button(el, 'bold').getBoundingClientRect();
