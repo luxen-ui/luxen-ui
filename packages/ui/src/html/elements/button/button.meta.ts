@@ -9,7 +9,7 @@
  */
 
 /**
- * @summary Buttons trigger actions such as submitting forms, confirming dialogs, or navigating.
+ * @summary Triggers an action, such as submitting a form or opening a dialog.
  *
  * @nativeElement button
  * @selector .l-button
@@ -17,6 +17,10 @@
  * @cssClass .l-button - Base button style.
  *
  * @attribute disabled - Disables the button.
+ * @attribute aria-disabled - Set it to `true` to dim the button like `disabled` while keeping it in the Tab order. It does not block clicks: ignore them in your handler.
+ * @attribute aria-busy - Set it to `true` while the action runs: the `data-with-caret` chevron hides.
+ * @attribute aria-pressed - true | false — Makes a toggle button. Pressed, it keeps its pressed fill.
+ * @attribute aria-expanded - true | false — Whether what the button opens is open. Turns the `data-with-caret` chevron.
  * @attribute command - Invoker command (`show-modal`, `close`, `show-popover`, etc.).
  * @attribute commandfor - ID of the target element for `command`.
  * @attribute data-variant - primary | destructive — Visual variant. Without it, the button takes the secondary style.
@@ -37,6 +41,7 @@
  * @cssproperty [--caret-color=color-mix(in oklab, currentColor 80%, transparent)] - Color of the `data-with-caret` chevron. Unset, it is the label color slightly muted, in every variant and on hover. Set it on the button or on an ancestor; forced colors keep the label's system color.
  * @cssproperty [--caret-icon=var(--l-icon-chevron-down)] - Glyph of the `data-with-caret` chevron, as a mask image URL. Set it on the button to swap that chevron, or on an ancestor to swap every caret inside, the native `.l-select` chevrons included; re-skin `--l-icon-chevron-down` on `:root` to change every chevron.
  * @cssproperty [--font-size=0.875rem] - Label font size. Stays 14px across all sizes; override to opt into a larger label.
+ * @cssproperty [--icon-only-size=1.25rem] - Icon size of a `data-icon-only` button, whatever the text size around it.
  * @cssproperty [--l-button-border-radius=var(--l-form-control-border-radius)] - Design token: corner radius of every button, at every size (6px). Follows the text-field radius by default; set it on `:root` to decouple — `0` for square buttons, `var(--l-radius-full)` for pills.
  * @cssproperty [--l-button-border-width=var(--l-form-control-border-width)] - Design token: border width of every button (1px). Follows the text-field border by default; `l-button-group` and button-appearance radio groups overlap their segments by this width.
  * @cssproperty [--l-button-border-color=var(--l-form-control-border-color)] - Design token: border color of every secondary button. Follows the text-field border by default, so a button and the field beside it share one edge; set it on `:root` to decouple, e.g. `var(--l-color-border)` for a lighter outline.

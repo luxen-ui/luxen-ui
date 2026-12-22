@@ -20,7 +20,6 @@
  */
 .l-button {
   /* Local size scaffolding (referenced by the size variants in button.css). */
-  --_button-size-xs: var(--l-size-control-xs); /* 28px */
   --_button-size-sm: var(--l-size-control-sm); /* 32px */
   --_button-size-md: var(--l-size-control-md); /* 36px */
   --_button-size-lg: var(--l-size-control-lg); /* 40px */
@@ -46,9 +45,11 @@
 
   position: relative;
   display: inline-flex;
-  place-items: center;
+  align-items: center;
   justify-content: center;
   gap: var(--l-spacing-2);
+  /* A link is `content-box` by default, a button is not: same box for both. */
+  box-sizing: border-box;
   height: var(--height);
   padding-inline: var(--padding-inline);
   border: var(--l-button-border-width) solid var(--border-color);
@@ -56,6 +57,9 @@
   background: var(--background-color);
   color: var(--text-color);
   outline: none;
+  /* The page's font: browsers give buttons one of their own, and a page reset
+     does not reach a button rendered in a shadow root. */
+  font-family: inherit;
   font-size: var(--font-size);
   font-weight: var(--l-font-weight-semibold);
   text-decoration: none;
@@ -64,8 +68,14 @@
   appearance: none;
   -webkit-tap-highlight-color: transparent;
 
-  transition-property: background-color, color, text-decoration, border-color;
+  transition-property: background-color, color, border-color;
   transition-duration: 150ms;
+
+  /* The `display` above would beat the browser's own `[hidden]` rule.
+     `until-found` keeps its box, so find-in-page can reveal it. */
+  &[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
 
   /* `:disabled` (native) and `[aria-disabled]` (a busy/blocked control kept in
      the tab order) read the same. */
@@ -79,10 +89,13 @@
     opacity: 0.4;
   }
 
-  &:not(:disabled):not([aria-disabled='true']):hover {
-    background-color: var(--background-color-hover);
-    border-color: var(--border-color-hover);
-    color: var(--text-color-hover);
+  /* Not on a touch screen, where the hover would stay after the tap. */
+  @media (hover: hover) {
+    &:not(:disabled):not([aria-disabled='true']):hover {
+      background-color: var(--background-color-hover);
+      border-color: var(--border-color-hover);
+      color: var(--text-color-hover);
+    }
   }
 
   &:not(:disabled):not([aria-disabled='true']):active {
@@ -92,6 +105,23 @@
   &:focus-visible {
     outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
     outline-offset: var(--l-focus-ring-offset);
+  }
+
+  /* An `aria-disabled` button keeps the focus, and `opacity` would fade its
+     ring along with it, under 3:1. While the ring shows, dim the colors
+     instead. No fade between the two: the button would flash at full strength. */
+  &[aria-disabled='true'] {
+    transition: none;
+  }
+
+  &[aria-disabled='true']:focus-visible {
+    opacity: 1;
+
+    @media (forced-colors: none) {
+      border-color: color-mix(in srgb, var(--border-color) 40%, transparent);
+      background-color: color-mix(in srgb, var(--background-color) 40%, transparent);
+      color: color-mix(in srgb, var(--text-color) 40%, var(--l-color-surface));
+    }
   }
 }
 
@@ -109,17 +139,19 @@
    hover/active. Reads clearly as destructive without the visual shout of a solid
    red — the consequence lives in the copy and the confirmation, not the chrome.
    Derivations mix the soft fill toward the danger text color, so the tint
-   deepens in light mode and lightens in dark mode (where soft is near-black). */
+   deepens in light mode and lightens in dark mode (where soft is near-black).
+   The label is that same danger color, so a deeper tint takes contrast away
+   from it: under about 83% of the soft fill, it drops below 4.5:1 in light mode. */
 .l-button[data-variant='destructive'] {
   --background-color: var(--l-color-bg-fill-danger-soft);
   --background-color-hover: color-mix(
     in oklab,
-    var(--l-color-bg-fill-danger-soft) 80%,
+    var(--l-color-bg-fill-danger-soft) 90%,
     var(--l-color-text-danger)
   );
   --background-color-active: color-mix(
     in oklab,
-    var(--l-color-bg-fill-danger-soft) 65%,
+    var(--l-color-bg-fill-danger-soft) 86%,
     var(--l-color-text-danger)
   );
   --text-color: var(--l-color-text-danger);
@@ -153,4 +185,40 @@
     var(--text-color)
   );
   --border-color: var(--border-color-hover);
+}
+
+/* The mix above, on a tint this deep, would take the label under 4.5:1. */
+.l-button[data-variant='destructive'][aria-pressed='true'],
+.l-button[data-variant='destructive']:has(input:checked) {
+  --background-color-hover: color-mix(
+    in oklab,
+    var(--l-color-bg-fill-danger-soft) 84%,
+    var(--l-color-text-danger)
+  );
+}
+
+/* Forced colors repaint every fill with Canvas, and the pressed state is a fill:
+   draw it with the system's selection pair. */
+@media (forced-colors: active) {
+  /* `opacity` no longer dims it, see above. `:where()` lets a pressed button
+     keep its own pair. */
+  .l-button:where([aria-disabled='true']:focus-visible) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .l-button[aria-pressed='true'],
+  .l-button:has(input:checked) {
+    /* Without it, the browser paints a Canvas box behind the label, which can
+       no longer be read. The ring then needs its system color spelled out. */
+    forced-color-adjust: none;
+    --l-focus-ring-color: Highlight;
+
+    &,
+    &:not(:disabled):not([aria-disabled='true']):is(:hover, :active) {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
 }

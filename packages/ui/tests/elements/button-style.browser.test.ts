@@ -12,6 +12,8 @@ import '../../src/css/elements/button.css';
 import '../../src/css/elements/input.css';
 import '../../src/html/elements/dropdown/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
+import '../../src/html/elements/alert-dialog/index.js';
+import type { AlertDialog } from '../../src/html/elements/alert-dialog/alert-dialog.js';
 
 // --- color plumbing: composite down to the page surface, then measure -------
 const canvas = document.createElement('canvas');
@@ -83,6 +85,30 @@ function textContrast(el: Element): number {
 }
 const VARIANTS = ['', 'primary', 'destructive'];
 
+/** Stops the color fade, so a measure is the end color and not one of its frames. */
+function stopFade(el: HTMLElement): void {
+  el.style.transition = 'none';
+}
+
+/** Every style rule on `.l-button`, with the media queries around it. */
+function styleRules(): { rule: CSSStyleRule; media: string }[] {
+  const found: { rule: CSSStyleRule; media: string }[] = [];
+  const walk = (rules: CSSRuleList, media: string, parent: string) => {
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const selector = rule.selectorText.replace(/&/g, parent);
+        if (rule.style.length && selector.includes('.l-button')) found.push({ rule, media });
+        walk(rule.cssRules, media, selector);
+      } else if ('cssRules' in rule) {
+        const query = rule instanceof CSSMediaRule ? ` ${rule.conditionText}` : '';
+        walk((rule as CSSGroupingRule).cssRules, media + query, parent);
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) walk(sheet.cssRules, '', '');
+  return found;
+}
+
 describe('A button keeps a comfortable target (WCAG 2.5.8)', () => {
   it.each([
     ['sm', 32],
@@ -105,6 +131,30 @@ describe('A button stays readable (WCAG 1.4.3 / RGAA 3.2)', () => {
       (variant: string) => {
         mount(`<button class="l-button" data-variant="${variant}">Save</button>`, scheme);
         expect(textContrast(host.querySelector('button')!)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    it.each(
+      VARIANTS.flatMap((variant) => [
+        [variant, ''],
+        [variant, 'aria-pressed="true"'],
+      ]),
+    )(
+      `keeps it while hovered, clicked and pressed — "%s" %s, ${scheme}`,
+      async (variant: string, pressed: string) => {
+        mount(
+          `<button class="l-button" data-variant="${variant}" ${pressed}>Save</button>`,
+          scheme,
+        );
+        const button = host.querySelector('button')!;
+        stopFade(button);
+        expect(textContrast(button)).toBeGreaterThanOrEqual(4.5);
+        await userEvent.hover(button);
+        expect(button.matches(':hover')).toBe(true);
+        expect(textContrast(button)).toBeGreaterThanOrEqual(4.5);
+        // The fill of a click, read without holding the mouse down.
+        button.style.backgroundColor = 'var(--background-color-active)';
+        expect(textContrast(button)).toBeGreaterThanOrEqual(4.5);
       },
     );
 
@@ -149,6 +199,147 @@ describe('A button that cannot be used looks it', () => {
     expect(style.opacity).toBe('0.4');
     expect(style.cursor).toBe('not-allowed');
   });
+});
+
+describe('A busy button keeps a clear focus ring (WCAG 1.4.11 / RGAA 3.3)', () => {
+  it.each(SCHEMES)('dims its label and fill, not its ring — %s', async (scheme: Scheme) => {
+    mount('<button class="l-button" aria-disabled="true">Saving…</button>', scheme);
+    const button = host.querySelector('button')!;
+    await userEvent.tab();
+    expect(button.matches(':focus-visible')).toBe(true);
+
+    const style = getComputedStyle(button);
+    const [r, g, b, a] = parse(style.outlineColor);
+    const surface = token('--l-color-surface');
+    const ring = over([r, g, b, a * parseFloat(style.opacity)], surface);
+    expect(contrast(ring, surface)).toBeGreaterThanOrEqual(3);
+    // Still greyed: well under the contrast of a usable label.
+    expect(textContrast(button)).toBeLessThan(4);
+  });
+});
+
+describe('A button looks the same without a CSS reset', () => {
+  it('takes the font of the page, in the alert dialog too', async () => {
+    mount(`
+      <div style="font-family: Georgia">
+        <button class="l-button">Save</button>
+        <l-alert-dialog title="Delete?">Body</l-alert-dialog>
+      </div>
+    `);
+    const dialog = host.querySelector<AlertDialog>('l-alert-dialog')!;
+    await dialog.updateComplete;
+    const buttons = [
+      host.querySelector('button')!,
+      ...dialog.shadowRoot!.querySelectorAll('button'),
+    ];
+    expect(buttons.length).toBe(3);
+    for (const button of buttons) expect(getComputedStyle(button).fontFamily).toBe('Georgia');
+  });
+
+  it('gives a link the box of a button', () => {
+    mount(`
+      <a class="l-button" href="#orders">Orders</a>
+      <a class="l-button" data-icon-only href="#orders" aria-label="Orders">+</a>
+    `);
+    const [text, icon] = [...host.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+    expect(text.height).toBe(36);
+    expect([icon.width, icon.height]).toEqual([36, 36]);
+  });
+
+  it('goes away with the hidden attribute', () => {
+    mount('<button class="l-button" hidden>Save</button>');
+    expect(getComputedStyle(host.querySelector('button')!).display).toBe('none');
+  });
+});
+
+describe('An icon-only button keeps its icon at 20px', () => {
+  it.each(['12px', '40px'])('whatever the text around it — %s', (size: string) => {
+    mount(`
+      <div style="font-size: ${size}">
+        <button class="l-button" data-icon-only data-size="sm" aria-label="Add">
+          <svg width="1em" height="1em" viewBox="0 0 1 1"></svg>
+        </button>
+      </div>
+    `);
+    const icon = host.querySelector('svg')!.getBoundingClientRect();
+    expect([icon.width, icon.height]).toEqual([20, 20]);
+  });
+});
+
+describe('The press effect answers a usable button only', () => {
+  /** The shift of a button while the pointer is held down on it. */
+  async function shiftWhilePressed(button: HTMLElement): Promise<string> {
+    let shift = '';
+    button.addEventListener(
+      'pointerdown',
+      () => {
+        shift = getComputedStyle(button).translate;
+      },
+      { once: true },
+    );
+    // `force`: Playwright refuses to click an `aria-disabled` button.
+    await userEvent.click(button, { force: true });
+    return shift;
+  }
+
+  it('moves a usable button, not an aria-disabled one', async () => {
+    mount(`
+      <button class="l-button" data-press-effect>Save</button>
+      <button class="l-button" data-press-effect aria-disabled="true">Saving…</button>
+    `);
+    const [usable, busy] = host.querySelectorAll('button');
+    expect(await shiftWhilePressed(usable)).toBe('0px 1px');
+    expect(await shiftWhilePressed(busy)).toBe('none');
+  });
+});
+
+describe('A tap leaves no hover behind', () => {
+  // No test browser here reports a screen that cannot hover, so the media query
+  // around the rule is read from the stylesheet.
+  it('reacts to hover only where the pointer can hover', () => {
+    const hoverRules = styleRules().filter(
+      ({ rule }) =>
+        rule.selectorText.includes(':hover') && rule.style.backgroundColor.includes('-hover'),
+    );
+    expect(hoverRules.length).toBeGreaterThan(0);
+    for (const { media } of hoverRules) expect(media).toContain('(hover: hover)');
+  });
+});
+
+describe('A pressed button stands out in forced colors (WCAG 1.4.11)', () => {
+  afterEach(() => emulateForcedColors(false));
+
+  // WebKit has no forced colors mode.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'is painted in the selection colors, hovered or not',
+    async () => {
+      mount(`
+        <button class="l-button" aria-pressed="true">Bold</button>
+        <label class="l-button"><input type="checkbox" checked />Italic</label>
+        <button class="l-button" aria-pressed="false">Underline</button>
+      `);
+      const [bold, italic, underline] = host.querySelectorAll<HTMLElement>('.l-button');
+      for (const el of [bold, italic, underline]) stopFade(el);
+      await emulateForcedColors(true);
+
+      const probe = document.createElement('i');
+      probe.style.cssText =
+        'forced-color-adjust: none; background-color: Highlight; color: HighlightText';
+      host.append(probe);
+      const pair = (el: Element) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.color];
+      };
+      await expect.poll(() => pair(bold)).toEqual(pair(probe));
+      expect(pair(italic)).toEqual(pair(probe));
+      expect(pair(underline)).not.toEqual(pair(probe));
+      // Without it, the browser paints a Canvas box behind the label.
+      expect(getComputedStyle(bold).forcedColorAdjust).toBe('none');
+
+      await userEvent.hover(bold);
+      expect(pair(bold)).toEqual(pair(probe));
+    },
+  );
 });
 
 describe('A button keeps its edge in forced colors (WCAG 1.4.11)', () => {

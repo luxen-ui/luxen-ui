@@ -52,7 +52,11 @@ are not layered: the shadow root already scopes them.
   stuck hover state, and never applies to a disabled control
   (`&:not(:disabled):not([aria-disabled='true']):hover`).
 - **Disabled**: `:disabled` and `[aria-disabled='true']` read the same —
-  `cursor: not-allowed; opacity: 0.4`.
+  `cursor: not-allowed; opacity: 0.4`. An `aria-disabled` control keeps the
+  focus, and `opacity` fades its ring too: on `:focus-visible`, set `opacity: 1`
+  and dim the colors instead (`button-core.css`).
+- **A `display` on a light-DOM element hides the browser's `[hidden]` rule**:
+  restore it (`&[hidden]:not([hidden='until-found' i]) { display: none; }`).
 
 ## Focus
 

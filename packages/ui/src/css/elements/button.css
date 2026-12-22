@@ -15,7 +15,7 @@
 @import '../../html/shared/styles/button-core.css' layer(components);
 
 @layer components {
-  .l-button[data-press-effect]:active {
+  .l-button[data-press-effect]:where(:not(:disabled, [aria-disabled='true'])):active {
     scale: 0.98;
     translate: 0 1px;
   }
@@ -28,7 +28,11 @@
 
   .l-button[data-icon-only] {
     width: var(--height);
-    font-size: var(--icon-only-size, 1.25em);
+    /* The square is the padding: any more would squeeze an inline `<svg>`. */
+    padding-inline: 0;
+    /* `rem`, not `em`: an `em` is the text around the button, and the icon would
+       grow with a heading. */
+    font-size: var(--icon-only-size, 1.25rem);
   }
 
   .l-button[data-size='sm'] {
@@ -41,7 +45,7 @@
    * Font-size stays at --l-text-sm (14px) across md/lg/xl: only height and
    * padding scale with the control size, so a taller button reads as a larger
    * touch target, not a louder label. Consumers who want a bigger label can
-   * still override the --font-size knob. See RFC-button-font-size-lg-xl.
+   * still override the --font-size knob.
    */
   .l-button[data-size='lg'] {
     --height: var(--_button-size-lg);
@@ -107,6 +111,7 @@
     &[data-icon-only]:has(> *) {
       width: auto;
       min-inline-size: var(--height);
+      padding-inline: var(--padding-inline);
     }
 
     @media (prefers-reduced-motion: reduce) {
