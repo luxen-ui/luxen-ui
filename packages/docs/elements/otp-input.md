@@ -34,7 +34,7 @@ Enters a one-time passcode, such as a sign-in code sent by email or text message
 
 ### Digit count
 
-Set `--digits` to the number of digits in the code, 6 by default. A `maxlength` on the input does the same.
+Set `digits` to the number of digits in the code, 6 by default.
 
 <ComponentWrapper vertical :html="otpFourDigits" />
 
@@ -81,7 +81,7 @@ Set the `size` attribute on `<l-otp-input>`: `sm`, `md` (default), `lg`.
 Retheme the cells:
 
 - `--cell-*`: override them to retheme.
-- `--cell-focus-ring`: the active state, as a full `box-shadow` value (or `none`).
+- `--cell-focus-halo`: the active state, as a full `box-shadow` value (or `none`).
 - `.l-otp-input-cell`: target it for typography tweaks.
 
 <ComponentWrapper vertical :html="otpCustom" />
@@ -95,9 +95,9 @@ Retheme the cells:
 
 Before JS loads (`:not(:defined)`), the real `<input>` stays visible and usable as a single field styled with the cell tokens, so the code can be entered even without JavaScript.
 
-- **Width**: tracks `--digits`, `--cell-size`, `--cell-gap` and `separator-after`, so layout doesn't shift on hydration.
+- **Width**: tracks `digits` (4 to 8), `--cell-size`, `--cell-gap` and `separator-after`, so layout doesn't shift on hydration.
 - **Autofill and numeric keyboard**: write `autocomplete="one-time-code"` and `inputmode="numeric"` on the input to have them before the script, which adds them otherwise.
-- **Background**: `--cell-bg-color`, so custom themes carry over.
+- **Background**: `--cell-background-color`, so custom themes carry over.
 
 <NotDefinedPreview :css="notDefinedCss" direction="column" :height="240" html='<l-otp-input size="sm"><input /></l-otp-input><l-otp-input><input /></l-otp-input><l-otp-input size="lg"><input /></l-otp-input>' />
 
@@ -130,6 +130,17 @@ Native `disabled` attribute.
 
 ## Examples
 
+### Check the code once it is complete
+
+Listen to `complete`: it fires when the user fills the last cell, with the code in `value`.
+
+```js
+document.querySelector('l-otp-input').addEventListener('complete', async (event) => {
+  const accepted = await verifyCode(event.value);
+  status.textContent = accepted ? 'Code accepted' : 'This code is wrong';
+});
+```
+
 ### Sign-in with a wrong code
 
 Set `aria-invalid="true"` on the input to show the code as refused. Empty it with `input.value = ''` before asking for a new one.
@@ -158,6 +169,7 @@ Set `aria-invalid="true"` on the input to show the code as refused. Empty it wit
   { Check: 'Use a native `<input>`', Description: 'Put one `<input>` inside `<l-otp-input>`', Note: 'It brings the text-field role, the form value and validation, and works before the script loads', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Label the field', Description: 'Use a `<label for>`, an `<l-form-field>` or an `aria-label` on the input', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
   { Check: 'Say how many digits are expected', Description: 'In the label or in a hint linked with `aria-describedby`', Note: 'The number of cells is visible only', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)', Code: 'hint' },
+  { Check: 'Don’t leave the page on `complete`', Description: 'Check the code there, and let a button submit the form; or say beforehand that it goes on its own', WCAG: '[WCAG 3.2.2](https://www.w3.org/WAI/WCAG22/Understanding/on-input)' },
   { Check: 'Report a wrong code in text', Description: 'Show the message in an `.l-error` of the form field, or in an element linked with `aria-describedby`', Note: 'The red border of an invalid code is color only, and the browser’s own message for `pattern` only says the format is wrong', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Check: 'Don’t block paste', Description: 'Don’t cancel the `paste` event, and don’t submit the form while the user is still typing', WCAG: '[WCAG 3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum)' },
 ]">
@@ -231,6 +243,10 @@ import 'luxen-ui/otp-input';
 
 <ApiTable element="otp-input" section="properties" />
 
+### Events
+
+<ApiTable element="otp-input" section="events" />
+
 ### CSS classes
 
 <ApiTable element="otp-input" section="cssClasses" />
@@ -242,9 +258,9 @@ import 'luxen-ui/otp-input';
   { property: '--cell-size', target: '.l-otp-input-cell:first-child', side: 'start' },
   { property: '--cell-gap', target: '.l-otp-input-cell:first-child', side: 'start', at: 'bottom-end' },
   { property: '--cell-border-color', target: '.l-otp-input-cell:nth-child(4)', side: 'end', at: 'top-end' },
-  { property: '--cell-bg-color', target: '.l-otp-input-cell:nth-child(4)', side: 'end', at: 'center' },
+  { property: '--cell-background-color', target: '.l-otp-input-cell:nth-child(4)', side: 'end', at: 'center' },
 ]">
-<l-otp-input class="[--digits:4]"><input value="48" aria-label="Code" /></l-otp-input>
+<l-otp-input digits="4"><input value="48" aria-label="Code" /></l-otp-input>
 </CssPropertiesFigure>
 
 <ApiTable element="otp-input" section="cssProperties" />

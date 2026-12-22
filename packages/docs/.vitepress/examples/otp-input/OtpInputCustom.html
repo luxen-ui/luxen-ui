@@ -2,11 +2,11 @@
   #demo-otp-custom {
     --cell-size: 3.5rem;
     --cell-gap: 0.75rem;
-    --cell-bg-color: white;
+    --cell-background-color: white;
     --cell-border-color: oklch(0.92 0.01 270);
     --cell-border-radius: 1rem;
     --cell-focus-color: oklch(0.55 0.25 275);
-    --cell-focus-ring: 0 0 0 4px color-mix(in oklab, var(--cell-focus-color) 22%, transparent);
+    --cell-focus-halo: 0 0 0 4px color-mix(in oklab, var(--cell-focus-color) 22%, transparent);
   }
 
   #demo-otp-custom .l-otp-input-cell {
@@ -23,7 +23,7 @@
 </label>
 <l-otp-input
   id="demo-otp-custom"
-  class="[--digits:4]"
+  digits="4"
 >
   <input
     id="otp-custom"

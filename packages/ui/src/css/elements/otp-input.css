@@ -37,11 +37,12 @@
     }
 
     :scope {
-      --digits: 6;
+      /* Width before the upgrade only: the element draws the cells itself. */
+      --_digits: 6;
       --cell-size: 2.75rem;
       /* Built from the shared text-field tokens, so a themed form restyles its
          OTP cells too. The fill keeps its faint ink tint over the field color. */
-      --cell-bg-color: color-mix(
+      --cell-background-color: color-mix(
         in oklab,
         var(--l-color-text-primary) 4%,
         var(--l-form-control-background-color)
@@ -99,7 +100,7 @@
       block-size: var(--cell-size);
       border: var(--l-form-control-border-width) solid var(--cell-border-color);
       border-radius: var(--cell-border-radius);
-      background: var(--cell-bg-color);
+      background: var(--cell-background-color);
       font-family: var(--_cell-font);
       font-size: calc(var(--cell-size) * 0.45);
       font-variant-numeric: tabular-nums;
@@ -145,7 +146,7 @@
       /* The default is written here, not on the host, so the halo follows the
          color of an invalid cell. */
       box-shadow: var(
-        --cell-focus-ring,
+        --cell-focus-halo,
         0 0 0 var(--l-form-control-focus-halo-width)
           color-mix(in oklab, var(--cell-focus-color) 22%, transparent)
       );
@@ -252,7 +253,7 @@
     :scope:has(input:is(:user-invalid, [aria-invalid='true'])) .l-otp-input-cell {
       --cell-border-color: var(--l-form-control-border-color-invalid);
       --cell-focus-color: var(--l-form-control-border-color-invalid);
-      --cell-bg-color: color-mix(
+      --cell-background-color: color-mix(
         in oklab,
         var(--l-form-control-border-color-invalid) 6%,
         var(--l-form-control-background-color)
@@ -270,7 +271,7 @@
        top of the disabled ink, diluting the token to 40% of its calibrated
        value and washing the border out with it. */
     :scope:has(input:disabled) .l-otp-input-cell {
-      --cell-bg-color: var(--l-form-control-background-color-disabled);
+      --cell-background-color: var(--l-form-control-background-color-disabled);
       --cell-border-color: var(--l-form-control-border-color-disabled);
       color: var(--l-form-control-text-color-disabled);
 
@@ -291,7 +292,7 @@
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
     Pre-upgrade, the real <input> stays visible and usable with no JS — styled as
     a single field with the cell tokens. The host still reserves the exact box the
-    cells will occupy (width scales with --digits / --cell-size / --cell-gap) so
+    cells will occupy (width scales with `digits` / --cell-size / --cell-gap) so
     layout doesn't shift on hydration.
     */
 
@@ -299,7 +300,7 @@
       display: inline-block;
       flex-shrink: 0;
       inline-size: calc(
-        var(--cell-size) * var(--digits) + var(--cell-gap, 0.5rem) * (var(--digits) - 1) +
+        var(--cell-size) * var(--_digits) + var(--cell-gap, 0.5rem) * (var(--_digits) - 1) +
           var(--_separator-space, 0px)
       );
       block-size: var(--cell-size);
@@ -309,6 +310,23 @@
       --_separator-space: calc(var(--_separator-size) + var(--cell-gap, 0.5rem));
     }
 
+    /* The usual lengths; any other takes the width of 6 until the script loads. */
+    :scope[digits='4'] {
+      --_digits: 4;
+    }
+
+    :scope[digits='5'] {
+      --_digits: 5;
+    }
+
+    :scope[digits='7'] {
+      --_digits: 7;
+    }
+
+    :scope[digits='8'] {
+      --_digits: 8;
+    }
+
     :scope:not(:defined) > input {
       box-sizing: border-box;
       inline-size: 100%;
@@ -316,7 +334,7 @@
       padding-inline: calc(var(--cell-size) * 0.3);
       border: 0;
       border-radius: var(--cell-border-radius);
-      background: var(--cell-bg-color);
+      background: var(--cell-background-color);
       color: var(--l-form-control-value-color);
       font-family: var(--_cell-font);
       font-size: calc(var(--cell-size) * 0.45);

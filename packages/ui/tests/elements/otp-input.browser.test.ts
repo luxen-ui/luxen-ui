@@ -264,6 +264,56 @@ describe('Correcting a code', () => {
 });
 
 // ---------------------------------------------------------------------------
+// The complete event
+// ---------------------------------------------------------------------------
+
+describe('complete tells the page the code is in', () => {
+  async function record(html: string) {
+    await mount(html);
+    const values: string[] = [];
+    host.addEventListener('complete', (event) => values.push(event.value));
+    return values;
+  }
+
+  it('fires once, on the last digit', async () => {
+    const values = await record('<l-otp-input digits="4"><input /></l-otp-input>');
+    await userEvent.click(otpInput());
+    await userEvent.keyboard('123');
+    expect(values).toEqual([]);
+    await userEvent.keyboard('45');
+    expect(values).toEqual(['1234']);
+  });
+
+  it('fires again for a corrected code, and for the same code typed again', async () => {
+    const values = await record('<l-otp-input digits="4"><input /></l-otp-input>');
+    await userEvent.click(otpInput());
+    await userEvent.keyboard('1234');
+    await clickCell(0);
+    await userEvent.keyboard('9');
+    otpInput().value = '';
+    await userEvent.keyboard('9234');
+    expect(values).toEqual(['1234', '9234', '9234']);
+  });
+
+  it('stays silent for a value set by the page', async () => {
+    const values = await record('<l-otp-input digits="4"><input value="1234" /></l-otp-input>');
+    otpInput().value = '5678';
+    await settle();
+    expect(values).toEqual([]);
+  });
+
+  it('comes after the listeners on the input', async () => {
+    await mount('<l-otp-input digits="4"><input /></l-otp-input>');
+    const order: string[] = [];
+    otpInput().addEventListener('input', () => order.push(otpInput().value));
+    el().addEventListener('complete', () => order.push('complete'));
+    await userEvent.click(otpInput());
+    await userEvent.keyboard('1234');
+    expect(order).toEqual(['1', '12', '123', '1234', 'complete']);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Changes made by the page
 // ---------------------------------------------------------------------------
 
@@ -308,14 +358,23 @@ describe('The cells follow what the page does', () => {
     expect(otpInput().pattern).toBe(String.raw`\d{8}`);
   });
 
-  it('reads --digits again once moved', async () => {
+  it('follows digits', async () => {
     await mount(OTP);
-    const otp = el() as HTMLElement;
-    otp.style.setProperty('--digits', '4');
-    host.append(document.createElement('hr'), otp);
-    await settle();
+    const otp = el() as OtpInput;
+    otp.digits = 4;
+    await otp.updateComplete;
     expect(shown()).toBe('____');
     expect(otpInput().maxLength).toBe(4);
+  });
+
+  it('takes digits set by a script right after it is added', async () => {
+    await mount('');
+    const otp = document.createElement('l-otp-input') as OtpInput;
+    otp.append(document.createElement('input'));
+    host.append(otp);
+    otp.digits = 4;
+    await otp.updateComplete;
+    expect(shown()).toBe('____');
   });
 
   it('moves the separator with separatorAfter', async () => {

@@ -1,6 +1,8 @@
 import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls } from '../../registry.js';
+import { OtpCompleteEvent } from './events.js';
+export { OtpCompleteEvent } from './events.js';
 
 export type OtpInputSize = 'sm' | 'md' | 'lg';
 
@@ -18,14 +20,15 @@ const DEFAULT_DIGITS = 6;
  * Visual digit cells drawn over a hidden native input.
  * @customElement l-otp-input
  *
- * @cssproperty --digits - Number of cells (default: 6), read when the element is set up. A `maxlength` on the input wins over it.
+ * @event complete - Fired when the user fills the last cell, by typing, pasting or autofill, and again when they change a complete code. Not fired by a value set in a script. Bubbles. Not cancelable. Properties: `value: string`.
+ *
  * @cssproperty --cell-size - Cell width and height, border included (default: 2.75rem). The digit scales with it; the cells get narrower, down to 24px, when the row lacks room.
  * @cssproperty --cell-gap - Space between cells (default: 0.5rem).
- * @cssproperty --cell-bg-color - Cell background color (default: a faint ink tint over `--l-form-control-background-color`).
+ * @cssproperty --cell-background-color - Cell background color (default: a faint ink tint over `--l-form-control-background-color`).
  * @cssproperty --cell-border-color - Cell border color (default: `var(--l-form-control-border-color)`).
  * @cssproperty --cell-border-radius - Cell border-radius (default: `var(--l-form-control-border-radius)`, like the other text fields).
  * @cssproperty --cell-focus-color - Border, stroke and halo color of the active (focused) cell. Defaults to `--l-focus-ring-color`.
- * @cssproperty --cell-focus-ring - `box-shadow` of the active cell (defaults to the text-field focus halo, `--l-form-control-focus-halo-width` wide; set to `none` to disable).
+ * @cssproperty --cell-focus-halo - `box-shadow` of the active cell (defaults to the text-field focus halo, `--l-form-control-focus-halo-width` wide; set to `none` to disable).
  * @cssClass .l-otp-input-cell - A generated cell. Style its typography here.
  * @cssClass .l-otp-input-separator - The generated separator.
  */
@@ -33,6 +36,10 @@ export class OtpInput extends LuxenElement {
   override createRenderRoot() {
     return this;
   }
+
+  /** Number of digits in the code. A `maxlength` on the input wins over it. */
+  @property({ type: Number })
+  digits = DEFAULT_DIGITS;
 
   /** Cell size. */
   @property({ reflect: true })
@@ -50,6 +57,10 @@ export class OtpInput extends LuxenElement {
   private _focusTimer = 0;
   /** Attributes written on the input by the element, to take back on teardown. */
   private _defaults = new Map<string, string>();
+  /** `digits` as the setup read it, which happens before the first update. */
+  private _appliedDigits = DEFAULT_DIGITS;
+  /** The code last announced by `complete`, so one entry fires it once. */
+  private _completed: string | null = null;
   private _restoreValueProperty: (() => void) | null = null;
 
   override connectedCallback() {
@@ -63,7 +74,12 @@ export class OtpInput extends LuxenElement {
   }
 
   override updated(changed: Map<string, unknown>) {
-    if (changed.has('separatorAfter')) this._renderCells();
+    if (this._input && this.digits !== this._appliedDigits) {
+      this._teardown();
+      this._setup();
+    } else if (changed.has('separatorAfter')) {
+      this._renderCells();
+    }
   }
 
   // --- Setup / Teardown ---
@@ -82,6 +98,7 @@ export class OtpInput extends LuxenElement {
     const input = this.querySelector<HTMLInputElement>('input');
     if (!input) return false;
     this._input = input;
+    this._appliedDigits = this.digits;
 
     this._applyDefaults(input);
 
@@ -98,6 +115,9 @@ export class OtpInput extends LuxenElement {
 
     // Capture on the host: the value is clean before any listener on the input.
     this.addEventListener('input', this._onInput, true);
+    // While bubbling: after the listeners on the input (`v-model`) have the value.
+    this.addEventListener('input', this._announceComplete);
+    input.addEventListener('compositionend', this._onCompositionEnd);
     input.addEventListener('keydown', this._onKeyDown);
     input.addEventListener('beforeinput', this._onBeforeInput);
     input.addEventListener('paste', this._onPaste);
@@ -131,6 +151,8 @@ export class OtpInput extends LuxenElement {
     if (!input) return;
 
     this.removeEventListener('input', this._onInput, true);
+    this.removeEventListener('input', this._announceComplete);
+    input.removeEventListener('compositionend', this._onCompositionEnd);
     input.removeEventListener('keydown', this._onKeyDown);
     input.removeEventListener('beforeinput', this._onBeforeInput);
     input.removeEventListener('paste', this._onPaste);
@@ -168,8 +190,7 @@ export class OtpInput extends LuxenElement {
     setDefault('autocomplete', 'one-time-code');
     // `maxLength` is -1 when the attribute is missing or not a number.
     if (input.maxLength < 1) {
-      const digits = parseInt(getComputedStyle(this).getPropertyValue('--digits'), 10);
-      setDefault('maxlength', String(digits > 0 ? digits : DEFAULT_DIGITS));
+      setDefault('maxlength', String(this.digits >= 1 ? Math.floor(this.digits) : DEFAULT_DIGITS));
     }
     setDefault('pattern', `${this._isNumeric ? String.raw`\d` : '.'}{${this._length}}`);
   }
@@ -250,6 +271,7 @@ export class OtpInput extends LuxenElement {
     const input = this._input;
     if (!input) return;
     const { value } = input;
+    if (value.length < this._length) this._completed = null;
     const start = input.selectionStart ?? value.length;
     const end = input.selectionEnd ?? start;
     // With nothing selected, the cell the next character goes to; the last one
@@ -377,6 +399,28 @@ export class OtpInput extends LuxenElement {
     input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
     input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   }
+
+  /** Chromium fires no `input` after the composition: clean what it left. */
+  private _onCompositionEnd = (): void => {
+    const input = this._input;
+    if (!input || !this._hasSelection) return;
+    const { value } = input;
+    const text = this._clean(value);
+    if (text === value) return;
+    input.setRangeText(text, 0, value.length, 'end');
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  };
+
+  private _announceComplete = (event: Event): void => {
+    const input = this._input;
+    if (!input || event.target !== input) return;
+    const { value } = input;
+    if (value.length < this._length || value === this._completed) return;
+    // Still being composed, with characters that will be dropped.
+    if (this._clean(value) !== value) return;
+    this._completed = value;
+    this.dispatchEvent(new OtpCompleteEvent(value));
+  };
 
   private _onInput = (event: Event): void => {
     const input = this._input;
