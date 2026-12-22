@@ -151,9 +151,12 @@ dialog {
   .progress-fill {
     transition: none;
   }
-  :host {
-    --show-duration: 0ms;
-    --hide-duration: 0ms;
+  /* Set on the panel, not through the duration variables: a page that sets
+     `--show-duration` on the element beats any `:host` rule, and the animation
+     would come back. */
+  dialog,
+  dialog[open] {
+    transition-duration: 0s;
   }
 }
 

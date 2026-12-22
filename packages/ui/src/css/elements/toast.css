@@ -280,10 +280,13 @@
       }
     }
 
+    /* Set on the toast, not through the duration variables: a page that sets
+       `--show-duration` on `l-toast` outranks this layer, and the animation
+       would come back. */
     @media (prefers-reduced-motion: reduce) {
-      :scope {
-        --show-duration: 0ms;
-        --hide-duration: 0ms;
+      l-toast-item,
+      l-toast-item[showing] {
+        transition-duration: 0s;
       }
     }
   }
