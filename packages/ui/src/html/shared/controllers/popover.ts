@@ -7,6 +7,7 @@ import {
   shift,
   arrow,
   size,
+  hide as hideMiddleware,
   type Placement,
   type ReferenceElement,
 } from '@floating-ui/dom';
@@ -303,6 +304,11 @@ export interface PositionOptions {
    * scroll it back into view. The floating element needs `overflow: auto`.
    */
   fitViewport?: boolean;
+  /**
+   * Hide the floating element while its reference is scrolled out of view, so
+   * it does not float over the content that took its place.
+   */
+  hideWhenClipped?: boolean;
 }
 
 type TriggerHandlers = {
@@ -343,7 +349,7 @@ export class PopoverController implements ReactiveController {
 
   // --- Trigger ARIA state ---
 
-  private _markedTrigger: HTMLElement | null = null;
+  private _markedTrigger: Element | null = null;
   private _markedAttribute: string | null = null;
   /** The id added to an id-list attribute by `addTriggerReference`, removed on settle. */
   private _markedReference: string | null = null;
@@ -368,10 +374,15 @@ export class PopoverController implements ReactiveController {
   /**
    * Add `id` to an id-list attribute of the current trigger (`aria-describedby`)
    * without touching the ids the author wrote there: settling the mark removes
-   * only that id, and the attribute only once it holds nothing else.
+   * only that id, and the attribute only once it holds nothing else. Pass
+   * `target` when the control to describe is inside the trigger.
    */
-  addTriggerReference(attribute: string, id: string) {
-    const next = this._config.getTriggerElement();
+  addTriggerReference(
+    attribute: string,
+    id: string,
+    target: Element | null = this._config.getTriggerElement(),
+  ) {
+    const next = target;
     if (
       this._markedTrigger === next &&
       this._markedAttribute === attribute &&
@@ -472,6 +483,7 @@ export class PopoverController implements ReactiveController {
           ]
         : []),
       ...(arrowEl ? [arrow({ element: arrowEl, padding: 8 })] : []),
+      ...(options.hideWhenClipped ? [hideMiddleware()] : []),
     ];
 
     const { x, y, placement, middlewareData } = await computePosition(trigger, floating, {
@@ -490,6 +502,9 @@ export class PopoverController implements ReactiveController {
     // The `size` middleware (above) sets minWidth when syncing; clear it otherwise.
     if (options.minWidth !== 'trigger') floating.style.minWidth = '';
     if (!options.fitViewport) floating.style.maxHeight = '';
+    if (options.hideWhenClipped) {
+      floating.style.visibility = middlewareData.hide?.referenceHidden ? 'hidden' : '';
+    }
 
     // The show and hide animations scale the element from the point it is
     // anchored to, not from its center. Offset sizes, not the bounding rect: a

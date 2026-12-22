@@ -6,6 +6,8 @@ import { deepActiveElement } from './support/a11y.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
+import { canTapWithFinger, pressWithFinger, tapWithFinger } from './support/touch.js';
+import '../../src/html/elements/number-input/index.js';
 
 // These tests drive l-tooltip the way a person would — hovering triggers with a
 // real (CDP) pointer, tabbing, pressing Escape — and assert what a user or
@@ -26,6 +28,7 @@ async function mount(html: string): Promise<HTMLElement> {
   // Firefox fire `mouseover` on content laid out under a still cursor, so the
   // tooltip would open and close before the test starts.
   const park = document.createElement('div');
+  park.id = 'park';
   park.style.cssText = 'position: fixed; right: 4px; bottom: 4px; width: 24px; height: 24px';
   host.append(park);
   document.body.append(host);
@@ -33,9 +36,6 @@ async function mount(html: string): Promise<HTMLElement> {
   host.insertAdjacentHTML('afterbegin', html);
   await customElements.whenDefined('l-tooltip');
   await settle();
-  // Trigger listeners attach on the animation frame after connect.
-  await new Promise((r) => requestAnimationFrame(r));
-  await new Promise((r) => setTimeout(r, 0));
   await waitUntil(() => openTips().length === 0);
   await settle();
   return host;
@@ -83,15 +83,11 @@ const GRID_DELAY = `
   </div>
 `;
 
-// The bubble opens 8px above the trigger (placement top). #midway sits inside
-// the bubble's area — the bubble itself is pointer-events: none, so "moving the
-// pointer into the bubble" is simulated by hovering this target underneath it.
 const SINGLE = `
   <div style="padding: 120px 40px 200px">
     <button id="lonely">Learn more</button>
     <l-tooltip id="tip" for="lonely" style="--show-duration: 0ms; --hide-duration: 0ms">More information</l-tooltip>
     <button id="away" style="display: block; margin-top: 160px">Elsewhere</button>
-    <div id="midway" style="position: fixed; left: 72px; top: 98px; width: 20px; height: 12px"></div>
   </div>
 `;
 
@@ -177,7 +173,7 @@ describe('Only one hover tooltip is visible at a time', () => {
 
     // Leaving the trigger toward the bubble must not close it (the whole
     // point of the safe polygon).
-    await userEvent.hover(cell('midway'));
+    await userEvent.hover(bubble());
     await settle();
     expect(tip('tip').open).toBe(true);
 
@@ -196,7 +192,7 @@ describe('Only one hover tooltip is visible at a time', () => {
     // Travel onto the bubble and stop — no further `pointermove` follows. The
     // rest fallback must NOT fire here: the bubble is a stable "stay open"
     // surface, not the transient corridor. Wait well past the ~200ms fallback.
-    await userEvent.hover(cell('midway'));
+    await userEvent.hover(bubble());
     await sleep(400);
     await settle();
     expect(tip('tip').open).toBe(true);
@@ -309,6 +305,264 @@ describe('A dwell delay filters out pass-through hovers', () => {
     await sleep(50);
     await settle();
     expect(tip('tip').open).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// What keeps a tooltip open (WCAG 1.4.13)
+// ---------------------------------------------------------------------------
+
+const NO_ANIMATION = 'style="--show-duration: 0ms; --hide-duration: 0ms"';
+const isPainted = (id = 'tip') =>
+  tip(id).shadowRoot!.querySelector('[popover]')!.matches(':popover-open');
+
+/** Tab to the first control of `container`, then park the pointer away from it. */
+async function tabToFirst(container: HTMLElement) {
+  await tabInto(container);
+  await userEvent.hover(cell('park'));
+}
+
+describe('A tooltip stays while the pointer or focus is on it (WCAG 1.4.13)', () => {
+  it('keeps the bubble that covers another trigger while the pointer reads it', async () => {
+    await mount(`
+      <div style="padding: 120px 40px 200px">
+        <button id="row-1" style="display: block; width: 120px; height: 32px">Row 1</button>
+        <button id="row-2" style="display: block; width: 120px; height: 32px">Row 2</button>
+        <l-tooltip id="tip-1" for="row-1" ${NO_ANIMATION}>Edit row 1</l-tooltip>
+        <l-tooltip id="tip-2" for="row-2" ${NO_ANIMATION}>Edit row 2</l-tooltip>
+      </div>
+    `);
+    await userEvent.hover(cell('row-2'));
+    await waitUntil(() => isPainted('tip-2'));
+    // Its center lies over the button of row 1.
+    await userEvent.hover(bubble());
+    await sleep(300);
+
+    expect(openTips().map((t) => t.id)).toEqual(['tip-2']);
+  });
+
+  it('keeps the tooltip of a focused trigger when the pointer passes over it', async () => {
+    await mount(SINGLE);
+    await tabToFirst(host);
+    await waitUntil(() => isPainted());
+
+    await userEvent.hover(cell('lonely'));
+    await userEvent.hover(cell('away'));
+    await sleep(300);
+    expect(tip('tip').open).toBe(true);
+
+    await userEvent.tab();
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('keeps the tooltip of a hovered trigger when focus leaves it', async () => {
+    await mount(SINGLE);
+    await tabInto(host);
+    await userEvent.hover(cell('lonely'));
+    await waitUntil(() => isPainted());
+
+    await userEvent.tab();
+    await sleep(100);
+    expect(tip('tip').open).toBe(true);
+
+    await userEvent.hover(cell('away'));
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('stays at least hide-delay when the pointer leaves and rests', async () => {
+    await mount(`
+      <div style="padding: 120px 40px 200px">
+        <button id="trigger">Save</button>
+        <l-tooltip id="tip" for="trigger" hide-delay="700" ${NO_ANIMATION}>Save changes</l-tooltip>
+      </div>
+    `);
+    await userEvent.hover(cell('trigger'));
+    await waitUntil(() => isPainted());
+    const r = cell('trigger').getBoundingClientRect();
+    cell('trigger').dispatchEvent(
+      new PointerEvent('pointerleave', { clientX: r.left + 5, clientY: r.top - 2 }),
+    );
+
+    await sleep(400);
+    expect(tip('tip').open).toBe(true);
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Clicks and taps
+// ---------------------------------------------------------------------------
+
+describe('Clicks and taps', () => {
+  it('hides a click tooltip on a click elsewhere', async () => {
+    await mount(`
+      <div style="padding: 120px 40px 200px">
+        <button id="trigger">Copy link</button>
+        <button id="away">Elsewhere</button>
+        <l-tooltip id="tip" for="trigger" trigger="click" ${NO_ANIMATION}>Copied</l-tooltip>
+      </div>
+    `);
+    await userEvent.click(cell('trigger'));
+    await waitUntil(() => isPainted());
+    expect(tip('tip').open).toBe(true);
+
+    await userEvent.click(cell('away'));
+    await settle();
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('does not show after the trigger was clicked during show-delay', async () => {
+    await mount(DELAY);
+    await userEvent.click(cell('dwell'));
+    await sleep(400);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('does not show after Escape was pressed during show-delay', async () => {
+    await mount(DELAY);
+    await userEvent.hover(cell('dwell'));
+    await userEvent.keyboard('{Escape}');
+    await sleep(400);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it.skipIf(!canTapWithFinger)('stays hidden on a tap', async () => {
+    await mount(SINGLE);
+    let shown = false;
+    const observer = new MutationObserver(() => (shown ||= tip('tip').open));
+    observer.observe(tip('tip'), { attributes: true, attributeFilter: ['open'] });
+
+    await tapWithFinger('#lonely');
+    await sleep(100);
+    observer.disconnect();
+    expect(shown).toBe(false);
+  });
+
+  it.skipIf(!canTapWithFinger)('shows on a long press, until a tap elsewhere', async () => {
+    await mount(SINGLE);
+    await pressWithFinger('#lonely', { holdMs: 700 });
+    await sleep(400);
+    expect(tip('tip').open).toBe(true);
+
+    await tapWithFinger('#away');
+    await waitUntil(() => !tip('tip').open);
+    expect(tip('tip').open).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A trigger that comes, goes or changes
+// ---------------------------------------------------------------------------
+
+describe('A trigger that comes, goes or changes', () => {
+  const PAGE = `
+    <div style="padding: 120px 40px 200px">
+      <span id="slot"><button id="trigger">Save</button></span>
+      <l-tooltip id="tip" for="trigger" ${NO_ANIMATION}>Save the draft</l-tooltip>
+    </div>
+  `;
+
+  it('hides when its trigger is removed under the pointer', async () => {
+    await mount(PAGE);
+    await userEvent.hover(cell('trigger'));
+    await waitUntil(() => isPainted());
+
+    cell('trigger').remove();
+    await waitUntil(() => !isPainted());
+    expect(isPainted()).toBe(false);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('never paints without a trigger', async () => {
+    await mount(PAGE);
+    cell('trigger').remove();
+    tip('tip').show();
+    await sleep(50);
+    expect(isPainted()).toBe(false);
+    expect(tip('tip').open).toBe(false);
+  });
+
+  it('shows for a trigger that replaced the first one under the same id', async () => {
+    await mount(PAGE);
+    cell('slot').innerHTML = '<button id="trigger">Save</button>';
+    await userEvent.hover(cell('trigger'));
+    await waitUntil(() => isPainted());
+    expect(tip('tip').open).toBe(true);
+  });
+
+  it('is hidden, and can show again, after a move in the page', async () => {
+    await mount(PAGE);
+    await userEvent.hover(cell('trigger'));
+    await waitUntil(() => isPainted());
+
+    host.append(tip('tip'));
+    await settle();
+    expect(tip('tip').open).toBe(false);
+
+    await userEvent.hover(cell('park'));
+    await userEvent.hover(cell('trigger'));
+    await waitUntil(() => isPainted());
+    expect(isPainted()).toBe(true);
+  });
+
+  it('stays painted when shown again as its hide ends', async () => {
+    await mount(PAGE);
+    for (let turns = 0; turns < 6; turns++) {
+      tip('tip').show();
+      await waitUntil(() => isPainted());
+      await sleep(20);
+      tip('tip').hide();
+      await tip('tip').updateComplete;
+      for (let i = 0; i < turns; i++) await Promise.resolve();
+      tip('tip').show();
+      await sleep(40);
+      expect(isPainted(), `${turns} microtasks later`).toBe(true);
+      tip('tip').hide();
+      await waitUntil(() => !isPainted());
+    }
+  });
+
+  it('moves when placement changes while it is open', async () => {
+    await mount(PAGE);
+    tip('tip').show();
+    await waitUntil(() => isPainted());
+    await sleep(50);
+    const body = tip('tip').shadowRoot!.querySelector('[popover]')!;
+    const trigger = cell('trigger').getBoundingClientRect();
+    expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(trigger.top);
+
+    tip('tip').placement = 'bottom';
+    await sleep(50);
+    expect(body.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.bottom);
+  });
+
+  it('is not drawn once its trigger is scrolled out of its container', async () => {
+    await mount(`
+      <div style="padding: 120px 40px 200px">
+        <div id="list" style="height: 80px; overflow: auto">
+          <button id="trigger">Save</button>
+          <div style="height: 600px"></div>
+        </div>
+        <l-tooltip id="tip" for="trigger" trigger="manual" ${NO_ANIMATION}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await waitUntil(() => isPainted());
+    await sleep(50);
+    const visibility = () =>
+      getComputedStyle(tip('tip').shadowRoot!.querySelector('[popover]')!).visibility;
+    expect(visibility()).toBe('visible');
+
+    cell('list').scrollTop = 60;
+    await waitUntil(() => visibility() === 'hidden');
+    expect(visibility()).toBe('hidden');
+
+    cell('list').scrollTop = 0;
+    await waitUntil(() => visibility() === 'visible');
+    expect(visibility()).toBe('visible');
   });
 });
 
@@ -579,6 +833,34 @@ describe('Accessibility', () => {
       await userEvent.keyboard('{Escape}');
       await settle();
       expect(tip('tip-a').open).toBe(true);
+    });
+
+    it('leaves a manual tooltip open when Escape is pressed on its trigger', async () => {
+      await mount(`
+        <button id="trigger">Save</button>
+        <l-tooltip id="tip" for="trigger" trigger="manual" ${NO_ANIMATION}>Step 1</l-tooltip>
+      `);
+      tip('tip').show();
+      await waitUntil(() => isPainted());
+      await tabInto(host);
+      await userEvent.keyboard('{Escape}');
+      await settle();
+      expect(tip('tip').open).toBe(true);
+    });
+
+    it('shows and describes the focused control when the trigger only wraps it (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`
+        <div style="padding: 120px 40px 200px">
+          <l-number-input id="quantity"><input type="number" aria-label="Quantity" /></l-number-input>
+          <l-tooltip id="tip" for="quantity" trigger="focus" ${NO_ANIMATION}>Sold by the dozen</l-tooltip>
+        </div>
+      `);
+      await userEvent.click(page.getByRole('spinbutton', { name: 'Quantity' }));
+      await waitUntil(() => isPainted());
+      expect(tip('tip').open).toBe(true);
+      const input = page.getByRole('spinbutton', { name: 'Quantity' }).element();
+      await waitUntil(() => input.hasAttribute('aria-describedby'));
+      expect(input.getAttribute('aria-describedby')).toBe('tip');
     });
 
     it('dismisses only the tooltip with Escape, leaving the dialog it sits in open (WCAG 1.4.13)', async () => {
