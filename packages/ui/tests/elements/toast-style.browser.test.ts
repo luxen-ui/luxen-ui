@@ -3,6 +3,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/toast/index.js';
 import type { Toast } from '../../src/html/elements/toast/toast.js';
 import { emulateReducedMotion } from './support/media.js';
+import { userEvent } from './support/user-event.js';
 
 // What the toast skin guarantees is a computed style, and the component suite
 // loads no CSS: this one imports the tokens, the skin and the close button it
@@ -42,6 +43,22 @@ describe('The toast skin', () => {
     const item = await show('Saved');
     await emulateReducedMotion(true);
     expect(getComputedStyle(item).transitionDuration).toBe('0s');
+  });
+
+  it('stays at once under reduced motion when the page sets the durations (WCAG 2.3.3)', async () => {
+    const item = await show('Saved');
+    const pageStyle = document.createElement('style');
+    pageStyle.textContent = 'l-toast { --show-duration: 400ms; --hide-duration: 300ms; }';
+    host.append(pageStyle);
+    const duration = () => getComputedStyle(item).transitionDuration;
+    expect(item.hasAttribute('showing')).toBe(true);
+    expect(duration()).toBe('0.4s');
+
+    await emulateReducedMotion(true);
+    expect(duration()).toBe('0s');
+    // Nothing to wait for on the way out: the toast leaves with the key press.
+    await userEvent.keyboard('{Escape}');
+    expect(item.isConnected).toBe(false);
   });
 
   it('gives the close button a target of 24px or more (WCAG 2.5.8)', async () => {

@@ -84,7 +84,10 @@ are not layered: the shadow root already scopes them.
   `transition-behavior: allow-discrete`.
 - Durations are public custom properties (`--show-duration`, `--hide-duration`).
 - **Reduced motion**: always a `@media (prefers-reduced-motion: reduce)` block
-  setting those durations to `0ms`.
+  setting `transition-duration: 0s` on the animated part itself, in each of its
+  states (closed and open). Not the duration variables: a page that sets
+  `--show-duration` on the element beats a `:host` or `@layer` rule, and the
+  animation comes back.
 - **Name the properties** a transition animates; never `transition: all`,
   which also animates whatever a consumer or a later rule changes.
 - A CSS state change (hover, pressed, checked) uses a transition, which

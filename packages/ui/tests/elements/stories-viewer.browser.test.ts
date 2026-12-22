@@ -836,23 +836,30 @@ describe('Accessibility', () => {
   });
 
   describe('Display', () => {
-    it('opens and closes without a transition when reduced motion is asked (WCAG 2.3.3)', async () => {
+    // The panel's own transition, not the variables: they are the page's to set.
+    const durations = () =>
+      getComputedStyle(viewer().shadowRoot!.querySelector('dialog')!).transitionDuration;
+
+    afterEach(() => emulateReducedMotion(false));
+
+    it('fades in and out over 200ms by default', async () => {
       await mount(FIXTURE.replace(' style="--show-duration: 0ms; --hide-duration: 0ms"', ''));
-      const durations = () => {
-        const style = getComputedStyle(viewer());
-        return [
-          style.getPropertyValue('--show-duration'),
-          style.getPropertyValue('--hide-duration'),
-        ];
-      };
-      expect(durations()).toEqual(['200ms', '200ms']);
+      expect(durations()).toBe('0.2s');
+      await openAt();
+      expect(durations()).toBe('0.2s');
+    });
+
+    it('opens and closes at once under reduced motion, whatever durations the page sets (WCAG 2.3.3)', async () => {
+      await mount(`
+        <style>l-stories-viewer { --show-duration: 400ms; --hide-duration: 300ms; }</style>
+        ${FIXTURE.replace(' style="--show-duration: 0ms; --hide-duration: 0ms"', '')}`);
+      expect(durations()).toBe('0.3s');
 
       await emulateReducedMotion(true);
-      try {
-        expect(durations()).toEqual(['0ms', '0ms']);
-      } finally {
-        await emulateReducedMotion(false);
-      }
+      expect(durations()).toBe('0s');
+      await openAt();
+      expect(viewer().open).toBe(true);
+      expect(durations()).toBe('0s');
     });
   });
 });

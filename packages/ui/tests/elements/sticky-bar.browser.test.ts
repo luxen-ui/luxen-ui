@@ -14,8 +14,9 @@ import { emulateReducedMotion } from './support/media.js';
 let host: HTMLElement;
 
 afterEach(async () => {
-  host?.remove();
+  // Before the bar leaves the page: WebKit would keep the stale preference.
   await emulateReducedMotion(false);
+  host?.remove();
 });
 
 async function mount(html: string): Promise<HTMLElement> {
@@ -149,6 +150,23 @@ describe('Accessibility', () => {
       await waitUntil(isOpen);
       const durations = getComputedStyle(bar()).transitionDuration.split(', ');
       expect(new Set(durations)).toEqual(new Set(['0s']));
+    });
+
+    it('stays at once under reduced motion when the page sets the durations (WCAG 2.3.3)', async () => {
+      await mount(`
+        <style>l-sticky-bar { --show-duration: 400ms; --hide-duration: 300ms; }</style>
+        ${TRACKED.replace(` style="${NO_ANIM}"`, '')}`);
+      const durations = () => [...new Set(getComputedStyle(bar()).transitionDuration.split(', '))];
+      expect(isOpen()).toBe(false);
+      expect(durations()).toEqual(['0.3s']);
+
+      await emulateReducedMotion(true);
+      expect(durations()).toEqual(['0s']);
+      host.querySelector('#spacer')!.scrollIntoView({ block: 'end' });
+      await waitUntil(isOpen);
+      expect(isOpen()).toBe(true);
+      expect(durations()).toEqual(['0s']);
+      window.scrollTo(0, 0);
     });
   });
 });
