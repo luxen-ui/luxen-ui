@@ -81,6 +81,8 @@
          border-box): without this the padding adds to the height. */
       box-sizing: border-box;
       position: relative;
+      /* Above the indicator, which would cut the focus ring. */
+      z-index: 1;
       isolation: isolate;
       display: inline-flex;
       align-items: center;
@@ -165,9 +167,9 @@
     transition: inset var(--_duration) var(--_easing);
   }
 
-  /* The span comes before the list so that a sibling selector, not a :has(),
-     turns the fallback off. */
-  l-tab-nav > nav > .l-tab-nav-indicator + ul::before {
+  /* Turns the fallback off once a span follows the list: the list is then no
+     longer the last of the two. Not a :has(), for the reason above. */
+  l-tab-nav > nav > ul:not(:nth-last-child(1 of ul, .l-tab-nav-indicator))::before {
     content: none;
   }
 
@@ -200,9 +202,7 @@
         0 1px 2px -1px rgb(0 0 0 / 0.08);
     }
 
-    /* Above the pill. */
     & a {
-      z-index: 1;
       height: calc(var(--l-size-control-xl) - 2 * var(--l-spacing-1));
       border-radius: var(--l-radius-md);
 
