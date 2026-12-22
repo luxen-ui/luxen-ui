@@ -24,7 +24,7 @@ Fixed:
 
 - Enter and the arrow keys are left to an input method (Japanese, Chinese, Korean) while it composes.
 - In a dialog, Escape clears the field without closing the dialog too.
-- `required` can be toggled, a refused form marks the field invalid, and an error set with `setCustomValidity()` is kept until you clear it.
+- `required` can be toggled, a refused form marks the field invalid (as does `checkValidity()`; read `validity.valid` to test it silently), and an error set with `setCustomValidity()` is kept until you clear it.
 - The list no longer gets stuck after the element is moved or disabled while open, or after `show()` and `hide()` in a row; a click elsewhere closes a list opened by script.
 - Moving the element in the page no longer changes the value a form reset restores.
 - `filter` can be set before the element is defined, and filters an open list again when it changes.
