@@ -97,7 +97,7 @@ export const FORM_TOKEN_GROUPS = {
     '--l-form-control-icon-size': {
       preview: 'select',
       highlight: '2em',
-      paint: { '--chevron-color': HL },
+      paint: { '--caret-color': HL },
       touches: 'End glyphs',
     },
   },

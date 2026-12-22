@@ -41,7 +41,7 @@ const PAINT_ROW_SPACING = {
 const HL_ICON = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='7'/></svg>")`;
 /** Paints the icons violet, each through its element's own color knob. */
 const PAINT_ICON = {
-  caret: { '--caret-color': HL, '--chevron-color': HL },
+  caret: { '--caret-color': HL },
   marker: { '--marker-color': HL },
   picker: { '--l-form-control-placeholder-color': HL },
   // The menu-item icons take the row color: paint the row, give the label its color back.

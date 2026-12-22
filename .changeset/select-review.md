@@ -7,7 +7,6 @@
 Change in your code:
 
 - The search box now fires `search`, which does not bubble, instead of `input`; `SelectInputEvent` becomes `SelectSearchEvent`. Typing a query no longer reveals the error of an `l-form-field`.
-- On the native `.l-select`, `--caret-icon` becomes `--chevron-icon` and `--caret-color` becomes `--chevron-color`, the names `<l-select>` already uses. `.l-button` keeps `--caret-*`.
 - Without `searchable`, the list opens on the first option when nothing is chosen, so one press of the down arrow reaches the second.
 - `change` no longer fires when the current option is picked again.
 - A message set with `setCustomValidity()` stays until you clear it, as on a native field.
