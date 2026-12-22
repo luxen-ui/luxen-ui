@@ -308,6 +308,8 @@ export interface PositionOptions {
    * of it, instead of running off screen: a submenu on a phone.
    */
   coverReference?: boolean;
+  /** Smallest gap kept with the sides of the viewport when the element is shifted back into it, in pixels. */
+  edgeGap?: number;
 }
 
 type TriggerHandlers = {
@@ -464,7 +466,7 @@ export class PopoverController implements ReactiveController {
           ]
         : []),
       flip(),
-      shift({ crossAxis: options.coverReference ?? false }),
+      shift({ crossAxis: options.coverReference ?? false, padding: options.edgeGap ?? 0 }),
       // After flip/shift, so the room measured is the one on the final side.
       ...(options.fitViewport
         ? [

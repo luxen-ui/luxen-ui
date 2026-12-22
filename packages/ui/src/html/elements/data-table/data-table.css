@@ -258,7 +258,7 @@ td.message {
   min-inline-size: 14rem;
   /* Room for the focus rings of the checkboxes and move buttons on the edges,
      clear of the panel border. */
-  padding: var(--l-spacing-1);
+  padding: var(--l-spacing-2);
 
   & ul {
     display: grid;
@@ -454,6 +454,7 @@ thead > tr > th > .filter-menu > .filter-button {
   display: grid;
   gap: var(--l-spacing-2);
   min-inline-size: 12rem;
+  padding: var(--l-spacing-1);
   color: var(--l-color-text-primary);
   font-size: var(--l-text-sm);
   font-weight: var(--l-font-weight-normal);

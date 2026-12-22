@@ -8,8 +8,8 @@ type Overlay = HTMLElement & {
  * Open an overlay element and wait until it has painted into the a11y tree.
  *
  * Event-free by design: the overlays differ in their lifecycle events — dialog/
- * drawer/dropdown/sticky-bar dispatch `after-show`, but popover/tooltip
- * (PopoverController-driven) dispatch nothing. Rather than special-case each, we
+ * drawer/dropdown/popover/sticky-bar dispatch `after-show`, but tooltip
+ * dispatches nothing. Rather than special-case each, we
  * drive the public open API (`.open = true`, which every one of them reacts to
  * in its update cycle) and settle two Lit cycles + macrotasks. Fixtures set
  * `--show-duration: 0; --hide-duration: 0` so the reveal is synchronous.

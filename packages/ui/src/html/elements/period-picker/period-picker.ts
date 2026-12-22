@@ -1076,7 +1076,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       </button>
       <${popover}
         class="popover"
-        exportparts="body:panel"
+        exportparts="panel"
         for="trigger"
         placement=${this.placement}
         without-arrow
