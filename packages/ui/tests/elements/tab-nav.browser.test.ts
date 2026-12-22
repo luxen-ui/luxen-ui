@@ -303,6 +303,132 @@ describe('Scrolling marks the link of the section in view', () => {
   });
 });
 
+describe('Sections and nav that come and go stay followed', () => {
+  it('follows sections rendered after the nav', async () => {
+    await mount({ inPage: true });
+    const sections = [...host.querySelectorAll('section')];
+    host.querySelectorAll('section').forEach((section) => section.remove());
+    host.querySelector('l-tab-nav')!.remove();
+    host.insertAdjacentHTML('afterbegin', markup({ inPage: true }).split('</l-tab-nav>')[0]);
+    await settle();
+
+    host.append(...sections);
+    await scrollPageTo(1300);
+
+    await vi.waitFor(() => expect(marked()).toEqual(['Positioning']));
+  });
+
+  it('follows sections a framework renders again', async () => {
+    await mount({ inPage: true });
+    for (const section of host.querySelectorAll('section')) {
+      section.replaceWith(section.cloneNode(true));
+    }
+
+    await scrollPageTo(1300);
+
+    await vi.waitFor(() => expect(marked()).toEqual(['Positioning']));
+  });
+
+  it('never marks a section that is not displayed', async () => {
+    await mount({ inPage: true });
+    document.getElementById(idOf('Fallbacks'))!.style.display = 'none';
+
+    await scrollPageTo(700);
+
+    await vi.waitFor(() => expect(marked()).toEqual(['Anchors']));
+  });
+
+  it('sets up a nav that replaces the first one', async () => {
+    await mount({ inPage: true });
+    const fresh = nav().cloneNode(true) as HTMLElement;
+    fresh.querySelector('.l-tab-nav-indicator')!.remove();
+    nav().replaceWith(fresh);
+    await settle();
+
+    await scrollPageTo(1300);
+
+    expect(nav().querySelectorAll('.l-tab-nav-indicator')).toHaveLength(1);
+    await vi.waitFor(() => expect(marked()).toEqual(['Positioning']));
+  });
+
+  it('follows the page inside a wrapper that only hides its horizontal overflow', async () => {
+    host = document.createElement('div');
+    host.style.overflowX = 'hidden';
+    host.innerHTML = markup({ inPage: true });
+    document.body.append(host);
+    await settle();
+
+    await scrollPageTo(1900);
+
+    await vi.waitFor(() => expect(marked()).toEqual(['Fallbacks']));
+  });
+
+  it('takes its mark back when the links leave for other pages', async () => {
+    await mount();
+    await vi.waitFor(() => expect(marked()).toEqual(['Overview']));
+
+    for (const a of host.querySelectorAll('a')) a.setAttribute('href', `/elsewhere/${a.text}`);
+
+    await vi.waitFor(() => expect(host.querySelectorAll('a[aria-current]')).toHaveLength(0));
+  });
+});
+
+describe('The current link stays in view in a row too long for its box', () => {
+  /** The row in a 200px box: only the first links fit. */
+  async function mountNarrow(options: Options = {}) {
+    await mount(options);
+    nav().style.cssText += 'overflow-x: auto; width: 200px';
+    nav().querySelector('ul')!.style.cssText =
+      'display: flex; width: max-content; margin: 0; padding: 0; list-style: none; gap: 40px';
+    await new Promise((r) => setTimeout(r, 50));
+  }
+
+  function expectInView(name: string) {
+    const row = nav().getBoundingClientRect();
+    const item = link(name).getBoundingClientRect();
+    expect(item.left).toBeGreaterThanOrEqual(row.left - 1);
+    expect(item.right).toBeLessThanOrEqual(row.right + 1);
+  }
+
+  for (const dir of ['ltr', 'rtl']) {
+    it(`scrolls the row to the link of the section in view (${dir})`, async () => {
+      document.documentElement.dir = dir;
+      try {
+        await mountNarrow();
+        await scrollTo(box().scrollHeight);
+        await vi.waitFor(() => expect(marked()).toEqual(['Accessibility']));
+
+        await vi.waitFor(() => expectInView('Accessibility'));
+      } finally {
+        document.documentElement.removeAttribute('dir');
+      }
+    });
+  }
+
+  it('scrolls the row to the link a router marks as the current page', async () => {
+    await mountNarrow({
+      href: (id) => `/elsewhere/${id}`,
+      current: { name: 'Overview', value: 'page' },
+    });
+
+    link('Overview').removeAttribute('aria-current');
+    link('Accessibility').setAttribute('aria-current', 'page');
+
+    await vi.waitFor(() => expectInView('Accessibility'));
+  });
+
+  it('leaves the row where the reader scrolled it while the current link stays the same', async () => {
+    await mountNarrow();
+    nav().scrollLeft = 150;
+
+    await scrollTo(10);
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(marked()).toEqual(['Overview']);
+    expect(nav().scrollLeft).toBe(150);
+  });
+});
+
 describe('Following a link marks it at once', () => {
   it('marks the followed link without passing the sections on the way', async () => {
     await mount({ smooth: true });
@@ -358,6 +484,92 @@ describe('Following a link marks it at once', () => {
 
     expect(marked()).toEqual(['Positioning']);
   });
+
+  it('marks the section reached by an address change, even too close to the end to reach the line', async () => {
+    await mount({ inPage: true });
+    document.getElementById(idOf('Accessibility'))!.style.minHeight = '100px';
+    document.getElementById(idOf('Fallbacks'))!.style.minHeight = '100px';
+
+    location.hash = idOf('Fallbacks');
+    await new Promise((r) => setTimeout(r, 400));
+
+    expect(marked()).toEqual(['Fallbacks']);
+  });
+
+  it('keeps a short section marked through a small scroll, then lets it go', async () => {
+    await mount({ inPage: true });
+    for (const name of SECTIONS) document.getElementById(idOf(name))!.style.minHeight = '120px';
+    document.getElementById(idOf('Accessibility'))!.style.minHeight = '1500px';
+    await userEvent.click(link('Anchors'));
+    await new Promise((r) => setTimeout(r, 400));
+    const top = window.scrollY;
+
+    await scrollPageTo(top + 4);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(marked()).toEqual(['Anchors']);
+
+    await scrollPageTo(top + 900);
+    await vi.waitFor(() => expect(marked()).toEqual(['Accessibility']));
+  });
+
+  it('keeps the followed link when its scroll starts late, on a busy page', async () => {
+    await mount();
+    await vi.waitFor(() => expect(marked()).toEqual(['Overview']));
+    const target = topOf('Fallbacks');
+    host.querySelector('l-tab-nav')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      setTimeout(() => box().scrollTo({ top: target, behavior: 'smooth' }), 400);
+    });
+    const seen: string[] = [];
+    new MutationObserver((records) => {
+      for (const { target: changed } of records) {
+        if ((changed as Element).getAttribute('aria-current')) seen.push(changed.textContent!);
+      }
+    }).observe(nav(), { subtree: true, attributeFilter: ['aria-current'] });
+
+    await userEvent.click(link('Fallbacks'));
+    await vi.waitFor(() => expect(Math.abs(box().scrollTop - target)).toBeLessThanOrEqual(1), 3000);
+    await new Promise((r) => setTimeout(r, 300));
+
+    expect(seen).toEqual(['Fallbacks']);
+  });
+
+  it('marks the section in view when the address names another one, as Back can restore', async () => {
+    await mount({ inPage: true });
+    window.addEventListener(
+      'hashchange',
+      () => window.scrollTo({ top: 1900, behavior: 'instant' }),
+      { once: true },
+    );
+
+    location.hash = idOf('Anchors');
+
+    await vi.waitFor(() => expect(window.scrollY).toBe(1900));
+    await vi.waitFor(() => expect(marked()).toEqual(['Fallbacks']));
+  });
+
+  it('does not mark a link whose section does not exist', async () => {
+    await mount();
+    await vi.waitFor(() => expect(marked()).toEqual(['Overview']));
+    link('Anchors').setAttribute('href', '#tab-nav-test-missing');
+    await settle();
+
+    link('Anchors').click();
+
+    expect(marked()).toEqual(['Overview']);
+  });
+
+  it('follows the sections beside a link to the top of the page', async () => {
+    await mount({ inPage: true });
+    nav()
+      .querySelector('ul')!
+      .insertAdjacentHTML('beforeend', '<li><a href="#">Back to top</a></li>');
+    await settle();
+
+    await scrollPageTo(1300);
+
+    await vi.waitFor(() => expect(marked()).toEqual(['Positioning']));
+  });
 });
 
 describe('Links to other pages are left to the page', () => {
@@ -410,6 +622,12 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
+    it('keeps the scrolling nav itself out of the tab sequence', async () => {
+      await mount();
+
+      expect(nav().getAttribute('tabindex')).toBe('-1');
+    });
+
     it('gives every link its own Tab stop, in order (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount();
       await tabInto(nav());
