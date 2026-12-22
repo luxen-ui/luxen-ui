@@ -1,0 +1,21 @@
+<div class="price-filter flex w-72 flex-col gap-2">
+  <div class="flex justify-between text-sm">
+    <label
+      for="slider-price-filter"
+      class="font-medium"
+    >
+      Price
+    </label>
+    <span class="price-filter-value text-secondary tabular-nums">$80 – $240</span>
+  </div>
+  <l-slider
+    id="slider-price-filter"
+    label="Price"
+    range
+    max="400"
+    step="10"
+    min-value="80"
+    max-value="240"
+    name="price"
+  ></l-slider>
+</div>

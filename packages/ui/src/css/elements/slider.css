@@ -7,15 +7,10 @@
    🆂🅻🅸🅳🅴🆁 — document-level fallback
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   l-slider is a Shadow-DOM element: its full UI lives in the shadow root. This
-  file only reserves layout and paints a static rail BEFORE the element upgrades
+  file only paints a static rail, at the size of the real one, BEFORE the element upgrades
   (`:not(:defined)`), so there's no flash or layout shift on hydration. Once
   defined, the shadow styles take over and these rules no longer match.
   */
-
-  l-slider {
-    display: block;
-    inline-size: 100%;
-  }
 
   /* The host itself IS the rail — a thin solid bar, vertically centred in a
      reserved ~24px box so there's no layout shift on upgrade. A `::before`
@@ -28,8 +23,10 @@
   l-slider:not(:defined) {
     --_indicator: var(--indicator-color, var(--l-form-control-activated-color));
 
+    display: block;
     block-size: 0.375rem;
     margin-block: 0.5625rem; /* (1.5rem − 0.375rem) / 2 → 24px total footprint */
+    margin-inline: 0.1875rem; /* where the real rail starts and ends */
     overflow: hidden;
     background-color: var(--track-color, color-mix(in oklab, var(--_indicator) 20%, transparent));
     border-radius: 999px;
@@ -41,5 +38,19 @@
     block-size: 100%;
     inline-size: 40%;
     background-color: var(--_indicator);
+  }
+
+  l-slider[orientation='vertical']:not(:defined) {
+    display: inline-flex;
+    align-items: flex-end;
+    inline-size: 0.375rem;
+    block-size: calc(var(--length, 11rem) - 0.375rem);
+    margin-block: 0.1875rem;
+    margin-inline: 0.5625rem;
+  }
+
+  l-slider[orientation='vertical']:not(:defined)::before {
+    block-size: 40%;
+    inline-size: 100%;
   }
 }

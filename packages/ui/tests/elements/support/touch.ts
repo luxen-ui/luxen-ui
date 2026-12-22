@@ -7,7 +7,7 @@ declare module 'vitest/browser' {
     /** Defined in `vitest.browser.config.ts`. */
     pressWithFinger: (
       selector: string,
-      options: { holdMs: number; moveBy?: number },
+      options: { holdMs: number; moveBy?: number; moveDownBy?: number },
     ) => Promise<void>;
   }
 }
@@ -27,12 +27,12 @@ export async function tapWithFinger(selector: string): Promise<void> {
 
 /**
  * Rests a finger on the element that matches `selector` for `holdMs`, then
- * lifts it: a long press. With `moveBy`, the finger first slides that many CSS
- * pixels to the right. Chromium only — guard the test with `canTapWithFinger`.
+ * lifts it: a long press. With `moveBy` or `moveDownBy`, the finger first slides
+ * that many CSS pixels to the right or down. Chromium only — guard the test with `canTapWithFinger`.
  */
 export async function pressWithFinger(
   selector: string,
-  options: { holdMs: number; moveBy?: number },
+  options: { holdMs: number; moveBy?: number; moveDownBy?: number },
 ): Promise<void> {
   await commands.pressWithFinger(selector, options);
 }
