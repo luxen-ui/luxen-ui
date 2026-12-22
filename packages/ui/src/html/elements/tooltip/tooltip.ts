@@ -134,8 +134,6 @@ export class Tooltip extends LuxenElement {
     onPlacementChange: (placement) => {
       // Tells the stylesheet which two edges of the arrow face outward.
       this._popover.dataset.side = placement.split('-')[0];
-      // The controller sets the arrow's new side without clearing the last one.
-      this._arrowEl?.removeAttribute('style');
     },
   });
 
