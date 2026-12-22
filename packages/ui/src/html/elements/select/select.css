@@ -15,8 +15,9 @@
   min-block-size: var(--height);
   padding-block: 0.25rem;
   color: var(--l-form-control-value-color);
-  /* Not the page's: a loose one would make the field taller than its size. */
-  line-height: normal;
+  /* Neither the page's nor the font's (`normal`): a loose one would make the
+     field taller than its `xs` or `sm` size. */
+  line-height: 1.25;
   text-align: start;
   cursor: pointer;
 }
