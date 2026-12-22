@@ -22,14 +22,14 @@ Fixed:
 
 To update:
 
-| Before                            | After                                         |
-| --------------------------------- | --------------------------------------------- |
-| `axis="y"`                        | `orientation="vertical"`                      |
-| `single`                          | remove it: one slide at a time is the default |
-| `goToSlide(n)`                    | `goToSnap(n)`                                 |
-| `select` event, `event.index`     | `slide-change` event, `event.snap`            |
-| `fullscreen` event                | `fullscreen-request` event                    |
-| `CarouselSelectEvent`             | `SlideChangeEvent`                            |
-| `FullscreenToggleEvent`           | `FullscreenRequestEvent`                      |
-| a pause button of your own        | remove it: the carousel has one               |
-| `::part(button-icon) { fill: … }` | `::part(button-icon) { color: … }`            |
+| Before                            | After                                          |
+| --------------------------------- | ---------------------------------------------- |
+| `axis="y"`                        | `orientation="vertical"`                       |
+| `single`                          | remove it: one slide at a time is the default  |
+| `goToSlide(n)`                    | `goToSnap(n)`                                  |
+| `select` event                    | `slide-change` event, still with `event.index` |
+| `fullscreen` event                | `fullscreen-request` event                     |
+| `CarouselSelectEvent`             | `SlideChangeEvent`                             |
+| `FullscreenToggleEvent`           | `FullscreenRequestEvent`                       |
+| a pause button of your own        | remove it: the carousel has one                |
+| `::part(button-icon) { fill: … }` | `::part(button-icon) { color: … }`             |
