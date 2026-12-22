@@ -122,6 +122,9 @@ const fr: LuxenTranslation = {
   pause: 'Pause',
 
   ratingStars: (count) => (count === 1 ? '1 étoile' : `${count} étoiles`),
+  ratingValue: (value, max) =>
+    `${String(Math.round(value * 10) / 10).replace('.', ',')} sur ${max} ${max === 1 ? 'étoile' : 'étoiles'}`,
+  selectRating: 'Veuillez sélectionner une note.',
 
   previousMonth: 'Mois précédent',
   nextMonth: 'Mois suivant',

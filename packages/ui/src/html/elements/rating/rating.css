@@ -1,5 +1,5 @@
 :host {
-  --icon-size: 20px;
+  --icon-size: 1.25rem;
   --active-color: var(--l-rating-active-color);
   --inactive-color: var(--l-rating-inactive-color);
   --spacing: 0px;
@@ -12,28 +12,65 @@
   align-items: center;
 }
 
-/* — Read-only mode — */
-
-.rating {
-  height: var(--icon-size);
-  background: linear-gradient(
-    to right,
-    var(--active-color) var(--_fill, 0%),
-    var(--inactive-color) var(--_fill, 0%)
-  );
-  mask-size: var(--icon-size) var(--icon-size);
-  mask-repeat: no-repeat;
-}
-
-/* — Edit mode — */
-
+.rating,
 .rating-edit {
   display: inline-flex;
   gap: var(--spacing);
 }
 
-.icon-wrapper {
+.wrapper {
+  display: flex;
+  align-items: center;
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🆂🆃🅰🆁
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+.icon {
   display: block;
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  mask: var(--_icon) center / contain no-repeat;
+  background: linear-gradient(
+    to right,
+    var(--active-color) var(--_fill),
+    var(--inactive-color) var(--_fill)
+  );
+  /* Browsers leave backgrounds out of a printed page, and the star is one. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  transition: scale 0.2s ease;
+  pointer-events: none;
+}
+
+/* A star fills in the reading direction. */
+.icon:dir(rtl) {
+  background-image: linear-gradient(
+    to left,
+    var(--active-color) var(--_fill),
+    var(--inactive-color) var(--_fill)
+  );
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅴🅳🅸🆃 🅼🅾🅳🅴
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+/* At least 24px to press, whatever the size of the star (WCAG 2.5.8). Holds the
+   hidden radio too, which would otherwise be laid out against the page and
+   stretch it when the rating sits in a scrolling box. */
+.icon-wrapper {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
   border-radius: var(--l-radius-sm);
   cursor: pointer;
 }
@@ -49,24 +86,10 @@
   border: 0;
 }
 
-.icon {
-  display: block;
-  width: var(--icon-size);
-  height: var(--icon-size);
-  mask-image: var(--_icon);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  background: var(--inactive-color);
-  transition: scale 0.2s ease;
-  pointer-events: none;
-}
-
-.icon.active {
-  background: var(--active-color);
-}
-
-.icon-wrapper:hover .icon {
-  scale: 1.2;
+@media (hover: hover) {
+  .icon-wrapper:hover .icon {
+    scale: 1.2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -85,24 +108,99 @@
   outline-offset: var(--l-focus-ring-offset);
 }
 
-/* — Disabled — */
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅲🅻🅴🅰🆁 🅱🆄🆃🆃🅾🅽
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+.clear-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  margin-inline-start: var(--l-spacing-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--l-radius-sm);
+  background: none;
+  color: var(--l-form-control-placeholder-color);
+  cursor: pointer;
+}
+
+/* Hidden, not removed: the row keeps its width. */
+.clear-button[data-empty] {
+  visibility: hidden;
+}
+
+.clear-button::before {
+  content: '';
+  width: var(--l-form-control-icon-size);
+  height: var(--l-form-control-icon-size);
+  mask: var(--l-icon-clear) center / contain no-repeat;
+  background-color: currentColor;
+}
+
+@media (hover: hover) {
+  .clear-button:hover {
+    color: var(--l-form-control-value-color);
+    background-color: var(--l-color-bg-fill-neutral-soft);
+  }
+}
+
+.clear-button:focus-visible {
+  outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+  outline-offset: var(--l-focus-ring-offset);
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅻🅰🅱🅴🅻
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+.rating-label {
+  display: grid;
+  margin-inline-start: var(--l-spacing-2);
+  font-size: 1rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.rating-label > * {
+  grid-area: 1 / 1;
+}
+
+.sizer {
+  visibility: hidden;
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🆂🆃🅰🆃🅴🆂
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
 
 :host(:disabled) {
   opacity: 0.5;
   pointer-events: none;
 }
 
-/* — Label — */
+/* Forced colors drop backgrounds, and the stars are backgrounds: paint them
+   with system colors that stay apart in lightness, not only in hue: 3:1 or more
+   between a filled star, an empty one and the page. */
+@media (forced-colors: active) {
+  .icon {
+    --active-color: CanvasText;
+    --inactive-color: color-mix(in srgb, CanvasText 45%, Canvas);
 
-.wrapper {
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-}
+    forced-color-adjust: none;
+  }
 
-.rating-label {
-  margin-inline-start: 8px;
-  flex: 1;
-  font-size: 1rem;
-  line-height: 1;
+  .clear-button::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
 }

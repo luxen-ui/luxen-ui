@@ -165,6 +165,8 @@ export interface LuxenTranslation {
 
   // rating
   ratingStars?: (count: number) => string;
+  ratingValue?: (value: number, max: number) => string;
+  selectRating?: string;
 
   // calendar
   previousMonth?: string;

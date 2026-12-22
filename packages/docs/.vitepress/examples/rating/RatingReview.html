@@ -1,0 +1,21 @@
+<form class="flex max-w-sm flex-col items-start gap-4">
+  <l-form-field>
+    <label>Rate your order</label>
+    <l-rating
+      name="score"
+      edit-mode
+      required
+    ></l-rating>
+    <p class="l-error">Pick a star to send your review.</p>
+  </l-form-field>
+  <l-form-field class="w-full">
+    <label>Your review</label>
+    <textarea name="review"></textarea>
+  </l-form-field>
+  <button
+    class="l-button"
+    data-variant="primary"
+  >
+    Send review
+  </button>
+</form>

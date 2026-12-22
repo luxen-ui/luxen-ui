@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { server } from 'vite-plus/test/browser/context';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/rating/index.js';
+import '../../src/html/elements/form-field/index.js';
+import '../../src/html/translations/fr.js';
 import type { Rating } from '../../src/html/elements/rating/rating.js';
 import { RatingChangeEvent } from '../../src/html/elements/rating/rating.js';
 import { userEvent } from './support/user-event.js';
@@ -53,6 +55,9 @@ const iconWrappers = () =>
   Array.from(el().shadowRoot!.querySelectorAll<HTMLLabelElement>('.icon-wrapper'));
 const radios = () =>
   Array.from(el().shadowRoot!.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+
+const activeIcons = () => el().shadowRoot!.querySelectorAll('.icon.active').length;
+const clearButton = () => el().shadowRoot!.querySelector<HTMLButtonElement>('[part="clear"]')!;
 
 // ---------------------------------------------------------------------------
 // Display mode (read-only, default)
@@ -113,21 +118,25 @@ describe('Edit mode — clicking icon labels', () => {
     expect(events).toHaveLength(1);
   });
 
-  it('clicking the currently-selected position again toggles back to 0', async () => {
-    await mount(`<l-rating edit-mode value="3" name="stars"></l-rating>`);
-    // Position 3 is currently selected — clicking it again should toggle to 0.
+  it('keeps the rating when its star is clicked again, or double-clicked', async () => {
+    await mount(`<l-rating edit-mode value="0" name="stars"></l-rating>`);
+    const changed = vi.fn();
+    el().addEventListener('change', changed);
+    await userEvent.dblClick(iconWrappers()[2]);
     await userEvent.click(iconWrappers()[2]);
     await settle();
-    expect(el().value).toBe(0);
+    expect(el().value).toBe(3);
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  it('toggling back to 0 fires a RatingChangeEvent with value="0" and checked=false', async () => {
-    await mount(`<l-rating edit-mode value="3" name="stars"></l-rating>`);
-    const changed = waitForEvent(el(), 'change');
-    await userEvent.click(iconWrappers()[2]); // position 3 — already selected
-    const event = (await changed) as RatingChangeEvent;
-    expect(event.value).toBe('0');
-    expect(event.checked).toBe(false);
+  it('has the new value in the form by the time change is heard', async () => {
+    await mount(`<form><l-rating edit-mode name="score"></l-rating></form>`);
+    let sent: unknown;
+    el().addEventListener('change', () => {
+      sent = new FormData(host.querySelector('form')!).get('score');
+    });
+    await userEvent.click(iconWrappers()[3]);
+    expect(sent).toBe('4');
   });
 
   it('disabled rating: radios carry the disabled attribute and value stays unchanged', async () => {
@@ -260,6 +269,151 @@ describe('Participates in forms', () => {
   });
 });
 
+describe('A form gets the rating the page shows', () => {
+  const form = () => host.querySelector('form')!;
+  const sent = () => new FormData(form()).get('score');
+  // Firefox's validation bubble outlives the test and takes the next clicks.
+  const silenceBubble = () => el().addEventListener('invalid', (e) => e.preventDefault());
+
+  it('submits a value set by script', async () => {
+    await mount(`<form><l-rating edit-mode name="score" value="2"></l-rating></form>`);
+    el().value = 4;
+    await settle();
+    expect(sent()).toBe('4');
+  });
+
+  it('submits nothing while no star is picked', async () => {
+    await mount(`<form><l-rating edit-mode name="score"></l-rating></form>`);
+    expect(sent()).toBeNull();
+  });
+
+  it('refuses a required rating until a star is picked', async () => {
+    await mount(
+      `<form><l-rating edit-mode required name="score"></l-rating><button>Send</button></form>`,
+    );
+    form().addEventListener('submit', (e) => e.preventDefault());
+    silenceBubble();
+    expect(el().validity.valueMissing).toBe(true);
+    await userEvent.click(host.querySelector('button')!);
+    await settle();
+    const group = el().shadowRoot!.querySelector('[role="radiogroup"]')!;
+    expect(group.getAttribute('aria-invalid')).toBe('true');
+    expect(el().matches(':state(user-invalid)')).toBe(true);
+
+    await userEvent.click(iconWrappers()[1]);
+    await settle();
+    expect(el().validity.valid).toBe(true);
+    expect(group.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('drops the error on reset, and never requires a read-only rating', async () => {
+    await mount(`<form><l-rating edit-mode required name="score"></l-rating></form>`);
+    silenceBubble();
+    el().reportValidity();
+    await settle();
+    form().reset();
+    await settle();
+    expect(
+      el().shadowRoot!.querySelector('[role="radiogroup"]')!.hasAttribute('aria-invalid'),
+    ).toBe(false);
+    el().editMode = false;
+    await settle();
+    expect(el().validity.valid).toBe(true);
+  });
+
+  it('keeps a custom error when the rating changes', async () => {
+    await mount(`<form><l-rating edit-mode name="score"></l-rating></form>`);
+    el().setCustomValidity('Already rated');
+    await userEvent.click(iconWrappers()[1]);
+    await settle();
+    expect(el().validationMessage).toBe('Already rated');
+    el().setCustomValidity('');
+    expect(el().validity.valid).toBe(true);
+  });
+
+  it('restores the first value on reset after the rating was moved', async () => {
+    await mount(`<form><l-rating edit-mode name="score" value="2"></l-rating><p></p></form>`);
+    await userEvent.click(iconWrappers()[4]);
+    host.querySelector('p')!.append(el());
+    await settle();
+    form().reset();
+    await settle();
+    expect(el().value).toBe(2);
+    expect(sent()).toBe('2');
+  });
+});
+
+describe('Values the stars cannot show', () => {
+  it.each([
+    ['abc', 0],
+    ['-2', 0],
+    ['9', 5],
+    ['3.7', 3.7],
+  ])('reads value="%s" as %d in a read-only rating', async (value: string, expected: number) => {
+    await mount(`<l-rating value="${value}"></l-rating>`);
+    expect(el().value).toBe(expected);
+  });
+
+  it('rounds to a whole star in edit mode, checked and submitted', async () => {
+    await mount(`<form><l-rating edit-mode name="score" value="3.7"></l-rating></form>`);
+    expect(radios().map((r) => r.checked)).toEqual([false, false, false, true, false]);
+    expect(new FormData(host.querySelector('form')!).get('score')).toBe('4');
+  });
+
+  it('draws whole stars for a fractional length', async () => {
+    await mount(`<l-rating value="1" length="2.5"></l-rating>`);
+    expect(el().shadowRoot!.querySelectorAll('.icon')).toHaveLength(2);
+  });
+});
+
+describe('Clearing with with-clear', () => {
+  // WebKit does not focus a radio when its label is clicked, nor Tab to a button.
+  it.skipIf(server.browser === 'webkit')(
+    'clears from the keyboard, fires change and keeps the focus in the rating',
+    async () => {
+      await mount(`<form><l-rating edit-mode with-clear name="score" value="3"></l-rating></form>`);
+      const changed = waitForEvent(el(), 'change');
+      // Its own star again: focuses the rating without changing it.
+      await userEvent.click(iconWrappers()[2]);
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(clearButton());
+      await userEvent.keyboard('{Enter}');
+      const event = (await changed) as RatingChangeEvent;
+      await settle();
+      expect([event.value, event.checked]).toEqual(['0', false]);
+      expect(el().value).toBe(0);
+      expect(activeIcons()).toBe(0);
+      expect(new FormData(host.querySelector('form')!).get('score')).toBeNull();
+      expect(deepActiveElement()).toBe(radios()[0]);
+    },
+  );
+
+  it('offers the button only once a star is picked', async () => {
+    await mount(`<l-rating edit-mode with-clear></l-rating>`);
+    const button = page.getByRole('button', { name: 'Clear' });
+    expect(button.query()).toBeNull();
+    await userEvent.click(iconWrappers()[0]);
+    await settle();
+    expect(button.query()).not.toBeNull();
+  });
+});
+
+it('shows a value set by script even while a star has the focus', async () => {
+  await mount(`<l-rating edit-mode value="2" labels="Bad|Ok|Good|Great|Perfect"></l-rating>`);
+  await userEvent.click(iconWrappers()[2]);
+  el().value = 5;
+  await settle();
+  expect(activeIcons()).toBe(5);
+  expect(el().shadowRoot!.querySelector('[part="label"]')!.textContent).toBe('Perfect');
+});
+
+it('redraws when getIcon is set', async () => {
+  await mount(`<l-rating edit-mode value="2"></l-rating>`);
+  el().getIcon = (v) => `url("icon-${v}.svg")`;
+  await settle();
+  expect(el().shadowRoot!.querySelector('.icon')!.getAttribute('style')).toContain('icon-1.svg');
+});
+
 // ---------------------------------------------------------------------------
 // Accessibility
 // ---------------------------------------------------------------------------
@@ -301,16 +455,6 @@ describe('Accessibility', () => {
       expect(inputs[0].checked).toBe(false);
     });
 
-    it('leaves no radio checked once the selected star is activated again (WCAG 4.1.2 / RGAA 7.1)', async () => {
-      await mount(`<l-rating edit-mode value="0"></l-rating>`);
-      await userEvent.click(iconWrappers()[2]);
-      await settle();
-      await userEvent.click(iconWrappers()[2]);
-      await settle();
-      expect(el().value).toBe(0);
-      expect(radios().filter((r) => r.checked)).toHaveLength(0);
-    });
-
     it('checks the radio of a value set by script, and only that one (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(`<l-rating edit-mode value="0"></l-rating>`);
       await userEvent.click(iconWrappers()[2]);
@@ -320,30 +464,51 @@ describe('Accessibility', () => {
       expect(radios().map((r) => r.checked)).toEqual([true, false, false, false, false]);
     });
 
-    it('display mode: renders a masked div with no role/name/text exposed to AT (recorded a11y finding)', async () => {
-      // FINDING: display mode renders a bare <div class="rating"> with no role,
-      // no aria-label, and no text content. Screen readers receive no information
-      // about the rating value (e.g. "3 out of 5"). Candidate fix: role="img"
-      // + aria-label computed from value/length (WCAG 1.1.1 / 4.1.2).
-      await mount(`<l-rating value="3"></l-rating>`);
-      const ratingDiv = el().shadowRoot!.querySelector('.rating');
-      expect(ratingDiv).not.toBeNull();
-      // No role attribute — AT cannot infer the semantic meaning
-      expect(ratingDiv!.getAttribute('role')).toBeNull();
-      // No text content — value is conveyed only visually
-      expect(ratingDiv!.textContent?.trim()).toBe('');
+    it('reads a read-only rating as an image that says its score (WCAG 1.1.1 / RGAA 1.1)', async () => {
+      await mount(`<l-rating value="3.5"></l-rating>`);
+      expect(page.getByRole('img', { name: '3.5 out of 5 stars', exact: true }).query()).not.toBe(
+        null,
+      );
+      el().value = 4;
+      el().label = 'Comfort';
+      await settle();
+      expect(
+        page.getByRole('img', { name: 'Comfort: 4 out of 5 stars', exact: true }).query(),
+      ).not.toBe(null);
     });
 
-    it('edit mode: no explicit radiogroup role wrapping the radios (recorded a11y finding: grouped by name only)', async () => {
-      // FINDING: edit-mode radios are children of .rating-edit which carries no
-      // role="radiogroup" and no accessible name as a group label. They are
-      // grouped implicitly by their shared `name` attribute — screen readers may
-      // not announce a group label. Candidate fix: add role="radiogroup" with an
-      // aria-label or aria-labelledby on .rating-edit (WCAG 1.3.1 / 4.1.2).
-      await mount(`<l-rating edit-mode value="0" name="stars"></l-rating>`);
-      const ratingEdit = el().shadowRoot!.querySelector('.rating-edit');
-      expect(ratingEdit).not.toBeNull();
-      expect(ratingEdit!.getAttribute('role')).toBeNull();
+    it('says the score in the language of the page', async () => {
+      await mount(`<div lang="fr"><l-rating value="3.5"></l-rating></div>`);
+      expect(page.getByRole('img', { name: '3,5 sur 5 étoiles' }).query()).not.toBe(null);
+    });
+
+    it('groups the stars under the name given by label (WCAG 1.3.1 / RGAA 11.6)', async () => {
+      await mount(`<l-rating edit-mode required label="Rate your stay"></l-rating>`);
+      const group = page.getByRole('radiogroup', { name: 'Rate your stay' }).element();
+      expect(group.getAttribute('aria-required')).toBe('true');
+    });
+
+    it('takes the name of its <label>, and follows it (WCAG 1.3.1 / RGAA 11.6)', async () => {
+      await mount(
+        `<l-form-field><label>Service</label><l-rating edit-mode></l-rating></l-form-field>`,
+      );
+      expect(page.getByRole('radiogroup', { name: 'Service' }).query()).not.toBe(null);
+      host.querySelector('label')!.textContent = 'Breakfast';
+      await settle();
+      expect(page.getByRole('radiogroup', { name: 'Breakfast' }).query()).not.toBe(null);
+    });
+
+    it('names a star whose entry of labels is empty or missing (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-rating edit-mode length="4" labels="Poor||Good"></l-rating>`);
+      expect(radios().map((r) => r.getAttribute('aria-label'))).toEqual([
+        'Poor',
+        '2 stars',
+        'Good',
+        '4 stars',
+      ]);
+      el().removeAttribute('labels');
+      await settle();
+      expect(radios()[0].getAttribute('aria-label')).toBe('1 star');
     });
   });
 
@@ -399,6 +564,23 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
+    it('focuses the current star when its <label> is clicked (WCAG 1.3.1 / RGAA 11.1)', async () => {
+      await mount(
+        `<label for="stay">Your stay</label><l-rating id="stay" edit-mode value="2"></l-rating>`,
+      );
+      await userEvent.click(host.querySelector('label')!);
+      expect(deepActiveElement()).toBe(radios()[1]);
+      expect(el().value).toBe(2);
+    });
+
+    it('fills no star when the keyboard enters an empty rating', async () => {
+      await mount(`<label for="stay">Your stay</label><l-rating id="stay" edit-mode></l-rating>`);
+      await userEvent.click(host.querySelector('label')!);
+      await settle();
+      expect(deepActiveElement()).toBe(radios()[0]);
+      expect(activeIcons()).toBe(0);
+    });
+
     it('is a single Tab stop when the rating has no name (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(`<l-rating edit-mode value="0"></l-rating><input aria-label="Next field" />`);
       await userEvent.click(iconWrappers()[1]);

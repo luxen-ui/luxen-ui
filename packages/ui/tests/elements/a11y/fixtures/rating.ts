@@ -1,13 +1,12 @@
 import { defineA11yFixture } from '../../support/a11y-fixture.js';
 
-// l-rating: display mode renders a masked visual; edit mode renders a radio
-// group (visually-hidden inputs). The element sets no role and no name on
-// itself, so the fixtures carry what its docs ask of the integrator: an image
-// with a text alternative when read-only, a named radio group in edit mode.
+// l-rating: display mode is one image named by its score; edit mode a named
+// group of visually hidden radios, with an optional clear button.
 export default defineA11yFixture({
   name: 'rating',
   states: {
-    display: `<l-rating value="3" role="img" aria-label="3 out of 5 stars"></l-rating>`,
-    'edit-mode': `<l-rating value="3" edit-mode role="radiogroup" aria-label="Rate this product"></l-rating>`,
+    display: `<l-rating value="3.5"></l-rating>`,
+    'edit-mode': `<l-rating value="3" edit-mode with-clear label="Rate this product"></l-rating>`,
+    labels: `<l-rating value="2" edit-mode required label="Rate your stay" labels="Bad|Fair|Good|Great|Perfect"></l-rating>`,
   },
 });

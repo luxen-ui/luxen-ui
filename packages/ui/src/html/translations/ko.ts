@@ -105,6 +105,8 @@ const ko: LuxenTranslation = {
   pause: '일시정지',
 
   ratingStars: (count) => `별 ${count}개`,
+  ratingValue: (value, max) => `별 ${max}개 중 ${Math.round(value * 10) / 10}개`,
+  selectRating: '별점을 선택하세요.',
 
   previousMonth: '이전 달',
   nextMonth: '다음 달',
