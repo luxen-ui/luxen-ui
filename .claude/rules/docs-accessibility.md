@@ -255,6 +255,8 @@ rows in block order at any length, so that the two never disagree.
   criterion (number, title, the success criteria it implements).
 - Read the RGAA title before citing it: the subject must be the row's subject.
   A shared WCAG criterion is not enough.
+- Write the number only (`[WCAG 1.4.10](url)`): the page adds the name
+  ("1.4.10 Reflow") from that same file. RGAA criteria show their number alone.
 - URL shapes: `https://www.w3.org/WAI/WCAG22/Understanding/<slug>` and
   `https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#<n.n>`.
 
@@ -314,8 +316,9 @@ Only claim that an element follows a pattern when its tests or source show it.
 
 ## Details
 
-A row of either group may fold background behind "Show details". It is regular
-Markdown (paragraphs, a list, links, inline code) in a named slot:
+A row of either group may fold background, behind "How it works" in **Built in**
+and "Why this rule" in **Your part**: write text that answers that label. It is
+regular Markdown (paragraphs, a list, links, inline code) in a named slot:
 
 ```md
 <AccessibilityTable :data="[
