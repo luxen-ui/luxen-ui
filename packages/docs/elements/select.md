@@ -120,8 +120,8 @@ Set `data-size` to `xs`, `sm`, `md` (default), `lg` or `xl`; for any other heigh
 
 Set these CSS custom properties on the `<select>` to restyle its chevron:
 
-- `--chevron-color`: its color.
-- `--chevron-icon`: its glyph, as a `url()`.
+- `--caret-color`: its color.
+- `--caret-icon`: its glyph, as a `url()`.
 
 ### Rich options
 
