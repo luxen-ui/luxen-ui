@@ -67,7 +67,10 @@ describe('The selected tab is marked by more than its text color', () => {
     const bar = indicator();
 
     expect(bar.height).toBe('2px');
-    expect(parseFloat(bar.width)).toBeCloseTo(tab('Account').offsetWidth, 0);
+    // Polled: on a busy machine the bar is still growing after the wait of `mount`.
+    await expect
+      .poll(() => parseFloat(indicator().width))
+      .toBeCloseTo(tab('Account').offsetWidth, 0);
     expect(bar.backgroundColor).not.toBe(TRANSPARENT);
   });
 
