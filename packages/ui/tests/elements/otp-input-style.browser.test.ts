@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/html/elements/otp-input/index.js';
 import { userEvent } from './support/user-event.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
@@ -13,6 +13,17 @@ import '../../src/css/elements/otp-input.css';
 let host: HTMLElement;
 
 afterEach(() => host?.remove());
+
+// The pointer stays where the last test left it, and a hovered cell has another
+// border: park it in the corner.
+beforeEach(async () => {
+  const spot = document.createElement('div');
+  spot.style.cssText =
+    'position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px';
+  document.body.append(spot);
+  await userEvent.hover(spot);
+  spot.remove();
+});
 
 async function mount(style = '', attributes = ''): Promise<HTMLElement> {
   host = document.createElement('div');
