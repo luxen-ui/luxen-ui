@@ -34,7 +34,13 @@
     var(--l-color-bg-fill-secondary) 90%,
     var(--l-color-text-primary)
   );
-  --background-color-hover: var(--background-color-active);
+  /* Halfway to the clicked fill, which a pressed toggle keeps: hovering a button
+     must not make it look pressed. */
+  --background-color-hover: color-mix(
+    in oklab,
+    var(--background-color),
+    var(--background-color-active)
+  );
   --font-size: var(--l-text-sm);
   --text-color: var(--l-color-text-primary);
   --text-color-hover: var(--text-color);
@@ -45,6 +51,9 @@
 
   position: relative;
   display: inline-flex;
+  /* A button with no text has its baseline at its icon: in a line of text it
+     would sit higher than the button beside it. */
+  vertical-align: middle;
   align-items: center;
   justify-content: center;
   gap: var(--l-spacing-2);
