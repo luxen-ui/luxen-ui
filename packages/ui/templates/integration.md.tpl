@@ -43,7 +43,7 @@ A dialog:
 ```html
 <button class="l-button" command="--show" commandfor="my-dialog">Open</button>
 <l-dialog id="my-dialog" title="Dialog title">
-  <button slot="close" class="l-close" data-appearance="ring" aria-label="Close"
+  <button slot="close" type="button" class="l-close" data-appearance="ring" aria-label="Close"
           command="--hide" commandfor="my-dialog"></button>
   <p>Dialog content</p>
   <div slot="footer">
