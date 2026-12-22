@@ -2,7 +2,7 @@
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 // `.l-button` is CSS only. This suite measures what the stylesheet promises on
 // the docs page: sizes, contrast and the edge kept for forced colors. Component
@@ -204,8 +204,8 @@ describe('A button that cannot be used looks it', () => {
 describe('A busy button keeps a clear focus ring (WCAG 1.4.11 / RGAA 3.3)', () => {
   it.each(SCHEMES)('dims its label and fill, not its ring — %s', async (scheme: Scheme) => {
     mount('<button class="l-button" aria-disabled="true">Saving…</button>', scheme);
+    await tabInto(host);
     const button = host.querySelector('button')!;
-    await userEvent.tab();
     expect(button.matches(':focus-visible')).toBe(true);
 
     const style = getComputedStyle(button);
