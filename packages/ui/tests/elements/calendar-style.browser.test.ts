@@ -103,18 +103,37 @@ describe('Keyboard focus is visible', () => {
 });
 
 describe('Small cells', () => {
-  for (const lang of ['en-GB', 'fr', 'de', 'el', 'hu', 'es']) {
-    it(`keep the month and the year between the arrows, in ${lang}`, async () => {
+  for (const size of ['2rem', '1.5rem']) {
+    for (const lang of ['en-GB', 'fr', 'de', 'el', 'hu', 'es']) {
+      it(`keep the month and the year between the arrows, at ${size} in ${lang}`, async () => {
+        const cal = await mount(
+          `<l-calendar month="2026-09" style="--cell-size: ${size}"></l-calendar>`,
+        );
+        host.lang = lang;
+        cal.requestUpdate();
+        await cal.updateComplete;
+        const box = (selector: string) =>
+          cal.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+        expect(box('.title:first-child').left).toBeGreaterThanOrEqual(box('.prev').right);
+        expect(box('.title:last-child').right).toBeLessThanOrEqual(box('.next').left);
+        // The year is never cut short.
+        const year = cal.shadowRoot!.querySelector('.title-years .title-label')!;
+        expect(year.scrollWidth).toBeLessThanOrEqual(year.clientWidth);
+      });
+    }
+  }
+
+  // Liberation Sans, on Linux, has the widths of Arial: the result is the same on every machine.
+  for (const [name, size] of [
+    ['the default size', 'initial'],
+    ['2rem', '2rem'],
+  ]) {
+    it(`keep the full name of the longest month at ${name}`, async () => {
       const cal = await mount(
-        `<l-calendar month="2026-09" style="--cell-size: 2rem"></l-calendar>`,
+        `<l-calendar month="2026-09" style="--cell-size: ${size}; font-family: Arial, 'Liberation Sans'"></l-calendar>`,
       );
-      host.lang = lang;
-      cal.requestUpdate();
-      await cal.updateComplete;
-      const box = (selector: string) =>
-        cal.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
-      expect(box('.title:first-child').left).toBeGreaterThanOrEqual(box('.prev').right);
-      expect(box('.title:last-child').right).toBeLessThanOrEqual(box('.next').left);
+      const month = cal.shadowRoot!.querySelector('.title-months .title-label')!;
+      expect(month.scrollWidth).toBeLessThanOrEqual(month.clientWidth);
     });
   }
 });

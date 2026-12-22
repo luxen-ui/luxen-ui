@@ -20,5 +20,5 @@ Fixed:
 - `Enter` picks the day that has focus, once per press.
 - The range preview goes away with the focus.
 - Today is up to date after the computer sleeps, or when the calendar comes back to the page.
-- With a small `--cell-size` the header no longer overlaps, and with week numbers the calendar fits a 320px-wide screen.
+- The month and year buttons no longer run over the arrows: a month name too long for a small `--cell-size` is cut short, and with week numbers the calendar fits a 320px-wide screen.
 - Days of other months keep a 4.5:1 contrast inside a range and under the pointer. The dot of a marked day is centered in right-to-left pages, and visible on a selected day in forced colors.

@@ -41,7 +41,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--l-spacing-1);
 }
 
 .header button {
@@ -135,10 +134,35 @@
   }
 }
 
-/* Small cells: the month and the year still fit between the arrows. */
-@container (inline-size < 17rem) {
+/* Without enough room, whatever the font, the month is cut short rather than drawn over an arrow. */
+.header .title-months {
+  min-inline-size: 0;
+}
+
+.title-years {
+  flex: none;
+}
+
+.title-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Default cells: no gaps, to leave room for the longest months, such as "September". */
+@container (inline-size < 20rem) {
+  .titles {
+    gap: 0;
+  }
+
   .header .title {
     gap: 0;
+    padding-inline: var(--l-spacing-2);
+  }
+}
+
+/* Small cells: tighter paddings and smaller text as well. */
+@container (inline-size < 17rem) {
+  .header .title {
     padding-inline: var(--l-spacing-1) 0;
     font-size: var(--l-text-sm);
   }

@@ -708,12 +708,12 @@ export class Calendar extends LuxenElement {
     return html`
       <button
         type="button"
-        class="title"
+        class="title title-${view}"
         aria-label=${`${label}, ${action}`}
         aria-expanded=${String(this._view === view)}
         @click=${() => this._toggle(view)}
       >
-        ${label}
+        <span class="title-label">${label}</span>
         <span
           class="chevron"
           aria-hidden="true"
