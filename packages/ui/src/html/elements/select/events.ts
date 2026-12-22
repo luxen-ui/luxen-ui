@@ -8,15 +8,21 @@ export class SelectChangeEvent extends Event {
   }
 }
 
-/** Fired as the user types in the search box. Bubbles; not composed. */
-export class SelectInputEvent extends Event {
+/** Fired as the user types in the search box. Does not bubble; not composed. */
+export class SelectSearchEvent extends Event {
   /** The current query text. */
   readonly value: string;
   /** Whether the text is still being composed (IME), like `InputEvent.isComposing`. */
   readonly isComposing: boolean;
   constructor(value: string, isComposing = false) {
-    super('input', { bubbles: true, composed: false, cancelable: false });
+    super('search', { bubbles: false, composed: false, cancelable: false });
     this.value = value;
     this.isComposing = isComposing;
+  }
+}
+
+declare global {
+  interface GlobalEventHandlersEventMap {
+    search: SelectSearchEvent;
   }
 }

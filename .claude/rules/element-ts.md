@@ -136,8 +136,10 @@ Conventions:
 - **One typed event per name on the host.** When an element emits a typed
   event under a native name (`input`, `change`) and also renders a native
   control that fires that event, its handler calls `e.stopPropagation()` on the
-  native one before dispatching the typed one (`l-combobox`'s and `<l-select>`'s
-  `input`, `l-number-input`'s `change`). This matters most in a shadow root:
+  native one before dispatching the typed one (`l-combobox`'s `input`,
+  `l-number-input`'s `change`). A query that is not the value takes another
+  name: `<l-select>` fires `search`, not `input`, which an `l-form-field` or a
+  page reads as a change of the value. This matters most in a shadow root:
   native `input` is `composed`, so it reaches the host retargeted, without the
   typed payload. Two limits to keep in mind and to document: capture-phase
   listeners on the host or its ancestors run before the handler and still see

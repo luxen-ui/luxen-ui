@@ -15,6 +15,8 @@
   min-block-size: var(--height);
   padding-block: 0.25rem;
   color: var(--l-form-control-value-color);
+  /* Not the page's: a loose one would make the field taller than its size. */
+  line-height: normal;
   text-align: start;
   cursor: pointer;
 }
@@ -61,6 +63,23 @@
 
 .placeholder {
   color: var(--l-form-control-placeholder-color);
+}
+
+/* Invalid once the user has left the field or tried to submit: same red border
+   and faint wash as the native `.l-select`. */
+.trigger[aria-invalid='true'] {
+  border-color: var(--l-form-control-border-color-invalid);
+  background-color: color-mix(
+    in oklab,
+    var(--l-form-control-border-color-invalid) 6%,
+    var(--l-form-control-background-color)
+  );
+}
+
+.trigger[aria-invalid='true']:focus-visible {
+  outline-color: var(--l-form-control-border-color-invalid);
+  box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+    color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
 }
 
 /* The clear button is a SIBLING of the trigger (not a child — no nested buttons),
@@ -144,6 +163,14 @@
   block-size: calc(var(--l-popover-font-size) * var(--l-popover-line-height));
   background-color: currentColor;
   mask: var(--_check-icon) center / 1rem no-repeat;
+  /* Forced colors would repaint the fill with Canvas, hiding the mark. */
+  forced-color-adjust: none;
+}
+
+@media (forced-colors: active) {
+  .option[data-current]::after {
+    background-color: CanvasText;
+  }
 }
 
 /* Rich content, rows and trigger alike: the shared layout (select-item.css)

@@ -81,6 +81,7 @@ export interface LuxenTranslation {
 
   // select
   search?: string;
+  options?: string;
 
   // command
   resultCount?: (count: number) => string;

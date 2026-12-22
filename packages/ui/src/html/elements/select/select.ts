@@ -1,6 +1,8 @@
 import { html, nothing, unsafeCSS } from 'lit';
+import type { PropertyValues } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { property, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { Placement } from '../../shared/placement.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
@@ -23,8 +25,12 @@ import rawStyles from './select.css?inline';
 import '../tag/index.js';
 // Registers the spinner shown while `loading`.
 import '../spinner/index.js';
-import { SelectChangeEvent, SelectInputEvent } from './events.js';
-export { SelectChangeEvent, SelectInputEvent } from './events.js';
+import { ShowEvent } from '../../events/show.js';
+import { AfterShowEvent } from '../../events/after-show.js';
+import { HideEvent } from '../../events/hide.js';
+import { AfterHideEvent } from '../../events/after-hide.js';
+import { SelectChangeEvent, SelectSearchEvent } from './events.js';
+export { SelectChangeEvent, SelectSearchEvent } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -56,9 +62,12 @@ const defaultFilter: SelectFilter = (item, query) => {
     .every((kw) => label.includes(kw));
 };
 
+/** What the form value and the validity are computed from. */
+const STATE_PROPERTIES = ['_values', 'multiple', 'name', 'required'];
+
 interface SelectEventMap {
   change: SelectChangeEvent;
-  input: SelectInputEvent;
+  search: SelectSearchEvent;
 }
 
 /**
@@ -81,14 +90,17 @@ interface SelectEventMap {
  * </l-select>
  * ```
  *
- * @event change - Fired when the selection changes. Bubbles. Not cancelable. Properties: `value: string | string[]`.
- * @event input - Fired as the user types in the search box. Bubbles. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
- * @event show - Fired before the listbox opens. Cancelable.
- * @event hide - Fired before the listbox closes. Cancelable.
+ * @event change - Fired when the user changes the selection. Bubbles. Not cancelable. Properties: `value: string | string[]`.
+ * @event search - Fired as the user types in the search box. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
+ * @event show - Fired before the list opens. Cancelable.
+ * @event after-show - Fired after the open animation completes. Not cancelable.
+ * @event hide - Fired before the list closes. Cancelable.
+ * @event after-hide - Fired after the close animation completes. Not cancelable.
  *
  * @csspart select - The host wrapper.
  * @csspart trigger - The button that opens the listbox.
  * @csspart value - The selection display inside the trigger.
+ * @csspart tag - Each chip of a selected value, with `multiple`.
  * @csspart chevron - The trigger chevron.
  * @csspart clear - The clear button.
  * @csspart panel - The floating popover panel.
@@ -137,6 +149,13 @@ export class Select extends LuxenFormAssociatedElement {
     pickerCoreStyles,
     styles,
   ];
+
+  // Clicking the field's `<label>`, calling `focus()` and `autofocus` reach the
+  // trigger, the first focusable element inside, as on a native `<select>`.
+  static override shadowRootOptions = {
+    ...LuxenFormAssociatedElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
 
   private _localize = new LocalizeController(this);
   private readonly _listId = uniqueId('select-list');
@@ -206,7 +225,8 @@ export class Select extends LuxenFormAssociatedElement {
   accessor loading = false;
 
   /** Override the option filter. `(item, query) => boolean`. */
-  filter: SelectFilter = defaultFilter;
+  @property({ attribute: false })
+  accessor filter: SelectFilter = defaultFilter;
 
   @state() private accessor _values: string[] = [];
   @state() private accessor _open = false;
@@ -215,12 +235,30 @@ export class Select extends LuxenFormAssociatedElement {
 
   private _defaultValues: string[] = [];
 
-  /** The selected value (single mode) or array of values (multiple mode). */
+  /** The value was read from the markup on the first connection. */
+  private _seeded = false;
+
+  /**
+   * Neither the page nor the user has set the value yet: an `<option selected>`
+   * that arrives later may still pick it.
+   */
+  private _pristine = true;
+
+  private _typeahead = '';
+  private _typeaheadTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * The selected value, or the array of selected values with `multiple`. The attribute, or the
+   * `<option selected>`, gives the initial one.
+   */
+  @property()
   get value(): string | string[] {
     return this.multiple ? [...this._values] : (this._values[0] ?? '');
   }
   set value(v: string | string[]) {
     this._values = Array.isArray(v) ? [...v] : v ? [v] : [];
+    if (this._values.length || this._seeded) this._pristine = false;
+    this._syncState();
   }
 
   /** The name of the trigger and the listbox: `label`, else the associated `<label>` elements. */
@@ -238,33 +276,71 @@ export class Select extends LuxenFormAssociatedElement {
     return this.shadowRoot?.querySelector<HTMLInputElement>('.search') ?? null;
   }
 
+  /** What takes the focus while the list is open: the search box, else the list. */
+  private get _panelFocusEl() {
+    return this._searchEl ?? this._panelEl?.querySelector<HTMLElement>('.listbox') ?? null;
+  }
+
   override get validationTarget() {
     return this._triggerEl ?? undefined;
+  }
+
+  constructor() {
+    super();
+    // A refused form submission fires `invalid` here, like on a native field.
+    this.addEventListener('invalid', this._markInteracted);
+    this.addEventListener('click', this._onHostClick);
   }
 
   override connectedCallback() {
     super.connectedCallback();
     this._readItems();
-    // Seed the initial selection: an explicit `value` attribute wins, else the
-    // authored `<option selected>` (declarative pre-selection — markup-driven).
-    if (this._values.length === 0) {
-      const attr = this.getAttribute('value');
-      if (attr) {
-        this._values = [attr];
-      } else {
-        const selected = this._items.filter((i) => i.selected).map((i) => i.value);
-        this._values = this.multiple ? selected : selected.slice(0, 1);
-      }
+    // Once only: an element moved in the page keeps its value, and the one a
+    // form reset goes back to.
+    if (!this._seeded) {
+      this._seeded = true;
+      this._defaultValues = [...this._values];
+      this._seedFromOptions();
     }
-    this._defaultValues = [...this._values];
-    this._syncForm();
+    this._syncState();
   }
 
-  override updated(changed: Map<string, unknown>) {
-    if (changed.has('_values') || changed.has('multiple')) {
-      this._syncForm();
-      this._updateValidity();
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    // The browser closes the popover of a removed element: follow it.
+    if (this._open) this._resetOpenState();
+    clearTimeout(this._typeaheadTimer);
+    this._typeahead = '';
+  }
+
+  protected override willUpdate(changed: PropertyValues) {
+    if (STATE_PROPERTIES.some((name) => changed.has(name))) this._syncState();
+  }
+
+  protected override updated(changed: PropertyValues) {
+    // The trigger exists only now, and `multiple` swaps it: anchor the message.
+    if (changed.has('required') || changed.has('multiple')) this._updateValidity();
+    if (this.disabled && this._open) {
+      queueMicrotask(() => {
+        if (!this.disabled || !this._open) return;
+        this.hide({ focusTrigger: false });
+        // A disabled field stays closed, even when a listener cancels `hide`.
+        if (this._open) this._close(false);
+      });
     }
+  }
+
+  /**
+   * Pre-select the authored `<option selected>`, as long as nothing else set the
+   * value: options may arrive after the element, or be fetched by the page.
+   */
+  private _seedFromOptions() {
+    if (!this._pristine) return;
+    const selected = this._items.filter((i) => i.selected).map((i) => i.value);
+    if (!selected.length) return;
+    this._values = this.multiple ? selected : selected.slice(0, 1).filter(Boolean);
+    this._defaultValues = [...this._values];
+    this._syncState();
   }
 
   override formResetCallback() {
@@ -272,12 +348,12 @@ export class Select extends LuxenFormAssociatedElement {
     this._query = '';
     this._nav.reset();
     super.formResetCallback();
-    this._syncForm();
+    this._syncState();
   }
 
-  override formStateRestoreCallback(state: string) {
-    this.value = state;
-    this._syncForm();
+  override formStateRestoreCallback(state: string | FormData) {
+    // `multiple` saves one entry per value.
+    this.value = state instanceof FormData ? Array.from(state.values(), String) : state;
   }
 
   // --- Items (read from the light-DOM <datalist>) ---
@@ -311,12 +387,20 @@ export class Select extends LuxenFormAssociatedElement {
   private _syncItems() {
     const active = this._open ? this._filtered[this._nav.activeIndex] : undefined;
     this._readItems();
+    this._seedFromOptions();
     if (!this._open) return;
     this._nav.setActive(active ? this._filtered.findIndex((i) => i.value === active.value) : -1);
+    if (this._nav.activeIndex < 0) this._activateInitial();
   }
 
   private _itemFor(value: string): SelectItem | undefined {
     return this._items.find((i) => i.value === value);
+  }
+
+  /** Whether an option is chosen. An empty value is the option with `value=""`, if any. */
+  private _isSelected(item: SelectItem): boolean {
+    if (!this.multiple && !item.value) return this._values.length === 0;
+    return this._values.includes(item.value);
   }
 
   private get _filtered(): SelectItem[] {
@@ -325,18 +409,27 @@ export class Select extends LuxenFormAssociatedElement {
 
   // --- Validity ---
 
-  /** Push the current selection to the form (single value, or one entry per value). */
-  private _syncForm() {
-    if (this.multiple) {
+  /**
+   * Push the selection to the form and to the validity. Called as soon as the
+   * value changes, not after the render: a `change` listener reads the form.
+   */
+  private _syncState() {
+    if (!this.multiple) {
+      this._internals.setFormValue(this._values[0] ?? '');
+    } else if (this.name) {
       const data = new FormData();
       for (const v of this._values) data.append(this.name, v);
       this._internals.setFormValue(data);
     } else {
-      this._internals.setFormValue(this._values[0] ?? '');
+      // Entries are submitted under their own name, an empty one included.
+      this._internals.setFormValue(null);
     }
+    this._updateValidity();
   }
 
   private _updateValidity() {
+    // The page's message stays until the page clears it, like on a native field.
+    if (this.validity.customError) return;
     if (this.required && this._values.length === 0) {
       this.setValidity(
         { valueMissing: true },
@@ -348,31 +441,58 @@ export class Select extends LuxenFormAssociatedElement {
     }
   }
 
+  override setCustomValidity(message: string): void {
+    super.setCustomValidity(message);
+    if (!message) this._updateValidity();
+    this.requestUpdate();
+  }
+
+  override reportValidity(): boolean {
+    const valid = super.reportValidity();
+    this.requestUpdate();
+    return valid;
+  }
+
+  /** From now on, an invalid value shows (`aria-invalid`, `:state(user-invalid)`). */
+  private _markInteracted = () => {
+    if (this.hasInteracted) return;
+    this.hasInteracted = true;
+    this.requestUpdate();
+  };
+
+  private _onFocusOut = (e: FocusEvent) => {
+    const next = e.relatedTarget as Node | null;
+    if (next && this.shadowRoot?.contains(next)) return;
+    this._markInteracted();
+  };
+
   // --- Open / close ---
 
   /** Opens the list of options. Does nothing when the select is disabled or already open, or when a listener cancels the `show` event. */
   show() {
-    if (this._open || this.disabled) return;
+    if (this._open || this.disabled || !this.isConnected) return;
     this._readItems();
-    if (!this.dispatchEvent(new Event('show', { cancelable: true }))) return;
+    if (!this.dispatchEvent(new ShowEvent())) return;
     this._open = true;
     this._query = '';
-    // Pre-activate the (first) chosen option so a screen reader announces it on open.
-    if (this._values.length) {
-      this._nav.setActive(this._filtered.findIndex((i) => i.value === this._values[0]));
-    }
+    this._activateInitial();
     void this.updateComplete.then(() => {
       const panel = this._panelEl;
-      panel?.showPopover?.();
+      // Closed, removed or already shown while the render was pending.
+      if (!panel || !this._open || !this.isConnected || panel.matches(':popover-open')) return;
+      panel.showPopover();
       this._floating.startPositioning({
         placement: this.placement,
         distance: 4,
         minWidth: 'trigger',
         fitViewport: true,
       });
-      // Move focus into the search box (or the listbox when not searchable).
-      (this._searchEl ?? this._panelEl?.querySelector<HTMLElement>('.listbox'))?.focus();
+      this._panelFocusEl?.focus();
+      this._scrollToActive();
       document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
+      void this._afterTransitions(panel).then(() => {
+        if (this._open) this.dispatchEvent(new AfterShowEvent());
+      });
     });
   }
 
@@ -380,58 +500,110 @@ export class Select extends LuxenFormAssociatedElement {
   hide(options: { focusTrigger?: boolean } = {}) {
     const { focusTrigger = true } = options;
     if (!this._open) return;
-    if (!this.dispatchEvent(new Event('hide', { cancelable: true }))) return;
+    if (!this.dispatchEvent(new HideEvent())) return;
+    this._close(focusTrigger);
+  }
+
+  private _close(focusTrigger: boolean) {
+    // Before the panel goes, or hiding it would drop the focus on the page.
+    if (focusTrigger) this._triggerEl?.focus();
+    const panel = this._panelEl;
+    if (panel?.matches(':popover-open')) panel.hidePopover();
+    this._resetOpenState();
+    void this._afterTransitions(panel).then(() => {
+      if (!this._open) this.dispatchEvent(new AfterHideEvent());
+    });
+  }
+
+  private _resetOpenState() {
     this._open = false;
     this._query = '';
     this._nav.reset();
-    const panel = this._panelEl;
-    if (panel?.matches?.(':popover-open')) panel.hidePopover?.();
     this._floating.stopPositioning();
     document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
-    if (focusTrigger) this._triggerEl?.focus();
+  }
+
+  /** The panel opens and closes with CSS transitions: resolves once they are over. */
+  private async _afterTransitions(panel: HTMLElement | null) {
+    await Promise.allSettled(panel?.getAnimations().map((a) => a.finished) ?? []);
+  }
+
+  /**
+   * Activate the (first) chosen option, so a screen reader announces it on open.
+   * With nothing chosen, the first option, as on a native `<select>`; not with a
+   * search box, where Enter must not pick what the user has not reached.
+   */
+  private _activateInitial() {
+    const items = this._filtered;
+    let index = items.findIndex((i) => !i.disabled && this._isSelected(i));
+    if (index < 0 && !this.searchable) index = items.findIndex((i) => !i.disabled);
+    this._nav.setActive(index);
+  }
+
+  /**
+   * Bring the active option into view, one row under the top of the list: the
+   * panel may still shrink to the room left on screen. Scrolls the list alone,
+   * where `scrollIntoView()` could scroll the page.
+   */
+  private _scrollToActive() {
+    const option = this.shadowRoot?.querySelector<HTMLElement>('.option[data-active]');
+    const list = option?.parentElement;
+    if (!option || !list) return;
+    list.scrollTop = option.offsetTop - list.offsetTop - option.offsetHeight;
   }
 
   private _onDocumentPointerDown = (e: PointerEvent) => {
     // popover="manual" does not light-dismiss; do it ourselves.
     const path = e.composedPath();
     if (path.includes(this)) return;
-    this.hasInteracted = true;
-    this._updateValidity();
+    this._markInteracted();
     this.hide({ focusTrigger: false });
   };
 
   // --- Selection ---
 
+  /** A selection made by the user: update the form, then tell the page. */
+  private _setByUser(values: string[]) {
+    this._values = values;
+    this._pristine = false;
+    this._markInteracted();
+    this._syncState();
+    this.dispatchEvent(new SelectChangeEvent(this.value));
+  }
+
   /** Single: set the value and close. Multiple: toggle the value and stay open. */
   private _select(item: SelectItem) {
     if (item.disabled) return;
-    this.hasInteracted = true;
     if (this.multiple) {
-      this._values = this._values.includes(item.value)
-        ? this._values.filter((v) => v !== item.value)
-        : [...this._values, item.value];
-      this.dispatchEvent(new SelectChangeEvent(this.value));
-      this._searchEl?.focus();
-    } else {
-      this._values = [item.value];
-      this.dispatchEvent(new SelectChangeEvent(this.value));
-      this.hide();
+      this._setByUser(
+        this._isSelected(item)
+          ? this._values.filter((v) => v !== item.value)
+          : [...this._values, item.value],
+      );
+      return;
     }
+    // Picking the current option again closes the list; nothing changed.
+    if (!this._isSelected(item)) this._setByUser(item.value ? [item.value] : []);
+    this.hide();
   }
 
   /** Deselect a single value (chip remove, multiple mode). */
-  private _removeValue(value: string) {
-    this._values = this._values.filter((v) => v !== value);
-    this.hasInteracted = true;
-    this.dispatchEvent(new SelectChangeEvent(this.value));
+  private _removeValue(value: string, chip: HTMLElement) {
+    // The button that has the focus goes away with its chip: hand the focus to
+    // the next chip, else the previous one, else the trigger.
+    if (this.shadowRoot?.activeElement === chip) {
+      const sibling = (chip.nextElementSibling ??
+        chip.previousElementSibling) as HTMLElement | null;
+      const button = sibling?.shadowRoot?.querySelector<HTMLElement>('[part~="remove"]');
+      (this._open ? this._panelFocusEl : (button ?? this._triggerEl))?.focus();
+    }
+    this._setByUser(this._values.filter((v) => v !== value));
   }
 
   private _clear(e?: Event) {
     e?.stopPropagation();
-    this._values = [];
-    this.hasInteracted = true;
-    this.dispatchEvent(new SelectChangeEvent(this.value));
-    this._triggerEl?.focus();
+    (this._open ? this._panelFocusEl : this._triggerEl)?.focus();
+    this._setByUser([]);
   }
 
   // --- Keyboard ---
@@ -444,12 +616,85 @@ export class Select extends LuxenFormAssociatedElement {
     if (this._open) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      this._nav.keyboard = true;
       this.show();
+    } else if (!this.searchable && this._isTypeaheadKey(e)) {
+      e.preventDefault();
+      this._nav.keyboard = true;
+      this.show();
+      if (this._open) this._onTypeahead(e.key);
     }
   };
 
+  private _onTriggerClick = () => {
+    if (this._open) {
+      this.hide();
+      return;
+    }
+    this._nav.keyboard = false;
+    this.show();
+  };
+
+  // A click on the field's `<label>` lands on the host itself. Safari does not
+  // delegate the focus then, so give it to the trigger.
+  private _onHostClick = (e: Event) => {
+    if (e.composedPath()[0] === this && !this._open) this._triggerEl?.focus();
+  };
+
+  // Escape closes the list from anywhere in the element: focus may also be on a
+  // chip or on the clear button. Canceled, so a dialog around it stays open.
+  private _onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !this._open) return;
+    e.preventDefault();
+    this.hide();
+  };
+
+  private _isTypeaheadKey(e: KeyboardEvent): boolean {
+    return (
+      e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing
+    );
+  }
+
+  /**
+   * Go to the next option whose label starts with what is being typed. The same
+   * letter again moves on to the next match, as on a native `<select>`.
+   */
+  private _onTypeahead(key: string) {
+    clearTimeout(this._typeaheadTimer);
+    this._typeaheadTimer = setTimeout(() => (this._typeahead = ''), 500);
+    this._typeahead += normalize(key);
+    const repeated = [...this._typeahead].every((c) => c === this._typeahead[0]);
+    const text = repeated ? this._typeahead[0] : this._typeahead;
+    const items = this._filtered;
+    const from = Math.max(this._nav.activeIndex, 0) + (repeated ? 1 : 0);
+    for (let n = 0; n < items.length; n++) {
+      const index = (from + n) % items.length;
+      const item = items[index];
+      if (item.disabled || !normalize(item.label).startsWith(text)) continue;
+      this._nav.keyboard = true;
+      this._nav.setActive(index);
+      void this.updateComplete.then(() => this._scrollToActive());
+      return;
+    }
+  }
+
+  /** Without a search box, the keys of a native list: Home, End and typing a label. */
+  private _onListKeyDown(e: KeyboardEvent): boolean {
+    if (e.key === 'Home' || e.key === 'End') {
+      this._nav.activeIndex = e.key === 'Home' ? -1 : this._filtered.length;
+      this._nav.move(e.key === 'Home' ? 1 : -1);
+    } else if (this._isTypeaheadKey(e) || (e.key === ' ' && this._typeahead)) {
+      this._onTypeahead(e.key);
+    } else {
+      return false;
+    }
+    e.preventDefault();
+    return true;
+  }
+
   private _onPanelKeyDown = (e: KeyboardEvent) => {
     if (this._nav.onKeyDown(e)) return;
+    if (!this.searchable && this._onListKeyDown(e)) return;
     switch (e.key) {
       // Space selects too when focus is on the listbox (APG listbox). In the
       // search box it stays a character of the query.
@@ -462,10 +707,6 @@ export class Select extends LuxenFormAssociatedElement {
         if (active) this._select(active);
         break;
       }
-      case 'Escape':
-        e.preventDefault();
-        this.hide();
-        break;
       case 'Tab':
         // Close once focus has moved on. Hiding the panel first removes the
         // focused element, and Firefox then restarts Tab from the top of the page.
@@ -476,22 +717,30 @@ export class Select extends LuxenFormAssociatedElement {
     }
   };
 
+  // A press in the panel (an option, "No results", the padding) keeps the focus
+  // where it is, or the keyboard would no longer reach the list.
+  private _onPanelMouseDown = (e: MouseEvent) => {
+    if (e.target !== this._searchEl) e.preventDefault();
+  };
+
   private _onSearchInput = (e: Event) => {
-    // Swallow the search field's native `input`: it is composed, so it would
-    // reach bubble-phase listeners on the host and its ancestors (retargeted,
-    // without `value`) right after our own SelectInputEvent. They get a single,
-    // typed `input`. Capture-phase listeners run before this handler and still
-    // see the native event first.
+    // Swallow the search field's native `input`: it is composed, so the page and
+    // an `l-form-field` would take the query for a change of the value. They get
+    // a typed `search` instead. Capture-phase listeners run before this handler
+    // and still see the native event.
     e.stopPropagation();
     this._query = (e.target as HTMLInputElement).value;
     this._nav.reset();
-    this.dispatchEvent(new SelectInputEvent(this._query, e instanceof InputEvent && e.isComposing));
+    this.dispatchEvent(
+      new SelectSearchEvent(this._query, e instanceof InputEvent && e.isComposing),
+    );
   };
 
   // --- Render ---
 
   private _renderSingleValue() {
-    const selected = this._itemFor(this._values[0]);
+    // No value: an `<option value="">` ("All countries") is shown as chosen.
+    const selected = this._itemFor(this._values[0] ?? '');
     if (!selected) {
       return html`<span class="value-text placeholder">${this.placeholder}</span>`;
     }
@@ -507,20 +756,23 @@ export class Select extends LuxenFormAssociatedElement {
     // The chip tag is the renameable `l-tag`; it's a Shadow-DOM element so its
     // remove button renders correctly inside this element's shadow root.
     const chip = unsafeStatic(tagName('tag'));
-    return this._values.map((value) => {
-      const item = this._itemFor(value);
-      return staticHtml`<${chip}
+    // Keyed: a chip keeps its own remove button when another one goes away.
+    return repeat(
+      this._values,
+      (value) => value,
+      (value) => staticHtml`<${chip}
         size="sm"
         removable
         part="tag"
+        ?disabled=${this.disabled}
         @remove=${(e: Event) => {
           e.preventDefault();
-          this._removeValue(value);
+          this._removeValue(value, e.currentTarget as HTMLElement);
         }}
         @click=${(e: Event) => e.stopPropagation()}
-        >${item?.label ?? value}</${chip}
-      >`;
-    });
+        >${this._itemFor(value)?.label ?? value}</${chip}
+      >`,
+    );
   }
 
   /** Decorative: the "Loading" text and the live region carry the state. */
@@ -543,7 +795,6 @@ export class Select extends LuxenFormAssociatedElement {
         >${this.loading ? this._renderSpinner() : nothing}</span
       >
     `;
-    const onClick = () => (this._open ? this.hide() : this.show());
     // Both modes expose role="combobox" (APG select-only combobox). A combobox
     // doesn't take its name from its content, so `label` (or the associated
     // `<label>`) stays the accessible name while the shown value is announced
@@ -557,13 +808,14 @@ export class Select extends LuxenFormAssociatedElement {
           part="trigger"
           role="combobox"
           tabindex=${this.disabled ? -1 : 0}
+          aria-disabled=${this.disabled ? 'true' : nothing}
           aria-haspopup="listbox"
           aria-expanded=${this._open ? 'true' : 'false'}
           aria-controls=${this._listId}
           aria-label=${this._name || nothing}
           aria-required=${this.required ? 'true' : nothing}
           aria-invalid=${invalid ? 'true' : nothing}
-          @click=${onClick}
+          @click=${this._onTriggerClick}
           @keydown=${this._onTriggerKeyDown}
         >
           ${inner}
@@ -580,7 +832,7 @@ export class Select extends LuxenFormAssociatedElement {
           aria-label=${this._name || nothing}
           aria-required=${this.required ? 'true' : nothing}
           aria-invalid=${invalid ? 'true' : nothing}
-          @click=${onClick}
+          @click=${this._onTriggerClick}
           @keydown=${this._onTriggerKeyDown}
         >
           ${inner}
@@ -591,7 +843,7 @@ export class Select extends LuxenFormAssociatedElement {
     const filtered = this._filtered;
     const activeId = this._nav.activeDescendant;
     const activeIndex = this._nav.activeIndex;
-    const invalid = this.required && this._values.length === 0 && this.hasInteracted;
+    const invalid = this.hasInteracted && !this.validity.valid;
     const hasValue = this._values.length > 0;
     // While loading, an empty list is not yet a "no results": announce the
     // fetch instead, then the count once the options arrive.
@@ -601,12 +853,14 @@ export class Select extends LuxenFormAssociatedElement {
         ? this._localize.term('loading')
         : filtered.length === 0
           ? this._localize.term('noResults')
-          : `${filtered.length} ${this._localize.term('suggestions')}`;
+          : this._localize.term('resultCount', filtered.length);
 
     return html`
       <div
         class="base"
         part="select"
+        @keydown=${this._onKeyDown}
+        @focusout=${this._onFocusOut}
       >
         ${this._renderTrigger(invalid)}
         ${
@@ -615,6 +869,7 @@ export class Select extends LuxenFormAssociatedElement {
                 class="clear-button"
                 part="clear"
                 type="button"
+                ?disabled=${this.disabled}
                 aria-label=${this._localize.term('clear')}
                 @click=${this._clear}
               ></button>`
@@ -626,6 +881,7 @@ export class Select extends LuxenFormAssociatedElement {
           part="panel"
           popover="manual"
           @keydown=${this._onPanelKeyDown}
+          @mousedown=${this._onPanelMouseDown}
         >
           ${
             this.searchable
@@ -653,7 +909,7 @@ export class Select extends LuxenFormAssociatedElement {
             role="listbox"
             id=${this._listId}
             tabindex=${this.searchable ? nothing : '0'}
-            aria-label=${this._name || this._localize.term('suggestions')}
+            aria-label=${this._name || (this._localize.term('options') ?? nothing)}
             aria-multiselectable=${this.multiple ? 'true' : nothing}
             aria-busy=${this.loading ? 'true' : nothing}
             aria-activedescendant=${!this.searchable ? (activeId ?? nothing) : nothing}
@@ -668,11 +924,10 @@ export class Select extends LuxenFormAssociatedElement {
                   part="option"
                   id=${this._nav.optionId(i)}
                   role="option"
-                  aria-selected=${this._values.includes(item.value) ? 'true' : 'false'}
+                  aria-selected=${this._isSelected(item) ? 'true' : 'false'}
                   aria-disabled=${item.disabled ? 'true' : nothing}
                   data-active=${i === activeIndex ? '' : nothing}
-                  data-current=${this._values.includes(item.value) ? '' : nothing}
-                  @pointerdown=${(e: Event) => e.preventDefault()}
+                  data-current=${this._isSelected(item) ? '' : nothing}
                   @click=${() => this._select(item)}
                 >
                   ${
@@ -715,7 +970,8 @@ export class Select extends LuxenFormAssociatedElement {
   }
 }
 
-// Typed addEventListener for the colliding `change` / `input` names.
+// Typed addEventListener: `change` collides with lib.dom, and these overloads hide
+// the global entry of `search`.
 export interface Select {
   addEventListener<K extends keyof SelectEventMap>(
     type: K,

@@ -28,7 +28,7 @@
        other form controls. */
     --height: var(--l-form-control-height);
     --border-radius: var(--l-form-control-border-radius);
-    --caret-color: var(--l-form-control-placeholder-color);
+    --chevron-color: var(--l-form-control-placeholder-color);
     /* The chevron takes a square as tall as the field inside its borders, like
        the l-select / l-combobox chevron and the native input actions. */
     --_action-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
@@ -150,6 +150,21 @@
       display: none;
     }
 
+    /* A list box (`multiple`, or `size` above 1) shows its options in the page,
+       with no picker: stack them like the picker's rows. */
+    &:is([multiple], [size]:not([size='0'], [size='1'])) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: var(--l-popover-padding);
+      overflow-y: auto;
+      cursor: default;
+
+      & option {
+        flex: none;
+      }
+    }
+
     /* Normalize the mirrored title to the control's value font, so the trigger
        reads the same whether a rich option (bold title in the picker) or a plain
        option is selected — the bold weight stays in the picker only. */
@@ -159,7 +174,7 @@
     }
 
     /* Native chevron — its glyph is replaced by a mask so it can be re-skinned
-       (--caret-icon) and recolored (--caret-color) independently of the value
+       (--chevron-icon) and recolored (--chevron-color) independently of the value
        color; rotates on open. `content: ''` drops the UA glyph. */
     &::picker-icon {
       content: '';
@@ -172,16 +187,21 @@
       align-self: stretch;
       inline-size: var(--_action-size);
       margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
-      background-color: var(--caret-color);
-      /* --caret-icon defaults to the system chevron, the same glyph as
+      background-color: var(--chevron-color);
+      /* --chevron-icon defaults to the system chevron, the same glyph as
          l-select, l-combobox and the l-disclosure arrow. Read here, not declared
          on the select, so it re-skins this select when set on it, and every
-         caret inside when set on an ancestor, the .l-button[data-with-caret]
-         chevrons included (pairs with --caret-color). Re-skin
+         native select inside when set on an ancestor. Re-skin
          --l-icon-chevron-down on :root to change every chevron. */
-      mask: var(--caret-icon, var(--l-icon-chevron-down)) center / var(--l-form-control-icon-size)
+      mask: var(--chevron-icon, var(--l-icon-chevron-down)) center / var(--l-form-control-icon-size)
         no-repeat;
+      /* Forced colors would repaint the fill with Canvas, hiding the glyph. */
+      forced-color-adjust: none;
       transition: rotate 150ms ease;
+
+      @media (forced-colors: active) {
+        background-color: CanvasText;
+      }
     }
     &:open::picker-icon {
       rotate: 180deg;
@@ -244,6 +264,11 @@
       block-size: calc(var(--l-popover-font-size) * var(--l-popover-line-height));
       background-color: currentColor;
       mask: var(--l-icon-check) center / 1rem no-repeat;
+      forced-color-adjust: none;
+
+      @media (forced-colors: active) {
+        background-color: CanvasText;
+      }
     }
   }
 
