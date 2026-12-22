@@ -129,6 +129,17 @@ export default defineA11yFixture({
       },
     },
     pager: { html: HTML, setup: setUp({ pageSize: 1, pagination: { pageIndex: 1, pageSize: 1 } }) },
+    grouped: {
+      html: HTML,
+      setup: setUp({
+        columns: [COLUMNS[0], { header: 'Details', columns: COLUMNS.slice(1) }],
+        sorting: [{ id: 'sku', desc: false }],
+      }),
+    },
+    failed: {
+      html: HTML,
+      setup: setUp({ dataSource: () => Promise.reject(new Error('offline')) }),
+    },
     empty: { html: HTML, setup: setUp({ data: [] }) },
     loading: { html: HTML, setup: setUp({ data: [], loading: true }) },
   },

@@ -6,6 +6,7 @@ import { userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitUntil } from './support/timing.js';
 import { waitForEvent } from './support/events.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 // The design tokens: sizes, spacing and the checkbox skin resolve against them,
 // as on a real page (the table's own CSS lives in its shadow root).
 import '../../src/css/preset.css';
@@ -87,10 +88,12 @@ function renderStatusSlots(rows: readonly DataTableRow<Product>[]) {
   }
 }
 
-/** Row headers in the order a user reads them. */
+/** Row headers in the order a user reads them, without the level said to a screen reader. */
 async function rowHeaders() {
   const cells = await page.getByRole('rowheader').elements();
-  return cells.map((cell: Element) => cell.textContent?.trim());
+  return cells.map((cell: Element) =>
+    [...cell.querySelectorAll('slot')].map((slot) => slot.textContent?.trim()).join(' '),
+  );
 }
 
 /** Column headers in the order a user reads them. */
@@ -250,6 +253,13 @@ describe('A user sorts by a column', () => {
     expect(await first.getByRole('cell', { name: 'Retired' }).query()).toBeTruthy();
     const rows = await page.getByRole('row').elements();
     expect(rows[1]?.textContent).toContain('SKU-1042');
+  });
+
+  it('sorts accented letters with their base letter', async () => {
+    const data = ['Zoé', 'Éric', 'Bob'].map((name, i) => ({ ...PRODUCTS[i], name }));
+    await mount({ data, sorting: [{ id: 'name', desc: false }] });
+
+    expect(el.visibleRows.map((row) => row.original.name)).toEqual(['Bob', 'Éric', 'Zoé']);
   });
 
   it('reports the new sort in a sort-change event', async () => {
@@ -515,8 +525,12 @@ describe('Rows with sub-rows expand and collapse', () => {
     });
 
     // The first sub-row of each parent: same place among its siblings.
-    expect(await page.getByRole('checkbox', { name: 'Select SKU-2087-B' }).query()).toBeTruthy();
-    expect(await page.getByRole('checkbox', { name: 'Select SKU-1042-W' }).query()).toBeTruthy();
+    expect(
+      await page.getByRole('checkbox', { name: 'Select SKU-2087-B level 2' }).query(),
+    ).toBeTruthy();
+    expect(
+      await page.getByRole('checkbox', { name: 'Select SKU-1042-W level 2' }).query(),
+    ).toBeTruthy();
   });
 
   /** Where the text of a row's header cell starts. */
@@ -540,17 +554,59 @@ describe('Rows with sub-rows expand and collapse', () => {
     return value;
   };
 
-  it('lines up a sub-row with its parent', async () => {
+  it('steps a sub-row in from its parent, or lines it up at 0px', async () => {
+    await mount({ data: NESTED, subRowsKey: 'variants', expanded: true });
+    expect(textStart('SKU-2087-B') - textStart('SKU-2087')).toBe(16);
+
+    el.style.setProperty('--sub-row-indent', '0px');
+    expect(textStart('SKU-2087-B')).toBe(textStart('SKU-2087'));
+  });
+
+  it('says the level of a sub-row to a screen reader (WCAG 1.3.1 / RGAA 5.7)', async () => {
     await mount({ data: NESTED, subRowsKey: 'variants', expanded: true });
 
-    expect(textStart('SKU-2087-B')).toBe(textStart('SKU-2087'));
+    const header = page.getByRole('rowheader', { name: 'SKU-2087-B level 2' });
+    expect(await header.query()).toBeTruthy();
+  });
+
+  it('keeps rows expanded when an action replaces the data', async () => {
+    await mount({ data: NESTED, subRowsKey: 'variants' });
+    await userEvent.click(page.getByRole('button', { name: 'Expand SKU-2087' }));
+    await settle();
+
+    el.data = NESTED.map((product) => ({ ...product, stock: 1 }));
+    await settle();
+
+    expect(await rowHeaders()).toContain('SKU-2087-B');
+  });
+
+  it('finds a sub-row, opens its parent, and folds it back after the search', async () => {
+    await mount({ data: NESTED, subRowsKey: 'variants', withSearch: true });
+    const search = page.getByRole('searchbox', { name: 'Search' });
+
+    await userEvent.type(search, 'grey');
+    await settle();
+    expect(await rowHeaders()).toEqual(['SKU-2087', 'SKU-2087-G']);
+
+    await userEvent.clear(search);
+    await settle();
+    expect(await rowHeaders()).toEqual(['SKU-2087', 'SKU-1042']);
+  });
+
+  it('lets a user fold a parent opened by the search', async () => {
+    await mount({ data: NESTED, subRowsKey: 'variants', globalFilter: 'grey' });
+
+    await userEvent.click(page.getByRole('button', { name: /^Collapse/ }));
+    await settle();
+
+    expect(await rowHeaders()).toEqual(['SKU-2087']);
   });
 
   it('indents sub-rows by their depth when --sub-row-indent is set', async () => {
     await mount({ data: NESTED, subRowsKey: 'variants', expanded: true });
-    el.style.setProperty('--sub-row-indent', '1rem');
+    el.style.setProperty('--sub-row-indent', '2rem');
 
-    expect(textStart('SKU-2087-B') - textStart('SKU-2087')).toBe(16);
+    expect(textStart('SKU-2087-B') - textStart('SKU-2087')).toBe(32);
   });
 
   it('sets sub-rows on a tinted ground, a level below their parent', async () => {
@@ -924,6 +980,180 @@ describe('Long tables page their rows', () => {
   });
 });
 
+describe('A paged table keeps the reader’s place', () => {
+  const next = () => userEvent.click(page.getByRole('button', { name: 'Next' }));
+
+  it('stays on the page when an action replaces the data', async () => {
+    await mount({ data: MANY, pageSize: 10 });
+    await next();
+
+    el.data = MANY.map((product) => ({ ...product, stock: 1 }));
+    await settle();
+
+    expect(await page.getByText('Page 2 of 3').query()).toBeTruthy();
+  });
+
+  it('keeps the page set before the data arrives', async () => {
+    await mount({ data: [], pageSize: 10, pagination: { pageIndex: 2, pageSize: 10 } });
+
+    el.data = MANY;
+    await settle();
+
+    expect((await rowHeaders())[0]).toBe('SKU-021');
+  });
+
+  it('goes back to the first page on a new sort or search, and reports it', async () => {
+    await mount({ data: MANY, pageSize: 10, withSearch: true });
+    const pages: number[] = [];
+    el.addEventListener('page-change', (event) => pages.push(event.pagination.pageIndex));
+
+    await next();
+    await userEvent.click(page.getByRole('button', { name: 'Name' }));
+    await settle();
+    await next();
+    await userEvent.type(page.getByRole('searchbox', { name: 'Search' }), 'Product');
+    await settle();
+
+    expect(pages).toEqual([1, 0, 1, 0]);
+  });
+
+  it('turns to the last page when the current one is gone', async () => {
+    await mount({ data: MANY, pageSize: 10, pagination: { pageIndex: 2, pageSize: 10 } });
+    const pages: number[] = [];
+    el.addEventListener('page-change', (event) => pages.push(event.pagination.pageIndex));
+
+    el.data = MANY.slice(0, 15);
+    await settle();
+
+    expect(await page.getByText('Page 2 of 2').query()).toBeTruthy();
+    expect((await rowHeaders())[0]).toBe('SKU-011');
+    expect(pages).toEqual([1]);
+  });
+
+  it('shows the top of the next page', async () => {
+    await mount({ data: MANY, pageSize: 15 });
+    el.style.setProperty('--max-height', '12rem');
+    const scroller = shadow().querySelector('.scroller')!;
+    scroller.scrollTop = 400;
+
+    await next();
+    await settle();
+
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it('counts open detail rows in the row positions', async () => {
+    await mount({
+      data: MANY,
+      pageSize: 10,
+      rowDetail: true,
+      expanded: { 'SKU-001': true, 'SKU-011': true },
+    });
+    await next();
+    await settle();
+
+    // 1 header row, 30 records, 2 details.
+    expect(shadow().querySelector('table')!.getAttribute('aria-rowcount')).toBe('33');
+    const indexes = [...shadow().querySelectorAll('tbody > tr')].map((tr) =>
+      Number(tr.getAttribute('aria-rowindex')),
+    );
+    // 1 header + 10 records + 1 detail come before.
+    expect(indexes.slice(0, 3)).toEqual([13, 14, 15]);
+  });
+});
+
+describe('Rows without a row-key', () => {
+  it('closes an open row rather than opening the record that takes its place', async () => {
+    await mount({ data: MANY, rowKey: '', rowDetail: true });
+    await userEvent.click(page.getByRole('button', { name: /^Expand/ }).first());
+    await settle();
+    expect(shadow().querySelectorAll('.detail-row').length).toBe(1);
+    const states: unknown[] = [];
+    el.addEventListener('expand-change', (event) => states.push(event.expanded));
+
+    el.data = MANY.slice(1);
+    await settle();
+
+    expect(shadow().querySelectorAll('.detail-row').length).toBe(0);
+    expect(states).toEqual([{}]);
+  });
+
+  it('keeps rows opened before the data arrives', async () => {
+    await mount({ data: [], rowKey: '', rowDetail: true, expanded: { 0: true } });
+
+    el.data = MANY;
+    await settle();
+
+    expect(shadow().querySelectorAll('.detail-row').length).toBe(1);
+  });
+});
+
+describe('Columns group under a shared header', () => {
+  const GROUPED: DataTableColumn<Product>[] = [
+    { accessorKey: 'sku', header: 'SKU', meta: { rowHeader: true } },
+    {
+      header: 'Details',
+      columns: [
+        { accessorKey: 'name', header: 'Name' },
+        { accessorKey: 'stock', header: 'In stock' },
+      ],
+    },
+  ];
+
+  it('gives each column one header, and the group its scope (WCAG 1.3.1 / RGAA 5.7)', async () => {
+    await mount({ columns: GROUPED, sorting: [{ id: 'sku', desc: false }] });
+
+    const headers = [...shadow().querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    expect(headers).toEqual(['SKU', 'Details', 'Name', 'In stock']);
+    expect(shadow().querySelectorAll('[aria-sort]').length).toBe(1);
+    expect(shadow().querySelector('th[data-column-id="Details"]')!.getAttribute('scope')).toBe(
+      'colgroup',
+    );
+  });
+
+  it('puts slotted content inside the sort button', async () => {
+    await mount({ columns: GROUPED }, '<span slot="header:sku">Reference</span>');
+
+    expect(await page.getByRole('button', { name: 'Reference' }).query()).toBeTruthy();
+  });
+
+  it('scrolls a group pinned in part, so it never covers the next one', async () => {
+    await mount({
+      columns: [
+        {
+          header: 'Product',
+          columns: [
+            { accessorKey: 'sku', header: 'SKU', meta: { pinned: 'start', width: '8rem' } },
+            { accessorKey: 'name', header: 'Name', meta: { width: '30rem' } },
+          ],
+        },
+        {
+          header: 'Stock',
+          columns: [{ accessorKey: 'stock', header: 'In stock', meta: { width: '30rem' } }],
+        },
+      ],
+    });
+    shadow().querySelector('.scroller')!.scrollLeft = 9999;
+    await settle();
+
+    const box = (id: string) =>
+      shadow().querySelector(`th[data-column-id="${id}"]`)!.getBoundingClientRect();
+    expect(Math.round(box('Product').right)).toBeLessThanOrEqual(Math.round(box('Stock').left));
+  });
+
+  it('keeps both header rows in view, one under the other', async () => {
+    await mount({ columns: GROUPED, data: MANY });
+    el.style.setProperty('--max-height', '12rem');
+    const scroller = shadow().querySelector('.scroller')!;
+    scroller.scrollTop = 200;
+    await settle();
+
+    const box = (id: string) =>
+      shadow().querySelector(`th[data-column-id="${id}"]`)!.getBoundingClientRect();
+    expect(Math.round(box('name').top)).toBe(Math.round(box('Details').bottom));
+  });
+});
+
 describe('The page brings a row into view', () => {
   it('turns to the row’s page, scrolls to it and marks it current', async () => {
     await mount({ data: MANY, pageSize: 10 });
@@ -1006,6 +1236,36 @@ describe('Users select rows', () => {
     await settle();
     expect(el.rowSelection).toEqual({ 'SKU-1042': true, 'SKU-2087': true, 'SKU-3310': true });
     expect(all.checked).toBe(true);
+    expect(all.indeterminate).toBe(false);
+  });
+
+  it('shows select all as checked once every selectable row is', async () => {
+    await mount({ selection: 'multiple', selectableRows: (row) => row.original.stock > 100 });
+
+    await userEvent.click(page.getByRole('checkbox', { name: 'Select all rows' }));
+    await settle();
+
+    const all = page.getByRole('checkbox', { name: 'Select all rows', checked: true });
+    expect(await all.query()).toBeTruthy();
+  });
+
+  it('selects only the rows that match a search, not the parent shown around them', async () => {
+    const data = [
+      { ...PRODUCTS[0], variants: [{ ...PRODUCTS[1], sku: 'SKU-G', name: 'Grey one' }] },
+      PRODUCTS[2],
+    ];
+    await mount({ data, subRowsKey: 'variants', selection: 'multiple', globalFilter: 'grey' });
+    const all = page.getByRole('checkbox', { name: 'Select all rows' });
+
+    await userEvent.click(all);
+    await settle();
+    expect(el.rowSelection).toEqual({ 'SKU-G': true });
+    const box = (await all.element()) as HTMLInputElement;
+    expect([box.checked, box.indeterminate]).toEqual([true, false]);
+
+    await userEvent.click(all);
+    await settle();
+    expect(el.rowSelection).toEqual({});
   });
 
   it('selects a range with Shift', async () => {
@@ -1097,6 +1357,20 @@ describe('Users filter and search rows', () => {
 
     expect(await rowHeaders()).toEqual(['SKU-1042']);
     expect(changes[changes.length - 1]).toBe('lamp');
+  });
+
+  it('ignores accents, and leaves hidden columns out', async () => {
+    const data = [{ ...PRODUCTS[0], name: 'Étagère' }, PRODUCTS[1]];
+    await mount({ data, globalFilter: 'etagere' });
+    expect(await rowHeaders()).toEqual(['SKU-2087']);
+
+    el.globalFilter = 'archived';
+    await settle();
+    expect(await rowHeaders()).toEqual(['SKU-1042']);
+
+    el.columnVisibility = { status: false };
+    await settle();
+    expect(await rowHeaders()).toEqual([]);
   });
 
   it('says so when nothing matches', async () => {
@@ -1421,6 +1695,136 @@ describe('A server provides the rows', () => {
     expect(seen).toEqual([12005]);
   });
 
+  it('waits for a pause in typing from any page', async () => {
+    const { requests, dataSource } = server();
+    await mount({ data: [], dataSource, pageSize: 10, withSearch: true });
+    await waitUntil(() => el.visibleRows.length > 0);
+    await userEvent.click(page.getByRole('button', { name: 'Next' }));
+    await waitUntil(() => requests.length === 2 && !el.loading);
+
+    await userEvent.click(page.getByRole('searchbox', { name: 'Search' }));
+    for (const key of 'Pro') {
+      await userEvent.keyboard(key);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    await waitUntil(() => requests.length > 2 && !el.loading, 3000);
+    await settle();
+
+    expect(requests.slice(2).map((r) => [r.globalFilter, r.pagination.pageIndex])).toEqual([
+      ['Pro', 0],
+    ]);
+  });
+
+  it('loads the last page when the current one is gone', async () => {
+    let total = 21;
+    await mount({
+      data: [],
+      pageSize: 10,
+      pagination: { pageIndex: 2, pageSize: 10 },
+      dataSource: async ({ pagination: { pageIndex } }) => ({
+        rows: MANY.slice(0, total).slice(pageIndex * 10, pageIndex * 10 + 10),
+        total,
+      }),
+    });
+    await waitUntil(() => el.visibleRows.length === 1);
+
+    total = 20;
+    await el.reload();
+    await settle();
+
+    expect((await rowHeaders())[0]).toBe('SKU-011');
+    expect(await page.getByText('Page 2 of 2').query()).toBeTruthy();
+    expect(el.loading).toBe(false);
+  });
+
+  it('says a request failed and loads again, keeping focus in the table', async () => {
+    let online = false;
+    await mount({
+      data: [],
+      dataSource: async () => {
+        if (!online) throw new Error('offline');
+        return { rows: PRODUCTS, total: PRODUCTS.length };
+      },
+    });
+    await waitUntil(() => !el.loading);
+    await settle();
+    expect(await page.getByText('No data').query()).toBeNull();
+    const region = () => shadow().querySelector('[aria-live="polite"][aria-atomic]')!;
+    await waitUntil(() => region().textContent.includes('Couldn’t load the data'));
+    expect(region().textContent.trim()).toBe('Couldn’t load the data');
+
+    online = true;
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    await waitUntil(() => el.visibleRows.length > 0 && !el.loading);
+    await settle();
+
+    expect((await rowHeaders()).length).toBe(3);
+    expect(deepActiveElement()?.tagName).toBe('TABLE');
+  });
+
+  it('keeps focus in the table after a retry from the error slot', async () => {
+    let online = false;
+    await mount(
+      {
+        data: [],
+        dataSource: async () => {
+          if (!online) throw new Error('offline');
+          return { rows: PRODUCTS, total: PRODUCTS.length };
+        },
+      },
+      '<div slot="error"><button>Reload</button></div>',
+    );
+    await waitUntil(() => !el.loading);
+    await settle();
+    const button = el.querySelector('button')!;
+    button.addEventListener('click', () => void el.reload());
+
+    online = true;
+    await userEvent.click(button);
+    await waitUntil(() => el.visibleRows.length > 0 && !el.loading);
+    await settle();
+
+    expect(deepActiveElement()?.tagName).toBe('TABLE');
+  });
+
+  it('asks once when the response has no total', async () => {
+    let calls = 0;
+    await mount({
+      data: [],
+      pageSize: 10,
+      // Stops by itself, so a loop fails the test instead of hanging it.
+      dataSource: async () => {
+        calls += 1;
+        return (calls > 20 ? { rows: [], total: 0 } : { rows: PRODUCTS }) as never;
+      },
+    });
+    await waitUntil(() => calls > 0 && !el.loading);
+    await settle();
+
+    expect(calls).toBe(1);
+    expect(el.pagination.pageIndex).toBe(0);
+  });
+
+  it('stays on the page when the page passes the same sort and filters again', async () => {
+    const { dataSource } = server();
+    const query = () => ({
+      sorting: [{ id: 'name', desc: false }],
+      columnFilters: [{ id: 'stock', value: [0, undefined] }],
+    });
+    await mount({ data: [], dataSource, pageSize: 10, ...query() });
+    await waitUntil(() => el.visibleRows.length > 0 && !el.loading);
+    await userEvent.click(page.getByRole('button', { name: 'Next' }));
+    await settle();
+
+    Object.assign(el, query());
+    await settle();
+    expect(el.pagination.pageIndex).toBe(1);
+
+    el.sorting = [{ id: 'name', desc: true }];
+    await settle();
+    expect(el.pagination.pageIndex).toBe(0);
+  });
+
   it('reports a failed request', async () => {
     const errors: unknown[] = [];
     el = new DataTable<Product>();
@@ -1464,7 +1868,144 @@ describe('Accessibility', () => {
     });
   });
 
+  describe('Announcements', () => {
+    const polite = () =>
+      shadow().querySelector('.l-visually-hidden[aria-live="polite"]')!.textContent.trim();
+
+    it('says how many results a search leaves (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount({ withSearch: true });
+      const search = page.getByRole('searchbox', { name: 'Search' });
+
+      await userEvent.type(search, 'lamp');
+      await waitUntil(() => polite() === '1 result', 3000);
+      expect(polite()).toBe('1 result');
+      await userEvent.type(search, 'zzz');
+      await waitUntil(() => polite() === 'No results', 3000);
+      expect(polite()).toBe('No results');
+    });
+
+    it('says the count of the latest search, not of an earlier one', async () => {
+      await mount({
+        data: [],
+        dataSource: async ({ globalFilter }) => {
+          await new Promise((r) => setTimeout(r, globalFilter === 'a' ? 300 : 80));
+          return { rows: PRODUCTS, total: globalFilter === 'a' ? 40 : 3 };
+        },
+      });
+      await waitUntil(() => el.visibleRows.length > 0 && !el.loading);
+      const said = new Set<string>();
+      const observer = new MutationObserver(() => said.add(polite()));
+      observer.observe(shadow(), { subtree: true, childList: true, characterData: true });
+
+      el.globalFilter = 'a';
+      await new Promise((r) => setTimeout(r, 400));
+      el.globalFilter = 'ab';
+      await waitUntil(() => polite() === '3 results', 3000);
+      observer.disconnect();
+
+      expect([...said].filter(Boolean)).toEqual(['3 results']);
+    });
+
+    it('says a load that lasts, then its number of rows (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount({ data: [] });
+
+      el.loading = true;
+      await waitUntil(() => polite() === 'Loading', 3000);
+      expect(polite()).toBe('Loading');
+      el.data = PRODUCTS;
+      el.loading = false;
+      await waitUntil(() => polite() === '3 results', 3000);
+      expect(polite()).toBe('3 results');
+    });
+
+    it('says the new page in a live region (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount({ data: MANY, pageSize: 10 });
+      const status = shadow().querySelector('.pager [aria-live="polite"]')!;
+
+      await userEvent.click(page.getByRole('button', { name: 'Next' }));
+      await settle();
+
+      expect(status.isConnected).toBe(true);
+      expect(status.textContent.trim()).toBe('Page 2 of 3');
+    });
+  });
+
+  describe('Display settings', () => {
+    afterEach(async () => {
+      await emulateForcedColors(false);
+      await emulateReducedMotion(false);
+    });
+
+    it('keeps its glyphs visible in forced colors (WCAG 1.4.11 / RGAA 3.3)', async () => {
+      await mount({
+        data: [{ ...PRODUCTS[0], variants: [PRODUCTS[1]] }],
+        subRowsKey: 'variants',
+        withColumnManager: true,
+        columns: [
+          { accessorKey: 'sku', header: 'SKU', meta: { rowHeader: true, filter: 'text' } },
+          { accessorKey: 'status', header: 'Status', meta: { filter: 'select' } },
+        ],
+      });
+      await emulateForcedColors(true);
+      const probe = document.createElement('div');
+      probe.style.color = 'ButtonText';
+      document.body.append(probe);
+      const text = getComputedStyle(probe).color;
+      probe.remove();
+
+      for (const selector of [
+        '.expander',
+        '.move',
+        'th > .filter-button',
+        '.filter-menu > .filter-button',
+      ]) {
+        const glyph = getComputedStyle(shadow().querySelector(selector)!, '::before');
+        expect([selector, glyph.backgroundColor]).toEqual([selector, text]);
+      }
+    });
+
+    it('stops its animations under reduced motion (WCAG 2.3.3)', async () => {
+      await mount({
+        data: [{ ...PRODUCTS[0], variants: [PRODUCTS[1]] }],
+        subRowsKey: 'variants',
+      });
+      await emulateReducedMotion(true);
+      const chevron = getComputedStyle(shadow().querySelector('.expander')!, '::before');
+      expect(chevron.transitionProperty).toBe('none');
+
+      el.data = [];
+      el.loading = true;
+      await settle();
+      const placeholder = getComputedStyle(shadow().querySelector('.placeholder')!);
+      expect(placeholder.animationName).toBe('none');
+    });
+  });
+
   describe('Keyboard interaction (APG sortable table)', () => {
+    it('scrolls with the arrow keys, from a named region (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount({ data: MANY, columns: COLUMNS.map((c) => ({ ...c, enableSorting: false })) });
+      expect(await page.getByRole('region', { name: 'Products' }).query()).toBeNull();
+      el.style.setProperty('--max-height', '12rem');
+      await waitUntil(() => shadow().querySelector('[role="region"]') !== null);
+
+      await userEvent.tab();
+      const scroller = (await page
+        .getByRole('region', { name: 'Products' })
+        .element()) as HTMLElement;
+      expect(deepActiveElement()).toBe(scroller);
+      await userEvent.keyboard('{ArrowDown}');
+      await waitUntil(() => scroller.scrollTop > 0);
+      expect(scroller.scrollTop).toBeGreaterThan(0);
+    });
+
+    it('names the region after the caption', async () => {
+      await mount({ data: MANY, label: '' }, '<span slot="caption">Stock</span>');
+      el.style.setProperty('--max-height', '12rem');
+      await waitUntil(() => shadow().querySelector('[role="region"]') !== null);
+
+      expect(await page.getByRole('region', { name: 'Stock' }).query()).toBeTruthy();
+    });
+
     it('selects a range with Shift + Space (WCAG 2.1.1 / RGAA 7.3)', async () => {
       await mount({ selection: 'multiple' });
 
@@ -1494,6 +2035,49 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
+    it('keeps a focused header clear of the pinned columns (WCAG 2.4.11)', async () => {
+      const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+      await mount({
+        columns: [
+          {
+            accessorKey: 'sku',
+            header: 'SKU',
+            meta: { rowHeader: true, pinned: 'start', width: '10rem' },
+          },
+          ...keys.map((id) => ({ id, header: `Column ${id}`, accessorFn: () => id })),
+        ],
+      });
+      const pinnedEdge = () =>
+        shadow().querySelector('thead th[data-pinned]')!.getBoundingClientRect().right;
+
+      await userEvent.click(page.getByRole('button', { name: 'Column h' }));
+      for (const key of keys.slice(0, -1)) {
+        await userEvent.tab({ shift: true });
+        const left = deepActiveElement()!.getBoundingClientRect().left;
+        expect([key, left >= pinnedEdge() - 1]).toEqual([key, true]);
+      }
+    });
+
+    it('leaves the rows where the browser puts them when a header takes focus', async () => {
+      const positions = async (own: boolean) => {
+        await mount({ data: MANY });
+        el.style.setProperty('--max-height', '12rem');
+        await settle();
+        const scroller = shadow().querySelector<HTMLElement>('.scroller')!;
+        if (!own) scroller.addEventListener('focusin', (e) => e.stopImmediatePropagation(), true);
+        scroller.scrollTop = 600;
+        scroller.focus();
+        const tops: number[] = [];
+        for (let i = 0; i < 3; i++) {
+          await userEvent.tab();
+          tops.push(scroller.scrollTop);
+        }
+        return tops;
+      };
+
+      expect(await positions(true)).toEqual(await positions(false));
+    });
+
     it('keeps focus on the sort button after sorting (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount();
 

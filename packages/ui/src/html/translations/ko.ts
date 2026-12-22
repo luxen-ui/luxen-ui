@@ -78,6 +78,9 @@ const ko: LuxenTranslation = {
   previousPage: '이전',
   nextPage: '다음',
   pageOf: (page, count) => `${count}페이지 중 ${page}페이지`,
+  rowLevel: (level) => `${level}단계`,
+  loadFailed: '데이터를 불러오지 못했습니다',
+  retry: '다시 시도',
 
   stories: '스토리',
   storyProgress: '스토리 진행률',
