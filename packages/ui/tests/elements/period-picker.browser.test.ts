@@ -4,6 +4,8 @@ import '../../src/html/elements/dialog/index.js';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/popover/index.js';
+import { registerTranslation } from '../../src/html/shared/localize.js';
+import en from '../../src/html/translations/en.js';
 import '../../src/html/translations/fr.js';
 import '../../src/html/translations/ko.js';
 import type { PeriodPicker } from '../../src/html/elements/period-picker/period-picker.js';
@@ -315,6 +317,26 @@ describe('Periods past min and max', () => {
       end: '2026-12-17',
       inProgress: false,
     });
+  });
+
+  it('names a range by the days it is cut to', async () => {
+    const el = await mount(
+      `<l-period-picker value="2026-12-01/2027-01-31" max="2026-12-17"></l-period-picker>`,
+      { open: false },
+    );
+    expect(el.valueText).toBe('December 1 – 17, 2026');
+  });
+
+  it('keeps the message of setCustomValidity past midnight', async () => {
+    // A moment before midnight: the timer set on connection fires at once.
+    const now = vi
+      .spyOn(Temporal.Now, 'zonedDateTimeISO')
+      .mockReturnValue(Temporal.ZonedDateTime.from('2026-12-17T23:59:59.950[UTC]'));
+    const el = await mount(`<l-period-picker value="2026-11"></l-period-picker>`, { open: false });
+    el.setCustomValidity('No data for this period');
+    const calls = now.mock.calls.length;
+    await expect.poll(() => now.mock.calls.length).toBeGreaterThan(calls);
+    expect(el.validationMessage).toBe('No data for this period');
   });
 
   it('leaves whole a period with no day between them', () => {
@@ -774,6 +796,37 @@ describe('Picking exact dates', () => {
     expect(el.value).toBe('2026-12-01/2026-12-15');
   });
 
+  it('starts a typed end with a click in the calendar', async () => {
+    const el = await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+    await click(tab('Exact dates'));
+    await type('To', '2026-12-15');
+    await click(cell('Tuesday, December 1, 2026'));
+    expect(el.value).toBe('2026-12-01/2026-12-15');
+  });
+
+  it('keeps the other typed date when one is refused, for a click to correct', async () => {
+    const el = await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
+    await click(tab('Exact dates'));
+    await type('From', '2026-12-01');
+    await type('To', '2027-01-05');
+    await click(page.getByRole('status'));
+    expect(fieldValue('From')).toBe('2026-12-01');
+    expect(fieldValue('To')).toBe('2027-01-05');
+    await click(cell('Tuesday, December 15, 2026'));
+    expect(el.value).toBe('2026-12-01/2026-12-15');
+  });
+
+  it('applies typed dates on a click on the field, which closes the panel', async () => {
+    const el = await mount(
+      `<l-period-picker value="2026-12-01/2026-12-10" max="2026-12-17"></l-period-picker>`,
+    );
+    await type('From', '2026-12-05');
+    await click(trigger());
+    await settle();
+    expect(el.value).toBe('2026-12-05/2026-12-10');
+    expect(isOpen()).toBe(false);
+  });
+
   it('completes the range with a start picked after its end', async () => {
     const el = await mount(`<l-period-picker value="2026-11" max="2026-12-17"></l-period-picker>`);
     await click(tab('Exact dates'));
@@ -956,6 +1009,19 @@ describe('Localization', () => {
     );
     expect(cell('2026년 4분기').query()).not.toBeNull();
     expect(cell('2026년 하반기').query()).not.toBeNull();
+    // Each name holds the text the cell shows (WCAG 2.5.3).
+    for (const el of page.getByRole('gridcell').elements()) {
+      const [shown, name] = [...el.children].map((part) => part.textContent ?? '');
+      expect(name).toContain(shown);
+    }
+  });
+
+  it('keeps a regional translation in the calendar of the exact dates', async () => {
+    registerTranslation({ ...en, $code: 'fa-IR', $dir: 'rtl', previousMonth: 'ماه قبل' });
+    await mount(
+      `<div lang="fa-IR"><l-period-picker value="2026-12-01/2026-12-05" max="2026-12-17"></l-period-picker></div>`,
+    );
+    expect(button('ماه قبل').query()).not.toBeNull();
   });
 
   it('names Gregorian months in a language with another calendar', async () => {

@@ -204,7 +204,8 @@ registerTranslation(en);
 
 /** Resolve a locale: exact (`fr-ca`) → primary subtag (`fr`) → English. */
 export function getTranslation(lang: string): LuxenTranslation {
-  const code = lang.toLowerCase();
+  // Without the Unicode extension: `fa-IR-u-ca-gregory` speaks `fa-IR`.
+  const code = lang.toLowerCase().replace(/-u-.*$/, '');
   return registry.get(code) ?? registry.get(code.split('-')[0]) ?? en;
 }
 
