@@ -147,7 +147,7 @@
 
   /* `disabled` fades the whole host already: only `readonly` fades its buttons. */
   &[aria-disabled='true'],
-  :host([readonly]:not([disabled])) & {
+  :host([readonly]:not(:disabled)) & {
     cursor: not-allowed;
     opacity: 0.4;
   }
