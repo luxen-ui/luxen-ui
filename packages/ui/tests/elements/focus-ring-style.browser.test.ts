@@ -269,15 +269,20 @@ describe('The scrolling body of a dialog', () => {
   it('draws its ring inside, where the dialog cannot clip it', async () => {
     host = document.createElement('div');
     const text = Array.from({ length: 30 }, (_, i) => `<p>Clause ${i + 1}.</p>`).join('');
-    host.innerHTML = `<l-dialog title="Terms" style="--show-duration: 0ms">${text}<button slot="footer">Accept</button></l-dialog>`;
+    host.innerHTML = `<input aria-label="Search" /><l-dialog title="Terms" style="--show-duration: 0ms">${text}<button slot="footer">Accept</button></l-dialog>`;
     document.body.append(host);
     const el = host.querySelector<HTMLElement & { open: boolean }>('l-dialog')!;
     await customElements.whenDefined('l-dialog');
-    el.open = true;
+    // Opened with the keyboard: the body, the first Tab stop, takes the focus.
+    const search = host.querySelector('input')!;
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') el.open = true;
+    });
+    await userEvent.click(search);
+    await userEvent.keyboard('{Enter}');
     await settle();
     const body = el.shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
-    const focused = await tabTo((active) => active === body, 3);
-    expect(focused).toBe(body);
+    expect(deepActiveElement()).toBe(body);
     const cs = getComputedStyle(body);
     expect([cs.outlineStyle, cs.outlineWidth, cs.outlineOffset, cs.outlineColor]).toEqual([
       'solid',

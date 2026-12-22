@@ -156,6 +156,9 @@ dialog {
 [part='footer'] {
   grid-row: 3;
   display: flex;
+  /* On a 320px wide screen (400 % zoom) a few buttons do not fit on one line:
+     the first ones would leave the screen, out of reach. */
+  flex-wrap: wrap;
   place-content: end;
   gap: 0.5rem;
   padding: var(--footer-padding);
@@ -207,9 +210,14 @@ dialog {
   }
 }
 
+/* Set on the panel and its backdrop, not through the duration variables: a page
+   that sets `--show-duration` on the element beats any `:host` rule, and its
+   animation would come back. */
 @media (prefers-reduced-motion: reduce) {
-  :host {
-    --show-duration: 0ms;
-    --hide-duration: 0ms;
+  dialog,
+  dialog[open],
+  dialog::backdrop,
+  dialog[open]::backdrop {
+    transition-duration: 0s;
   }
 }

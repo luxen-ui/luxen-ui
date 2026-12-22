@@ -439,6 +439,18 @@ describe('A reader who asked for reduced motion sees no animation', () => {
     await afterHideP;
     expect(durations()).toEqual(['0s', '0s']);
   });
+
+  it('ignores the durations a page sets (WCAG 2.3.3)', async () => {
+    await mount(
+      `<l-dialog title="Hello" style="--show-duration: 500ms; --hide-duration: 500ms"><p>Body text</p></l-dialog>`,
+    );
+    await emulateReducedMotion(true);
+    await openDialog();
+    expect(durations()).toEqual(['0s', '0s']);
+    dialog().open = false;
+    await settle();
+    expect(durations()).toEqual(['0s', '0s']);
+  });
 });
 
 describe('A reader zoomed to 400 % can read a long dialog', () => {
@@ -464,6 +476,33 @@ describe('A reader zoomed to 400 % can read a long dialog', () => {
     // The body does not scroll, so it is not a focusable region here.
     expect(page.getByRole('region').elements()).toHaveLength(0);
   });
+
+  // 320px wide is what WCAG 1.4.10 asks for; both heights lay the panel out
+  // differently (whole panel scrolling, then pinned header and footer). The
+  // buttons do not wrap their label, as `.l-button`.
+  it.each([256, 800])(
+    'needs no sideways scrolling on a 320px wide screen, %ipx tall (WCAG 1.4.10 / RGAA 10.11)',
+    async (height: number) => {
+      await mount(`<l-dialog title="Terms of service and privacy policy" style="--show-duration: 0ms; --hide-duration: 0ms">
+        <button slot="close" aria-label="Close">×</button>
+        ${LONG_TEXT}
+        <button slot="footer" style="white-space: nowrap">Download as PDF</button>
+        <button slot="footer" style="white-space: nowrap">Decline and sign out</button>
+        <button slot="footer" style="white-space: nowrap">Accept and continue</button>
+      </l-dialog>`);
+      await page.viewport(320, height);
+      await openDialog();
+      const panel = nativeDialog();
+      const { left, right } = panel.getBoundingClientRect();
+      expect([left >= 0, right <= 320]).toEqual([true, true]);
+      expect(panel.scrollWidth).toBe(panel.clientWidth);
+      expect(body().scrollWidth).toBe(body().clientWidth);
+      for (const button of host.querySelectorAll('[slot="footer"]')) {
+        const box = button.getBoundingClientRect();
+        expect([box.left >= left, box.right <= right]).toEqual([true, true]);
+      }
+    },
+  );
 
   it('opens at the top of the content and scrolls with Page Down (WCAG 2.1.1 / RGAA 7.3)', async () => {
     await mount(TERMS);
@@ -515,10 +554,6 @@ describe('Positioned content far down a long body stays inside the scrolling bod
     expect(nativeDialog().scrollHeight).toBe(nativeDialog().clientHeight);
   });
 
-  // Where the browser puts focus differs (Chromium picks the scrolling body,
-  // Firefox and WebKit the panel): the label must not change it. Firefox and
-  // WebKit focus the panel either way, so only Chromium can catch a regression
-  // here; the scroll test above covers every engine.
   it('opens with focus where it would without the label (WCAG 2.4.3 / RGAA 12.8)', async () => {
     await mount(terms());
     await openDialog();
@@ -530,6 +565,12 @@ describe('Positioned content far down a long body stays inside the scrolling bod
     await mount(terms(HIDDEN_LABEL));
     await openDialog();
     expect(focusTarget()).toBe(withoutLabel);
+  });
+
+  it('opens with focus on the scrolling body when it comes first (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(terms());
+    await openDialog();
+    expect(focusTarget()).toBe('panel body');
   });
 });
 
@@ -646,11 +687,8 @@ describe('Accessibility', () => {
       );
       await openDialog();
       const body = dialog().shadowRoot!.querySelector<HTMLElement>('[part="body"]')!;
-      // Chromium's showModal() focuses the close button, the first control.
-      // Firefox and WebKit do not look into slots and focus the panel itself,
-      // whose next Tab stop is that button. From there, one Tab reaches the body.
+      // Focus starts on the close button; from there, one Tab reaches the body.
       const close = host.querySelector('button[slot="close"]');
-      if (deepActiveElement() === nativeDialog()) await userEvent.tab();
       expect(deepActiveElement()).toBe(close);
       await userEvent.tab();
       expect(deepActiveElement()).toBe(body);
@@ -706,6 +744,89 @@ describe('Accessibility', () => {
       await afterShowP;
       // l-dialog manually resolves [autofocus] in light DOM (dialog.ts:223-226).
       expect(document.activeElement).toBe(input);
+    });
+
+    // The controls are slotted, and the HTML focusing steps do not look into
+    // slots: left alone, Firefox and WebKit focus the panel.
+    describe('on the first control', () => {
+      // A focusable <span>: on macOS, WebKit gives no focus to a clicked button.
+      const RENAME = `<span role="button" tabindex="0">Rename…</span>
+        <l-dialog title="Rename file" style="--show-duration: 0ms; --hide-duration: 0ms">
+          <button slot="close" aria-label="Close">×</button>
+          <input aria-label="Name" />
+          <button slot="footer">Rename</button>
+        </l-dialog>`;
+      const trigger = () => page.getByRole('button', { name: 'Rename…' });
+      const open = () => {
+        dialog().open = true;
+      };
+
+      it('after a click (WCAG 2.4.3 / RGAA 12.8)', async () => {
+        await mount(RENAME);
+        trigger().element().addEventListener('click', open);
+        await userEvent.click(trigger());
+        await settle();
+        expect(deepActiveElement()).toBe(host.querySelector('[slot="close"]'));
+      });
+
+      it('after the Space key (WCAG 2.4.3 / RGAA 12.8)', async () => {
+        await mount(RENAME);
+        trigger()
+          .element()
+          .addEventListener('keyup', (e: Event) => {
+            if ((e as KeyboardEvent).key === ' ') open();
+          });
+        await userEvent.click(trigger());
+        await userEvent.keyboard(' ');
+        await settle();
+        expect(deepActiveElement()).toBe(host.querySelector('[slot="close"]'));
+      });
+    });
+
+    it('skips what Tab would skip: disabled, hidden, inert or tabindex="-1" (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(
+        `<l-dialog title="Rename file" style="--show-duration: 0ms; --hide-duration: 0ms">
+          <input type="hidden" name="token" />
+          <button disabled>Disabled</button>
+          <button hidden>Hidden</button>
+          <div inert><button>Inert</button></div>
+          <h3 tabindex="-1">Heading</h3>
+          <a>Not a link</a>
+          <button id="first">Browse</button>
+        </l-dialog>`,
+      );
+      await openDialog();
+      expect(deepActiveElement()).toBe(host.querySelector('#first'));
+    });
+
+    it('reaches a control inside another component (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      if (!customElements.get('test-shadow-field')) {
+        customElements.define(
+          'test-shadow-field',
+          class extends HTMLElement {
+            constructor() {
+              super();
+              this.attachShadow({ mode: 'open' }).innerHTML = '<input aria-label="City" />';
+            }
+          },
+        );
+      }
+      await mount(
+        `<l-dialog title="Address" style="--show-duration: 0ms; --hide-duration: 0ms">
+          <test-shadow-field></test-shadow-field>
+          <button slot="footer">Save</button>
+        </l-dialog>`,
+      );
+      await openDialog();
+      expect(deepActiveElement()?.getAttribute('aria-label')).toBe('City');
+    });
+
+    it('focuses the panel when it holds no control (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(
+        `<l-dialog title="Saved" style="--show-duration: 0ms; --hide-duration: 0ms"><p>Saved.</p></l-dialog>`,
+      );
+      await openDialog();
+      expect(deepActiveElement()).toBe(nativeDialog());
     });
 
     it('focus returns to the previously-focused element after close (WCAG 2.4.3 / RGAA 12.8)', async () => {

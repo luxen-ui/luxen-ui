@@ -347,6 +347,7 @@ function checkPage(path) {
 // element's name aside ("Title names the dialog" / "Title names the drawer").
 const REPLACED = {
   'alert-dialog': {
+    'Dialog role and name exposed': 'Alert dialog role and name exposed',
     'Focus moves into the dialog on open': 'Focus moves to the cancel action on open',
   },
 };

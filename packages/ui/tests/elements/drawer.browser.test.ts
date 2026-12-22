@@ -269,6 +269,8 @@ describe('A long drawer stays readable on a small screen, from every edge', () =
       const panel = nativeDialog().getBoundingClientRect();
       expect(body().clientHeight).toBe(body().scrollHeight);
       expect(nativeDialog().scrollHeight).toBeGreaterThan(nativeDialog().clientHeight);
+      // No sideways scrolling.
+      expect(nativeDialog().scrollWidth).toBe(nativeDialog().clientWidth);
       expect([panel.left >= 0, panel.top >= 0, panel.right <= 320, panel.bottom <= 256]).toEqual([
         true,
         true,
@@ -388,6 +390,15 @@ describe('A reader who asked for reduced motion sees no slide', () => {
     await mount(PLAIN);
     // Set after mounting: WebKit does not re-evaluate a shadow root's media
     // queries when the preference changes while none of them is in the page.
+    await emulateReducedMotion(true);
+    await open();
+    expect(durations()).toEqual(['0s', '0s']);
+  });
+
+  it('ignores the durations a page sets (WCAG 2.3.3)', async () => {
+    await mount(
+      `<l-drawer title="Navigation" style="--show-duration: 500ms; --hide-duration: 500ms"><p>Drawer content</p></l-drawer>`,
+    );
     await emulateReducedMotion(true);
     await open();
     expect(durations()).toEqual(['0s', '0s']);

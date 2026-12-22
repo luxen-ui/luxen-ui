@@ -2,6 +2,7 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
+import { focusFirst } from '../../shared/focus-first.js';
 import { ShowEvent } from '../../events/show.js';
 import { AfterShowEvent } from '../../events/after-show.js';
 import { HideEvent } from '../../events/hide.js';
@@ -142,10 +143,9 @@ export class Dialog extends LuxenElement {
     handleEvent: (e: Event) => this._onCommand(e as CommandEventLike),
   };
 
-  // Safari and Firefox do not look into slots for a first control: when every
-  // control is slotted, `showModal()` focuses the panel itself. Safari counts
-  // that focus as visible after a tap or a click, which focuses no button
-  // there, so the panel drew its ring on every opening on a phone. The last
+  // The panel takes the focus itself when it holds no control, or scrolls as a
+  // whole. Safari counts that focus as visible after a tap or a click, which
+  // focuses no button there, so the panel would draw its ring on a phone. The last
   // input before opening decides instead: a panel opened by a pointer carries
   // `data-pointer-opened`, and dialog.css draws no ring on it until a key is
   // pressed. A keyboard opening keeps the ring, a shortcut pressed with the
@@ -312,10 +312,24 @@ export class Dialog extends LuxenElement {
     this._bodyScrolls = this._body.scrollHeight > this._body.clientHeight;
   }
 
-  // Firefox/Safari don't reliably resolve `[autofocus]` when `<dialog>`
-  // is in shadow DOM and the target is in light DOM. Resolve it manually.
-  // Subclasses (alert-dialog) override to fall back to a shadow-DOM target.
-  // Runs right after `showModal()`.
+  // Runs right after `showModal()`. Subclasses (alert-dialog) override it to
+  // start from a shadow-DOM target.
+  //
+  // WORKAROUND, to remove once browsers do it: `showModal()` should focus the
+  // `[autofocus]` element, else the first focusable one, but the HTML focusing
+  // steps do not look into slots, where every control of this dialog is.
+  // Firefox and Safari then focus the panel. Chrome looks into slots, against
+  // the specification, and no longer does with its experimental web platform
+  // features on.
+  // - Specification: https://github.com/whatwg/html/issues/9245, fixed by
+  //   https://github.com/whatwg/html/pull/11088 (open as of December 2026)
+  // - First focusable element, Safari: https://bugs.webkit.org/show_bug.cgi?id=255507
+  // - `[autofocus]`, Safari: https://bugs.webkit.org/show_bug.cgi?id=317979
+  // - `[autofocus]`, Firefox: https://bugzilla.mozilla.org/show_bug.cgi?id=2050985
+  // When all three engines pass the "Focus management" tests of
+  // dialog.browser.test.ts without it, delete the `[autofocus]` and
+  // `focusFirst()` parts, and shared/focus-first.ts. The short-viewport part is
+  // a choice of ours: it stays.
   protected _focusInitial() {
     const target = this.querySelector<HTMLElement>('[autofocus]');
     if (target) {
@@ -325,16 +339,24 @@ export class Dialog extends LuxenElement {
       target.scrollIntoView({ block: 'nearest' });
       return;
     }
-    // On a short viewport the whole panel scrolls (dialog.css). The browser
-    // has just focused the first control and scrolled to it, and that can be a
-    // footer action at the very end: the reader would start at the bottom.
-    // Start at the top instead, with focus on the panel itself: the arrow and
-    // Page keys scroll it, and Tab still reaches the first control.
+    // On a short viewport the whole panel scrolls (dialog.css). The first
+    // control can be a footer action at the very end: the reader would start at
+    // the bottom. Start at the top instead, with focus on the panel itself: the
+    // arrow and Page keys scroll it, and Tab still reaches the first control.
     const panel = this.dialog;
     if (panel.scrollHeight > panel.clientHeight) {
       panel.focus({ preventScroll: true });
       panel.scrollTop = 0;
+      return;
     }
+    // A scrolling body is a Tab stop (`_bodyScrolls`), but the observer that
+    // makes it one has not run yet.
+    if (this._body.scrollHeight > this._body.clientHeight) this._body.tabIndex = 0;
+    // The last input decides whether the ring shows, as for the panel
+    // (`_lastInput`). Chrome has already focused a slotted control, and focusing
+    // that same control again would not bring its ring back: start from the panel.
+    panel.focus({ preventScroll: true });
+    focusFirst(panel, this._lastInput === 'keyboard');
   }
 
   // The header and footer rows are plain <div>s, not <header> / <footer>:

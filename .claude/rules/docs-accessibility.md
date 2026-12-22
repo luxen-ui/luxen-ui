@@ -298,6 +298,13 @@ Traps met on real pages:
   header), not about the focus ring: that is WCAG 2.4.7.
 - WCAG 1.4.11 does not ask 3:1 of a decorative line or of a static label’s
   border, only of what is needed to identify a control or its state.
+- WCAG 1.4.10 asks for a width of 320 CSS pixels, not a height, for content
+  that scrolls vertically. Title the row on reflow, the criterion’s own word,
+  and check the width with real `.l-button`s: they do not wrap their label.
+- The edge of a panel in forced colors is not WCAG 1.4.11 either: the row takes
+  no reference.
+- A `:host` override of a duration variable does not hold against a page that
+  sets it: for reduced motion, set the transition itself inside the shadow root.
 - A hover or pressed look is not a criterion. Leave it out.
 
 RGAA 4.1.2 implements WCAG 2.1: a criterion new in WCAG 2.2 (2.4.11, 2.5.7,
