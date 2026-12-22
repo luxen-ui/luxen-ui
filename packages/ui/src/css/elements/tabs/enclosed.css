@@ -11,11 +11,13 @@
 
   l-tabs[variant='enclosed'] {
     & > :first-child {
-      /* The ring marks the selected tab: the pill alone is 1.1:1 against the
-         track, and WCAG 1.4.11 asks for 3:1. The control border only reaches
-         2.1:1 on the dark track. */
-      --_ring-color: light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+      --_pill-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
 
+      /* Hugs its tabs: stretched, it would follow the width of the open panel
+         wherever l-tabs shrinks to its content. */
+      inline-size: fit-content;
+      /* The padding counts in the width, with or without a page reset. */
+      box-sizing: border-box;
       background: var(--l-color-bg-fill-neutral-subtle);
       border-radius: var(--l-radius-lg);
       padding: var(--l-spacing-1);
@@ -27,10 +29,7 @@
     & > :first-child > .l-tabs-indicator {
       background: var(--indicator-color, var(--l-color-surface));
       border-radius: var(--l-radius-md);
-      box-shadow:
-        inset 0 0 0 1px var(--_ring-color),
-        0 1px 3px 0 rgb(0 0 0 / 0.08),
-        0 1px 2px -1px rgb(0 0 0 / 0.08);
+      box-shadow: var(--_pill-shadow);
     }
 
     & > :first-child button {
@@ -48,7 +47,17 @@
   @supports not (anchor-name: --tabs-selected) {
     l-tabs[variant='enclosed'] > :first-child button[aria-selected='true'] {
       background: var(--indicator-color, var(--l-color-surface));
-      box-shadow: inset 0 0 0 1px var(--_ring-color);
+      box-shadow: var(--_pill-shadow);
+    }
+  }
+
+  /* The soft pill is about 1.1:1 against the track. A ring brings it to 3:1 for
+     readers who ask for more contrast. The control border only reaches 2.1:1 on
+     the dark track. */
+  @media (prefers-contrast: more) {
+    l-tabs[variant='enclosed'] > :first-child {
+      --_pill-shadow: inset 0 0 0 1px
+        light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
     }
   }
 
