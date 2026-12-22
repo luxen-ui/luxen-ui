@@ -4,6 +4,7 @@ import '../../src/html/elements/avatar/index.js';
 import '../../src/html/elements/dropdown/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
 import type { Avatar } from '../../src/html/elements/avatar/avatar.js';
+import { deepActiveElement } from './support/a11y.js';
 import { userEvent } from './support/user-event.js';
 
 // Drives l-avatar like a person: sets a name and asserts the initials a sighted
@@ -44,6 +45,10 @@ describe('l-avatar derives initials from the name', () => {
     ['Markus Nösterer', 'MN'], // accents preserved (regression: used to be "MS")
     ['Cher', 'C'], // single word → one initial
     ['  John   Doe  ', 'JD'], // extra whitespace ignored
+    ['John Doe (External)', 'JD'], // a note in parentheses is no name
+    ['«Bob» Lee', 'BL'], // punctuation is skipped
+    ['Anna @home', 'AH'],
+    ['(External)', 'E'], // nothing else to go by
     ['Björk Guðmundsdóttir', 'BG'], // non-ASCII first letter kept whole
     ['🇫🇷 France', '🇫🇷F'], // a flag is two code points
     ['👩‍🚀 Ada', '👩‍🚀A'], // a joined emoji
@@ -88,6 +93,15 @@ describe('An avatar with nothing to show', () => {
 });
 
 describe('The picture of an avatar', () => {
+  it('leaves the initials in view until it has loaded', async () => {
+    const el = await mount(`<l-avatar name="Jane Cooper"></l-avatar>`);
+    el.src = picture('red');
+    await el.updateComplete;
+    expect(initialsOf(el)).toBe('JC');
+    await expect.poll(() => initialsOf(el)).toBe('');
+    expect(el.shadowRoot!.querySelector('img')!.naturalWidth).toBeGreaterThan(0);
+  });
+
   it('gives way to the initials when it cannot load', async () => {
     const el = await mount(`<l-avatar name="Jane Cooper" src="data:image/png,broken"></l-avatar>`);
     await expect.poll(() => initialsOf(el)).toBe('JC');
@@ -248,6 +262,20 @@ describe('Accessibility', () => {
       expect(page.getByRole('img').elements()).toHaveLength(0);
     });
 
+    it('is a button named by the aria-label the page wrote, over its name (WCAG 4.1.2 / RGAA 11.9)', async () => {
+      const el = await mount(
+        `<l-avatar name="Jane Cooper" aria-label="Account" interactive></l-avatar>`,
+      );
+      expect(page.getByRole('button', { name: 'Account' }).elements()).toHaveLength(1);
+      el.removeAttribute('aria-label');
+      await settle(el);
+      expect(page.getByRole('button', { name: 'Jane Cooper' }).elements()).toHaveLength(1);
+      host.remove();
+
+      await mount(`<l-avatar aria-label="Account" interactive></l-avatar>`);
+      expect(page.getByRole('button', { name: 'Account' }).elements()).toHaveLength(1);
+    });
+
     it('keeps the badge count out of the name', async () => {
       await mount(`<l-avatar name="Jane Cooper" badge="3"></l-avatar>`);
       expect(page.getByRole('img', { name: 'Jane Cooper', exact: true }).elements()).toHaveLength(
@@ -271,6 +299,13 @@ describe('Accessibility', () => {
       expect(stops).toHaveLength(1);
       expect(stops[0].localName).toBe('button');
       expect(stops[0].hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('gives focus to its button when the page focuses it', async () => {
+      const el = await mount(`<l-avatar name="Jane Cooper" interactive></l-avatar>`);
+      // The page's own call is what is under test here, not a user's gesture.
+      el.focus();
+      expect(deepActiveElement()).toBe(el.shadowRoot!.querySelector('button'));
     });
 
     it('is a 24px target at its smallest size (WCAG 2.5.8)', async () => {

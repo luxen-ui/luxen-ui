@@ -142,6 +142,22 @@ describe('The initials over a custom --color', () => {
   });
 });
 
+it('An avatar ignores the colors of the element around it', async () => {
+  const plain = getComputedStyle(baseOf(await mount(`<l-avatar name="Mary Cole"></l-avatar>`)));
+  const expected = [plain.color, plain.backgroundColor];
+  host.remove();
+  const el = await mount(
+    `<div style="--color: red; --text-color: white"><l-avatar name="Mary Cole"></l-avatar></div>`,
+  );
+  const { color, backgroundColor } = getComputedStyle(baseOf(el));
+  expect([color, backgroundColor]).toEqual(expected);
+});
+
+it('An avatar shows the text put in it as written', async () => {
+  const el = await mount(`<l-avatar>+5k</l-avatar>`);
+  expect(getComputedStyle(baseOf(el)).textTransform).toBe('none');
+});
+
 describe('An interactive avatar', () => {
   it('writes its initials in the font of the page', async () => {
     const el = await mount(
@@ -181,6 +197,18 @@ describe('A group of avatars', () => {
     const { right, bottom } = el.getBoundingClientRect();
     return document.elementFromPoint(right - 2, bottom - 3);
   };
+
+  it('overlaps its avatars by 0.5rem, or by --overlap', async () => {
+    for (const [style, overlap] of [
+      ['', 8],
+      ['--overlap: 0.25rem', 4],
+    ] as const) {
+      const el = await mount(`<div class="l-avatar-group" style="${style}">${PAIR}</div>`);
+      const next = el.nextElementSibling!.getBoundingClientRect();
+      expect(el.getBoundingClientRect().right - next.left).toBeCloseTo(overlap, 1);
+      host.remove();
+    }
+  });
 
   it('keeps the badge of an avatar above the next one', async () => {
     const el = await mount(`<div class="l-avatar-group">${PAIR}</div>`);

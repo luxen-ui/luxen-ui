@@ -15,7 +15,7 @@
     --_group-ring: 0 0 0 2px var(--l-color-surface);
 
     > * + * {
-      margin-inline-start: -0.5rem;
+      margin-inline-start: calc(var(--overlap, 0.5rem) * -1);
     }
 
     /* The next avatar would cover the end of the focus ring. */
