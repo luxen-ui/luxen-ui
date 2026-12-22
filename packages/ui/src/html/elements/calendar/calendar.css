@@ -2,6 +2,8 @@
   --_cell: var(--cell-size, var(--l-size-control-lg));
   /* Height of the weekday row. */
   --_head: var(--l-spacing-6);
+  /* The header follows small cells, down to the 24px minimum target. */
+  --_button: clamp(1.5rem, var(--_cell), var(--l-size-control-lg));
   --_radius: var(--cell-border-radius, var(--l-radius-md));
   /* A picked day reads like a checked box: the same accent as the other form controls. */
   --_selected: var(--selected-color, var(--l-form-control-activated-color));
@@ -11,6 +13,8 @@
 
   display: inline-block;
   inline-size: calc(7 * var(--_cell));
+  /* In a narrower box the columns shrink rather than overflow it. */
+  max-inline-size: 100%;
   color: var(--l-color-text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -33,6 +37,7 @@
 */
 
 .header {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -44,7 +49,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--l-spacing-1);
-  block-size: var(--l-size-control-lg);
+  block-size: var(--_button);
   margin: 0;
   padding: 0;
   border: 0;
@@ -71,7 +76,8 @@
 }
 
 .nav {
-  inline-size: var(--l-size-control-lg);
+  flex: none;
+  inline-size: var(--_button);
   color: var(--l-color-text-secondary);
 
   &::before {
@@ -129,7 +135,17 @@
   }
 }
 
+/* Small cells: the month and the year still fit between the arrows. */
+@container (inline-size < 17rem) {
+  .header .title {
+    gap: 0;
+    padding-inline: var(--l-spacing-1) 0;
+    font-size: var(--l-text-sm);
+  }
+}
+
 .chevron {
+  flex: none;
   inline-size: 0.875rem;
   block-size: 0.875rem;
   color: var(--l-color-text-tertiary);
@@ -272,8 +288,14 @@ thead th {
   font-weight: var(--l-font-weight-medium);
 }
 
-td[data-outside] .day {
+/* `:where()`: a disabled or a selected day keeps its own color. */
+:where(td[data-outside]) .day {
   color: var(--l-color-text-tertiary);
+}
+
+/* On a tint, the dimmed color would fall under 4.5:1. */
+:where(td[data-outside][data-band], td[data-outside]:hover) .day {
+  color: var(--l-color-text-secondary);
 }
 
 /* Struck through as well as lighter: lightness alone reads like a day of
@@ -326,8 +348,8 @@ td[data-end] {
   content: '';
   position: absolute;
   inset-block-end: 3px;
-  inset-inline-start: 50%;
-  translate: -50% 0;
+  inset-inline: 0;
+  margin-inline: auto;
   inline-size: 4px;
   block-size: 4px;
   border-radius: 50%;
@@ -382,7 +404,8 @@ td[data-end] {
     color: HighlightText;
   }
 
-  .day[data-mark]::after {
+  .day[data-mark]::after,
+  .day[data-selected][data-mark]::after {
     background-color: currentColor;
   }
 }

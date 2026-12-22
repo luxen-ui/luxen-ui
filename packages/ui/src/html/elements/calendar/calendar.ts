@@ -41,20 +41,38 @@ interface DateFormat {
 const formatters = new Map<string, DateFormat>();
 
 /**
+ * Calendars whose months are the Gregorian ones, under another year count. The
+ * grid lays out a Gregorian month, so a language that counts other months
+ * (Persian, Islamic…) is formatted in the Gregorian calendar instead.
+ */
+const SAME_MONTHS = new Set(['gregory', 'iso8601', 'buddhist', 'japanese', 'roc']);
+
+/** The page's language, or English when its tag is not valid (`en_US`): `Intl` throws on those. */
+function validLang(lang: string): string {
+  try {
+    return Intl.getCanonicalLocales(lang)[0] ?? 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/** Formats in the language's own calendar when its months are the Gregorian ones, else in the Gregorian one. */
+function dateTimeFormat(lang: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const format = new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC' });
+  if (SAME_MONTHS.has(format.resolvedOptions().calendar)) return format;
+  return new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC', calendar: 'gregory' });
+}
+
+/**
  * A cached date formatter. It formats the date's UTC midnight in UTC rather
  * than the `PlainDate` itself, so a Temporal polyfill works as well as the
- * native API, and the locale's own calendar (Buddhist, Persian…) still applies.
+ * native API, and the locale's own year count (Buddhist…) still applies.
  */
 function formatter(lang: string, options: Intl.DateTimeFormatOptions): DateFormat {
   const key = `${lang}|${JSON.stringify(options)}`;
   let cached = formatters.get(key);
   if (!cached) {
-    let format: Intl.DateTimeFormat;
-    try {
-      format = new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC' });
-    } catch {
-      format = new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' });
-    }
+    const format = dateTimeFormat(lang, options);
     cached = { format: (date) => format.format(date.toZonedDateTime('UTC').epochMilliseconds) };
     formatters.set(key, cached);
   }
@@ -74,7 +92,7 @@ const monthFromIndex = (index: number) =>
 const YEAR_REACH = 100;
 
 export type CalendarSelection = 'single' | 'range';
-export type CalendarRangeEnd = '' | 'start' | 'end';
+export type CalendarActiveEnd = '' | 'start' | 'end';
 
 /**
  * @summary Picks a date or a range of dates.
@@ -86,8 +104,8 @@ export type CalendarRangeEnd = '' | 'start' | 'end';
  * @cssproperty [--range-color=color-mix(in oklab, var(--selected-color) 14%, transparent)] - Band behind the days inside a range.
  * @cssproperty [--mark-color=var(--selected-color)] - Dot under a marked day.
  *
- * @event change - Emitted when a pick changes the value: a click on a day, or the second click of a range. Never on navigation. Bubbles. Not cancelable. Properties: `value: string`.
- * @event select - Emitted on every completed pick, after `change`, even when the day picked is already the value: lets a surrounding popover close. Bubbles. Not cancelable. Properties: `value: string`.
+ * @event change - Emitted when a pick changes the value: a click on a day, or the second click of a range. Never on navigation. Bubbles. Not cancelable. Properties: `value: string`, `start: string`, `end: string` (`YYYY-MM-DD`, the same day without a range).
+ * @event select - Emitted on every completed pick, after `change`, even when the day picked is already the value: lets a surrounding popover close. Bubbles. Not cancelable. Properties: `value: string`, `start: string`, `end: string`.
  * @event month-change - Emitted when the user moves to another month (buttons, keys, or a pick in the month or year view). Not when `month` is set by script. Not cancelable. Properties: `month: string` (`YYYY-MM`).
  *
  * @customElement l-calendar
@@ -97,6 +115,14 @@ export class Calendar extends LuxenElement {
   static override styles = [hostStyles, visuallyHiddenStyles, styles];
 
   private _localize = new LocalizeController(this);
+
+  private get _lang(): string {
+    return validLang(this._localize.lang());
+  }
+
+  /** What the calendar is for, such as “Delivery date”: the accessible name of the group its buttons and its grid form. */
+  @property()
+  accessor label = '';
 
   /**
    * The selected date, `YYYY-MM-DD`. With `selection="range"`, the selected range,
@@ -123,12 +149,12 @@ export class Calendar extends LuxenElement {
    * `end`, the other end staying. A click past the other end selects that day
    * alone. Empty: two clicks pick a whole range.
    */
-  @property({ attribute: 'range-end', reflect: true })
-  accessor rangeEnd: CalendarRangeEnd = '';
+  @property({ attribute: 'active-end', reflect: true })
+  accessor activeEnd: CalendarActiveEnd = '';
 
   /** A click sets one end of the range, rather than starting a new one. */
   private get _oneEnd(): boolean {
-    return this._range && (this.rangeEnd === 'start' || this.rangeEnd === 'end');
+    return this._range && (this.activeEnd === 'start' || this.activeEnd === 'end');
   }
 
   /** The range a click on `date` gives when it sets one end. */
@@ -136,14 +162,15 @@ export class Calendar extends LuxenElement {
     const range = parseRange(this.value);
     if (!range) return [date, date];
     const [start, end] = range;
-    if (this.rangeEnd === 'start') return date <= end ? [date, end] : [date, date];
+    if (this.activeEnd === 'start') return date <= end ? [date, end] : [date, date];
     return date >= start ? [start, date] : [date, date];
   }
 
   /**
    * The month in view, `YYYY-MM`. Set it to move the view; read it to know
    * what the user is looking at. When empty, the calendar opens on the month of
-   * `value` (its end, for a range), or on the current month.
+   * `value` (its end, for a range), or on the current month, or on the closest
+   * one that `min` and `max` allow.
    */
   @property({ reflect: true })
   accessor month = '';
@@ -213,36 +240,72 @@ export class Calendar extends LuxenElement {
 
   override willUpdate(changed: PropertyValues<this>) {
     if (changed.has('marks')) this._markSet = new Set(this.marks);
-    if (changed.has('rangeEnd') && this._oneEnd) this._pending = '';
+    // A value set by script, or a click that now sets one end: the range half picked is over.
+    if (changed.has('value') || (changed.has('activeEnd') && this._oneEnd)) this._cancelPending();
     if (changed.has('selection') && changed.get('selection') !== undefined) {
-      this._pending = '';
+      this._cancelPending();
       // A value of the other mode reads as nothing: drop it rather than keep it hidden.
       const fits = this._range ? parseRange(this.value) !== null : isDate(this.value);
       if (!fits) this.value = '';
     }
 
     if (!isMonth(this.month)) this.month = monthOf(this._anchor());
-    if (!this._focus || monthOf(this._focus) !== this.month)
+    if (
+      !this._focus ||
+      monthOf(this._focus) !== this.month ||
+      (changed.has('value') && this._isAwayFromValue())
+    ) {
       this._focus = this._focusIn(this.month);
+    }
   }
 
-  /** The date the calendar opens on: the selection, or today. */
+  /** The template is being drawn. `isUpdatePending` can't tell: Lit resets it before it renders. */
+  private _rendering = false;
+
+  protected override update(changed: PropertyValues<this>) {
+    this._rendering = true;
+    try {
+      super.update(changed);
+    } finally {
+      this._rendering = false;
+    }
+  }
+
+  private _cancelPending() {
+    this._pending = '';
+    this._hover = '';
+  }
+
+  /** The ends of the value, the last first, or its single date. */
+  private _valueDates(): string[] {
+    const dates = this._range ? (parseRange(this.value)?.reverse() ?? []) : [this.value];
+    return dates.filter((date) => isDate(date));
+  }
+
+  /**
+   * The value shows in the month in view, but the tab stop is on another day:
+   * a script set it. The day a user is on keeps the tab stop, as does the end
+   * they just picked.
+   */
+  private _isAwayFromValue(): boolean {
+    if (this.renderRoot.querySelector('table')?.matches(':focus-within')) return false;
+    const dates = this._valueDates();
+    return !dates.includes(this._focus) && dates.some((date) => monthOf(date) === this.month);
+  }
+
+  /** The date the calendar opens on: the selection, or the day closest to today that can be picked. */
   private _anchor(): string {
-    const range = this._range ? parseRange(this.value) : null;
-    if (range) return range[1];
-    if (!this._range && isDate(this.value)) return this.value;
-    return today();
+    return this._valueDates()[0] ?? clamp(today(), this._lo, this._hi);
   }
 
   /** Where the tab stop lands in a month: the selection, today, the same day number, or the 1st. */
   private _focusIn(month: string): string {
-    const range = this._range ? parseRange(this.value) : null;
-    const candidates = range ? [range[1], range[0]] : [this.value];
-    candidates.push(today());
-    const inMonth = candidates.find((date) => isDate(date) && monthOf(date) === month);
+    const inMonth = [...this._valueDates(), today()].find((date) => monthOf(date) === month);
     if (inMonth) return inMonth;
     const day = this._focus ? Math.min(Number(this._focus.slice(8)), daysInMonth(month)) : 1;
-    return `${month}-${String(day).padStart(2, '0')}`;
+    const date = `${month}-${String(day).padStart(2, '0')}`;
+    const allowed = clamp(date, this._lo, this._hi);
+    return monthOf(allowed) === month ? allowed : date;
   }
 
   /** Timer that draws the calendar again when the day changes. */
@@ -250,23 +313,36 @@ export class Calendar extends LuxenElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    this._scheduleMidnight();
+    this._refreshToday();
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     clearTimeout(this._midnight);
+    document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    this._cancelPending();
   }
+
+  /** The day may have changed while the calendar was out of the page, or the computer asleep: timers stop then. */
+  private _refreshToday() {
+    this.requestUpdate();
+    this._scheduleMidnight();
+  }
+
+  private _onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') this._refreshToday();
+  };
 
   /** Today's ring and the bounds of `disable-past` and `disable-future` move to the new day at local midnight. */
   private _scheduleMidnight() {
     clearTimeout(this._midnight);
     const now = Temporal.Now.zonedDateTimeISO();
     const next = now.toPlainDate().add({ days: 1 }).toZonedDateTime(now.timeZoneId);
-    this._midnight = setTimeout(() => {
-      this.requestUpdate();
-      this._scheduleMidnight();
-    }, next.epochMilliseconds - now.epochMilliseconds);
+    this._midnight = setTimeout(
+      () => this._refreshToday(),
+      next.epochMilliseconds - now.epochMilliseconds,
+    );
   }
 
   // ─── state helpers ───────────────────────────────────────────────
@@ -351,8 +427,7 @@ export class Calendar extends LuxenElement {
       return;
     }
     const [start, end] = this._pending <= date ? [this._pending, date] : [date, this._pending];
-    this._pending = '';
-    this._hover = '';
+    this._cancelPending();
     this._commit(`${start}/${end}`);
   }
 
@@ -409,6 +484,8 @@ export class Calendar extends LuxenElement {
     if (view === 'months') {
       const month = this._page * 12 + (index % 12);
       this._cursor = Math.min(Math.max(month, this._minMonth), this._maxMonth);
+      // The month in view may be out of the limits: show the year of the tab stop.
+      this._page = Math.floor(this._cursor / 12);
     } else {
       const [lo, hi] = this._yearBounds();
       this._cursor = Math.min(Math.max(this._page, lo), hi);
@@ -420,7 +497,9 @@ export class Calendar extends LuxenElement {
   private _step(direction: -1 | 1) {
     if (!this._canStep(direction)) return;
     if (this._view === 'days') {
-      this._goToMonth(monthFromIndex(monthIndex(this.month) + direction));
+      // From a month out of the limits, straight to the closest one that has days to pick.
+      const index = monthIndex(this.month) + direction;
+      this._goToMonth(monthFromIndex(Math.min(Math.max(index, this._minMonth), this._maxMonth)));
     } else {
       this._page += direction;
       this._cursor = Math.min(
@@ -449,8 +528,7 @@ export class Calendar extends LuxenElement {
   private _onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
     if (this._pending) {
-      this._pending = '';
-      this._hover = '';
+      this._cancelPending();
     } else if (this._view !== 'days') {
       const inGrid = event.composedPath().some((node) => node instanceof HTMLTableElement);
       this._view = 'days';
@@ -463,10 +541,34 @@ export class Calendar extends LuxenElement {
     event.stopPropagation();
   };
 
+  /** The cell that has focus takes the tab stop, even when a screen reader or a press moved focus there. */
+  private _syncTabStop = (event: Event) => {
+    const cell = (event.target as Element).closest('td');
+    if (cell?.dataset.date) this._focus = cell.dataset.date;
+    if (cell?.dataset.item) this._cursor = Number(cell.dataset.item);
+  };
+
+  /** The preview ends with the pointer or the focus that drew it. */
+  private _endPreview = () => {
+    this._hover = '';
+  };
+
+  private _onGridFocusout = (event: FocusEvent) => {
+    // A render that removes the focused cell also takes focus out: `_focusGrid` puts it back.
+    if (this._rendering) return;
+    // The user switched to another window: the cell stays the active element, and gets focus back.
+    if (this.shadowRoot?.activeElement === event.target) return;
+    const table = event.currentTarget as HTMLElement;
+    if (!table.contains(event.relatedTarget as Node | null)) this._endPreview();
+  };
+
   private _onGridKeydown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    this._syncTabStop(event);
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      // One press, one pick: a key held down would pick both ends of a range.
+      if (event.repeat) return;
       if (this._view === 'days') this._pickDay(this._focus);
       else if (this._view === 'months') this._pickMonth(this._cursor);
       else this._pickYear(this._cursor);
@@ -484,7 +586,7 @@ export class Calendar extends LuxenElement {
   private _moveDay(event: KeyboardEvent): boolean {
     const rtl = this._isRtl();
     const date = this._focus;
-    const first = firstDayOfWeek(this._localize.lang());
+    const first = firstDayOfWeek(this._lang);
     const column = (weekday(date) - first + 7) % 7;
     let next: string;
     switch (event.key) {
@@ -597,12 +699,7 @@ export class Calendar extends LuxenElement {
 
   /** Whether the language writes the year before the month ("2026년 12월"). */
   private _yearFirst(lang: string): boolean {
-    let parts: Intl.DateTimeFormatPart[];
-    try {
-      parts = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).formatToParts(0);
-    } catch {
-      return false;
-    }
+    const parts = dateTimeFormat(lang, { month: 'long', year: 'numeric' }).formatToParts(0);
     const at = (type: string) => parts.findIndex((part) => part.type === type);
     return at('year') < at('month');
   }
@@ -626,7 +723,7 @@ export class Calendar extends LuxenElement {
   }
 
   override render() {
-    const lang = this._localize.lang();
+    const lang = this._lang;
     const term = this._localize;
     const heading = this._heading(lang);
     const days = this._view === 'days';
@@ -650,6 +747,8 @@ export class Calendar extends LuxenElement {
     return html`
       <div
         class="calendar"
+        role=${this.label ? 'group' : nothing}
+        aria-label=${this.label || nothing}
         @keydown=${this._onKeydown}
       >
         <div class="header">
@@ -686,7 +785,7 @@ export class Calendar extends LuxenElement {
 
   /** What the next click picks, read after the month: the end of a pending range, or the end to set. */
   private _prompt() {
-    if (this._pending || (this._oneEnd && this.rangeEnd === 'end')) {
+    if (this._pending || (this._oneEnd && this.activeEnd === 'end')) {
       return html`. ${this._localize.term('chooseEndDate')}`;
     }
     return this._oneEnd ? html`. ${this._localize.term('chooseStartDate')}` : nothing;
@@ -743,9 +842,9 @@ export class Calendar extends LuxenElement {
         aria-label=${this._heading(lang)}
         aria-multiselectable=${this._range ? 'true' : nothing}
         @keydown=${this._onGridKeydown}
-        @pointerleave=${() => {
-          if (this._previewing) this._hover = '';
-        }}
+        @focusin=${this._syncTabStop}
+        @focusout=${this._onGridFocusout}
+        @pointerleave=${this._endPreview}
       >
         <thead>
           <tr>
@@ -803,7 +902,6 @@ export class Calendar extends LuxenElement {
                       ?data-band=${inBand && lo !== hi}
                       ?data-start=${inBand && date === lo && lo !== hi}
                       ?data-end=${inBand && date === hi && lo !== hi}
-                      ?data-preview=${this._previewing}
                       ?data-outside=${monthOf(date) !== this.month}
                       @click=${() => this._pickDay(date)}
                       @pointerenter=${() => {
@@ -880,6 +978,7 @@ export class Calendar extends LuxenElement {
           class="zoomed"
           aria-label=${this._heading(lang)}
           @keydown=${this._onGridKeydown}
+          @focusin=${this._syncTabStop}
         >
           <tbody>
             ${rows.map(
@@ -903,6 +1002,7 @@ export class Calendar extends LuxenElement {
                         aria-selected=${selected ? 'true' : 'false'}
                         aria-current=${current ? 'date' : nothing}
                         aria-disabled=${disabled ? 'true' : nothing}
+                        data-item=${item}
                         aria-label=${months ? capitalize(long.format(time), lang) : nothing}
                         @click=${() => (months ? this._pickMonth(item) : this._pickYear(item))}
                       >

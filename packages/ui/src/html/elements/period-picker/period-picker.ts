@@ -1268,7 +1268,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     return staticHtml`<${calendarTag}
       class="calendar"
       selection="range"
-      range-end=${this._activeEnd}
+      active-end=${this._activeEnd}
       lang=${lang}
       .value=${live(draft)}
       .month=${month}

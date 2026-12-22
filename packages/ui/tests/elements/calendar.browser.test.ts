@@ -95,6 +95,8 @@ describe('A user picks a single date', () => {
     const event = await changed;
     expect(event).toBeInstanceOf(CalendarChangeEvent);
     expect((event as CalendarChangeEvent).value).toBe('2026-12-01');
+    expect((event as CalendarChangeEvent).start).toBe('2026-12-01');
+    expect((event as CalendarChangeEvent).end).toBe('2026-12-01');
     expect(el().value).toBe('2026-12-01');
     expect(el().getAttribute('value')).toBe('2026-12-01');
   });
@@ -133,6 +135,37 @@ describe('A user picks a single date', () => {
     await userEvent.click(day('Tuesday, 1 December 2026').element());
     await settle();
     expect(order).toEqual(['change', 'select']);
+  });
+});
+
+describe('A script changes the value', () => {
+  it('moves the Tab stop to the new date', async () => {
+    await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
+    el().value = '2026-12-24';
+    await settle();
+    await tabInto(host); // previous
+    await userEvent.tab(); // month
+    await userEvent.tab(); // year
+    await userEvent.tab(); // next
+    await userEvent.tab(); // grid
+    expect(focusedName()).toBe('Thursday, 24 December 2026');
+  });
+
+  it('leaves the day a user is on alone', async () => {
+    await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
+    await userEvent.click(day('Thursday, 17 December 2026').element());
+    await userEvent.keyboard('{ArrowRight}');
+    el().value = '2026-12-24';
+    await settle();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(focusedName()).toBe('Saturday, 19 December 2026');
+  });
+
+  it('empties the selection when the value attribute is removed', async () => {
+    await mount(`<l-calendar selection="range" value="2026-12-01/2026-12-05"></l-calendar>`);
+    el().removeAttribute('value');
+    await settle();
+    expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(0);
   });
 });
 
@@ -302,6 +335,37 @@ describe('A user picks a range with two clicks', () => {
     await settle();
     expect(el().value).toBe('2026-12-10/2026-12-17');
     expect(changes.map((e) => e.value)).toEqual(['2026-12-10/2026-12-17']);
+    expect(changes.map((e) => [e.start, e.end])).toEqual([['2026-12-10', '2026-12-17']]);
+  });
+
+  it('asks for the end date after the first click', async () => {
+    await mount(RANGE);
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    await settle();
+    expect(el().shadowRoot!.querySelector('[aria-live]')!.textContent).toContain(
+      'Choose the end date',
+    );
+  });
+
+  it('drops the first click when a script sets another range', async () => {
+    await mount(RANGE);
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    el().value = '2026-12-20/2026-12-22';
+    await settle();
+    expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(3);
+    // The next click starts a range: it does not end the old one.
+    await userEvent.click(day('Tuesday, 15 December 2026').element());
+    await settle();
+    expect(el().value).toBe('2026-12-20/2026-12-22');
+  });
+
+  it('drops the first click when the calendar leaves the page', async () => {
+    const cal = await mount(RANGE);
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    cal.remove();
+    host.append(cal);
+    await settle();
+    expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(5);
   });
 
   it('fires select on the second click only, even when the range is unchanged', async () => {
@@ -392,7 +456,7 @@ describe('A user picks a range with two clicks', () => {
 
 describe('A user sets one end of a range', () => {
   const ONE_END = (end: string) =>
-    `<l-calendar selection="range" range-end="${end}" value="2026-12-07/2026-12-11"></l-calendar>`;
+    `<l-calendar selection="range" active-end="${end}" value="2026-12-07/2026-12-11"></l-calendar>`;
   const band = () =>
     Array.from(el().shadowRoot!.querySelectorAll('td[data-band]')).map((td) =>
       td.getAttribute('data-date'),
@@ -423,7 +487,7 @@ describe('A user sets one end of a range', () => {
     await settle();
     expect(el().value).toBe('2026-12-17/2026-12-17');
 
-    el().rangeEnd = 'end';
+    el().activeEnd = 'end';
     await settle();
     await userEvent.click(day('Thursday, 10 December 2026').element());
     await settle();
@@ -431,7 +495,7 @@ describe('A user sets one end of a range', () => {
   });
 
   it('selects the day alone when there is no range yet', async () => {
-    await mount(`<l-calendar selection="range" range-end="end" month="2026-12"></l-calendar>`);
+    await mount(`<l-calendar selection="range" active-end="end" month="2026-12"></l-calendar>`);
     await userEvent.click(day('Thursday, 10 December 2026').element());
     await settle();
     expect(el().value).toBe('2026-12-10/2026-12-10');
@@ -454,10 +518,26 @@ describe('A user sets one end of a range', () => {
     expect(page.getByRole('gridcell', { selected: true }).elements()).toHaveLength(5);
   });
 
+  it('stops previewing when the focus leaves the grid', async () => {
+    await mount(`${ONE_END('end')}<button>After</button>`);
+    await tabInto(host); // previous
+    await userEvent.tab(); // month
+    await userEvent.tab(); // year
+    await userEvent.tab(); // next
+    await userEvent.tab(); // grid, on the end of the range
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    await settle();
+    expect(band()).toHaveLength(7);
+    await userEvent.tab();
+    await settle();
+    expect(document.activeElement?.textContent).toBe('After');
+    expect(band()).toHaveLength(5);
+  });
+
   it('says which end the next click sets', async () => {
     await mount(ONE_END('start'));
     expect(prompt()).toContain('Choose the start date');
-    el().rangeEnd = 'end';
+    el().activeEnd = 'end';
     await settle();
     expect(prompt()).toContain('Choose the end date');
   });
@@ -468,6 +548,28 @@ describe('A user sets one end of a range', () => {
 // ---------------------------------------------------------------------------
 
 describe('Limits keep some days out of reach', () => {
+  it('opens on the month of max when max is past', async () => {
+    await mount(`<l-calendar max="2020-06-15"></l-calendar>`);
+    expect(heading()).toBe('June 2020');
+  });
+
+  it('opens on the month of min when min is to come', async () => {
+    await mount(`<l-calendar min="2098-06-15"></l-calendar>`);
+    expect(heading()).toBe('June 2098');
+  });
+
+  it('comes back to the limits in one step from a month out of them', async () => {
+    await mount(`<l-calendar month="2026-12" max="2020-06-15"></l-calendar>`);
+    await userEvent.click(monthButton().element());
+    await settle();
+    expect(heading()).toBe('2020');
+    await userEvent.click(monthButton().element());
+    await settle();
+    await userEvent.click(button('Previous month').element());
+    await settle();
+    expect(heading()).toBe('June 2020');
+  });
+
   it('disables the days before min and after max', async () => {
     await mount(`<l-calendar value="2026-12-17" min="2026-12-05" max="2026-12-20"></l-calendar>`);
     expect(day('Friday, 4 December 2026', { disabled: true }).elements()).toHaveLength(1);
@@ -567,6 +669,16 @@ describe('Limits keep some days out of reach', () => {
       expect(isOff(date)).toBeNull();
     });
 
+    it('shows the new day when the calendar comes back to the page later', async () => {
+      const cal = await mount(`<l-calendar month="2026-12"></l-calendar>`);
+      cal.remove();
+      vi.spyOn(Temporal.Now, 'plainDateISO').mockReturnValue(Temporal.PlainDate.from('2026-12-09'));
+      host.append(cal);
+      await settle();
+      const current = el().shadowRoot!.querySelector('[aria-current="date"]')!;
+      expect(current.getAttribute('data-date')).toBe('2026-12-09');
+    });
+
     it('stops the next button at the current month with disable-future', async () => {
       await mount(`<l-calendar disable-future></l-calendar>`);
       expect(button('Next month').element().getAttribute('aria-disabled')).toBe('true');
@@ -632,6 +744,23 @@ describe('The week follows the language', () => {
     await mount(`<l-calendar value="2026-12-17"></l-calendar>`, 'th-TH');
     // The Thai locale counts years in the Buddhist era: 2026 is 2569.
     expect(heading()).toContain('2569');
+  });
+
+  it('numbers a Gregorian month from 1 in a language that counts other months', async () => {
+    await mount(`<l-calendar value="2026-12-17"></l-calendar>`, 'fa-IR');
+    const days = Array.from(el().shadowRoot!.querySelectorAll('td[data-date]')).map((td) =>
+      td.textContent.trim(),
+    );
+    const digits = new Intl.NumberFormat('fa-IR');
+    expect(days).toEqual(Array.from({ length: 31 }, (_, i) => digits.format(i + 1)));
+    // The month and year buttons read in the same order as the name of the grid.
+    const titles = Array.from(el().shadowRoot!.querySelectorAll('.title'));
+    expect(titles.map((title) => title.textContent.trim()).join(' ')).toBe(heading());
+  });
+
+  it('falls back to English when the language tag is not valid', async () => {
+    await mount(`<l-calendar value="2026-12-17"></l-calendar>`, 'en_US');
+    expect(heading()).toBe('December 2026');
   });
 });
 
@@ -756,6 +885,16 @@ describe('Accessibility', () => {
       ).toBe('true');
     });
 
+    it('groups the buttons and the grid under label (WCAG 1.3.1)', async () => {
+      await mount(`<l-calendar label="Delivery date" value="2026-12-17"></l-calendar>`);
+      const group = page.getByRole('group', { name: 'Delivery date' });
+      expect(group.elements()).toHaveLength(1);
+      expect(group.getByRole('grid', { name: 'December 2026' }).elements()).toHaveLength(1);
+      el().label = '';
+      await settle();
+      expect(page.getByRole('group').elements()).toHaveLength(0);
+    });
+
     it('names the header buttons, and says what the month and year buttons open', async () => {
       await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
       expect(button('Previous month').elements()).toHaveLength(1);
@@ -835,6 +974,24 @@ describe('Accessibility', () => {
       expect(el().value).toBe('2026-12-19');
     });
 
+    it('picks once when Enter is held down', async () => {
+      await mount(`<l-calendar selection="range" value="2026-12-01/2026-12-05"></l-calendar>`);
+      await userEvent.click(day('Thursday, 10 December 2026').element());
+      await userEvent.keyboard('{Escape}{ArrowRight}{Enter>3/}');
+      await settle();
+      // Only the start is picked: the range waits for its end.
+      expect(el().value).toBe('2026-12-01/2026-12-05');
+      expect(day('Friday, 11 December 2026', { selected: true }).elements()).toHaveLength(1);
+    });
+
+    it('picks the day that has focus, however it got there', async () => {
+      await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
+      // A screen reader moves focus by script, without a key the grid could see.
+      (day('Thursday, 24 December 2026').element() as HTMLElement).focus();
+      await userEvent.keyboard('{Enter}');
+      expect(el().value).toBe('2026-12-24');
+    });
+
     it('picks a range from the keyboard, with a preview on the focused day', async () => {
       await mount(`<l-calendar selection="range"></l-calendar>`);
       el().month = '2026-12';
@@ -845,6 +1002,16 @@ describe('Accessibility', () => {
       expect(el().shadowRoot!.querySelectorAll('td[data-band]')).toHaveLength(3);
       await userEvent.keyboard('{Enter}');
       expect(el().value).toBe('2026-12-10/2026-12-12');
+    });
+
+    it('keeps the preview when a key moves to another month', async () => {
+      await mount(`<l-calendar selection="range" month="2026-12"></l-calendar>`);
+      await userEvent.click(day('Tuesday, 1 December 2026').element());
+      await userEvent.keyboard('{ArrowLeft}');
+      await settle();
+      expect(focusedName()).toBe('Monday, 30 November 2026');
+      const band = Array.from(el().shadowRoot!.querySelectorAll('td[data-band]'));
+      expect(band.map((td) => td.getAttribute('data-date'))).toEqual(['2026-11-30']);
     });
 
     it('does not move past min or max', async () => {

@@ -102,6 +102,34 @@ describe('Keyboard focus is visible', () => {
   });
 });
 
+describe('Small cells', () => {
+  for (const lang of ['en-GB', 'fr', 'de', 'el', 'hu', 'es']) {
+    it(`keep the month and the year between the arrows, in ${lang}`, async () => {
+      const cal = await mount(
+        `<l-calendar month="2026-09" style="--cell-size: 2rem"></l-calendar>`,
+      );
+      host.lang = lang;
+      cal.requestUpdate();
+      await cal.updateComplete;
+      const box = (selector: string) =>
+        cal.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+      expect(box('.title:first-child').left).toBeGreaterThanOrEqual(box('.prev').right);
+      expect(box('.title:last-child').right).toBeLessThanOrEqual(box('.next').left);
+    });
+  }
+});
+
+describe('A narrow container', () => {
+  it('shrinks the columns instead of overflowing at 320px (WCAG 1.4.10)', async () => {
+    const cal = await mount(
+      `<div style="inline-size: 288px"><l-calendar value="2026-12-17" with-week-numbers></l-calendar></div>`,
+    );
+    expect(cal.getBoundingClientRect().width).toBeLessThanOrEqual(288);
+    const cell = cal.shadowRoot!.querySelector('td[data-date]')!.getBoundingClientRect();
+    expect(cell.width).toBeGreaterThanOrEqual(24);
+  });
+});
+
 describe('Week numbers', () => {
   it('add their column without shrinking the days', async () => {
     const cal = await mount(`<l-calendar value="2026-12-17" with-week-numbers></l-calendar>`);
@@ -233,7 +261,78 @@ describe('The selected day stays readable', () => {
   });
 });
 
+describe('Days of other months stay readable', () => {
+  const textContrast = (el: Calendar, date: string) => {
+    const cell = el.shadowRoot!.querySelector<HTMLElement>(`td[data-date="${date}"]`)!;
+    const day = cell.querySelector<HTMLElement>('.day')!;
+    // The page, then the band, then the fill of the day, painted one over the other.
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--l-color-surface)';
+    host.append(probe);
+    ctx.clearRect(0, 0, 1, 1);
+    for (const color of [
+      getComputedStyle(probe).color,
+      getComputedStyle(cell).backgroundColor,
+      getComputedStyle(day).backgroundColor,
+    ]) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+    }
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return contrast(parse(getComputedStyle(day).color), [r, g, b, 1]);
+  };
+
+  for (const scheme of ['light', 'dark'] as const) {
+    it(`keep 4.5:1 inside a range, on its end and under the pointer, ${scheme} (WCAG 1.4.3)`, async () => {
+      const el = await mount(
+        `<l-calendar selection="range" month="2026-12" value="2026-12-07/2027-01-05" with-outside-days></l-calendar>`,
+        scheme,
+      );
+      expect(textContrast(el, '2027-01-03')).toBeGreaterThanOrEqual(4.5);
+      expect(textContrast(el, '2027-01-05')).toBeGreaterThanOrEqual(4.5);
+      await userEvent.hover(el.shadowRoot!.querySelector('td[data-date="2026-11-30"]'));
+      expect(textContrast(el, '2026-11-30')).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
+describe('The dot of a marked day', () => {
+  for (const dir of ['ltr', 'rtl']) {
+    it(`sits under the middle of the number, ${dir}`, async () => {
+      const el = await mount(`<l-calendar value="2026-12-17" marks="2026-12-04"></l-calendar>`);
+      host.dir = dir;
+      const day = dayOf(el, '2026-12-04');
+      const dot = getComputedStyle(day, '::after');
+      const left = parseFloat(dot.left) + parseFloat(dot.marginLeft);
+      expect(dot.translate).toBe('none');
+      expect(left + parseFloat(dot.width) / 2).toBeCloseTo(day.clientWidth / 2, 0);
+    });
+  }
+});
+
 describe('Forced colors', () => {
+  it('draws a dashed system border on the days inside a range', async () => {
+    const el = await mount(
+      `<l-calendar selection="range" value="2026-12-08/2026-12-17"></l-calendar>`,
+    );
+    await emulateForcedColors(true);
+    const style = getComputedStyle(dayOf(el, '2026-12-10'));
+    const probe = document.createElement('i');
+    probe.style.color = 'Highlight';
+    host.append(probe);
+    expect(style.borderTopStyle).toBe('dashed');
+    expect(style.borderTopColor).toBe(getComputedStyle(probe).color);
+  });
+
+  it('draws the dot of a selected day in the color of its number', async () => {
+    const el = await mount(
+      `<l-calendar value="2026-12-17" marks="2026-12-17" style="--selected-text-color: lime"></l-calendar>`,
+    );
+    await emulateForcedColors(true);
+    const day = dayOf(el, '2026-12-17');
+    expect(getComputedStyle(day, '::after').backgroundColor).toBe(getComputedStyle(day).color);
+  });
+
   it('fills the selected day with the system highlight', async () => {
     const el = await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
     await emulateForcedColors(true);
