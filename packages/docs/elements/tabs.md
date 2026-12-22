@@ -22,6 +22,8 @@ import tabsHiddenUntilFound from '../.vitepress/examples/tabs/TabsHiddenUntilFou
 
 Switches between panels of content, one at a time.
 
+For links to the sections of a page, or between related pages, use [`l-tab-nav`](/elements/tab-nav).
+
 <ElementSpec element="tabs" />
 
 ## Options
