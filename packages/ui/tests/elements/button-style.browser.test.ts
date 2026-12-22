@@ -192,6 +192,45 @@ describe('A button shares the edge of the field beside it', () => {
   });
 });
 
+describe('A button tells its states apart', () => {
+  it.each(SCHEMES)(
+    'is lighter under the pointer than once pressed — %s',
+    async (scheme: Scheme) => {
+      mount(
+        `<button class="l-button">Bold</button>
+       <button class="l-button" aria-pressed="true">Italic</button>`,
+        scheme,
+      );
+      const [button, pressed] = host.querySelectorAll('button');
+      for (const el of [button, pressed]) stopFade(el);
+      const fill = (el: Element) => parse(getComputedStyle(el).backgroundColor);
+      const rest = fill(button);
+      await userEvent.hover(button);
+      expect(button.matches(':hover')).toBe(true);
+      expect(contrast(fill(button), rest)).toBeGreaterThan(1.05);
+      expect(contrast(fill(pressed), fill(button))).toBeGreaterThan(1.05);
+    },
+  );
+});
+
+describe('Buttons in a line of text share one center', () => {
+  it('lines up text and icon-only buttons, at every size', () => {
+    mount(`<p>
+      <button class="l-button">Export</button>
+      <button class="l-button" data-icon-only aria-label="Add">
+        <svg width="1em" height="1em" viewBox="0 0 1 1"></svg>
+      </button>
+      <button class="l-button" data-size="sm">Filter</button>
+    </p>`);
+    const [first, ...others] = [...host.querySelectorAll('button')].map((el) => {
+      const box = el.getBoundingClientRect();
+      return box.top + box.height / 2;
+    });
+    // Browsers snap boxes to the pixel.
+    for (const center of others) expect(Math.abs(center - first)).toBeLessThanOrEqual(0.5);
+  });
+});
+
 describe('A button that cannot be used looks it', () => {
   it.each(['disabled', 'aria-disabled="true"'])('dims a button with %s', (attribute: string) => {
     mount(`<button class="l-button" ${attribute}>Save</button>`);
