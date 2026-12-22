@@ -1,12 +1,24 @@
 :host {
   --background-color: var(--l-tooltip-background-color);
   --border-radius: 4px;
-  --max-width: 180px;
+  --max-width: 11.25rem;
   --arrow-size: 6px;
   --show-duration: 150ms;
   --hide-duration: 100ms;
 
   display: contents;
+  /* The bubble is drawn away from its place in the page, so the text styles
+     around that place (a table header, a `nowrap` cell, an uppercase label)
+     don't belong in it. On the host, where a page rule still wins. */
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  white-space: normal;
+  word-spacing: normal;
 }
 
 [popover] {
@@ -48,6 +60,12 @@
   pointer-events: none;
 }
 
+/* Shown by hover, the bubble takes the pointer: otherwise the trigger it covers
+   would, and open its own tooltip while this one is being read (WCAG 1.4.13). */
+[data-hoverable] {
+  pointer-events: auto;
+}
+
 /* Primary path: native, guaranteed-contrast black/white. @supports (not
  * declaration order) is required — the value contains var(), so a non-supporting
  * browser treats contrast-color() as invalid-at-computed-value-time and resets to
@@ -65,4 +83,32 @@ i {
   height: var(--arrow-size);
   background: var(--background-color);
   transform: rotate(45deg);
+}
+
+/* Forced colors paint the bubble like the page behind it: draw its outline. The
+   arrow is a square turned by 45°, so only its two outer edges get one. */
+@media (forced-colors: active) {
+  [popover] {
+    border: 1px solid CanvasText;
+  }
+
+  i {
+    border: 0 solid CanvasText;
+  }
+
+  [data-side='top'] i {
+    border-width: 0 1px 1px 0;
+  }
+
+  [data-side='bottom'] i {
+    border-width: 1px 0 0 1px;
+  }
+
+  [data-side='left'] i {
+    border-width: 1px 1px 0 0;
+  }
+
+  [data-side='right'] i {
+    border-width: 0 0 1px 1px;
+  }
 }

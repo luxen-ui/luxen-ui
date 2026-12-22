@@ -10,6 +10,9 @@ import tooltipClick from '../.vitepress/examples/tooltip/TooltipClick.html?raw'
 import tooltipDelay from '../.vitepress/examples/tooltip/TooltipDelay.html?raw'
 import tooltipColor from '../.vitepress/examples/tooltip/TooltipColor.html?raw'
 import tooltipButtonGroup from '../.vitepress/examples/tooltip/TooltipButtonGroup.html?raw'
+import tooltipShortcut from '../.vitepress/examples/tooltip/TooltipShortcut.html?raw'
+import tooltipUnavailable from '../.vitepress/examples/tooltip/TooltipUnavailable.html?raw'
+import tooltipTruncated from '../.vitepress/examples/tooltip/TooltipTruncated.html?raw'
 </script>
 
 # Tooltip <Badge type="tip">&lt;l-tooltip&gt;</Badge>
@@ -39,9 +42,16 @@ Set `placement` to `top`, `right`, `bottom` or `left`, plus `-start` or `-end` i
 
 ### Trigger
 
-Set `trigger` to control activation: `hover focus` (default), `click`, `hover`, `focus`, `manual`.
+Set `trigger` to one or more modes, separated by a space. Default is `hover focus`.
 
-At most one `hover`/`focus`/`click` tooltip is visible at a time — opening one dismisses the previous. `manual` tooltips opt out: several can stay open together and are never dismissed by other tooltips.
+| Mode     | Shows                                                   | Use it for                                    |
+| -------- | ------------------------------------------------------- | --------------------------------------------- |
+| `hover`  | under the pointer, or on a long press on a touch screen | any control, with `focus`                     |
+| `focus`  | on keyboard focus                                       | any control, with `hover`                     |
+| `click`  | on a click, until a click elsewhere                     | an info button, which then works with a tap   |
+| `manual` | when you set `open` or call `show()`                    | a guided tour: several can stay open together |
+
+Except in `manual` mode, opening a tooltip hides the previous one.
 
 <ComponentWrapper :html="tooltipClick" />
 
@@ -55,7 +65,7 @@ At most one `hover`/`focus`/`click` tooltip is visible at a time — opening one
 Set a delay in milliseconds. It applies to `hover` only; focus always shows immediately.
 
 - `show-delay`: the pointer must dwell before the tooltip shows. It filters out tooltips for controls the pointer merely passes over (toolbars, table action columns, dense grids).
-- `hide-delay`: bridges a brief exit-and-return without flicker.
+- `hide-delay`: how long the tooltip stays once the pointer has left, so a brief exit doesn’t make it flicker.
 
 <ComponentWrapper :html="tooltipDelay" />
 
@@ -77,7 +87,7 @@ Add `without-arrow` to hide the directional arrow.
 
 ### Custom color
 
-Set `--background-color` to a base color. Text color is auto-derived from its luminance for readable contrast.
+Set `--background-color` to any color: the text turns black or white, whichever is easier to read.
 
 <ComponentWrapper :html="tooltipColor" />
 
@@ -92,13 +102,44 @@ Set `--background-color` to a base color. Text color is auto-derived from its lu
 
 Give each icon button its own tooltip and a `show-delay`: sweeping across the group then opens only the tooltip of the control the pointer rests on.
 
-Keep an `aria-label` on each button: the tooltip supplements the accessible name, it doesn't replace it.
-
 <ComponentWrapper :html="tooltipButtonGroup" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/tooltip/TooltipButtonGroup.html [HTML]
+:::
+
+### Keyboard shortcut
+
+Show the keys of an action with [`<l-kbd>`](/elements/kbd), next to the text.
+
+<ComponentWrapper :html="tooltipShortcut" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tooltip/TooltipShortcut.html [HTML]
+:::
+
+### Unavailable action
+
+Say why a button can’t be used. Set `aria-disabled="true"` rather than `disabled`, which a keyboard user can’t reach.
+
+<ComponentWrapper :html="tooltipUnavailable" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tooltip/TooltipUnavailable.html [HTML]
+:::
+
+### Truncated text
+
+Give the whole text of a link that is cut short.
+
+<ComponentWrapper :html="tooltipTruncated" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tooltip/TooltipTruncated.html [HTML]
 :::
 
 ## Accessibility
@@ -109,18 +150,19 @@ Follows the [APG tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolt
 
 <AccessibilityTable :data="[
   { Check: 'Tooltip role exposed', Description: 'The bubble has `role=&quot;tooltip&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Tooltip text describes the trigger', Description: 'While the tooltip is open, the trigger’s `aria-describedby` names the `<l-tooltip>`, which gets an `id` if it has none', Note: 'A description is read after the name of the control and never replaces it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'describedby' },
+  { Check: 'Tooltip text describes the trigger', Description: 'While the tooltip is open, the trigger’s `aria-describedby` names the `<l-tooltip>`, which gets an `id` if it has none. When `for` names a wrapper, the focused control inside it gets the attribute', Note: 'A description is read after the name of the control and never replaces it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'describedby' },
   { Check: 'Focus stays on the trigger', Description: 'The bubble never takes focus and is not a `Tab` stop', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
-  { Check: 'Shows on keyboard focus', Description: 'As soon as the trigger takes keyboard focus (`:focus-visible`), without waiting for `show-delay`; it hides when focus leaves', Note: 'A mouse click also focuses the trigger, but the pointer already drives the tooltip: the click does not show it a second time', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
+  { Check: 'Shows on keyboard focus', Description: 'As soon as the trigger takes keyboard focus (`:focus-visible`), without waiting for `show-delay`; it hides when focus leaves, unless the pointer is still on it. It always hides when focus goes into a menu or dialog the trigger opens', Note: 'A mouse click also focuses the trigger, but the pointer already drives the tooltip: the click does not show it a second time', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
   { Check: '`Escape` hides the tooltip', Description: 'Wherever focus is, and without moving it', Note: 'Except with `trigger=&quot;manual&quot;`, where the page opens and closes the tooltip itself', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)' },
-  { Check: 'Tooltip stays while hovered', Description: 'It stays while the pointer is on the trigger, on the bubble or travelling between the two; no timer hides it', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
+  { Check: 'Tooltip stays while hovered', Description: 'It stays while the pointer is on the trigger, on the bubble or travelling between the two, and while the trigger has keyboard focus; no timer hides it', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
   { Check: 'Text contrast passes', Description: 'The text is black or white, chosen from the luminance of `--background-color`', Note: 'A `--text-color` you set yourself replaces that choice', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Outline in forced colors', Description: 'Under `forced-colors: active`, the bubble and its arrow get a 1px border', Note: 'The system paints the bubble like the page behind it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Reduced motion respected', Description: 'The show and hide fades last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
   { Check: 'Name the trigger', Description: 'Give it visible text, or an `aria-label` when it holds only an icon', Note: 'The tooltip is a description added to the name: an icon button with a tooltip and no name is announced as “button”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Code: 'name' },
-  { Check: 'Put the tooltip on a focusable control', Description: 'A `<button>`, a link or a form field', Note: 'A `<span>`, an icon or a `disabled` button never takes focus, so a keyboard user never sees its tooltip', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
-  { Check: 'Don’t put links or buttons in a tooltip', Description: 'Use [`<l-popover>`](/elements/popover) for content that holds a control', Note: 'The bubble never takes focus and lets clicks through, so a control inside it cannot be reached', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Check: 'Don’t hide essential information in a tooltip', Description: 'Write what people need to complete the task in visible text', Note: 'A tooltip needs a pointer that hovers or a keyboard that focuses: a touch screen offers neither reliably' },
+  { Check: 'Put the tooltip on a focusable control', Description: 'A `<button>`, a link or a form field', Note: 'A `<span>`, an icon or a `disabled` button never takes focus, so a keyboard user never sees its tooltip. An element that keeps its control in a shadow root, such as `<l-select>`, shows the tooltip, but a screen reader does not read it: write that text next to the field', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
+  { Check: 'Don’t put links or buttons in a tooltip', Description: 'Use [`<l-popover>`](/elements/popover) for content that holds a control', Note: 'The bubble never takes focus and hides when focus leaves the trigger, so a control inside it cannot be reached with the keyboard', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Don’t hide essential information in a tooltip', Description: 'Write what people need to complete the task in visible text', Note: 'On a touch screen the tooltip needs a long press, which few people think of' },
 ]">
 
 <template #describedby>
@@ -136,8 +178,8 @@ The attribute is set once the tooltip is open and removed when it closes, which 
 [WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus) asks three things of content shown on hover or focus:
 
 - dismissible without moving the pointer or focus: `Escape` hides the tooltip;
-- hoverable: the pointer can move from the trigger onto the bubble, for instance to read it under a screen magnifier. A corridor between the two keeps it open on the way; a pointer that stops in it for 200ms hides the tooltip;
-- persistent: no timer hides it. It leaves when the pointer and focus have left, on `Escape`, or when another tooltip opens.
+- hoverable: the pointer can move from the trigger onto the bubble, for instance to read it under a screen magnifier. A corridor between the two keeps it open on the way; a pointer that stops in it hides the tooltip after 200ms, or after `hide-delay` if that is longer;
+- persistent: no timer hides it. It leaves when the pointer and focus have left, on `Escape`, when another tooltip opens, or when the trigger is removed from the page.
 
 </template>
 
@@ -161,7 +203,7 @@ The attribute is set once the tooltip is open and removed when it closes, which 
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Tab', Description: 'Moving focus to the trigger shows the tooltip; moving focus away hides it' },
+  { Key: 'Tab', Description: 'Moving focus to the trigger shows the tooltip; moving focus away hides it, unless the pointer is still on the trigger' },
   { Key: 'Escape', Description: 'Hides the tooltip without moving focus' },
 ]" />
 
