@@ -45,6 +45,10 @@ interface NumberInputEventMap {
  * ```
  *
  * @event change - Fired when the value changes. Bubbles. Properties: `value: number`.
+ * @event input - The inner `<input>`'s own event, which bubbles through the element: fired as the user types, on each
+ *   step from the buttons or from `increment()` / `decrement()` (as the browser's own spinner does), and when a typed
+ *   value out of range is brought back to `min` or `max`. A binding on the input (`v-model`, `onChange`) follows every
+ *   step. Bubbles. Not cancelable. Read the value from the input.
  *
  * @cssproperty --border-color - Edge color of the number input container (default and pill appearances) and of each button (rounded appearance). Defaults to `--l-color-border`.
  * @cssproperty --border-radius - Border radius of the number input container (default appearance). Defaults to `--radius-md`.
@@ -287,10 +291,26 @@ export class NumberInput extends LuxenElement {
 
   private _applyValue(val: number) {
     if (!this._input) return;
-    this._input.value = String(val);
+    this._writeValue(val);
     this._updateButtonStates();
     this._updateTrack();
     this.dispatchEvent(new NumberInputChangeEvent(val));
+  }
+
+  /**
+   * Set the field's value and, when that changes it, fire `input` on the field
+   * as the browser's own spinner does: a value set by script fires no event, so
+   * a binding on the input itself would keep the old one.
+   *
+   * Write `valueAsNumber`, never `value`: React shadows `value` on the input to
+   * note scripted writes, then skips `onChange` for a value it already noted.
+   */
+  private _writeValue(val: number) {
+    if (!this._input) return;
+    const previous = this._input.value;
+    this._input.valueAsNumber = val;
+    if (this._input.value === previous) return;
+    this._input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   }
 
   // --- Track ---
@@ -340,7 +360,7 @@ export class NumberInput extends LuxenElement {
 
     const { min, max } = this._getConstraints();
     const clamped = Math.min(Math.max(this._input.valueAsNumber, min), max);
-    this._input.value = String(clamped);
+    this._writeValue(clamped);
 
     this._skipTransition = true;
     this._updateButtonStates();

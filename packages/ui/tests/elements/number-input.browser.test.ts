@@ -196,6 +196,121 @@ describe('Clicking increment/decrement buttons changes the value and emits chang
 });
 
 // ---------------------------------------------------------------------------
+// Bindings on the native input (v-model, onInput, form libraries)
+// ---------------------------------------------------------------------------
+
+/**
+ * Record the value the field holds at each `input` it fires, and the value of
+ * each `change` the host fires (NaN for an untyped one).
+ */
+function recordEvents() {
+  const inputs: string[] = [];
+  const changes: number[] = [];
+  const input = innerInput();
+  input.addEventListener('input', () => inputs.push(input.value));
+  el().addEventListener('change', (e) =>
+    changes.push(e instanceof NumberInputChangeEvent ? e.value : NaN),
+  );
+  return { inputs, changes };
+}
+
+/**
+ * Bind to the field the way React's `onChange` does: it shadows `value` on the
+ * input to note every scripted write, then ignores an `input` event whose value
+ * it has already noted. Returns the values such a binding is told about.
+ */
+function bindTrackingWrites() {
+  const seen: string[] = [];
+  const input = innerInput();
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+  let noted = input.value;
+  Object.defineProperty(input, 'value', {
+    configurable: true,
+    get: () => native.get!.call(input) as string,
+    set: (value: string) => {
+      noted = value;
+      native.set!.call(input, value);
+    },
+  });
+  input.addEventListener('input', () => {
+    if (input.value === noted) return;
+    noted = input.value;
+    seen.push(noted);
+  });
+  return seen;
+}
+
+describe('A binding on the native input follows the buttons', () => {
+  it('sees an input event with the new value when "Increase value" is clicked', async () => {
+    await mount(NUMBER_INPUT);
+    const { inputs, changes } = recordEvents();
+    await userEvent.click(incrementBtn());
+    await settle();
+    expect(inputs).toEqual(['6']);
+    expect(changes).toEqual([6]);
+  });
+
+  it('sees an input event with the new value when "Decrease value" is clicked', async () => {
+    await mount(NUMBER_INPUT);
+    const { inputs, changes } = recordEvents();
+    await userEvent.click(decrementBtn());
+    await settle();
+    expect(inputs).toEqual(['4']);
+    expect(changes).toEqual([4]);
+  });
+
+  it('receives the input event from an ancestor, as it bubbles like the native spinner', async () => {
+    await mount(NUMBER_INPUT);
+    const input = waitForEvent(host, 'input');
+    await userEvent.click(incrementBtn());
+    expect((await input).target).toBe(innerInput());
+  });
+
+  it('sees an input event with the clamped value when a typed value out of range is committed', async () => {
+    await mount(NUMBER_INPUT);
+    await userEvent.clear(spinbutton());
+    await userEvent.type(spinbutton(), '15');
+    const { inputs, changes } = recordEvents();
+    await userEvent.tab();
+    await settle();
+    expect(innerInput().value).toBe('10');
+    expect(inputs).toEqual(['10']);
+    expect(changes).toEqual([10]);
+  });
+
+  it('reaches a binding that ignores values written by script, on a step', async () => {
+    await mount(NUMBER_INPUT);
+    const seen = bindTrackingWrites();
+    await userEvent.click(incrementBtn());
+    await userEvent.click(decrementBtn());
+    await settle();
+    expect(seen).toEqual(['6', '5']);
+  });
+
+  it('reaches a binding that ignores values written by script, on a clamped value', async () => {
+    await mount(NUMBER_INPUT);
+    await userEvent.clear(spinbutton());
+    await userEvent.type(spinbutton(), '15');
+    const seen = bindTrackingWrites();
+    await userEvent.tab();
+    await settle();
+    expect(seen).toEqual(['10']);
+  });
+
+  it('fires no extra input event when a typed value in range is committed', async () => {
+    await mount(NUMBER_INPUT);
+    await userEvent.clear(spinbutton());
+    await userEvent.type(spinbutton(), '7');
+    const { inputs, changes } = recordEvents();
+    await userEvent.tab();
+    await settle();
+    expect(innerInput().value).toBe('7');
+    expect(inputs).toEqual([]);
+    expect(changes).toEqual([7]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // NOTE on native ArrowUp/Down: the native <input type="number"> handles
 // ArrowUp/Down itself and emits a native `change` event — but that goes
 // through _onInputChange, not increment()/decrement(), and is not the element's
