@@ -13,7 +13,7 @@
    Structural selectors (not [role='…']) so the control is styled from plain
    light DOM — it is progressive, so it must look right before JS adds ARIA.
    The host is the flex track; its `<button>` children are the segments. JS
-   only enhances (roles, keyboard, and the sliding pill offsets).
+   only enhances (roles, keyboard, and the element behind the sliding pill).
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
@@ -23,9 +23,24 @@
     --_duration: 150ms;
     --_easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 
+    /* The ring marks the selected segment: the pill alone is 1.1:1 against the
+       track, and WCAG 1.4.11 asks for 3:1. The control border only reaches
+       2.1:1 on the dark track. */
+    --_ring-color: light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+
     display: inline-flex;
     position: relative;
+    box-sizing: border-box;
     align-items: stretch;
+    /* Keeps the anchor name below to this control. A safety net: only an anchor
+       inside the pill's containing block can be picked anyway. */
+    anchor-scope: --segment-selected;
+
+    /* Never wrap: scroll sideways, no scrollbar. */
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
     height: var(--_height);
     padding: var(--_pad);
     gap: var(--l-spacing-0_5);
@@ -38,28 +53,43 @@
        --l-color-divider that enclosed tabs use. */
     box-shadow: inset 0 0 0 1px var(--l-color-border);
 
-    /* Sliding pill behind the selected segment. Positioned by JS via
-       --_indicator-left / --_indicator-width (button offsetLeft / offsetWidth);
-       width 0 until JS runs, so it stays invisible in the no-JS fallback. */
-    &::before {
-      content: '';
-      position: absolute;
-      top: var(--_pad);
-      bottom: var(--_pad);
-      left: 0;
-      width: var(--_indicator-width, 0);
-      transform: translateX(var(--_indicator-left, 0));
-      background: var(--indicator-color, var(--l-color-surface));
-      border-radius: var(--l-radius-md);
-      box-shadow:
-        0 1px 3px 0 rgb(0 0 0 / 0.08),
-        0 1px 2px -1px rgb(0 0 0 / 0.08);
-      pointer-events: none;
-      will-change: transform, width;
-      transition:
-        transform var(--_duration) var(--_easing),
-        width var(--_duration) var(--_easing);
+    &::-webkit-scrollbar {
+      display: none;
     }
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   Pill
+   Anchored to the selected segment, it slides when `aria-checked` moves. The
+   host's ::before draws it until the script adds the span: Safari drops the
+   transition of an anchored pseudo-element some of the time.
+   https://bugs.webkit.org/show_bug.cgi?id=332060
+   With no selected segment, the fallbacks give an empty box.
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  l-segmented-control::before,
+  l-segmented-control > .l-segmented-control-indicator {
+    content: '';
+    position: absolute;
+    position-anchor: --segment-selected;
+    inset-inline: anchor(self-start, 0px) anchor(self-end, 100%);
+    inset-block: anchor(self-start, 0px) anchor(self-end, 100%);
+    background: var(--indicator-color, var(--l-color-surface));
+    border-radius: var(--l-radius-md);
+    box-shadow:
+      inset 0 0 0 1px var(--_ring-color),
+      0 1px 3px 0 rgb(0 0 0 / 0.08),
+      0 1px 2px -1px rgb(0 0 0 / 0.08);
+    pointer-events: none;
+    /* Firefox does not animate anchor() yet: the pill jumps there.
+       https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
+    transition: inset var(--_duration) var(--_easing);
+  }
+
+  l-segmented-control[role='radiogroup']::before {
+    content: none;
   }
 
   /*
@@ -89,6 +119,8 @@
   l-segmented-control button {
     position: relative;
     z-index: 1;
+    /* Never narrower than its label: a row too long for its container scrolls. */
+    flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -99,7 +131,11 @@
     border: none;
     background: none;
     border-radius: var(--l-radius-md);
-    color: var(--l-color-text-secondary);
+    /* On the dark track, the secondary text color is only 3.96:1 (WCAG 1.4.3). */
+    color: light-dark(
+      var(--l-color-text-secondary),
+      color-mix(in oklab, var(--l-color-text-secondary), var(--l-color-text-primary) 35%)
+    );
     font-family: inherit;
     font-size: var(--l-text-sm);
     font-weight: var(--l-font-weight-medium);
@@ -116,6 +152,7 @@
     }
 
     &[aria-checked='true'] {
+      anchor-name: --segment-selected;
       color: var(--l-color-text-primary);
     }
 
@@ -145,21 +182,25 @@
    JS also mirrors `aria-disabled` onto each segment, so the rule above covers
    the same ground once upgraded. No opacity fade — fading the group washed the
    surface pill into the track and hid which segment was selected. The pill
-   stays, minus its shadow, so the control reads flat but still answers "which
+   stays, minus its shadow and with a fainter ring, so the control reads flat but still answers "which
    one is on?".
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
   l-segmented-control:is([disabled], :disabled) {
-    pointer-events: none;
+    --_ring-color: var(--l-color-border);
 
-    &::before {
-      box-shadow: none;
+    cursor: not-allowed;
+
+    &::before,
+    & > .l-segmented-control-indicator {
+      box-shadow: inset 0 0 0 1px var(--_ring-color);
     }
   }
 
   l-segmented-control:is([disabled], :disabled) button {
-    cursor: not-allowed;
+    /* On the segments, not the control, which can still be scrolled. */
+    pointer-events: none;
     color: var(--l-color-text-disabled);
   }
 
@@ -174,11 +215,27 @@
   }
 
   l-segmented-control[full-width] button {
-    flex: 1;
+    flex: 1 0 0;
+    /* At least its label: a row too narrow scrolls instead of clipping it. */
+    min-inline-size: max-content;
+  }
+
+  /* No anchor positioning: a static mark on the selected segment. */
+  @supports not (anchor-name: --segment-selected) {
+    l-segmented-control::before,
+    l-segmented-control > .l-segmented-control-indicator {
+      display: none;
+    }
+
+    l-segmented-control button[aria-checked='true'] {
+      background: var(--indicator-color, var(--l-color-surface));
+      box-shadow: inset 0 0 0 1px var(--_ring-color);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    l-segmented-control::before {
+    l-segmented-control::before,
+    l-segmented-control > .l-segmented-control-indicator {
       transition-duration: 0ms;
     }
 
@@ -192,12 +249,25 @@
      written, so paint the pill and its label with the selection pair. Placed
      last: it has to outrank the whole-control disabled label color above. */
   @media (forced-colors: active) {
-    l-segmented-control::before {
+    l-segmented-control::before,
+    l-segmented-control > .l-segmented-control-indicator {
       background: Highlight;
     }
 
+    /* The browser greys a `disabled` button, not an `aria-disabled` one. */
+    l-segmented-control button[aria-disabled='true'] {
+      color: GrayText;
+    }
+
     l-segmented-control button[aria-checked='true'] {
+      /* Otherwise the browser paints a Canvas box behind the text, on top of
+         the pill, and the label cannot be read on it. */
+      forced-color-adjust: none;
       color: HighlightText;
+
+      &:focus-visible {
+        outline-color: HighlightText;
+      }
     }
   }
 }
