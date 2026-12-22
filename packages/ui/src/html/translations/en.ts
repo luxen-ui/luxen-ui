@@ -128,6 +128,8 @@ const en: LuxenTranslation = {
   analyzed: 'Analyzed',
   toDate: 'to date',
   rollingPeriods: 'Rolling periods',
+  dateOrLater: (date) => `Choose ${date} or later`,
+  dateOrEarlier: (date) => `Choose ${date} or earlier`,
   quarterShort: (n) => `Q${n}`,
   halfShort: (n) => `H${n}`,
   quarterOfYear: (n, year) => `Q${n} ${year}`,

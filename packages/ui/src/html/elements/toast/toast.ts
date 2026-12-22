@@ -228,12 +228,7 @@ export class Toast extends LuxenElement {
       toast.setAttribute('showing', '');
       this._animatePositions();
 
-      const onShown = (e: TransitionEvent) => {
-        if (e.target !== toast) return;
-        toast.removeEventListener('transitionend', onShown);
-        this.dispatchEvent(new ToastAfterShowEvent(toast));
-      };
-      toast.addEventListener('transitionend', onShown);
+      this._afterTransition(toast, () => this.dispatchEvent(new ToastAfterShowEvent(toast)));
     });
 
     // Auto-dismiss timer (0 or Infinity = persistent)
@@ -299,7 +294,7 @@ export class Toast extends LuxenElement {
         const dir = deltaX > 0 ? 1 : -1;
         toast.style.transform = `translateX(${dir * 120}%)`;
         toast.style.opacity = '0';
-        toast.addEventListener('transitionend', () => this._hideToast(toast), { once: true });
+        this._afterTransition(toast, () => this._hideToast(toast));
       } else {
         toast.style.transform = '';
         toast.style.opacity = '';
@@ -369,7 +364,7 @@ export class Toast extends LuxenElement {
     // Remove showing class to trigger exit transition
     toast.removeAttribute('showing');
 
-    const remove = () => {
+    this._afterTransition(toast, () => {
       toast.remove();
       this._animatePositions();
 
@@ -380,20 +375,24 @@ export class Toast extends LuxenElement {
       if (remaining.length === 0 && this.matches(':popover-open')) {
         this.hidePopover();
       }
-    };
+    });
+  }
 
-    // Handle zero-duration transitions (reduced motion)
-    const duration = parseFloat(getComputedStyle(toast).transitionDuration);
-    if (duration === 0) {
-      remove();
-    } else {
-      const onEnd = (e: TransitionEvent) => {
-        if (e.target !== toast) return;
-        toast.removeEventListener('transitionend', onEnd);
-        remove();
-      };
-      toast.addEventListener('transitionend', onEnd);
+  /**
+   * Runs `callback` once the toast's own transition ends, or at once when it
+   * lasts 0s (reduced motion): `transitionend` never fires then.
+   */
+  private _afterTransition(toast: HTMLElement, callback: () => void) {
+    if (parseFloat(getComputedStyle(toast).transitionDuration) === 0) {
+      callback();
+      return;
     }
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target !== toast) return;
+      toast.removeEventListener('transitionend', onEnd);
+      callback();
+    };
+    toast.addEventListener('transitionend', onEnd);
   }
 
   // ── FLIP animation for reordering ─────────────────────────────────────────────

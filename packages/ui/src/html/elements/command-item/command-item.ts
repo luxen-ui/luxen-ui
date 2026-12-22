@@ -5,11 +5,13 @@ import { HasSlotController } from '../../shared/controllers/has-slot-controller.
 import { toggleState } from '../../shared/custom-states.js';
 import { html as staticHtml } from 'lit/static-html.js';
 import { ariaKeyShortcuts, parseShortcut, type Combination } from '../../shared/shortcut.js';
+import { tagName } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import kbdStyles from '../../shared/styles/kbd.styles.js';
 import '../kbd/index.js';
 import rawStyles from './command-item.css?inline';
+import type { Command } from '../command/command.js';
 import type { CommandSelectEvent } from '../command/events.js';
 
 const styles = unsafeCSS(rawStyles);
@@ -74,11 +76,12 @@ export class CommandItem extends LuxenElement {
   accessor disabled = false;
 
   /**
-   * Keys that run the item from anywhere on the page, menu open or closed: its
-   * modifiers then its key, joined by `+` (`Mod+Shift+D`). `Mod` is ⌘ on Apple
-   * platforms and Ctrl elsewhere; the other modifiers are `Shift`, `Alt`,
-   * `Control` and `Meta`. Several combinations are separated by a space. Shown
-   * after the label as the platform writes it, and set as `aria-keyshortcuts`.
+   * Keys that run the item from anywhere on the page, menu open or closed,
+   * except behind a modal dialog: its modifiers then its key, joined by `+`
+   * (`Mod+Shift+D`). `Mod` is ⌘ on Apple platforms and Ctrl elsewhere; the
+   * other modifiers are `Shift`, `Alt`, `Control` and `Meta`. Several
+   * combinations are separated by a space. Shown after the label as the
+   * platform writes it, and set as `aria-keyshortcuts`.
    */
   @property()
   accessor shortcut = '';
@@ -157,10 +160,15 @@ export class CommandItem extends LuxenElement {
   }
 
   override willUpdate(changed: PropertyValues<this>) {
+    // Lit sets a property to null when its attribute is removed.
+    this.keywords ??= '';
+    this.shortcut ??= '';
     if (changed.has('shortcut')) this._combos = parseShortcut(this.shortcut);
   }
 
   override updated(changed: PropertyValues<this>) {
+    if (changed.has('keywords') || changed.has('value'))
+      this.closest<Command>(tagName('command'))?.queueRefresh?.();
     if (changed.has('shortcut')) {
       // The keys reach assistive tech here; the glyphs drawn in the row are
       // hidden from it, so the row's name stays its label.

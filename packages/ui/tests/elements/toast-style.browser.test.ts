@@ -3,6 +3,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/toast/index.js';
 import type { Toast } from '../../src/html/elements/toast/toast.js';
 import { emulateReducedMotion } from './support/media.js';
+import { waitUntil } from './support/timing.js';
 import { userEvent } from './support/user-event.js';
 
 // What the toast skin guarantees is a computed style, and the component suite
@@ -81,5 +82,53 @@ describe('The toast skin', () => {
     expect(message.scrollWidth).toBeLessThanOrEqual(message.clientWidth);
     // More than one line of 14px text at a line height of 1.5.
     expect(message.getBoundingClientRect().height).toBeGreaterThan(21);
+  });
+});
+
+// `transitionend` never fires for a transition of 0s, so each outcome is checked
+// with the animation and without it.
+describe.each([
+  { motion: 'with the default animation', reduce: false },
+  { motion: 'under reduced motion', reduce: true },
+])('The life of a toast $motion', ({ reduce }: { reduce: boolean }) => {
+  let events: string[];
+
+  /** Shows a toast in a page that logs the events a consumer listens to. */
+  async function showLogged(): Promise<HTMLElement> {
+    host = document.createElement('div');
+    // Just below the toast, on its right: where the swipe ends.
+    host.innerHTML = `
+      <l-toast></l-toast>
+      <div id="swipe-end" style="position: fixed; top: 90px; right: 10px; width: 20px; height: 20px"></div>
+    `;
+    document.body.append(host);
+    await customElements.whenDefined('l-toast');
+    await emulateReducedMotion(reduce);
+
+    const stack = host.querySelector<Toast>('l-toast')!;
+    events = [];
+    for (const type of ['show', 'after-show', 'hide', 'after-hide'] as const) {
+      stack.addEventListener(type, () => events.push(type));
+    }
+    const item = stack.toast({ text: 'Saved', duration: 0 });
+    await waitUntil(() => events.includes('after-show'));
+    return item;
+  }
+
+  it('tells the page once the toast is fully shown', async () => {
+    const item = await showLogged();
+    expect(events).toEqual(['show', 'after-show']);
+    expect(getComputedStyle(item).opacity).toBe('1');
+  });
+
+  it('removes a toast swiped toward the edge of the screen', async () => {
+    const item = await showLogged();
+    events = [];
+    await userEvent.dragAndDrop(item, host.querySelector('#swipe-end'), {
+      sourcePosition: { x: 100, y: 25 },
+    });
+    await waitUntil(() => events.includes('after-hide'));
+    expect(events).toEqual(['hide', 'after-hide']);
+    expect(item.isConnected).toBe(false);
   });
 });

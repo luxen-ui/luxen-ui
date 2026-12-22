@@ -43,6 +43,25 @@ function nearestEnabled(rows: CommandItem[], from: number): number {
   return -1;
 }
 
+/**
+ * Whether a key was pressed in a modal dialog that `el` is not in: the page
+ * behind it is inert, so nothing there may run. Walks the flat tree, as the
+ * `<dialog>` of an `l-dialog` sits in its shadow root, around the slot.
+ */
+function behindModal(e: KeyboardEvent, el: Element): boolean {
+  // Dialogs only: `:modal` also matches a fullscreen element, which makes nothing inert.
+  const modal = e.composedPath().find((n) => n instanceof HTMLDialogElement && n.matches(':modal'));
+  if (!modal) return false;
+  let node: Node | null = el;
+  while (node && node !== modal) {
+    node =
+      (node instanceof Element && node.assignedSlot) ||
+      node.parentNode ||
+      (node instanceof ShadowRoot ? node.host : null);
+  }
+  return node === null;
+}
+
 interface CommandEventMap {
   input: CommandInputEvent;
   select: CommandSelectEvent;
@@ -56,9 +75,9 @@ const WATCHED_ATTRIBUTES = ['disabled', 'hidden', 'keywords', 'label', 'no-filte
  * of a ⌘K palette, or a searchable list on a page. Focus stays in the input;
  * the arrow keys move the active command and Enter chooses it. The rows are
  * `l-command-item` elements, grouped in `l-command-group`. A row's `shortcut`
- * runs it from anywhere on the page. In an `l-dialog`, choosing a row closes
- * the dialog, and the list starts empty at the next opening; the app opens the
- * dialog (⌘K) itself.
+ * runs it from anywhere on the page, except behind a modal dialog. In an
+ * `l-dialog`, choosing a row closes the dialog, and the list starts empty at the
+ * next opening; the app opens the dialog (⌘K) itself.
  *
  * @summary A command menu: type to narrow its list, then pick an item.
  *
@@ -182,7 +201,7 @@ export class Command extends LuxenElement {
     super.connectedCallback();
     // Rows and groups are the app's light-DOM nodes, often rendered by a
     // framework after us, inside groups (where `slotchange` does not reach).
-    this._observer = new MutationObserver(() => this._queueRefresh());
+    this._observer = new MutationObserver(() => this.queueRefresh());
     this._observer.observe(this, {
       childList: true,
       subtree: true,
@@ -209,8 +228,13 @@ export class Command extends LuxenElement {
   }
 
   override willUpdate(changed: PropertyValues<this>) {
+    // Lit sets a property to null when its attribute is removed.
+    this.query ??= '';
     if (changed.has('query') || changed.has('noFilter') || changed.has('filter'))
       this._refresh({ resetActive: true });
+    // Back to the first match, which a scrolled list would leave out of view.
+    // Not for a new `filter`: an app may pass a new function at each render.
+    if (changed.has('query')) this._scrollToTop();
   }
 
   override updated() {
@@ -236,6 +260,10 @@ export class Command extends LuxenElement {
     this._byPointer = false;
     this._nav.keyboard = false;
     this._refresh({ resetActive: true });
+    this._scrollToTop();
+  }
+
+  private _scrollToTop() {
     const list = this.shadowRoot?.querySelector<HTMLElement>('.list');
     if (list) list.scrollTop = 0;
   }
@@ -258,7 +286,8 @@ export class Command extends LuxenElement {
     );
   }
 
-  private _queueRefresh() {
+  /** @internal Called by a row whose `keywords` or `value` changed: set as properties, the observer does not see them. */
+  queueRefresh() {
     if (this._refreshQueued) return;
     this._refreshQueued = true;
     queueMicrotask(() => {
@@ -288,14 +317,12 @@ export class Command extends LuxenElement {
       (item) => !item.filtered && !item.hidden && !item.closest(`${groupTag}[hidden]`),
     );
 
-    // A group with nothing shown disappears; the line between groups only
-    // separates sections while no query is typed.
-    let firstSection = true;
+    // A group with nothing shown disappears. A line separates it from the rows
+    // above it, grouped or not, while no query is typed.
     for (const group of this._groups()) {
       const shown = !group.hidden && visible.some((item) => group.contains(item));
       group.setEmpty(!shown);
-      group.setDivided(shown && !firstSection && !this.query);
-      if (shown) firstSection = false;
+      group.setDivided(shown && !group.contains(visible[0]) && !this.query);
     }
 
     this._visible = visible;
@@ -348,12 +375,13 @@ export class Command extends LuxenElement {
     if (item.dispatchEvent(new CommandSelectEvent(item)) && this._dialog) this._dialog.open = false;
   }
 
-  // A row's `shortcut` runs it from anywhere on the page, menu open or closed.
+  // A row's `shortcut` runs it from anywhere on the page, menu open or closed,
+  // but not from a modal dialog the list is not in.
   // A key that would type text is left to the field that has focus, the
   // search input included. The first list to claim a key prevents its default,
   // and any other list on the page then leaves it alone.
   private _onShortcut = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.isComposing || e.repeat) return;
+    if (e.defaultPrevented || e.isComposing || e.repeat || behindModal(e, this)) return;
     const hiddenGroup = `${tagName('command-group')}[hidden]`;
     for (const item of this._items()) {
       if (item.disabled || item.hidden || item.closest(hiddenGroup)) continue;
@@ -393,6 +421,9 @@ export class Command extends LuxenElement {
     const edits = combo && typesText(combo) && (this.query !== '' || combo.key.length === 1);
     if (action && combo && !edits) {
       e.preventDefault();
+      // Held, the key runs the action once: its repeats would run it on each
+      // row that takes the place, even when they first cleared the query.
+      if (e.repeat) return;
       this._holdPlace(active);
       action.click();
       return;
@@ -405,7 +436,9 @@ export class Command extends LuxenElement {
       case 'Enter':
         if (modified) break;
         e.preventDefault();
-        this._select(this._visible[this._nav.activeIndex]);
+        // Once per press, also when the key is still held from the button that
+        // opened the dialog.
+        if (!e.repeat) this._select(this._visible[this._nav.activeIndex]);
         break;
       case 'Escape':
         // First Escape clears the query; on an empty query it is left alone,
@@ -542,7 +575,7 @@ export class Command extends LuxenElement {
             @pointerdown=${this._onListPointerDown}
             @click=${this._onListClick}
           >
-            <slot @slotchange=${() => this._queueRefresh()}></slot>
+            <slot @slotchange=${() => this.queueRefresh()}></slot>
           </div>
           ${
             this.loading
