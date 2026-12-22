@@ -2059,23 +2059,28 @@ describe('Accessibility', () => {
     });
 
     it('leaves the rows where the browser puts them when a header takes focus', async () => {
-      const positions = async (own: boolean) => {
-        await mount({ data: MANY });
-        el.style.setProperty('--max-height', '12rem');
-        await settle();
-        const scroller = shadow().querySelector<HTMLElement>('.scroller')!;
-        if (!own) scroller.addEventListener('focusin', (e) => e.stopImmediatePropagation(), true);
-        scroller.scrollTop = 600;
-        scroller.focus();
-        const tops: number[] = [];
-        for (let i = 0; i < 3; i++) {
-          await userEvent.tab();
-          tops.push(scroller.scrollTop);
-        }
-        return tops;
-      };
+      await mount({ data: MANY });
+      el.style.setProperty('--max-height', '12rem');
+      await settle();
+      const scroller = shadow().querySelector<HTMLElement>('.scroller')!;
+      scroller.scrollTop = 600;
+      scroller.focus();
 
-      expect(await positions(true)).toEqual(await positions(false));
+      // The browser scrolls on its own when a header takes focus, and in WebKit
+      // the first Tab sometimes stays on the scroller: read the position on each
+      // side of the table's listener, so only a move of its own can show.
+      let before = 0;
+      const moves: [header: string | undefined, by: number][] = [];
+      scroller.addEventListener('focusin', () => (before = scroller.scrollTop), true);
+      shadow().addEventListener('focusin', (e) =>
+        moves.push([(e.target as HTMLElement).textContent?.trim(), scroller.scrollTop - before]),
+      );
+      await userEvent.tab();
+      await userEvent.tab();
+      await userEvent.tab();
+
+      expect(moves.length).toBeGreaterThan(0);
+      expect(moves.filter(([, by]) => by !== 0)).toEqual([]);
     });
 
     it('keeps focus on the sort button after sorting (WCAG 2.4.3 / RGAA 12.8)', async () => {
