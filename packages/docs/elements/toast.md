@@ -185,7 +185,7 @@ toast({ text: 'Hello!' });
 
 ```css [CSS]
 @import 'luxen-ui/css/toast';
-@import 'luxen-ui/css/close-button';
+@import 'luxen-ui/css/close-button/ring';
 ```
 
 :::
