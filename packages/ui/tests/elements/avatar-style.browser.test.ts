@@ -210,7 +210,7 @@ it('An avatar keeps its outline in forced colors', async () => {
     const el = await mount(`<l-avatar name="Mary Cole" badge="3"></l-avatar>`);
     expect(getComputedStyle(baseOf(el), '::after').borderTopWidth).toBe('1px');
     const badge = el.shadowRoot!.querySelector('.badge')!;
-    expect(getComputedStyle(badge).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(badge).outlineStyle).toBe('solid');
   } finally {
     await emulateForcedColors(false);
   }

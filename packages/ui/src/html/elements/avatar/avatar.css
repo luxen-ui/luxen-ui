@@ -204,8 +204,9 @@ button.base:focus-visible {
     border-color: ButtonText;
   }
 
+  /* An outline: a border would take its room from the 12px box and clip the count. */
   .badge {
-    border: 1px solid CanvasText;
+    outline: 1px solid CanvasText;
   }
 
   .icon {
