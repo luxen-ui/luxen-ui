@@ -1,5 +1,6 @@
 <script setup>
 import { computed, useId } from 'vue';
+import { data as wcagNames } from './wcag-names.data.js';
 
 // `data` lists what the element guarantees on its own ("Built in").
 // `rules` lists what the integrator must do ("Your part"). A rule is either a
@@ -14,7 +15,8 @@ import { computed, useId } from 'vue';
 //   ```
 //
 //   </template>
-// `Details` names a slot holding Markdown prose, folded behind "Show details":
+// `Details` names a slot holding Markdown prose, folded behind "How it works"
+// (Built in) or "Why this rule" (Your part):
 // background that helps a reader understand or audit the row (what the browser
 // does on its own, why this mechanism), on either group.
 // `Category` (optional, Built in rows only) sorts a long group under small
@@ -65,6 +67,7 @@ const parseInlineMarkdown = (text) => {
 
 // "[WCAG 1.4.3](url), [RGAA 3.2](url), [WCAG 1.4.11](url)" →
 // [{ source: 'WCAG', links: [1.4.3, 1.4.11] }, { source: 'RGAA', links: [3.2] }]
+// A WCAG link also gets the `name` of its criterion, looked up from the number.
 const parseCriteriaGroups = (wcag) => {
   if (!wcag) return [];
   const groups = new Map();
@@ -77,10 +80,17 @@ const parseCriteriaGroups = (wcag) => {
     const source = spaceIdx > 0 ? label.slice(0, spaceIdx) : '';
     const criterion = spaceIdx > 0 ? label.slice(spaceIdx + 1) : label;
     if (!groups.has(source)) groups.set(source, []);
-    groups.get(source).push({ criterion, href });
+    groups.get(source).push({
+      criterion,
+      href,
+      name: source === 'WCAG' ? wcagNames[criterion] : undefined,
+    });
   }
   return [...groups.entries()].map(([source, links]) => ({ source, links }));
 };
+
+// The row's title as plain text, to tell its folds apart in a screen reader.
+const plainTitle = (row) => row.Check?.replace(/`/g, '');
 
 const normalize = (row) => (typeof row === 'string' ? { Description: row } : row);
 
@@ -100,6 +110,7 @@ const groups = computed(() =>
       key: 'yours',
       title: 'Your part',
       hint: 'Check these in your markup',
+      detailsLabel: 'Why this rule',
       done: false,
       rows: props.rules.map(normalize),
       blocks: [{ rows: props.rules.map(normalize) }],
@@ -108,6 +119,7 @@ const groups = computed(() =>
       key: 'builtin',
       title: 'Built in',
       hint: 'Handled by the element',
+      detailsLabel: 'How it works',
       done: true,
       rows: props.data.map(normalize),
       blocks: byCategory(props.data.map(normalize)),
@@ -196,11 +208,46 @@ const refsLabelId = useId();
                 class="a11y-note"
                 v-html="parseInlineMarkdown(row.Note)"
               />
+              <div
+                v-if="row.WCAG"
+                class="mt-1 flex flex-wrap items-baseline gap-x-4 text-xs/6"
+              >
+                <span
+                  v-for="ref in parseCriteriaGroups(row.WCAG)"
+                  :key="ref.source"
+                  class="[&>a+a]:ml-2"
+                >
+                  <span
+                    class="mr-2 text-[0.6875rem] font-semibold tracking-wide text-[var(--vp-c-text-3)]"
+                    aria-hidden="true"
+                    >{{ ref.source }}</span
+                  >
+                  <a
+                    v-for="link in ref.links"
+                    :key="link.criterion"
+                    :href="link.href"
+                    target="_blank"
+                    rel="noopener"
+                    class="font-semibold tabular-nums text-[var(--vp-c-brand-1)] underline decoration-[var(--vp-c-brand-soft)] decoration-2 underline-offset-3 transition-colors hover:decoration-[var(--vp-c-brand-1)]"
+                    ><span class="sr-only">{{ ref.source }}{{ ' ' }}</span>{{ link.criterion
+                    }}<template v-if="link.name">{{ ' ' }}{{ link.name }}</template></a
+                  >
+                </span>
+              </div>
               <details
                 v-if="row.Details && $slots[row.Details]"
                 class="a11y-fold a11y-details"
               >
-                <summary>Show details</summary>
+                <summary>
+                  <span
+                    >{{ group.detailsLabel
+                    }}<span
+                      v-if="row.Check"
+                      class="sr-only"
+                      >: {{ plainTitle(row) }}</span
+                    ></span
+                  >
+                </summary>
                 <div class="a11y-details-body">
                   <slot :name="row.Details" />
                 </div>
@@ -209,32 +256,17 @@ const refsLabelId = useId();
                 v-if="row.Code && $slots[row.Code]"
                 class="a11y-fold a11y-code"
               >
-                <summary>Show code</summary>
+                <summary>
+                  <span
+                    >Show code<span
+                      v-if="row.Check"
+                      class="sr-only"
+                      >: {{ plainTitle(row) }}</span
+                    ></span
+                  >
+                </summary>
                 <slot :name="row.Code" />
               </details>
-            </div>
-
-            <div
-              v-if="row.WCAG"
-              class="a11y-criteria"
-            >
-              <span
-                v-for="ref in parseCriteriaGroups(row.WCAG)"
-                :key="ref.source"
-                class="a11y-criteria-row"
-              >
-                <span class="a11y-criteria-source">{{ ref.source }}</span>
-                <a
-                  v-for="link in ref.links"
-                  :key="link.criterion"
-                  :href="link.href"
-                  target="_blank"
-                  rel="noopener"
-                  class="a11y-criterion"
-                  :aria-label="`${ref.source} ${link.criterion}`"
-                  >{{ link.criterion }}</a
-                >
-              </span>
             </div>
           </li>
         </ul>
@@ -333,7 +365,7 @@ const refsLabelId = useId();
 
 .a11y .a11y-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 22px minmax(0, 1fr);
   column-gap: 12px;
   margin: 0;
   padding: 12px 0;
@@ -483,52 +515,12 @@ const refsLabelId = useId();
   }
 }
 
-.a11y .a11y-body a,
+.a11y .a11y-body :is(p, li) a,
 .a11y .a11y-ref a {
   font-weight: 500;
   color: var(--vp-c-brand-1);
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-.a11y .a11y-criteria {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  padding-top: 4px;
-}
-
-.a11y .a11y-criteria-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.a11y .a11y-criteria-source {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--vp-c-text-3);
-}
-
-.a11y .a11y-criterion {
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--vp-c-brand-1);
-  text-decoration: underline;
-  text-decoration-color: var(--vp-c-brand-soft);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-  text-decoration-skip-ink: none;
-  transition: text-decoration-color 0.2s;
-}
-
-.a11y .a11y-criterion:hover {
-  text-decoration-color: var(--vp-c-brand-1);
 }
 
 .a11y .a11y-refs .a11y-group-title {
@@ -559,19 +551,6 @@ const refsLabelId = useId();
 }
 
 @media (max-width: 640px) {
-  .a11y .a11y-row {
-    grid-template-columns: 22px minmax(0, 1fr);
-  }
-
-  .a11y .a11y-criteria {
-    grid-column: 2;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 14px;
-    padding-top: 8px;
-  }
-
   .a11y .a11y-group-hint {
     display: none;
   }
