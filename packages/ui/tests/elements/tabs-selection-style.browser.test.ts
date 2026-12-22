@@ -215,6 +215,35 @@ describe('The tabs fit the room they get', () => {
     expect(inView('Section 1')).toBe(true);
   });
 
+  it('brings the selected tab into view when the tabs are shown later', async () => {
+    await mountHtml(`<div hidden>${many('value="7"')}</div>`);
+    expect(tablist().scrollLeft).toBe(0);
+    host.firstElementChild!.removeAttribute('hidden');
+    await slide();
+    expect(box(tab('Section 8')).right).toBeLessThanOrEqual(box(tablist()).right + 1);
+  });
+
+  it('leaves the scroll position alone when another tab changes', async () => {
+    await mountHtml(many());
+    tablist().scrollLeft = 80;
+    tab('Section 5').setAttribute('disabled', '');
+    tablist().insertAdjacentHTML('beforeend', '<button>Section 9</button>');
+    await slide();
+    expect(tablist().scrollLeft).toBe(80);
+  });
+
+  it('is entered on the selected tab, not on the box that scrolls (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mountHtml(`<button>Before</button>${many()}`);
+    host.querySelector('button')!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(tab('Section 1'));
+  });
+
+  it('keeps the vertical bar on the side of the panels without a track', async () => {
+    await mount('line', 'orientation="vertical" style="--track-thickness: 0"');
+    expect(box(indicatorEl()).right).toBeCloseTo(box(tablist()).right, 0);
+  });
+
   it('stacks a vertical tablist beside the open panel', async () => {
     await mount('line', 'orientation="vertical"');
     const panel = page.getByRole('tabpanel').element();

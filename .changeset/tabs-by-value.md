@@ -26,3 +26,4 @@ Fixed:
 - The label of the selected `enclosed` tab can be read in Windows contrast themes.
 - Alt, Ctrl and Meta with an arrow key stay with the browser, and the arrow keys follow the reading direction in every browser.
 - An `id` you set on a tab or a panel is kept.
+- A vertical `line` tablist accepts `--track-thickness: 0`.

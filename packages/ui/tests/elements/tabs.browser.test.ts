@@ -656,7 +656,77 @@ describe('An app selects a tab by its value', () => {
   });
 });
 
+describe('A value that waits for its tab can be cancelled', () => {
+  it('when the app sets the current value again', async () => {
+    await mount(NAMED);
+    el().value = 'orders';
+    await settle();
+    el().value = 'billing';
+    addTab('Orders', 3, 'value="orders"');
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+  });
+
+  it('when the app then asks for a disabled tab', async () => {
+    await mount(NAMED.replace('value="team"', '$& disabled'));
+    el().value = 'orders';
+    await settle();
+    el().value = 'team';
+    await settle();
+    addTab('Orders', 3, 'value="orders"');
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+    expect(el().value).toBe('billing');
+  });
+});
+
+/** Removes a tab as a list without keys does: the buttons and panels are reused. */
+function removeTabInPlace(index: number) {
+  const tabs = [...el().querySelectorAll<HTMLButtonElement>('div:first-child > button')];
+  const panels = [...el().children].slice(1);
+  for (let i = index; i < tabs.length - 1; i++) {
+    tabs[i].textContent = tabs[i + 1].textContent;
+    tabs[i].value = tabs[i + 1].value;
+    panels[i].textContent = panels[i + 1].textContent;
+  }
+  tabs[tabs.length - 1].remove();
+  panels[panels.length - 1].remove();
+}
+
 describe('The selected tab stays selected when the tabs around it change', () => {
+  it('when a framework reuses the buttons for other tabs', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    removeTabInPlace(0);
+    await settle();
+    expect(selected()).toEqual(['Billing']);
+    expect(openPanels()).toEqual(['Your invoices.']);
+    expect(el().value).toBe('billing');
+    expect(events).toEqual([]);
+  });
+
+  it('says so when its button is reused after it was removed', async () => {
+    await mount(NAMED);
+    const events = recordChanges();
+    removeTabInPlace(1);
+    await settle();
+    expect(selected()).toEqual(['Team']);
+    expect(events).toEqual([['team', 1]]);
+  });
+
+  it('hands over to the next tab when a tab before it is removed as well', async () => {
+    await mount(`
+      <l-tabs value="c">
+        <div>${['a', 'b', 'c', 'd', 'e'].map((v) => `<button value="${v}">${v}</button>`).join('')}</div>
+        ${'<div>Content</div>'.repeat(5)}
+      </l-tabs>
+    `);
+    removeTab(2);
+    removeTab(0);
+    await settle();
+    expect(selected()).toEqual(['d']);
+  });
+
   it('when a tab before it is removed', async () => {
     await mount(THREE_TABS);
     await userEvent.click(tab('Tab 3'));
@@ -775,6 +845,11 @@ describe('l-tabs lives with the markup around it', () => {
     await settle();
     expect(events).toEqual([]);
     expect(selected()).toEqual(['Outer 1', 'Tab 2']);
+  });
+
+  it('leaves the tabs first in the tablist, where hydration expects them', async () => {
+    await mount(TABS);
+    expect(page.getByRole('tablist').element().firstElementChild).toBe(tab('Tab 1').element());
   });
 
   it('keeps the ids the author wrote', async () => {
@@ -931,6 +1006,20 @@ describe('A panel joins the tab sequence only when its first content is not focu
         <div><button tabindex="-1">Copy</button><p>Then some text.</p></div>
         <div>Content 2</div>
       </l-tabs>
+    `);
+    expect(tabpanel('Tab 1').query()!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('keeps the stop when the tab stop is in a group around the tabs', async () => {
+    await mount(`
+      <div role="toolbar" aria-label="Page">
+        <button tabindex="0">Help</button>
+        <l-tabs>
+          <div><button>Tab 1</button><button>Tab 2</button></div>
+          <div><button tabindex="-1">Copy</button><p>Then some text.</p></div>
+          <div>Content 2</div>
+        </l-tabs>
+      </div>
     `);
     expect(tabpanel('Tab 1').query()!.getAttribute('tabindex')).toBe('0');
   });

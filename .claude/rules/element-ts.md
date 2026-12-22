@@ -44,6 +44,13 @@ src/html/elements/
   tab, a segment): without it, a click submits the enclosing form.
 - **Remember a selected item as the item, not its index**: items added or
   removed around it must not move the selection (`tabs.ts`, `_active`).
+- **An element added to the consumer's markup goes last**, after their nodes.
+  Vue hydrates server-rendered nodes by position: one in first place makes it
+  recreate every node after it (`tabs.ts`, `_ensureIndicator`).
+- **A list without keys reuses its nodes**: after a change, check that the
+  remembered item still carries the selected `value`.
+- **A box that scrolls is a Tab stop in Firefox**, even around focusable items:
+  give it `tabindex="-1"` when its items handle the keyboard.
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - Remove in `disconnectedCallback()` every listener added outside the element's

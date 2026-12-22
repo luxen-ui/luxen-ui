@@ -349,7 +349,7 @@ import 'luxen-ui/tabs';
   { property: '--indicator-thickness', target: 'button[aria-selected=true]', side: 'start', at: 'bottom-start' },
   { property: '--indicator-color', target: 'button[aria-selected=true]', side: 'start', at: 'bottom', dy: 18 },
   { property: '--track-thickness', target: '[role=tablist]', side: 'end', at: 'bottom-end' },
-  { property: '--track-color', target: 'button:last-child', side: 'end', at: 'bottom', dy: 18 },
+  { property: '--track-color', target: 'button:last-of-type', side: 'end', at: 'bottom', dy: 18 },
 ]">
 <l-tabs variant="line"><div><button aria-selected="true">Profile</button><button>Password</button><button>Billing</button></div><div class="p-4 text-sm text-secondary">Your profile.</div><div class="p-4 text-sm text-secondary">Your password.</div><div class="p-4 text-sm text-secondary">Your invoices.</div></l-tabs>
 </CssPropertiesFigure>

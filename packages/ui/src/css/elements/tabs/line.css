@@ -21,6 +21,7 @@
     & > :first-child::before,
     & > :first-child > .l-tabs-indicator {
       inset-block: auto 0;
+      z-index: 1;
       block-size: var(--indicator-thickness, 2px);
       background: var(--indicator-color, var(--l-color-text-primary));
       border-radius: var(--l-radius-full);
@@ -33,6 +34,8 @@
          paints above the button background but under the label, and can never
          slip behind an ancestor's background (a card wrapping the tabs). */
       position: relative;
+      /* Above the indicator, which would cut the focus ring. */
+      z-index: 2;
       isolation: isolate;
 
       /* Hover pill, detached from the track: inset on the block axis so it
@@ -63,17 +66,27 @@
     }
   }
 
-  /* The track and the indicator run along the side that faces the panels. */
+  /* The track and the indicator run along the side that faces the panels. The
+     track is a box, not a border: the indicator would have to be offset by its
+     thickness, and `calc()` rejects a unitless `--track-thickness: 0`. */
   l-tabs[orientation='vertical']:is([variant='line'], :not([variant])) {
     & > :first-child {
-      border-inline-end: var(--track-thickness, 1px) solid var(--track-color, var(--l-color-border));
       box-shadow: none;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        inline-size: var(--track-thickness, 1px);
+        background: var(--track-color, var(--l-color-border));
+      }
     }
 
     & > :first-child::before,
     & > :first-child > .l-tabs-indicator {
       inset-block: anchor(self-start, 0px) anchor(self-end, 100%);
-      inset-inline: auto calc(-1 * var(--track-thickness, 1px));
+      inset-inline: auto 0;
       block-size: auto;
       inline-size: var(--indicator-thickness, 2px);
     }
@@ -108,6 +121,10 @@
 
     l-tabs:is([variant='line'], :not([variant])):not([orientation='vertical']) > :first-child {
       border-block-end: 1px solid;
+    }
+
+    l-tabs[orientation='vertical']:is([variant='line'], :not([variant])) > :first-child::after {
+      background: CanvasText;
     }
   }
 }
