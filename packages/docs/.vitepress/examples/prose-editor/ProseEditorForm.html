@@ -6,20 +6,22 @@
     alert('description = ' + data.get('description'));
   "
 >
-  <label class="flex w-full flex-col gap-1">
-    <span class="text-sm font-medium">Description</span>
+  <l-form-field class="w-full">
+    <label>Description</label>
     <l-prose-editor
       name="description"
       required
       toolbar-preset="minimal"
-      placeholder="Describe your product…"
+      placeholder="Materials, size, care…"
     ></l-prose-editor>
-  </label>
+    <p class="l-hint">Shown on the product page.</p>
+    <p class="l-error">Describe the product.</p>
+  </l-form-field>
   <button
     type="submit"
     class="l-button"
     data-variant="primary"
   >
-    Submit
+    Save
   </button>
 </form>

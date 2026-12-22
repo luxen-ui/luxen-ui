@@ -1,0 +1,31 @@
+<div class="flex items-center gap-4">
+  <l-dropdown class="shortcut-menu">
+    <button
+      slot="trigger"
+      class="l-button"
+      data-with-caret
+    >
+      Reports
+    </button>
+    <l-dropdown-item
+      value="new"
+      shortcut="Mod+E"
+    >
+      New report
+    </l-dropdown-item>
+    <l-dropdown-item
+      value="duplicate"
+      shortcut="Mod+Shift+D"
+    >
+      Duplicate
+    </l-dropdown-item>
+    <l-divider></l-divider>
+    <l-dropdown-item
+      value="archive"
+      shortcut="Mod+Backspace"
+    >
+      Archive
+    </l-dropdown-item>
+  </l-dropdown>
+  <output class="text-sm text-secondary">No action yet.</output>
+</div>

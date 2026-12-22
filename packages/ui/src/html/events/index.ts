@@ -52,7 +52,11 @@ export {
 export { DropdownSelectEvent } from '../elements/dropdown/events.js';
 export { NumberInputChangeEvent } from '../elements/number-input/events.js';
 export { PeriodChangeEvent } from '../elements/period-picker/events.js';
-export { EditorChangeEvent, AddFileEvent } from '../elements/prose-editor/events.js';
+export {
+  EditorChangeEvent,
+  EditorInputEvent,
+  AddFileEvent,
+} from '../elements/prose-editor/events.js';
 export { RatingChangeEvent } from '../elements/rating/events.js';
 export { SegmentChangeEvent } from '../elements/segmented-control/events.js';
 export { SelectChangeEvent, SelectSearchEvent } from '../elements/select/events.js';

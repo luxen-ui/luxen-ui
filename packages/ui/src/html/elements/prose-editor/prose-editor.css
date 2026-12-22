@@ -4,13 +4,13 @@
   /* Consumed from the light-DOM stylesheet (luxen-ui/css/prose-editor), which
      is the only place that can see .ProseMirror's focus state. */
   --border-color-focus: var(--l-focus-ring-color);
-  --border-width: 1px;
-  --border-radius: var(--l-radius-md);
-  --background: var(--l-color-surface);
-  --color: var(--l-color-text-primary);
+  --border-width: var(--l-form-control-border-width);
+  --border-radius: var(--l-form-control-border-radius);
+  --background: var(--l-form-control-background-color);
+  --color: var(--l-form-control-value-color);
 
   /* Toolbar */
-  --toolbar-background: var(--l-color-surface);
+  --toolbar-background: var(--l-form-control-background-color);
   --toolbar-padding: 0.5rem;
   --toolbar-gap: 0.25rem;
   --toolbar-divider-color: var(--l-color-divider);
@@ -88,6 +88,20 @@
   border-radius: var(--border-radius);
 }
 
+/* Invalid, as on .l-textarea: after interaction, or forced with `aria-invalid`
+   (set by `l-form-field`). The focused color is in the light-DOM stylesheet. */
+:host(:is([aria-invalid='true'], :state(user-invalid))) :is(.toolbar, .editor) {
+  border-color: var(--l-form-control-border-color-invalid);
+}
+
+:host(:is([aria-invalid='true'], :state(user-invalid))) .wrapper {
+  background-color: color-mix(
+    in oklab,
+    var(--l-form-control-border-color-invalid) 6%,
+    var(--background)
+  );
+}
+
 /* Toolbar on top (default): collapse the shared edge between toolbar and editor */
 :host(:not([toolbar-placement])) .toolbar,
 :host([toolbar-placement='top']) .toolbar {
@@ -131,8 +145,15 @@
   line-height: 1;
   cursor: pointer;
 
+  /* `disabled` fades the whole host already: only `readonly` fades its buttons. */
+  &[aria-disabled='true'],
+  :host([readonly]:not(:disabled)) & {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
   @media (hover: hover) {
-    &:hover {
+    &:not([aria-disabled='true'], :disabled):hover {
       background-color: var(--toolbar-button-background-hover);
       color: var(--toolbar-button-color-active);
     }
@@ -149,6 +170,14 @@
     background-color: var(--toolbar-button-background-active);
     color: var(--toolbar-button-color-active);
     box-shadow: inset 0 0 0 1px var(--border-color);
+
+    /* Forced colors drop the shadow and flatten the fill: the pressed state
+       takes the system selection colors. */
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -163,4 +192,83 @@
   height: calc(var(--toolbar-button-size) * 0.5);
   margin-inline: var(--toolbar-gap);
   background-color: var(--toolbar-divider-color);
+
+  /* Forced colors would paint this fill like the page. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
+
+/* Link panel */
+.link-panel {
+  inset: unset;
+  box-sizing: border-box;
+  width: 20rem;
+  max-width: calc(100vw - 1rem);
+  margin: 0;
+  padding: var(--l-spacing-3);
+  border: 1px solid var(--l-popover-border-color);
+  border-radius: var(--l-popover-border-radius);
+  background: var(--l-color-surface-overlay);
+  color: var(--l-color-text-primary);
+  box-shadow: var(--l-popover-shadow);
+  font-size: var(--l-text-sm);
+}
+
+.link-panel label {
+  display: block;
+  margin-block-end: var(--l-spacing-1);
+  font-weight: var(--l-font-weight-medium);
+}
+
+.link-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  height: var(--l-form-control-height);
+  margin: 0;
+  padding-inline: var(--l-form-control-padding-inline);
+  border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-radius: var(--l-form-control-border-radius);
+  background-color: var(--l-form-control-background-color);
+  color: var(--l-form-control-value-color);
+  font: inherit;
+  font-size: var(--l-form-control-font-size);
+
+  &::placeholder {
+    color: var(--l-form-control-placeholder-color);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    border-color: var(--l-focus-ring-color);
+    outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
+    outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
+
+    @media (forced-colors: active) {
+      outline: var(--l-focus-ring-width) solid transparent;
+      outline-offset: var(--l-focus-ring-offset);
+    }
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--l-form-control-border-color-invalid);
+    outline-color: var(--l-form-control-border-color-invalid);
+  }
+}
+
+.link-error {
+  margin: var(--l-spacing-1) 0 0;
+  color: var(--l-color-text-danger);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--l-spacing-2);
+  margin-block-start: var(--l-spacing-3);
 }

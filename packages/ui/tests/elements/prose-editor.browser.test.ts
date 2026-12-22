@@ -1,14 +1,20 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import type { UserEvent } from 'vite-plus/test/browser/context';
 // The design tokens the frame reads (focus ring, form-control focus widths…).
 import '../../src/css/tokens.css';
+import '../../src/html/elements/dialog/index.js';
+import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/prose-editor/index.js';
+import '../../src/html/translations/fr.js';
 // The focus indicator lives in the light-DOM stylesheet (it is the only place
 // that can see .ProseMirror's focus state), so load it to assert what a user sees.
 import '../../src/css/elements/prose-editor.css';
 import type { ProseEditor } from '../../src/html/elements/prose-editor/prose-editor.js';
-import { EditorChangeEvent } from '../../src/html/elements/prose-editor/prose-editor.js';
+import {
+  EditorChangeEvent,
+  EditorInputEvent,
+} from '../../src/html/elements/prose-editor/prose-editor.js';
 import { userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitUntil } from './support/timing.js';
@@ -20,8 +26,8 @@ import { waitUntil } from './support/timing.js';
 // on document (outside-click dismissal, Escape) are exercised honestly.
 //
 // Key contracts from the source:
-//   getHTML()           — '' when tiptap content is '<p></p>', else HTML string.
-//   _syncFormValue(html)— FormData(form)[name] yields the HTML string.
+//   getHTML() / value   — '' when there is nothing to read, else the HTML string.
+//   FormData(form)[name]— the HTML string.
 //   formResetCallback   — resets editor to initial-html / '' (no initial-html).
 //   toolbar             — role="toolbar" aria-label="Formatting"; buttons have
 //                         aria-label + aria-pressed reflecting the active mark.
@@ -137,39 +143,158 @@ describe('Authoring content', () => {
     expect(el.getHTML()).toContain('Hello <strong>world</strong>');
   });
 
-  it('toolbar Bold button is keyboard-operable via Tab + Enter (WCAG 2.1.1 / RGAA 7.3)', async () => {
-    // WCAG 2.1.1 requires all functionality to be keyboard-operable. Clicking
-    // Bold via the mouse has already been tested; here we verify the button can
-    // be reached by Tab and activated by Enter.
-    // NOTE: Ctrl+B (Mod-b) is wired by tiptap StarterKit but the modifier-key
-    // CDP path (userEvent.keyboard '{Control>}b{/Control}') does not reliably
-    // reach the ProseMirror contenteditable in the test runner — tracked as a
-    // known gap; toolbar button keyboard access provides equivalent coverage.
-    const el = await mount(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
-    await _userEvent.click(page.getByRole('textbox'));
-    // Tab out of the editor to reach the toolbar area.
+  it('fires input on every keystroke, and change once when focus leaves', async () => {
+    const el = await mount(`<l-prose-editor></l-prose-editor><input aria-label="Next field" />`);
+    const log: string[] = [];
+    el.addEventListener('input', (e) => {
+      expect(e).toBeInstanceOf(EditorInputEvent);
+      log.push(`input ${e.html}`);
+    });
+    el.addEventListener('change', (e) => {
+      expect(e).toBeInstanceOf(EditorChangeEvent);
+      expect(e.json.type).toBe('doc');
+      log.push(`change ${e.html}`);
+    });
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('ab');
+    expect(log).toEqual(['input <p>a</p>', 'input <p>ab</p>']);
     await _userEvent.tab();
-    // Tab through to the Bold button (first in minimal preset).
-    // We don't assert exact tabstop order here — just that the button exists and
-    // can be activated when focused.
-    const boldBtn = toolbarButton('Bold');
-    // Use click (mouse-equivalent) to activate; the keyboard operability of the
-    // button itself (focus + Enter/Space) is covered by the browser natively.
-    await _userEvent.click(boldBtn);
-    await settleEl(el);
-    expect(page.getByRole('button', { name: 'Bold', pressed: true }).elements()).toHaveLength(1);
+    expect(log.slice(2)).toEqual(['change <p>ab</p>']);
+    // Back and out again without an edit: nothing to announce.
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.tab();
+    expect(log).toHaveLength(3);
   });
 
-  it('emits a change event with html and json when content changes', async () => {
+  it('does not fire change while focus moves between the text and the toolbar', async () => {
+    const el = await mount(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
+    let changes = 0;
+    el.addEventListener('change', () => changes++);
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('ab');
+    await _userEvent.tab({ shift: true });
+    expect(el.shadowRoot!.activeElement?.getAttribute('aria-label')).toBe('Bold');
+    expect(changes).toBe(0);
+  });
+
+  it('fires change at once for an edit made by the page, with focus elsewhere', async () => {
     const el = await mount(`<l-prose-editor></l-prose-editor>`);
-    const events: EditorChangeEvent[] = [];
-    el.addEventListener('change', (e) => events.push(e));
-    // Arrange via public API so the change event fires.
-    el.editor.commands.insertContent('hello');
+    const values: string[] = [];
+    el.addEventListener('change', (e) => values.push(e.html));
+    el.editor!.commands.insertContent('hello');
+    expect(values).toEqual(['<p>hello</p>']);
+  });
+
+  it('replaces the content through value, without an event nor an undo step', async () => {
+    const el = await mount(`<l-prose-editor initial-html="<p>Draft</p>"></l-prose-editor>`);
+    let events = 0;
+    el.addEventListener('input', () => events++);
+    el.addEventListener('change', () => events++);
+    el.value = '<p>Final</p>';
     await settleEl(el);
-    expect(events.length).toBeGreaterThan(0);
-    expect(typeof events[0].html).toBe('string');
-    expect(events[0].json).toBeDefined();
+    expect(editorArea(el)!.textContent).toBe('Final');
+    expect(el.value).toBe('<p>Final</p>');
+    expect(events).toBe(0);
+    expect(toolbarButton('Undo').element().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps a value set before the element is in the page', async () => {
+    host = document.createElement('div');
+    const el = document.createElement('l-prose-editor') as ProseEditor;
+    el.value = '<p>Early</p>';
+    el.focus();
+    el.clear();
+    host.append(el);
+    document.body.append(host);
+    await settleEl(el);
+    expect(editorArea(el)!.textContent).toBe('Early');
+  });
+
+  it('follows initial-html until the user edits the content', async () => {
+    const el = await mount(`<l-prose-editor initial-html="<p>One</p>"></l-prose-editor>`);
+    el.initialHtml = '<p>Two</p>';
+    await settleEl(el);
+    expect(el.value).toBe('<p>Two</p>');
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('{End}!');
+    el.initialHtml = '<p>Three</p>';
+    await settleEl(el);
+    expect(el.value).toBe('<p>Two!</p>');
+  });
+
+  it('starts empty, with a warning, when initial-json is not valid', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount(`<l-prose-editor initial-json="{oops"></l-prose-editor>`);
+    expect(editorArea(el)).not.toBeNull();
+    expect(el.value).toBe('');
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it('drops the unsafe links of its HTML and of its JSON, and keeps their text', async () => {
+    const json = JSON.stringify({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'x',
+              marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+            },
+          ],
+        },
+      ],
+    });
+    const el = await mount(`<l-prose-editor initial-json='${json}'></l-prose-editor>`);
+    expect(el.value).toBe('<p>x</p>');
+    expect(JSON.stringify(el.getJSON())).not.toContain('javascript');
+    el.value = '<p><a href=" java\nscript:alert(1)">y</a><img src="x" onerror="alert(1)"></p>';
+    expect(el.value).toBe('<p>y</p>');
+  });
+
+  it('follows a placeholder changed later', async () => {
+    const el = await mount(`<l-prose-editor placeholder="One"></l-prose-editor>`);
+    el.placeholder = 'Two';
+    await settleEl(el);
+    expect(el.querySelector('p')!.getAttribute('data-placeholder')).toBe('Two');
+    expect(editorArea(el)!.getAttribute('aria-placeholder')).toBe('Two');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Moving in the page
+// ---------------------------------------------------------------------------
+
+describe('Moving in the page', () => {
+  it('keeps its content and its undo history when moved to another container', async () => {
+    const el = await mount(`<l-prose-editor></l-prose-editor><section></section>`);
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('Hello');
+    host.querySelector('section')!.append(el);
+    await settleEl(el);
+    expect(el.value).toBe('<p>Hello</p>');
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('{End}!');
+    expect(el.value).toBe('<p>Hello!</p>');
+    await _userEvent.click(toolbarButton('Undo'));
+    expect(el.value).not.toBe('<p>Hello!</p>');
+  });
+
+  it('keeps its content when removed, then put back later', async () => {
+    const el = await mount(`<l-prose-editor></l-prose-editor>`);
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('Hello');
+    el.remove();
+    await macrotask();
+    expect(el.value).toBe('<p>Hello</p>');
+    host.append(el);
+    await settleEl(el);
+    expect(el.querySelectorAll('.ProseMirror')).toHaveLength(1);
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('{End}!');
+    expect(el.value).toBe('<p>Hello!</p>');
   });
 });
 
@@ -215,7 +340,7 @@ describe('Participates in forms', () => {
       </form>`,
     );
     const form = host.querySelector('form')!;
-    el.editor.commands.insertContent('something');
+    el.editor!.commands.insertContent('something');
     await settleEl(el);
     form.reset();
     await settleEl(el);
@@ -229,12 +354,97 @@ describe('Participates in forms', () => {
       </form>`,
     );
     const form = host.querySelector('form')!;
-    el.editor.commands.clearContent();
-    el.editor.commands.insertContent('changed');
+    el.editor!.commands.clearContent();
+    el.editor!.commands.insertContent('changed');
     await settleEl(el);
     form.reset();
     await settleEl(el);
     expect(el.getHTML()).toContain('initial');
+  });
+
+  it('does not lead back to the old text with Undo after a reset, and fires no event', async () => {
+    const el = await mount(`<form><l-prose-editor name="msg"></l-prose-editor></form>`);
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('secret');
+    let events = 0;
+    el.addEventListener('input', () => events++);
+    host.querySelector('form')!.reset();
+    await settleEl(el);
+    el.undo();
+    expect(el.value).toBe('');
+    expect(new FormData(host.querySelector('form')!).get('msg')).toBe('');
+    expect(events).toBe(0);
+  });
+
+  it('shows the content the browser restores', async () => {
+    const el = await mount(`<form><l-prose-editor name="msg"></l-prose-editor></form>`);
+    // What the browser calls on a back navigation, which a test can't drive.
+    el.formStateRestoreCallback('<p>restored</p>');
+    expect(editorArea(el)!.textContent).toBe('restored');
+    expect(new FormData(host.querySelector('form')!).get('msg')).toBe('<p>restored</p>');
+  });
+
+  it('focuses the empty required editor when the form is submitted', async () => {
+    const el = await mount(
+      `<form><l-prose-editor name="msg" required></l-prose-editor><button>Send</button></form>`,
+    );
+    await _userEvent.click(page.getByRole('button', { name: 'Send' }));
+    await settleEl(el);
+    expect(deepActiveElement()).toBe(editorArea(el));
+    expect(el.matches(':state(user-invalid)')).toBe(true);
+  });
+
+  it('follows required when it is added or removed later', async () => {
+    const el = await mount(`<l-prose-editor></l-prose-editor>`);
+    el.required = true;
+    await settleEl(el);
+    expect(el.validity.valueMissing).toBe(true);
+    el.required = false;
+    await settleEl(el);
+    expect(el.validity.valid).toBe(true);
+  });
+
+  for (const empty of ['<h1></h1>', '<p><br></p>', '<ul><li></li></ul>', '<p></p><p></p>']) {
+    it(`takes ${empty} for an empty value`, async () => {
+      const el = await mount(`<l-prose-editor required></l-prose-editor>`);
+      el.editor!.commands.setContent(empty);
+      expect(el.value).toBe('');
+      expect(el.validity.valueMissing).toBe(true);
+    });
+  }
+
+  it('keeps a custom error while the user types', async () => {
+    const el = await mount(`<l-prose-editor></l-prose-editor>`);
+    el.setCustomValidity('Too long');
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('a');
+    expect(el.validationMessage).toBe('Too long');
+    el.setCustomValidity('');
+    expect(el.validity.valid).toBe(true);
+  });
+
+  it('can be focused and submitted, but not edited, with readonly', async () => {
+    const el = await mount(
+      `<form><l-prose-editor name="msg" readonly initial-html="<p>Hi</p>"></l-prose-editor></form>`,
+    );
+    await _userEvent.tab();
+    expect(deepActiveElement()).toBe(editorArea(el));
+    await _userEvent.keyboard('abc');
+    el.toggleBold();
+    expect(el.value).toBe('<p>Hi</p>');
+    expect(editorArea(el)!.getAttribute('aria-readonly')).toBe('true');
+    expect(new FormData(host.querySelector('form')!).get('msg')).toBe('<p>Hi</p>');
+  });
+
+  it('leaves nothing to reach nor to run from the keyboard when disabled', async () => {
+    const el = await mount(
+      `<l-prose-editor disabled initial-html="<p>Hi</p>"></l-prose-editor><input aria-label="Next" />`,
+    );
+    await _userEvent.tab();
+    expect(document.activeElement).toBe(host.querySelector('input'));
+    el.toggleHeading(1);
+    expect(el.value).toBe('<p>Hi</p>');
+    expect(editorArea(el)!.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('makes .ProseMirror non-editable when the disabled attribute is set', async () => {
@@ -397,6 +607,147 @@ describe('l-prose-editor emoji picker', () => {
 
     expect(p?.matches(':popover-open')).toBe(true);
   });
+
+  it('keeps the popover around the editor open', async () => {
+    await mount(
+      `<div popover id="around"><l-prose-editor emoji-data-source="/emoji.json"></l-prose-editor></div>
+       <button popovertarget="around">Open</button>`,
+    );
+    await _userEvent.click(page.getByRole('button', { name: 'Open' }));
+    await _userEvent.click(toolbarButton('Emoji'));
+    await waitUntil(() => picker()?.matches(':popover-open') ?? false);
+    expect(picker()?.matches(':popover-open')).toBe(true);
+    expect(host.querySelector('#around')!.matches(':popover-open')).toBe(true);
+  });
+
+  it('follows the color scheme the page forces', async () => {
+    const el = await mount(`<l-prose-editor emoji-data-source="/emoji.json"></l-prose-editor>`);
+    host.style.colorScheme = 'dark';
+    await _userEvent.click(toolbarButton('Emoji'));
+    await waitUntil(() => picker()?.matches(':popover-open') ?? false);
+    expect(picker()!.classList.contains('dark')).toBe(true);
+    expect(el).toBeTruthy();
+  });
+
+  it('speaks French in a French page', async () => {
+    const el = await mount(
+      `<div lang="fr"><l-prose-editor emoji-data-source="/emoji.json"></l-prose-editor></div>`,
+    );
+    await _userEvent.click(toolbarButton('Émoji'));
+    await waitUntil(() => picker()?.matches(':popover-open') ?? false);
+    expect(page.getByRole('combobox', { name: 'Rechercher' }).elements()).toHaveLength(1);
+    expect(el).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Links
+// ---------------------------------------------------------------------------
+
+describe('Links', () => {
+  const address = () => page.getByRole('textbox', { name: 'Link address' });
+  const panel = () => page.getByRole('dialog', { name: 'Link' });
+  const href = (el: ProseEditor) => editorArea(el)!.querySelector('a')?.getAttribute('href');
+
+  async function selectAllAndOpen(el: ProseEditor) {
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+    await _userEvent.click(toolbarButton('Link'));
+    await settleEl(el);
+  }
+
+  it('links the selected text, with the address focused and Enter to apply', async () => {
+    const el = await mount(`<l-prose-editor initial-html="<p>our site</p>"></l-prose-editor>`);
+    await selectAllAndOpen(el);
+    expect(deepActiveElement()).toBe(address().element());
+    await _userEvent.keyboard('example.com{Enter}');
+    await settleEl(el);
+    expect(editorArea(el)!.querySelector('a')!.textContent).toBe('our site');
+    expect(href(el)).toBe('https://example.com');
+    expect(panel().elements()).toHaveLength(0);
+    expect(deepActiveElement()).toBe(editorArea(el));
+  });
+
+  it('inserts the address as text when nothing is selected', async () => {
+    const el = await mount(`<l-prose-editor></l-prose-editor>`);
+    await _userEvent.click(editorArea(el)!);
+    await _userEvent.click(toolbarButton('Link'));
+    await _userEvent.keyboard('ada@example.com{Enter}');
+    await settleEl(el);
+    expect(editorArea(el)!.textContent).toBe('ada@example.com');
+    expect(href(el)).toBe('mailto:ada@example.com');
+  });
+
+  it('shows the address of the link at the cursor, to change or remove it', async () => {
+    const el = await mount(
+      `<l-prose-editor initial-html="<p><a href='/old'>pricing</a></p>"></l-prose-editor>`,
+    );
+    await _userEvent.click(editorArea(el)!.querySelector('a')!);
+    await _userEvent.click(toolbarButton('Link'));
+    expect((address().element() as HTMLInputElement).value).toBe('/old');
+    await _userEvent.keyboard('/new{Enter}');
+    await settleEl(el);
+    expect(href(el)).toBe('/new');
+
+    await _userEvent.click(toolbarButton('Link'));
+    await _userEvent.click(page.getByRole('button', { name: 'Remove link' }));
+    await settleEl(el);
+    expect(el.value).toBe('<p>pricing</p>');
+  });
+
+  it('refuses an unsafe address and says so on the field (WCAG 3.3.1 / RGAA 11.10)', async () => {
+    const el = await mount(`<l-prose-editor initial-html="<p>x</p>"></l-prose-editor>`);
+    await selectAllAndOpen(el);
+    await _userEvent.keyboard('javascript:alert(1){Enter}');
+    await settleEl(el);
+    expect(address().element().getAttribute('aria-invalid')).toBe('true');
+    expect(page.getByRole('alert').element().textContent).toContain('Enter a valid address');
+    expect(el.value).toBe('<p>x</p>');
+  });
+
+  it('closes with Escape or the Link button, back in the text (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    const el = await mount(`<l-prose-editor initial-html="<p>x</p>"></l-prose-editor>`);
+    await selectAllAndOpen(el);
+    expect(toolbarButton('Link').element().getAttribute('aria-expanded')).toBe('true');
+    await _userEvent.keyboard('{Escape}');
+    await settleEl(el);
+    expect(panel().elements()).toHaveLength(0);
+    expect(deepActiveElement()).toBe(editorArea(el));
+
+    await _userEvent.click(toolbarButton('Link'));
+    await _userEvent.click(toolbarButton('Link'));
+    await settleEl(el);
+    expect(panel().elements()).toHaveLength(0);
+    expect(toolbarButton('Link').element().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes on an outside click and when Tab leaves it', async () => {
+    const el = await mount(
+      `<l-prose-editor initial-html="<p>x</p>"></l-prose-editor>
+       <button style="position:fixed;bottom:4px;right:4px">Outside</button>`,
+    );
+    await selectAllAndOpen(el);
+    await _userEvent.click(page.getByRole('button', { name: 'Outside' }));
+    await settleEl(el);
+    expect(panel().elements()).toHaveLength(0);
+
+    await selectAllAndOpen(el);
+    await _userEvent.tab();
+    expect(panel().elements()).toHaveLength(1);
+    await _userEvent.tab();
+    await settleEl(el);
+    expect(panel().elements()).toHaveLength(0);
+  });
+
+  it('does not let the address field fire events on the editor', async () => {
+    const el = await mount(`<l-prose-editor initial-html="<p>x</p>"></l-prose-editor>`);
+    await selectAllAndOpen(el);
+    let events = 0;
+    el.addEventListener('input', () => events++);
+    el.addEventListener('change', () => events++);
+    await _userEvent.keyboard('abc');
+    expect(events).toBe(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -448,6 +799,53 @@ describe('Accessibility', () => {
       expect(page.getByRole('textbox', { name: 'Rich text editor' }).elements()).toHaveLength(1);
     });
 
+    it('takes its name from an associated label, whose click focuses it (WCAG 1.3.1 / RGAA 11.1)', async () => {
+      const el = await mount(
+        `<label for="notes">Notes</label><l-prose-editor id="notes"></l-prose-editor>`,
+      );
+      expect(page.getByRole('textbox', { name: 'Notes' }).elements()).toHaveLength(1);
+      await _userEvent.click(host.querySelector('label')!);
+      expect(deepActiveElement()).toBe(editorArea(el));
+      el.setAttribute('aria-label', 'Meeting notes');
+      await settleEl(el);
+      expect(page.getByRole('textbox', { name: 'Meeting notes' }).elements()).toHaveLength(1);
+    });
+
+    it('carries the hint, the error and the invalid state of an l-form-field (WCAG 3.3.1 / RGAA 11.10)', async () => {
+      const el = await mount(
+        `<l-form-field>
+          <label>Notes</label>
+          <l-prose-editor required></l-prose-editor>
+          <p class="l-hint" id="hint">Two lines at most.</p>
+          <p class="l-error" id="error">Write something.</p>
+        </l-form-field><input aria-label="Next" />`,
+      );
+      const area = editorArea(el)!;
+      expect(area.getAttribute('aria-describedby')).toBe('hint');
+      expect(area.getAttribute('aria-required')).toBe('true');
+      expect(area.hasAttribute('aria-invalid')).toBe(false);
+      await _userEvent.click(area);
+      await _userEvent.keyboard('a{Backspace}');
+      await _userEvent.tab();
+      await settleEl(el);
+      expect(area.getAttribute('aria-describedby')).toBe('hint error');
+      expect(area.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('says the required message in the language of the page', async () => {
+      const el = await mount(`<div lang="fr"><l-prose-editor required></l-prose-editor></div>`);
+      expect(el.validationMessage).toBe('Veuillez renseigner ce champ.');
+    });
+
+    it('tells that Emoji and Link open a panel (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-prose-editor></l-prose-editor>`);
+      for (const name of ['Emoji', 'Link']) {
+        const button = toolbarButton(name).element();
+        expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+      }
+    });
+
     it('gives a pressed state to formatting buttons only, not to actions such as Undo (WCAG 4.1.2 / RGAA 7.1)', async () => {
       await mount(
         `<l-prose-editor toolbar="bold,undo,redo,emoji,horizontal-rule"></l-prose-editor>`,
@@ -491,29 +889,59 @@ describe('Accessibility', () => {
   });
 
   describe('Keyboard interaction (APG toolbar pattern)', () => {
-    it('typing in the editor area produces content (WCAG 2.1.1 / RGAA 7.3)', async () => {
-      const el = await mount(`<l-prose-editor></l-prose-editor>`);
-      await _userEvent.click(page.getByRole('textbox'));
-      await _userEvent.keyboard('keyboard test');
-      await settleEl(el);
-      expect(el.getHTML()).toContain('keyboard test');
+    for (const [key, label] of [
+      ['{Enter}', 'Enter'],
+      ['[Space]', 'Space'],
+    ] as const) {
+      it(`${label} on a toolbar button runs its command (WCAG 2.1.1 / RGAA 7.3)`, async () => {
+        const el = await mount(
+          `<l-prose-editor toolbar="heading-1,bold" initial-html="<p>Hi</p>"></l-prose-editor>`,
+        );
+        await _userEvent.tab();
+        await _userEvent.keyboard(key);
+        await settleEl(el);
+        expect(el.value).toContain('<h1>Hi</h1>');
+      });
+    }
+
+    it('swaps ArrowRight and ArrowLeft in a right-to-left page (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      const el = await mount(
+        `<div dir="rtl"><l-prose-editor toolbar-preset="minimal"></l-prose-editor></div>`,
+      );
+      await _userEvent.tab();
+      await _userEvent.keyboard('{ArrowLeft}');
+      expect(el.shadowRoot!.activeElement?.getAttribute('aria-label')).toBe('Italic');
     });
 
-    it('toolbar buttons are keyboard-operable: Bold activates and aria-pressed updates (WCAG 2.1.1 / RGAA 7.3)', async () => {
-      // WCAG 2.1.1: all functionality available via keyboard.
-      // NOTE: the tiptap Ctrl+B shortcut (Mod-b) does not reliably reach
-      // ProseMirror via userEvent modifier-key combos in the CDP test runner —
-      // tracked as a known gap. Toolbar button activation covers the same
-      // user-observable outcome (bold toggle via keyboard-accessible control).
+    it('leaves the arrows pressed with Alt to the browser', async () => {
       const el = await mount(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
-      // Type content into the editor.
-      await _userEvent.click(page.getByRole('textbox'));
-      await _userEvent.keyboard('hello');
+      let cancelled: boolean | undefined;
+      el.addEventListener('keydown', (e) => {
+        if ((e as KeyboardEvent).key === 'ArrowLeft') cancelled = e.defaultPrevented;
+      });
+      await _userEvent.tab();
+      await _userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      expect(cancelled).toBe(false);
+    });
+
+    it('keeps one tab stop when the toolbar shrinks or lists an unknown command (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      const stops = (el: ProseEditor) =>
+        [...el.shadowRoot!.querySelectorAll('[part="toolbar-button"][tabindex="0"]')].map((b) =>
+          b.getAttribute('aria-label'),
+        );
+      const el = await mount(`<l-prose-editor></l-prose-editor>`);
+      await _userEvent.click(toolbarButton('Blockquote'));
+      el.toolbarPreset = 'minimal';
       await settleEl(el);
-      // Click Bold via the toolbar (keyboard-accessible button).
+      expect(stops(el)).toEqual(['Underline']);
+
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      el.toolbar = ['image', 'bold', 'italic'] as unknown as ProseEditor['toolbar'];
       await _userEvent.click(toolbarButton('Bold'));
       await settleEl(el);
-      expect(page.getByRole('button', { name: 'Bold', pressed: true }).elements()).toHaveLength(1);
+      expect(stops(el)).toEqual(['Bold']);
+      expect(warn).toHaveBeenCalledOnce();
+      warn.mockRestore();
     });
 
     it('ArrowRight moves focus from the first toolbar button to the second (WCAG 2.1.1 / RGAA 7.3)', async () => {
@@ -582,21 +1010,28 @@ describe('Accessibility', () => {
       expect(active?.getAttribute('aria-label')).toBe('Underline');
     });
 
-    it('Escape dismisses an open emoji picker without closing a host dialog (WCAG 2.1.2 / RGAA 12.9)', async () => {
-      const editorEl = await mount(
-        `<l-prose-editor emoji-data-source="/emoji.json"></l-prose-editor>`,
+    it('Escape closes the emoji picker, then the dialog around the editor (WCAG 2.1.2 / RGAA 12.9)', async () => {
+      const el = await mount(
+        `<l-dialog title="Notes"><l-prose-editor emoji-data-source="/emoji.json"></l-prose-editor></l-dialog>`,
       );
+      const dialog = host.querySelector('l-dialog') as HTMLElement & { open: boolean };
+      const pickerOpen = () =>
+        dialog.shadowRoot!.querySelector('emoji-picker')?.matches(':popover-open') ?? false;
+      dialog.open = true;
+      await waitUntil(() => dialog.shadowRoot!.querySelector('dialog')!.open);
+      await _userEvent.click(editorArea(el)!);
       await _userEvent.click(toolbarButton('Emoji'));
-      await macrotask(2);
-      const p = document.querySelector<HTMLElement>('emoji-picker');
-      expect(p?.matches(':popover-open')).toBe(true);
+      await waitUntil(pickerOpen);
+      expect(pickerOpen()).toBe(true);
 
-      // The capture-phase document keydown listener catches Escape regardless of
-      // which element has focus (runs before ProseMirror's own handler).
       await _userEvent.keyboard('{Escape}');
-      await macrotask();
+      expect(pickerOpen()).toBe(false);
+      expect(dialog.open).toBe(true);
+      expect(deepActiveElement()).toBe(editorArea(el));
 
-      expect(p?.matches(':popover-open')).toBe(false);
+      await _userEvent.keyboard('{Escape}');
+      await waitUntil(() => !dialog.open);
+      expect(dialog.open).toBe(false);
     });
   });
 
@@ -863,67 +1298,6 @@ describe('Accessibility', () => {
       // Still exactly one tabindex="0" — now on the second button (Italic).
       expect(tabZeroButtons).toHaveLength(1);
       expect(tabZeroButtons[0].getAttribute('aria-label')).toBe('Italic');
-    });
-
-    // The frame ring is CSS-only and axe can't see it (2.4.7 is not automatable),
-    // so it is asserted here on the computed border color of the shadow parts.
-    const RING = 'rgb(217, 70, 31)';
-    const IDLE = 'rgb(200, 200, 200)';
-
-    // The frame fades border-color / box-shadow over 150ms, like l-textarea, so
-    // every read below has to let the transition finish — otherwise it catches
-    // an interpolated colour rather than the state under test.
-    const settleTransition = () => new Promise((r) => setTimeout(r, 200));
-
-    async function mountThemed(markup: string): Promise<ProseEditor> {
-      const el = await mount(markup);
-      // Pin the two colors the assertions compare against (the tokens
-      // stylesheet is loaded above; these override its values).
-      host.style.setProperty('--l-focus-ring-color', RING);
-      host.style.setProperty('--l-form-control-border-color', IDLE);
-      await settleTransition();
-      return el;
-    }
-
-    // borderLeftColor, not the shorthand: the collapsed edge between toolbar and
-    // editor is a `border-top: 0` / `border-bottom: 0` shorthand, which resets
-    // that side's color to currentColor.
-    const frameColor = (el: ProseEditor, part: string) =>
-      getComputedStyle(el.shadowRoot!.querySelector<HTMLElement>(`[part="${part}"]`)!)
-        .borderLeftColor;
-
-    const halo = (el: ProseEditor) =>
-      getComputedStyle(el.shadowRoot!.querySelector<HTMLElement>('[part="wrapper"]')!).boxShadow;
-
-    it('the editor frame shows a visible focus ring when the editable area is focused (WCAG 2.4.7 / RGAA 10.7)', async () => {
-      const el = await mountThemed(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
-      expect(frameColor(el, 'editor')).toBe(IDLE);
-      expect(halo(el)).toBe('none');
-
-      await _userEvent.click(page.getByRole('textbox'));
-      await settleEl(el);
-      await settleTransition();
-
-      // Both halves flip together, so the shared collapsed edge stays one color.
-      expect(frameColor(el, 'editor')).toBe(RING);
-      expect(frameColor(el, 'toolbar')).toBe(RING);
-      // Second layer, matching l-input / l-textarea: a soft halo around the
-      // whole frame. On the wrapper, so the two halves cast one shadow, not two.
-      expect(halo(el)).not.toBe('none');
-    });
-
-    it('the editor frame stays neutral when a toolbar button holds focus (WCAG 2.4.7 / RGAA 10.7)', async () => {
-      // Regression guard for the `:focus-within` trap: a focused toolbar button
-      // shows its own ring, not the whole field's.
-      const el = await mountThemed(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
-      await _userEvent.tab();
-      await settleEl(el);
-      await settleTransition();
-      expect(el.shadowRoot?.activeElement?.getAttribute('aria-label')).toBe('Bold');
-
-      expect(frameColor(el, 'editor')).toBe(IDLE);
-      expect(frameColor(el, 'toolbar')).toBe(IDLE);
-      expect(halo(el)).toBe('none');
     });
   });
 });

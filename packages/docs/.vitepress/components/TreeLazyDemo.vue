@@ -12,7 +12,7 @@ async function onLazyLoad() {
   if (!lazy.value) return;
   loading.value = true;
   await new Promise((r) => setTimeout(r, 1200));
-  children.value = ['Remote item 1', 'Remote item 2', 'Remote item 3'];
+  children.value = ['Kickoff.md', 'Budget.xlsx', 'Wireframes.pdf'];
   loading.value = false;
   lazy.value = false;
 }
@@ -25,18 +25,15 @@ function reset() {
 </script>
 
 <template>
-  <div
-    class="vp-raw component-wrapper bg-surface-sunken"
-    style="padding-block: 24px; padding-inline: 12px; flex-direction: column; align-items: stretch"
-  >
-    <l-tree style="width: 100%">
+  <div class="vp-raw component-wrapper flex-col items-stretch gap-2 bg-surface-sunken px-3 py-6">
+    <l-tree aria-label="Drives">
       <l-tree-item
         :key="instance"
         :lazy="lazy || null"
         :loading="loading || null"
         @lazy-load="onLazyLoad"
       >
-        Load async children
+        Shared drive
         <l-tree-item
           v-for="label in children"
           :key="label"
@@ -48,9 +45,8 @@ function reset() {
 
     <button
       type="button"
-      class="l-button"
+      class="l-button self-start"
       data-size="sm"
-      style="align-self: flex-start; margin-top: 8px"
       @click="reset"
     >
       Reset

@@ -109,7 +109,7 @@ Conventions:
   `luxen-ui/<name>` still offers them), and `src/html/events/index.ts`
   re-exports every public one, so `luxen-ui/events` covers the whole event
   surface without loading any element. Add a new class to both. Internal
-  contract events (`TreeItemSelectionToggleEvent`) stay out of
+  contract events (`DropdownGroupItemsChangeEvent`) stay out of
   `luxen-ui/events`. Inside the library, import a lifecycle class from its own
   file (`../../events/hide.js`), never from `events/index.js`: the barrel
   loads every element's event module. `tests/event-modules.test.ts` checks
@@ -124,7 +124,7 @@ Conventions:
     reaches the same listener: the docs say to check `event.target`.
   - Informational/media-like (`story-*`, `mute-change`, `slides-in-view`,
     `selection-change`…): `bubbles: false, composed: false`.
-  - Internal parent↔child contracts (tree-item → tree `selection-toggle`):
+  - Internal parent↔child contracts (dropdown-group → dropdown `items-change`):
     `bubbles: true` so they reach the container; not part of the public API
     (no `@event` tag).
 - **`show` and `hide` are cancelable everywhere.** A vetoed `show`/`hide` must

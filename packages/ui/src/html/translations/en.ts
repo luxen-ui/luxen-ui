@@ -82,6 +82,11 @@ const en: LuxenTranslation = {
   attachFile: 'Attach file',
   undo: 'Undo',
   redo: 'Redo',
+  apply: 'Apply',
+  linkAddress: 'Link address',
+  linkInvalid: 'Enter a valid address, such as https://example.com',
+  removeLink: 'Remove link',
+  fillField: 'Please fill out this field.',
 
   columns: 'Columns',
   moveColumnUp: (column) => `Move ${column} up`,

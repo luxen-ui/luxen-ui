@@ -1,15 +1,33 @@
 <div class="flex gap-10">
-  <l-slider
-    label="Volume"
-    orientation="vertical"
-    value="40"
-  ></l-slider>
-  <l-slider
-    label="Price"
-    orientation="vertical"
-    range
-    min-value="20"
-    max-value="70"
-    with-tooltip
-  ></l-slider>
+  <div class="flex flex-col items-center gap-2">
+    <label
+      for="slider-bass"
+      class="text-sm font-medium"
+    >
+      Bass
+    </label>
+    <l-slider
+      id="slider-bass"
+      label="Bass"
+      orientation="vertical"
+      value="40"
+    ></l-slider>
+  </div>
+  <div class="flex flex-col items-center gap-2">
+    <label
+      for="slider-frequency"
+      class="text-sm font-medium"
+    >
+      Frequency
+    </label>
+    <l-slider
+      id="slider-frequency"
+      label="Frequency"
+      orientation="vertical"
+      range
+      min-value="20"
+      max-value="70"
+      with-tooltip
+    ></l-slider>
+  </div>
 </div>

@@ -5,7 +5,7 @@ import '../../src/html/elements/tree-item/index.js';
 import type { Tree } from '../../src/html/elements/tree/tree.js';
 import type { TreeItem } from '../../src/html/elements/tree-item/tree-item.js';
 import { deepActiveElement } from './support/a11y.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 
 // These tests drive the tree the way a person would — clicking rows, pressing
@@ -373,13 +373,12 @@ describe('A user selecting several items at once', () => {
     // In multiple mode, clicking only selects (no toggle). Use expand-button to
     // first expand so we can verify descendants are selected.
     await clickExpandButton('docs');
-    // Click the label area (shadow-DOM part) to avoid landing on the checkbox.
     const label = item('docs').shadowRoot!.querySelector<HTMLElement>('[part="label"]')!;
     await userEvent.click(label);
     await settle();
-    expect(present(treeitem('Documents', { selected: true }))).toBe(true);
-    expect(present(treeitem('a', { selected: true }))).toBe(true);
-    expect(present(treeitem('b', { selected: true }))).toBe(true);
+    expect(present(treeitem('Documents', { checked: true }))).toBe(true);
+    expect(present(treeitem('a', { checked: true }))).toBe(true);
+    expect(present(treeitem('b', { checked: true }))).toBe(true);
   });
 
   it('shows a parent as partially selected when only some children are selected', async () => {
@@ -389,12 +388,12 @@ describe('A user selecting several items at once', () => {
     await userEvent.click(treeitem('a'));
     await settle();
     expect(item('docs').hasAttribute('indeterminate')).toBe(true);
-    expect(present(treeitem('Documents', { selected: true }))).toBe(false);
+    expect(item('docs').getAttribute('aria-checked')).toBe('mixed');
   });
 
   it('does not expose the decorative checkbox to a screen reader', async () => {
     await mount(TREE);
-    // Selection is conveyed by aria-selected on the row, not a duplicate checkbox.
+    // Selection is conveyed by aria-checked on the row, not a duplicate checkbox.
     expect(page.getByRole('checkbox').elements()).toHaveLength(0);
   });
 });
@@ -410,22 +409,19 @@ describe('A user selecting parents and children independently', () => {
     </l-tree>`);
     // Expand first, then click Documents to select it in independent mode.
     await clickExpandButton('docs');
-    // Click the label area to avoid landing on the checkbox.
     const label = item('docs').shadowRoot!.querySelector<HTMLElement>('[part="label"]')!;
     await userEvent.click(label);
     await settle();
-    expect(present(treeitem('Documents', { selected: true }))).toBe(true);
-    expect(present(treeitem('a', { selected: true }))).toBe(false);
+    expect(present(treeitem('Documents', { checked: true }))).toBe(true);
+    expect(present(treeitem('a', { checked: true }))).toBe(false);
   });
 });
 
 // In independent mode the consumer computes the partial state (often from data
 // the DOM does not hold — rows filtered out by a search, lazy children), so the
 // tree must leave `indeterminate` exactly as the consumer set it.
-// Component tests load no tokens, so the checkbox is given a size to be clickable.
 describe('A consumer driving the partial state in independent mode', () => {
-  const TREE = `<l-tree aria-label="F" selection="multiple" independent
-    style="--l-form-control-toggle-size: 1rem">
+  const TREE = `<l-tree aria-label="F" selection="multiple" independent>
     <l-tree-item id="docs" expanded>Documents
       <l-tree-item id="a">a</l-tree-item>
       <l-tree-item id="b">b</l-tree-item>
@@ -464,13 +460,11 @@ describe('A consumer driving the partial state in independent mode', () => {
     await mount(TREE);
     item('docs').indeterminate = true;
     await settle();
-    // A native click clears the box's own indeterminate flag and ticks it. The
-    // consumer reverts the selection before the item re-renders, so neither
-    // property ends up changed — the box must still be re-synced to them.
+    // The consumer reverts the selection before the item re-renders.
     host.querySelector<Tree>('l-tree')!.addEventListener('selection-change', () => {
       item('docs').selected = false;
     });
-    await userEvent.click(checkbox('docs'));
+    await userEvent.click(item('docs').shadowRoot!.querySelector('[part="label"]'));
     await settle();
     expect(checkbox('docs').checked).toBe(false);
     expect(checkbox('docs').indeterminate).toBe(true);
@@ -732,43 +726,21 @@ describe('Roles and states stay targetable by CSS and test selectors', () => {
 // Row-action slot
 // ---------------------------------------------------------------------------
 
-describe('A row action in the default slot keeps its hover/focus decoration', () => {
-  // The label truncates long text, so it clips — but a slotted control's focus
-  // ring / hover background must not be cut on the label edges
-  // (RFC-tree-item-label-clips-row-actions). Hit-testing follows the same clip
-  // as painting, so a slotted box that overhangs the label stands in for a
-  // decoration: wherever it can still be hit, it is still painted.
-  const hit = (x: number, y: number) => document.elementFromPoint(x, y);
-
-  it('keeps a slotted decoration whole on every side of the label', async () => {
+describe('A row lays out its label and its actions', () => {
+  // The label truncates long text, so it clips. A control goes in `suffix`,
+  // which does not: its focus ring and hover background are never cut
+  // (RFC-tree-item-label-clips-row-actions). Hit-testing follows the clip as
+  // painting does, so a box that overhangs the row stands in for a decoration.
+  it('keeps the decoration of a control in the suffix slot whole', async () => {
     await mount(
-      `<l-tree aria-label="F" style="inline-size: 300px"><l-tree-item id="a">` +
-        `<span id="start" style="flex: none; inline-size: 20px; block-size: 30px; margin-block: -6px; margin-inline-start: -4px"></span>` +
-        `Label<span style="flex: 1"></span>` +
-        `<span id="end" style="flex: none; inline-size: 20px; block-size: 20px; margin-inline-end: -3px"></span>` +
+      `<l-tree aria-label="F" style="inline-size: 300px"><l-tree-item id="a">Label` +
+        `<span slot="suffix" id="action" style="inline-size: 20px; block-size: 40px; margin-block: -8px"></span>` +
         `</l-tree-item></l-tree>`,
     );
-    const label = item('a').shadowRoot!.querySelector<HTMLElement>('[part="label"]')!;
-    const border = label.getBoundingClientRect();
-    const s = getComputedStyle(label);
-    const box = {
-      top: border.top + parseFloat(s.paddingTop),
-      bottom: border.bottom - parseFloat(s.paddingBottom),
-      left: border.left + parseFloat(s.paddingLeft),
-      right: border.right - parseFloat(s.paddingRight),
-    };
-    const start = host.querySelector('#start')!.getBoundingClientRect();
-    const end = host.querySelector('#end')!.getBoundingClientRect();
-    // The fixtures really do overhang the label's content box…
-    expect(start.top).toBeLessThan(box.top - 2);
-    expect(start.bottom).toBeGreaterThan(box.bottom + 2);
-    expect(start.left).toBeLessThan(box.left - 2);
-    expect(end.right).toBeGreaterThan(box.right + 2);
-    // …and every overhanging edge is still there.
-    expect(hit(start.left + 10, start.top + 1)?.id).toBe('start');
-    expect(hit(start.left + 10, start.bottom - 1)?.id).toBe('start');
-    expect(hit(start.left + 1, start.top + 15)?.id).toBe('start');
-    expect(hit(end.right - 1, end.top + 10)?.id).toBe('end');
+    const row = item('a').shadowRoot!.querySelector('[part="row"]')!.getBoundingClientRect();
+    const action = host.querySelector('#action')!.getBoundingClientRect();
+    expect(action.bottom).toBeGreaterThan(row.bottom + 2);
+    expect(document.elementFromPoint(action.left + 10, action.bottom - 1)?.id).toBe('action');
   });
 
   it('still truncates a long label to an ellipsis', async () => {
@@ -781,6 +753,8 @@ describe('A row action in the default slot keeps its hover/focus decoration', ()
     expect(style.overflowX).toBe('clip');
     expect(style.textOverflow).toBe('ellipsis');
     expect(style.whiteSpace).toBe('nowrap');
+    // `text-overflow` paints nothing on a flex container.
+    expect(style.display).toBe('block');
   });
 
   it('keeps each label inside its own row', async () => {
@@ -821,6 +795,197 @@ describe('A row action in the default slot keeps its hover/focus decoration', ()
     const scroller = host.querySelector<HTMLElement>('#scroller')!;
     expect(scroller.scrollHeight).toBe(scroller.clientHeight);
     expect(scroller.scrollWidth).toBe(scroller.clientWidth);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Items changed by the page
+// ---------------------------------------------------------------------------
+
+/** `id:S` selected, `id:~` partial, `id:-` neither, in document order. */
+const selection = () =>
+  [...host.querySelectorAll<TreeItem>('l-tree-item')]
+    .map((i) => `${i.id}:${i.selected ? 'S' : i.indeterminate ? '~' : '-'}`)
+    .join(' ');
+
+const part = (id: string, name: string) =>
+  item(id).shadowRoot!.querySelector<HTMLElement>(`[part="${name}"]`)!;
+
+const BRANCH = (attributes = '') => `
+  <l-tree-item id="p" expanded ${attributes}>Parent
+    <l-tree-item id="k1">Kid one</l-tree-item>
+    <l-tree-item id="k2">Kid two</l-tree-item>
+  </l-tree-item>
+  <l-tree-item id="z">Zed</l-tree-item>`;
+
+describe('A page that moves, loads or replaces items', () => {
+  it('still shows an item moved from a branch to the root', async () => {
+    await mount(`<l-tree aria-label="F">${BRANCH()}</l-tree>`);
+    host.querySelector('l-tree')!.append(item('k1'));
+    await settle();
+    expect(item('k1').checkVisibility()).toBe(true);
+    expect(item('k1').getAttribute('aria-level')).toBe('1');
+  });
+
+  it('keeps a branch open while its children are replaced', async () => {
+    await mount(`<l-tree aria-label="F">${BRANCH()}</l-tree>`);
+    const kids = [item('k1'), item('k2')];
+    for (const kid of kids) kid.remove();
+    await settle();
+    // Nothing to open for now, so nothing announced as open.
+    expect(item('p').hasAttribute('aria-expanded')).toBe(false);
+    item('p').append(...kids);
+    await settle();
+    expect(present(treeitem('Kid one'))).toBe(true);
+    expect(item('p').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('describes an item as a branch only while it can open', async () => {
+    await mount(`<l-tree aria-label="F"><l-tree-item id="p">Parent</l-tree-item></l-tree>`);
+    item('p').lazy = true;
+    await settle();
+    expect(item('p').getAttribute('aria-expanded')).toBe('false');
+    // It opened, and turned out to be empty.
+    item('p').expanded = true;
+    await settle();
+    item('p').lazy = false;
+    await settle();
+    expect(item('p').hasAttribute('aria-expanded')).toBe(false);
+  });
+});
+
+describe('A page that writes the selection', () => {
+  it('selects the children of a branch written selected in the markup', async () => {
+    await mount(`<l-tree aria-label="F" selection="multiple">${BRANCH('selected')}</l-tree>`);
+    expect(selection()).toBe('p:S k1:S k2:S z:-');
+  });
+
+  it('keeps a lazy branch selected once its children load', async () => {
+    await mount(
+      `<l-tree aria-label="F" selection="multiple"><l-tree-item id="p" lazy>Parent</l-tree-item></l-tree>`,
+    );
+    await userEvent.click(part('p', 'label'));
+    item('p').expanded = true;
+    await settle();
+    item('p').insertAdjacentHTML('beforeend', '<l-tree-item id="k1">Kid</l-tree-item>');
+    item('p').lazy = false;
+    await settle();
+    expect(selection()).toBe('p:S k1:S');
+  });
+
+  it('leaves an item added later to a selected branch unselected', async () => {
+    await mount(`<l-tree aria-label="F" selection="multiple">${BRANCH('selected')}</l-tree>`);
+    item('p').insertAdjacentHTML('beforeend', '<l-tree-item id="k3">New</l-tree-item>');
+    await settle();
+    expect(selection()).toBe('p:~ k1:S k2:S k3:- z:-');
+  });
+
+  it('cascades a write to `selected` up and down, without an event', async () => {
+    await mount(`<l-tree aria-label="F" selection="multiple">${BRANCH()}</l-tree>`);
+    let events = 0;
+    host.querySelector('l-tree')!.addEventListener('selection-change', () => events++);
+    item('k1').selected = true;
+    await settle();
+    expect(selection()).toBe('p:~ k1:S k2:- z:-');
+    // Both at once: the child's own write wins over its parent's.
+    item('p').selected = true;
+    item('k1').selected = false;
+    await settle();
+    expect(selection()).toBe('p:~ k1:- k2:S z:-');
+    item('p').selected = true;
+    await settle();
+    expect(selection()).toBe('p:S k1:S k2:S z:-');
+    expect(events).toBe(0);
+  });
+
+  it('counts a child out of the cascade once it is disabled', async () => {
+    await mount(`<l-tree aria-label="F" selection="multiple">${BRANCH()}</l-tree>`);
+    await userEvent.click(part('k1', 'label'));
+    await settle();
+    expect(selection()).toBe('p:~ k1:S k2:- z:-');
+    item('k2').disabled = true;
+    await settle();
+    expect(selection()).toBe('p:S k1:S k2:- z:-');
+  });
+
+  it('keeps one selected item at most in single mode, the last one written', async () => {
+    await mount(`<l-tree aria-label="F">
+      <l-tree-item id="a" selected>a</l-tree-item><l-tree-item id="b" selected>b</l-tree-item>
+    </l-tree>`);
+    expect(selection()).toBe('a:- b:S');
+    item('a').selected = true;
+    await settle();
+    expect(selection()).toBe('a:S b:-');
+  });
+
+  it('drops what another mode cannot hold', async () => {
+    await mount(`<l-tree aria-label="F" selection="multiple">
+      <l-tree-item id="a" selected>a</l-tree-item><l-tree-item id="b" selected>b</l-tree-item>
+    </l-tree>`);
+    const tree = host.querySelector<Tree>('l-tree')!;
+    tree.selection = 'single';
+    await settle();
+    expect(selection()).toBe('a:S b:-');
+    tree.selection = 'none';
+    await settle();
+    expect(selection()).toBe('a:- b:-');
+  });
+
+  it('fires selection-change only when the selection changes', async () => {
+    await mount(FILES);
+    let events = 0;
+    host.querySelector('l-tree')!.addEventListener('selection-change', () => events++);
+    await userEvent.click(treeitem('Downloads'));
+    await userEvent.click(treeitem('Downloads'));
+    expect(events).toBe(1);
+  });
+});
+
+describe('A click in an item but not on its row', () => {
+  it('leaves the item alone when it lands in the content slot', async () => {
+    await mount(`<l-tree aria-label="F" selection="none">
+      <l-tree-item id="p" expanded>Parent<p slot="content" id="text">Some details</p>
+        <l-tree-item>Kid</l-tree-item></l-tree-item>
+    </l-tree>`);
+    await userEvent.click(host.querySelector('#text'));
+    await settle();
+    expect(item('p').expanded).toBe(true);
+  });
+
+  it.each([
+    ['a switch', '<span id="x" role="switch" aria-checked="false" tabindex="0">On</span>'],
+    ['an option', '<span id="x" role="option">One</span>'],
+    ['a summary', '<details><summary id="x">More</summary>Text</details>'],
+    ['an editable text', '<span id="x" contenteditable>Edit me</span>'],
+  ])('leaves the row alone when it lands on %s', async (_: string, control: string) => {
+    await mount(
+      `<l-tree aria-label="F"><l-tree-item id="a">Alpha ${control}</l-tree-item></l-tree>`,
+    );
+    await userEvent.click(host.querySelector('#x'));
+    await settle();
+    expect(item('a').selected).toBe(false);
+  });
+});
+
+describe('A disabled branch', () => {
+  const TREE = `<l-tree aria-label="F" selection="multiple">${BRANCH('disabled')}</l-tree>`;
+
+  it('keeps its own selection when a child is selected', async () => {
+    await mount(TREE);
+    await userEvent.click(part('k1', 'label'));
+    await userEvent.click(part('p', 'label'), { force: true });
+    await settle();
+    expect(selection()).toBe('p:- k1:S k2:- z:-');
+  });
+
+  it('opens and closes with the chevron as with the arrow keys', async () => {
+    await mount(TREE);
+    await userEvent.click(part('p', 'expand-button'), { force: true });
+    await settle();
+    expect(item('p').expanded).toBe(false);
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(item('p').expanded).toBe(true);
   });
 });
 
@@ -900,7 +1065,85 @@ describe('Accessibility', () => {
     });
   });
 
+  describe('Selection states', () => {
+    it('exposes checked, mixed and unchecked items with checkboxes (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-tree aria-label="F" selection="multiple">${BRANCH()}</l-tree>`);
+      await userEvent.click(part('k1', 'label'));
+      await settle();
+      const states = ['p', 'k1', 'k2'].map((id) => item(id).getAttribute('aria-checked'));
+      expect(states).toEqual(['mixed', 'true', 'false']);
+      // One state only: both would be announced (APG tree view).
+      expect(item('k1').hasAttribute('aria-selected')).toBe(false);
+    });
+
+    it('exposes no selection on an item that cannot be selected (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(`<l-tree aria-label="F" selection="none">${BRANCH()}</l-tree>`);
+      expect(host.querySelectorAll('[aria-selected], [aria-checked]')).toHaveLength(0);
+      host.querySelector<Tree>('l-tree')!.selection = 'leaf';
+      await settle();
+      expect(item('p').hasAttribute('aria-selected')).toBe(false);
+      expect(item('k1').getAttribute('aria-selected')).toBe('false');
+    });
+
+    it('counts only the shown items in the positions (WCAG 1.3.1 / RGAA 7.1)', async () => {
+      await mount(FILES);
+      item('docs').hidden = true;
+      await settle();
+      expect(item('downloads').getAttribute('aria-setsize')).toBe('1');
+      expect(item('downloads').getAttribute('aria-posinset')).toBe('1');
+    });
+  });
+
   describe('Keyboard interaction (APG tree view pattern)', () => {
+    it('typing moves focus to the next item that starts with it (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`<l-tree aria-label="F">
+        <l-tree-item id="a">Beach</l-tree-item>
+        <l-tree-item id="b">New report</l-tree-item>
+        <l-tree-item id="c">Notes</l-tree-item>
+        <l-tree-item id="d">New role</l-tree-item>
+      </l-tree>`);
+      await tabInto(host);
+      await userEvent.keyboard('n');
+      expect(deepActiveElement()).toBe(item('b'));
+      await userEvent.keyboard('n');
+      expect(deepActiveElement()).toBe(item('c'));
+      // Past the reset delay, a new search; its space is not an activation.
+      await new Promise((r) => setTimeout(r, 600));
+      await userEvent.keyboard('new ro');
+      expect(deepActiveElement()).toBe(item('d'));
+      expect(item('d').selected).toBe(false);
+    });
+
+    it('leaves the shortcuts of the browser alone (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`<l-tree aria-label="F">${BRANCH()}</l-tree>`);
+      await tabInto(host);
+      const prevented: boolean[] = [];
+      host.addEventListener('keydown', (e) => prevented.push(e.defaultPrevented));
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}{Control>}{Home}{/Control}');
+      expect(prevented).toEqual([false, false, false, false]);
+      expect(item('p').expanded).toBe(true);
+    });
+
+    it('swaps ArrowLeft and ArrowRight in right-to-left (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`<div dir="rtl"><l-tree aria-label="F">${BRANCH()}</l-tree></div>`);
+      await tabInto(host);
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(deepActiveElement()).toBe(item('k1'));
+      await userEvent.keyboard('{ArrowRight}');
+      expect(deepActiveElement()).toBe(item('p'));
+      await userEvent.keyboard('{ArrowRight}');
+      expect(item('p').expanded).toBe(false);
+    });
+
+    it('steps over hidden items (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`<l-tree aria-label="F">${BRANCH()}</l-tree>`);
+      item('k1').hidden = true;
+      await settle();
+      await tabInto(host);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(deepActiveElement()).toBe(item('k2'));
+    });
+
     it('ArrowDown moves focus to the next visible item (WCAG 2.1.1 / RGAA 7.3)', async () => {
       await mount(FILES);
       // Focus docs without expanding: click Downloads → ArrowUp.
@@ -1091,6 +1334,88 @@ describe('Accessibility', () => {
   });
 
   describe('Focus management', () => {
+    it('can be tabbed into when its first item is hidden (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(`<input id="before" aria-label="Before" />
+        <l-tree aria-label="F"><l-tree-item id="a" hidden>a</l-tree-item><l-tree-item id="b">b</l-tree-item></l-tree>`);
+      await userEvent.click(host.querySelector('#before'));
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(item('b'));
+      // Filtered while focus is elsewhere: it stays there.
+      await userEvent.click(host.querySelector('#before'));
+      item('a').hidden = false;
+      item('b').hidden = true;
+      await settle();
+      expect(deepActiveElement()).toBe(host.querySelector('#before'));
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(item('a'));
+    });
+
+    it('is entered on the selected item (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(`<input id="before" aria-label="Before" />
+        <l-tree aria-label="F"><l-tree-item id="a">a</l-tree-item><l-tree-item id="b" selected>b</l-tree-item></l-tree>`);
+      await userEvent.click(host.querySelector('#before'));
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(item('b'));
+    });
+
+    it('moves focus to a neighbour when the focused item is removed (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(`<l-tree aria-label="F">${BRANCH()}</l-tree>`);
+      await userEvent.click(part('k1', 'label'));
+      item('k1').remove();
+      await settle();
+      expect(deepActiveElement()).toBe(item('k2'));
+      item('k2').remove();
+      await settle();
+      expect(deepActiveElement()).toBe(item('p'));
+    });
+
+    it('takes no focus when the removed item did not have it (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(`<input id="before" aria-label="Before" />
+        <l-tree aria-label="F">${BRANCH()}</l-tree>`);
+      const before = host.querySelector<HTMLElement>('#before')!;
+      await userEvent.click(part('k1', 'label'));
+      await userEvent.click(before);
+      item('k1').remove();
+      await settle();
+      expect(deepActiveElement()).toBe(before);
+      expect(item('k2').tabIndex).toBe(0);
+    });
+
+    it('puts focus on the item when its checkbox is clicked (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(
+        `<l-tree aria-label="F" selection="multiple" style="--l-form-control-toggle-size: 1rem">${BRANCH()}</l-tree>`,
+      );
+      const box = part('z', 'checkbox').getBoundingClientRect();
+      const row = part('z', 'row').getBoundingClientRect();
+      await userEvent.click(part('z', 'row'), {
+        position: { x: box.x + box.width / 2 - row.x, y: row.height / 2 },
+      });
+      await settle();
+      expect(item('z').selected).toBe(true);
+      expect(deepActiveElement()).toBe(item('z'));
+      expect(item('z').tabIndex).toBe(0);
+    });
+
+    it('takes the tab stop to an item focused by the page (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(FILES);
+      // The call under test is `focus()` itself.
+      item('downloads').focus();
+      expect(deepActiveElement()).toBe(item('downloads'));
+      expect(item('downloads').tabIndex).toBe(0);
+      expect(item('docs').tabIndex).toBe(-1);
+    });
+
+    it('keeps focus on a branch collapsed inside another shadow root (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(`<l-tree aria-label="unused"></l-tree><div id="outer"></div>`);
+      const root = host.querySelector('#outer')!.attachShadow({ mode: 'open' });
+      root.innerHTML = `<l-tree aria-label="F">${BRANCH()}</l-tree>`;
+      await new Promise((r) => setTimeout(r, 0));
+      await userEvent.click(root.querySelector('#k1')!.shadowRoot!.querySelector('[part="label"]'));
+      root.querySelector<Tree>('l-tree')!.collapseAll();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(deepActiveElement()).toBe(root.querySelector('#p'));
+    });
+
     it('exactly one treeitem is in the tab order at any time (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(FILES);
       const countTabStop = () =>

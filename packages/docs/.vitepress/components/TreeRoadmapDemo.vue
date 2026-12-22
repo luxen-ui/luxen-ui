@@ -1,25 +1,22 @@
 <template>
-  <div
-    class="vp-raw component-wrapper bg-surface-sunken roadmap-wrapper"
-    style="padding: 20px 16px; align-items: stretch; flex-direction: column"
-  >
+  <div class="vp-raw component-wrapper flex-col items-stretch bg-surface-sunken px-4 py-5">
     <l-tree
-      class="roadmap-tree"
+      aria-label="Project roadmap"
+      class="mx-auto w-full max-w-180 [--indent-size:1.5rem] [--row-height:2rem]"
       selection="none"
     >
       <l-tree-item expanded>
         <l-icon
           slot="prefix"
           name="lucide:compass"
-          class="text-lg"
-          style="color: #38bdf8"
+          class="text-lg text-blue-500"
         ></l-icon>
 
         <span class="font-semibold">Phase 1 — Discovery</span>
 
         <p
           slot="content"
-          class="m-0 pt-1 pb-2 text-[0.875rem] leading-[1.55] text-[color:var(--vp-c-text-2)]"
+          class="m-0 pt-1 pb-2 text-sm leading-[1.55] text-secondary"
         >
           Map stakeholders, constraints, and success criteria before any design work begins.
         </p>
@@ -28,13 +25,12 @@
           <l-icon
             slot="prefix"
             name="lucide:square-check-big"
-            class="text-base"
-            style="color: var(--vp-c-text-3)"
+            class="text-base text-secondary"
           ></l-icon>
           <span>Stakeholder interviews</span>
           <p
             slot="content"
-            class="m-0 pt-1 pb-2 text-[0.8125rem] leading-[1.55] text-[color:var(--vp-c-text-2)]"
+            class="m-0 pt-1 pb-2 text-xs leading-[1.55] text-secondary"
           >
             Schedule 30-min calls with each domain owner. Capture pain points and existing
             workflows.
@@ -45,13 +41,12 @@
           <l-icon
             slot="prefix"
             name="lucide:square-check-big"
-            class="text-base"
-            style="color: var(--vp-c-text-3)"
+            class="text-base text-secondary"
           ></l-icon>
           <span>Existing system audit</span>
           <p
             slot="content"
-            class="m-0 pt-1 pb-2 text-[0.8125rem] leading-[1.55] text-[color:var(--vp-c-text-2)]"
+            class="m-0 pt-1 pb-2 text-xs leading-[1.55] text-secondary"
           >
             Inventory the current stack. Note hard dependencies and pieces that block any migration.
           </p>
@@ -62,15 +57,14 @@
         <l-icon
           slot="prefix"
           name="lucide:pencil-ruler"
-          class="text-lg"
-          style="color: #a78bfa"
+          class="text-lg text-yellow-600"
         ></l-icon>
 
         <span class="font-semibold">Phase 2 — Design</span>
 
         <p
           slot="content"
-          class="m-0 pt-1 pb-2 text-[0.875rem] leading-[1.55] text-[color:var(--vp-c-text-2)]"
+          class="m-0 pt-1 pb-2 text-sm leading-[1.55] text-secondary"
         >
           Turn discovery insights into wireframes, a component inventory, and design tokens.
         </p>
@@ -79,8 +73,7 @@
           <l-icon
             slot="prefix"
             name="lucide:square"
-            class="text-base"
-            style="color: var(--vp-c-text-3)"
+            class="text-base text-secondary"
           ></l-icon>
           <span>Low-fidelity wireframes</span>
         </l-tree-item>
@@ -89,8 +82,7 @@
           <l-icon
             slot="prefix"
             name="lucide:square"
-            class="text-base"
-            style="color: var(--vp-c-text-3)"
+            class="text-base text-secondary"
           ></l-icon>
           <span>Design tokens</span>
         </l-tree-item>
@@ -100,15 +92,14 @@
         <l-icon
           slot="prefix"
           name="lucide:hammer"
-          class="text-lg"
-          style="color: #4ade80"
+          class="text-lg text-green-600"
         ></l-icon>
 
         <span class="font-semibold">Phase 3 — Implementation</span>
 
         <p
           slot="content"
-          class="m-0 pt-1 pb-2 text-[0.875rem] leading-[1.55] text-[color:var(--vp-c-text-2)]"
+          class="m-0 pt-1 pb-2 text-sm leading-[1.55] text-secondary"
         >
           Ship in two-week increments behind feature flags. Each increment is independently
           shippable.
@@ -117,22 +108,3 @@
     </l-tree>
   </div>
 </template>
-
-<style>
-/* Unscoped so ::part() reaches into the shadow DOM. */
-.roadmap-tree {
-  --indent-size: 1.5rem;
-  --row-height: 2rem;
-  --indent-guide-color: light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 15%));
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.roadmap-tree l-tree-item::part(row) {
-  padding-block: 0.375rem;
-  padding-inline-end: 0;
-  background: transparent;
-  border-radius: 0;
-}
-</style>

@@ -128,6 +128,11 @@ export interface LuxenTranslation {
   attachFile: string;
   undo: string;
   redo: string;
+  apply?: string;
+  linkAddress?: string;
+  linkInvalid?: string;
+  removeLink?: string;
+  fillField?: string;
 
   // data-table
   columns?: string;

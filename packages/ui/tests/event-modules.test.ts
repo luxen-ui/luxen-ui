@@ -15,7 +15,7 @@ const HTML = fileURLToPath(new URL('../src/html', import.meta.url));
 const BARREL = resolve(HTML, 'events/index.ts');
 
 /** Classes that are a private contract between two elements, not public API. */
-const INTERNAL = new Set(['TreeItemSelectionToggleEvent', 'DropdownGroupItemsChangeEvent']);
+const INTERNAL = new Set(['DropdownGroupItemsChangeEvent']);
 
 type Program = ReturnType<typeof parseAst>;
 
