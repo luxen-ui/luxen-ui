@@ -3,7 +3,7 @@ import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/segmented-control/index.js';
 import type { SegmentedControl } from '../../src/html/elements/segmented-control/segmented-control.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { tabInto } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 // `segmented-control.browser.test.ts` loads no stylesheet, so it cannot see
 // what marks the selected segment on screen. This suite loads the tokens and
@@ -14,7 +14,9 @@ import '../../src/css/elements/segmented-control.css';
 
 let host: HTMLElement;
 
-const PILL_TRANSITION_MS = 150;
+// Created on load: WebKit updates the media queries already read some frames
+// after the preference changes.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 afterEach(async () => {
   host?.remove();
@@ -22,26 +24,56 @@ afterEach(async () => {
   await emulateForcedColors(false);
 });
 
-async function mount(): Promise<void> {
+const VIEWS = `
+  <l-segmented-control label="View" value="list">
+    <button value="list">List</button>
+    <button value="board">Board</button>
+    <button value="calendar">Calendar</button>
+  </l-segmented-control>`;
+
+async function mount(html = VIEWS): Promise<void> {
   host = document.createElement('div');
-  host.innerHTML = `
-    <l-segmented-control label="View" value="list">
-      <button value="list">List</button>
-      <button value="board">Board</button>
-    </l-segmented-control>`;
+  host.innerHTML = html;
   document.body.append(host);
   await customElements.whenDefined('l-segmented-control');
   const el = host.querySelector<SegmentedControl & { updateComplete: Promise<unknown> }>(
     'l-segmented-control',
   );
   if (el) await el.updateComplete;
-  // The pill grows from 0 to the segment's width over 150ms on mount.
-  await new Promise((r) => setTimeout(r, PILL_TRANSITION_MS * 2));
 }
 
 const control = () => host.querySelector<HTMLElement>('l-segmented-control')!;
-const pill = () => getComputedStyle(control(), '::before');
+const indicator = () => control().querySelector<HTMLElement>('.l-segmented-control-indicator')!;
+const pill = () => getComputedStyle(indicator());
 const segment = (name: string) => page.getByRole('radio', { name }).element() as HTMLElement;
+
+/** The pill's edges against its segment's, rounded: zeros when it sits right behind it. */
+function pillOffset(name: string): number[] {
+  const box = indicator().getBoundingClientRect();
+  const target = segment(name).getBoundingClientRect();
+  return [box.left - target.left, box.right - target.right, box.top - target.top].map(
+    (n) => Math.round(n) + 0,
+  );
+}
+
+/** Relative luminance of any CSS color, over nothing: the colors tested here are opaque. */
+function luminance(color: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 
 /** What a system color keyword resolves to right now. */
 function systemColor(keyword: string): string {
@@ -57,12 +89,59 @@ describe('The selected segment is marked by more than its text color', () => {
   it('draws a raised pill behind the selected segment (WCAG 1.4.1 / RGAA 3.1)', async () => {
     await mount();
 
-    // Polled: the pill is sized from a measure of the segment once layout settles.
-    await expect
-      .poll(() => Math.round(parseFloat(pill().width)))
-      .toBe(Math.round(segment('List').offsetWidth));
+    // Read at once: the pill is there from the first frame, it does not grow.
+    expect(pillOffset('List')).toEqual([0, 0, 0]);
     expect(pill().backgroundColor).not.toBe(getComputedStyle(control()).backgroundColor);
     expect(pill().boxShadow).not.toBe('none');
+  });
+
+  it('slides the pill to the segment the user selects', async () => {
+    await mount();
+    await userEvent.click(page.getByRole('radio', { name: 'Board' }));
+    await expect.poll(() => pillOffset('Board')).toEqual([0, 0, 0]);
+  });
+
+  it('keeps the pill on its segment when another label grows', async () => {
+    await mount(
+      `<div style="width: 360px">${VIEWS.replace('<l-segmented-control', '$& full-width')}</div>`,
+    );
+    segment('Board').textContent = 'Board of the whole team';
+    await expect.poll(() => pillOffset('List')).toEqual([0, 0, 0]);
+  });
+
+  for (const scheme of ['light', 'dark']) {
+    it(`keeps the pill and the labels readable in ${scheme} mode (WCAG 1.4.3, 1.4.11 / RGAA 3.2, 3.3)`, async () => {
+      await mount(`<div style="color-scheme: ${scheme}">${VIEWS}</div>`);
+      const track = getComputedStyle(control()).backgroundColor;
+      const ring = document.createElement('span');
+      ring.style.color = 'var(--_ring-color)';
+      control().append(ring);
+
+      expect(contrast(getComputedStyle(ring).color, track)).toBeGreaterThanOrEqual(3);
+      expect(contrast(getComputedStyle(segment('Board')).color, track)).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(getComputedStyle(segment('List')).color, pill().backgroundColor),
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
+describe('On a narrow screen', () => {
+  it('scrolls to the selected segment instead of widening the page (WCAG 1.4.10 / RGAA 10.11)', async () => {
+    await mount(`<div style="width: 160px">${VIEWS.replace('"list"', '"calendar"')}</div>`);
+
+    expect(control().offsetWidth).toBe(160);
+    expect(host.scrollWidth).toBe(host.clientWidth);
+    const box = control().getBoundingClientRect();
+    const selected = segment('Calendar').getBoundingClientRect();
+    expect(selected.left).toBeGreaterThanOrEqual(box.left - 1);
+    expect(selected.right).toBeLessThanOrEqual(box.right + 1);
+  });
+
+  it('adds no Tab stop for the scrolling box (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(`<div style="width: 160px">${VIEWS}</div>`);
+    await tabInto(host);
+    expect(document.activeElement).toBe(segment('List'));
   });
 });
 
@@ -82,11 +161,12 @@ describe('A keyboard user sees which segment has focus', () => {
 describe('l-segmented-control honours the system display settings', () => {
   it('moves the pill without a transition under reduced motion (WCAG 2.3.3)', async () => {
     await mount();
-    expect(pill().transitionDuration).toBe('0.15s, 0.15s');
+    expect(pill().transitionDuration).toBe('0.15s');
 
     await emulateReducedMotion(true);
+    await expect.poll(() => reducedMotion.matches, { timeout: 5000 }).toBe(true);
 
-    expect(pill().transitionDuration).toBe('0s');
+    await expect.poll(() => pill().transitionDuration).toBe('0s');
     expect(getComputedStyle(segment('List')).transitionDuration).toBe('0s');
   });
 
@@ -100,6 +180,11 @@ describe('l-segmented-control honours the system display settings', () => {
       expect(pill().backgroundColor).toBe(systemColor('Highlight'));
       expect(getComputedStyle(segment('List')).color).toBe(systemColor('HighlightText'));
       expect(getComputedStyle(segment('Board')).color).not.toBe(systemColor('HighlightText'));
+      // Without it, the browser paints a Canvas box behind the label.
+      expect(getComputedStyle(segment('List')).forcedColorAdjust).toBe('none');
+
+      await tabInto(host);
+      expect(getComputedStyle(segment('List')).outlineColor).toBe(systemColor('HighlightText'));
     },
   );
 });

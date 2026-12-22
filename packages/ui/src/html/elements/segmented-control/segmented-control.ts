@@ -1,10 +1,33 @@
 import { property } from 'lit/decorators.js';
 import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
+import { cls } from '../../registry.js';
 import { SegmentChangeEvent } from './events.js';
 export { SegmentChangeEvent } from './events.js';
 
 export type SegmentedControlSize = 'sm' | 'md' | 'lg' | 'xl';
+
+/** Text a segment holds for screen readers only: it does not make the segment wider. */
+const HIDDEN_TEXT_SELECTOR = () =>
+  `svg, [hidden], .${cls('visually-hidden')}, .visually-hidden, .sr-only`;
+
+/** What names a segment from inside, besides its text. */
+const NAMING_CONTENT_SELECTOR = 'img[alt]:not([alt=""]), [aria-label], [aria-labelledby], [label]';
+
+/** Whether `btn` holds text that shows on screen. */
+function hasVisibleText(btn: HTMLButtonElement): boolean {
+  const hidden = HIDDEN_TEXT_SELECTOR();
+  const walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeValue?.trim() && !node.parentElement?.closest(hidden)) return true;
+  }
+  return false;
+}
+
+/** Write an attribute only when it changes: each write is a mutation record for whoever observes it. */
+function setAttr(el: Element, name: string, value: string) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
 
 interface SegmentedControlEventMap {
   change: SegmentChangeEvent;
@@ -34,7 +57,7 @@ interface SegmentedControlEventMap {
  * </l-segmented-control>
  * ```
  *
- * @event change - Fired when the selected segment changes. Not cancelable. Bubbles. Properties: `value: string`, `index: number`.
+ * @event change - Fired when the user selects another segment, or when the selected one is removed or disabled and another takes over. Not fired when you set `value`. Not cancelable. Bubbles. Properties: `value: string`, `index: number`.
  *
  * @cssproperty [--indicator-color=var(--l-color-surface)] - Background of the sliding pill behind the selected segment.
  * @cssproperty [--border-radius=var(--l-radius-lg)] - Corner radius of the track.
@@ -47,13 +70,29 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     return this;
   }
 
-  private _initialized = false;
-  private _setupTimer = 0;
+  /** The segments, in order. Kept while disconnected, so a move in the DOM changes nothing. */
   private _buttons: HTMLButtonElement[] = [];
-  private _resizeObserver: ResizeObserver | null = null;
+  /** The selected segment itself, not its index: segments added or removed around it do not move it. */
+  private _active: HTMLButtonElement | null = null;
+  private _value = '';
+  /** A `value` set from outside and not selected yet: its segment may still be to come. */
+  private _requested: string | null = null;
+  /** The value of the selected segment when it was last selected. */
+  private _selectedValue = '';
+  /** Nobody chose the selected segment: neither `value`, nor the markup, nor the user. */
+  private _defaulted = false;
+  /** Segments whose `aria-disabled` only mirrors the control's own state. */
+  private _mirroredDisabled = new WeakSet<HTMLButtonElement>();
+  /** Segments whose `data-icon-only` was written here, not by the consumer. */
+  private _markedIconOnly = new WeakSet<HTMLButtonElement>();
+  /** Segments already reported as having no accessible name. */
+  private _warned = new WeakSet<HTMLButtonElement>();
   private _mutationObserver: MutationObserver | null = null;
-  /** Segments the consumer authored `aria-disabled` on — never ours to clear. */
-  private _authoredDisabled = new WeakSet<HTMLButtonElement>();
+  /** Watches the width: shown later, or narrowed, the control may hide the selected segment. */
+  private _resizeObserver: ResizeObserver | null = null;
+  private _width = 0;
+  /** The segment last scrolled into view, so that only a new one is. */
+  private _revealed: HTMLButtonElement | null = null;
   /**
    * Arrow keys, Home/End and the single Tab stop: the browser's focusgroup
    * where supported (the element then selects the segment focus lands on), the
@@ -61,15 +100,26 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
    */
   private _focusgroup = new FocusgroupController<HTMLButtonElement>(this, {
     items: () => this._buttons,
-    isActive: (btn) => btn.getAttribute('aria-checked') === 'true',
+    isActive: (btn) => btn === this._active,
     isDisabled: (btn) => this._isDisabled(btn),
     isGroupDisabled: () => this.disabled,
-    onNavigate: (btn) => this._select(this._buttons.indexOf(btn)),
+    onNavigate: (btn) => this._select(btn),
   });
 
-  /** Value of the selected segment (its `value` attribute, else its index). */
+  /** Selected segment: the `value` of its button, or its index (from `0`) when it has none. */
   @property({ reflect: true })
-  value = '';
+  get value(): string {
+    return this._value;
+  }
+  // Only for writes from outside: the element writes its own through `_writeValue`.
+  // An accessor, because setting the current value again must still cancel an
+  // earlier one that is waiting for its segment.
+  set value(value: string) {
+    const requested = String(value ?? '');
+    const isCurrent = this._active !== null && requested === this._valueOf(this._active);
+    this._requested = isCurrent ? null : requested;
+    this._writeValue(requested);
+  }
 
   /** Control height, aligned with buttons and form controls at the same size. */
   @property({ reflect: true })
@@ -87,36 +137,45 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    // Children may not be parsed yet when the element upgrades mid-parse: try
-    // synchronously, then retry once on a macrotask. setTimeout, not rAF — rAF
-    // is suspended in hidden documents, so the element would stay inert there.
-    if (!this._trySetup()) {
-      this._setupTimer = window.setTimeout(() => this._trySetup(), 0);
-    }
+    this.addEventListener('click', this._onClick);
+    this.addEventListener('keydown', this._onKeyDown);
+
+    // The segments may not be there yet: not parsed when the element upgrades
+    // mid-parse, or rendered later by a framework. Try now, then on each change.
+    // A MutationObserver, not rAF: rAF is suspended in hidden documents. The
+    // same observer wires segments added, removed or disabled afterwards: the
+    // browser's focusgroup reaches any new button with the arrow keys, so one
+    // left unwired would take focus without being selectable.
+    this._sync();
+    this._mutationObserver = new MutationObserver((records) => this._onMutation(records));
+    this._mutationObserver.observe(this, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled', 'aria-disabled', 'value'],
+    });
+
+    this._width = this.clientWidth;
+    this._resizeObserver = new ResizeObserver(() => {
+      if (this.clientWidth === this._width) return;
+      this._width = this.clientWidth;
+      this._revealActive();
+    });
+    this._resizeObserver.observe(this);
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
-    clearTimeout(this._setupTimer);
-    this._teardown();
-  }
-
-  /** @returns true when setup ran or was already done; false to schedule a retry. */
-  private _trySetup(): boolean {
-    if (this._initialized || !this.isConnected) return true;
-    if (this.querySelectorAll('button').length < 2) return false;
-    this._setup();
-    return true;
+    this.removeEventListener('click', this._onClick);
+    this.removeEventListener('keydown', this._onKeyDown);
+    this._mutationObserver?.disconnect();
+    this._mutationObserver = null;
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = null;
   }
 
   override updated(changed: Map<string, unknown>) {
-    if (!this._initialized) return;
-    if (changed.has('value')) {
-      this._select(this._resolveActiveIndex(), false);
-    }
-    if (changed.has('size')) {
-      this._updateIndicator();
-    }
     if (changed.has('label')) {
       if (this.label) {
         this.setAttribute('aria-label', this.label);
@@ -124,9 +183,27 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
         this.removeAttribute('aria-label');
       }
     }
-    if (changed.has('disabled')) {
-      this._applyDisabledState();
+    if (!this._active) return;
+    if (changed.has('value')) this._applyValue();
+    if (changed.has('disabled')) this._applyDisabledState();
+  }
+
+  /** Follow a `value` set from outside. */
+  private _applyValue() {
+    if (this._requested !== null) {
+      const btn = this._find(this._requested);
+      if (btn && !this._isDisabled(btn)) {
+        this._select(btn, false);
+        return;
+      }
+      // A segment that cannot be selected is refused. One that does not exist
+      // yet is waited for: it may be about to be rendered.
+      if (btn || this._requested === '') this._requested = null;
     }
+    // The selection stays put, and `value` must not claim a segment that was not
+    // selected. Reverting here would schedule an update from within an update,
+    // so defer it.
+    queueMicrotask(() => this._syncValue());
   }
 
   // --- Form lifecycle ---
@@ -142,187 +219,298 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     super.formStateRestoreCallback(state, mode);
   }
 
-  // --- Setup / Teardown ---
+  // --- Segments ---
 
-  /** @param rewire Segments were added or removed after setup: keep the form's default value. */
-  private _setup(rewire = false) {
+  private _onMutation(records: MutationRecord[]) {
+    // The host's own `value` and `disabled` are Lit's to follow.
+    if (records.some((r) => r.type !== 'attributes' || r.target !== this)) this._sync();
+  }
+
+  /** Wire the segments as they are now, and settle which one is selected. */
+  private _sync() {
+    const buttons = Array.from(this.querySelectorAll('button'));
+    // None yet, or none for a moment: keep the selection for when they are back.
+    if (!buttons.length) return;
     const previous = this._buttons;
-    this._buttons = Array.from(this.querySelectorAll('button'));
-    if (this._buttons.length < 2) return;
-    this._initialized = true;
+    const first = !previous.length;
+    this._buttons = buttons;
 
-    this.setAttribute('role', 'radiogroup');
-    if (this.label) this.setAttribute('aria-label', this.label);
+    setAttr(this, 'role', 'radiogroup');
+    // A box that scrolls is a Tab stop of its own in Firefox, on top of the
+    // selected segment.
+    if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '-1');
 
-    const activeIndex = this._resolveActiveIndex();
-
-    for (let i = 0; i < this._buttons.length; i++) {
-      const btn = this._buttons[i];
-      // Force type=button so a segment never submits the enclosing form.
-      btn.type = 'button';
-      btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', String(i === activeIndex));
-
-      // Record an authored `aria-disabled` before the host-level state is
-      // mirrored onto the segments: `_applyDisabledState()` clears that mirror
-      // whenever the control is enabled, and must not take this one with it.
-      // On a rewire, a known segment's `aria-disabled` may be that mirror.
-      if (btn.getAttribute('aria-disabled') === 'true' && !previous.includes(btn)) {
-        this._authoredDisabled.add(btn);
-      }
-
-      // A segment with no visible text is icon-only: square it and require an
-      // accessible name (the icon itself is decorative to assistive tech).
-      if ((btn.textContent ?? '').trim() === '') {
-        btn.setAttribute('data-icon-only', '');
-        if (!btn.hasAttribute('aria-label') && !btn.hasAttribute('aria-labelledby')) {
-          // eslint-disable-next-line no-console
-          console.warn(
-            `<${this.localName}>: icon-only segment #${i} has no accessible name; add aria-label.`,
-          );
-        }
-      }
+    // A copied or server-rendered disabled control already carries the mirror on
+    // every segment: it is not the consumer's own `aria-disabled`.
+    if (
+      first &&
+      this.matches(':disabled') &&
+      buttons.every((btn) => btn.getAttribute('aria-disabled') === 'true')
+    ) {
+      for (const btn of buttons) this._mirroredDisabled.add(btn);
     }
 
-    this.addEventListener('click', this._onClick);
-    this.addEventListener('keydown', this._onKeyDown);
-    this._focusgroup.attach(this, 'radiogroup');
+    for (const btn of buttons) {
+      // Force type=button so a segment never submits the enclosing form.
+      setAttr(btn, 'type', 'button');
+      setAttr(btn, 'role', 'radio');
+      this._syncIconOnly(btn);
+    }
 
-    // Reflect a whole-control `disabled` onto the segments (aria + tab order).
+    const active = this._active;
+    const hadFocus = active !== null && document.activeElement === active;
+    const announce = this._resolveActive(previous);
     this._applyDisabledState();
-
-    // Canonicalize `value` to the active segment now that roles are set, and
-    // seed the form value (the value a form reset restores to).
-    this._syncValueFromIndex(activeIndex);
-    if (!rewire) this._defaultFormValue = this.value;
-    this._syncFormValue(this.value);
-
-    // Initial pill position. Synchronous first (offset reads force layout),
-    // then a ResizeObserver keeps it correct across hidden→visible transitions
-    // and size changes — rAF is suspended in hidden documents, so it must not
-    // be the only scheduling mechanism.
-    this._updateIndicator();
-    this._resizeObserver = new ResizeObserver(() => this._updateIndicator());
-    this._resizeObserver.observe(this);
-
-    // A segment added or removed later is wired here like the first ones:
-    // the browser's focusgroup reaches any new button with the arrow keys, so
-    // one left unwired would take focus without being selectable.
-    this._mutationObserver = new MutationObserver(() => this._onMutation());
-    this._mutationObserver.observe(this, { childList: true, subtree: true });
+    this._renderSelection();
+    this._ensureIndicator();
+    this._focusgroup.attach(this, 'radiogroup');
+    // The value a form reset restores: the first one, until something else than
+    // the default choice settles it.
+    if (first || (this._defaulted && !this.hasInteracted)) {
+      this._defaultFormValue = this._requested ?? this.value;
+    }
+    // A segment disabled while focused drops focus to the page: hand it to the
+    // one that took over.
+    if (hadFocus && this._active !== active && buttons.includes(active)) this._active?.focus();
+    if (announce) this._announceChange();
   }
 
-  private _onMutation() {
-    const buttons = this.querySelectorAll('button');
-    const changed =
-      buttons.length !== this._buttons.length ||
-      Array.from(buttons).some((btn, i) => btn !== this._buttons[i]);
-    // Fewer than two segments is not a control: keep the current wiring.
-    if (!changed || buttons.length < 2) return;
-    this._teardown();
-    this._setup(true);
+  /** A segment with no visible text is icon-only: square it, and ask for a name. */
+  private _syncIconOnly(btn: HTMLButtonElement) {
+    if (hasVisibleText(btn)) {
+      if (this._markedIconOnly.delete(btn)) btn.removeAttribute('data-icon-only');
+      return;
+    }
+    if (!btn.hasAttribute('data-icon-only')) {
+      btn.setAttribute('data-icon-only', '');
+      this._markedIconOnly.add(btn);
+    }
+    const named =
+      btn.hasAttribute('aria-label') ||
+      btn.hasAttribute('aria-labelledby') ||
+      btn.hasAttribute('title') ||
+      (btn.textContent ?? '').trim() !== '' ||
+      btn.querySelector(NAMING_CONTENT_SELECTOR) !== null;
+    if (named || this._warned.has(btn)) return;
+    this._warned.add(btn);
+    // eslint-disable-next-line no-console
+    console.warn(
+      `<${this.localName}>: icon-only segment #${this._buttons.indexOf(btn)} has no accessible name; add aria-label.`,
+    );
   }
 
-  private _teardown() {
-    this.removeEventListener('click', this._onClick);
-    this.removeEventListener('keydown', this._onKeyDown);
-    this._focusgroup.detach();
-    this._resizeObserver?.disconnect();
-    this._resizeObserver = null;
-    this._mutationObserver?.disconnect();
-    this._mutationObserver = null;
-    this._initialized = false;
+  /**
+   * The pill, placed by the stylesheet with CSS anchor positioning. A real
+   * element, not the `::before` that draws it before the script runs: Safari
+   * drops the transition of an anchored pseudo-element some of the time.
+   * https://bugs.webkit.org/show_bug.cgi?id=332060
+   *
+   * After the segments, never before: a framework hydrating server-rendered
+   * markup pairs its nodes by position. A dropped one is put back by `_sync`.
+   */
+  private _ensureIndicator() {
+    const className = cls('segmented-control-indicator');
+    if (this.querySelector(`:scope > .${className}`)) return;
+    const indicator = document.createElement('span');
+    indicator.className = className;
+    indicator.setAttribute('aria-hidden', 'true');
+    this.append(indicator);
   }
 
   // --- Selection ---
 
-  /** Resolve the selected index from `value`, else an authored `aria-checked`, else 0. */
-  private _resolveActiveIndex(): number {
-    const { _buttons } = this;
-    if (this.value !== '') {
-      const byValue = _buttons.findIndex((b) => (b.getAttribute('value') ?? '') === this.value);
-      if (byValue >= 0) return byValue;
-      const asIndex = Number(this.value);
-      if (Number.isInteger(asIndex) && asIndex >= 0 && asIndex < _buttons.length) return asIndex;
-    }
-    const checked = _buttons.findIndex((b) => b.getAttribute('aria-checked') === 'true');
-    if (checked >= 0) return checked;
-    // No explicit selection: default to the first enabled segment (else 0).
-    const firstEnabled = _buttons.findIndex((b) => !this._isDisabled(b));
-    return firstEnabled >= 0 ? firstEnabled : 0;
+  /** A segment's `value` attribute, or its index when it has none. */
+  private _valueOf(btn: HTMLButtonElement): string {
+    return btn.getAttribute('value') ?? String(this._buttons.indexOf(btn));
   }
 
-  private _syncValueFromIndex(index: number) {
-    this.value = this._buttons[index]?.getAttribute('value') ?? String(index);
+  /** The index only names a segment without a `value`: "1" is never the second of 7, 30 and 90. */
+  private _find(value: string): HTMLButtonElement | undefined {
+    return this._buttons.find((btn) => this._valueOf(btn) === value);
   }
 
-  private _select(index: number, emitEvent = true) {
-    if (index < 0 || index >= this._buttons.length) return;
-    // Whether this is an actual change — re-selecting the current segment must
-    // not re-fire `change` (matches native radio / `<select>`).
-    const changed = this._buttons[index].getAttribute('aria-checked') !== 'true';
-
-    for (let i = 0; i < this._buttons.length; i++) {
-      this._buttons[i].setAttribute('aria-checked', String(i === index));
-    }
-    this._focusgroup.syncTabStops();
-
-    this._syncValueFromIndex(index);
-    this._syncFormValue(this.value);
-    this._updateIndicator();
-
+  private _select(btn: HTMLButtonElement, emitEvent = true) {
+    if (this._isDisabled(btn)) return;
+    // Whether this is an actual change: re-selecting the current segment must
+    // not fire `change` again (matches native radio / `<select>`).
+    const changed = btn !== this._active;
+    this._active = btn;
+    this._requested = null;
+    this._defaulted = false;
+    this._renderSelection();
     if (emitEvent && changed) {
       this.hasInteracted = true;
-      this.dispatchEvent(new SegmentChangeEvent(this.value, index));
+      this._announceChange();
     }
   }
 
-  /** Index of the next non-disabled segment from `from`, moving by `dir`, wrapping. */
-  private _nextEnabled(from: number, dir: 1 | -1): number {
-    const len = this._buttons.length;
-    for (let step = 1; step <= len; step++) {
-      const i = (from + dir * step + len * step) % len;
-      if (!this._isDisabled(this._buttons[i])) return i;
+  /** Write the selection to the DOM: segments, tab stops, `value`. */
+  private _renderSelection() {
+    for (const btn of this._buttons) setAttr(btn, 'aria-checked', String(btn === this._active));
+    this._focusgroup.syncTabStops();
+    this._syncValue();
+    if (this._active !== this._revealed) {
+      this._revealed = this._active;
+      this._revealActive();
     }
-    return from;
   }
 
+  private _syncValue() {
+    if (!this._active) return;
+    this._selectedValue = this._valueOf(this._active);
+    this._writeValue(this._selectedValue);
+    this._syncFormValue(this._selectedValue);
+  }
+
+  private _writeValue(value: string) {
+    const old = this._value;
+    this._value = value;
+    this.requestUpdate('value', old);
+  }
+
+  private _announceChange() {
+    if (!this._active) return;
+    this.dispatchEvent(new SegmentChangeEvent(this.value, this._buttons.indexOf(this._active)));
+  }
+
+  /** Scroll the control, and nothing else, so that the selected segment is in view. */
+  private _revealActive() {
+    if (!this._active || this.scrollWidth <= this.clientWidth) return;
+    const box = this.getBoundingClientRect();
+    const segment = this._active.getBoundingClientRect();
+    if (segment.left < box.left) this.scrollLeft += segment.left - box.left;
+    else if (segment.right > box.right) this.scrollLeft += segment.right - box.right;
+  }
+
+  /**
+   * Decide which segment is selected after a change of the segments. Same rules
+   * as `l-tabs` (`_resolveActive` in `tabs.ts`).
+   *
+   * @param previousButtons The segments before the change (none the first time).
+   * @returns Whether the selection moved without anyone asking for it (the
+   *   selected segment was removed or disabled), which `change` must report.
+   */
+  private _resolveActive(previousButtons: HTMLButtonElement[]): boolean {
+    const buttons = this._buttons;
+    const enabled = (btn: HTMLButtonElement) => !this._isDisabled(btn);
+    const usable = (btn: HTMLButtonElement | undefined) => (btn && enabled(btn) ? btn : undefined);
+    const isChecked = (btn: HTMLButtonElement) => btn.getAttribute('aria-checked') === 'true';
+
+    // A `value` set from outside comes first. Without a segment of that name, it
+    // keeps waiting; with a disabled one, it is refused.
+    if (this._requested !== null) {
+      const asked = this._find(this._requested);
+      if (asked || this._requested === '') this._requested = null;
+      if (usable(asked)) {
+        this._active = asked!;
+        this._defaulted = false;
+        return false;
+      }
+    }
+
+    // The first segment was only a default while the markup was still arriving:
+    // one that comes later marked as selected takes over.
+    if (this._defaulted) {
+      const marked = buttons.find(
+        (btn) => !previousButtons.includes(btn) && isChecked(btn) && enabled(btn),
+      );
+      if (marked) {
+        this._active = marked;
+        this._defaulted = false;
+        return false;
+      }
+    }
+
+    // A framework list without keys reuses its buttons: the selected one may now
+    // be another segment, and the selected segment another button. Follow the name.
+    let previous = this._active;
+    const renamed =
+      previous !== null &&
+      previous.hasAttribute('value') &&
+      previous.getAttribute('value') !== this._selectedValue;
+    if (renamed) {
+      const same = buttons.find((btn) => btn.getAttribute('value') === this._selectedValue);
+      if (same) previous = this._active = same;
+    }
+
+    // The usual case: the selected segment is still there, wherever it now sits.
+    if (previous && buttons.includes(previous) && enabled(previous)) {
+      // Fewer segments and no more segment of that name: the button is another one.
+      return (
+        renamed &&
+        buttons.length !== previousButtons.length &&
+        previous.getAttribute('value') !== this._selectedValue
+      );
+    }
+
+    // No segment in common with before: a first setup, or a framework that
+    // rendered them all again. The selected value decides, then the markup.
+    if (!previousButtons.some((btn) => buttons.includes(btn))) {
+      const same = previous ? usable(this._find(this._selectedValue)) : undefined;
+      const marked = buttons.find((btn) => isChecked(btn) && enabled(btn));
+      // Every segment disabled: nothing is focusable, so any will do.
+      this._active = same ?? marked ?? buttons.find(enabled) ?? buttons[0];
+      if (!previous) this._defaulted = !marked;
+      return previous !== null && !same;
+    }
+
+    // The selected segment was rendered again under the same name.
+    const same = usable(buttons.find((btn) => btn.getAttribute('value') === this._selectedValue));
+    if (same) {
+      this._active = same;
+      return false;
+    }
+
+    // It is gone or disabled: the nearest enabled segment takes over, the next
+    // one first. Searched in the segments as they were, since others may be gone.
+    const from = previous ? previousButtons.indexOf(previous) : -1;
+    const candidate = (btn: HTMLButtonElement) => buttons.includes(btn) && enabled(btn);
+    this._active =
+      previousButtons.slice(from + 1).find(candidate) ??
+      previousButtons.slice(0, Math.max(from, 0)).reverse().find(candidate) ??
+      buttons.find(enabled) ??
+      (previous && buttons.includes(previous) ? previous : buttons[0]);
+    return this._active !== previous;
+  }
+
+  // --- Disabled state ---
+
+  /**
+   * Whether the segment itself is disabled. The mirror of the control's own
+   * state does not count: a script may still set `value` on a disabled control.
+   */
   private _isDisabled(btn: HTMLButtonElement): boolean {
-    return btn.disabled || btn.getAttribute('aria-disabled') === 'true';
+    return (
+      btn.disabled ||
+      (btn.getAttribute('aria-disabled') === 'true' && !this._mirroredDisabled.has(btn))
+    );
   }
 
   /** Reflect the host `disabled` state onto the segments (aria + tab order). */
   private _applyDisabledState() {
     for (const btn of this._buttons) {
+      const marked = btn.getAttribute('aria-disabled') === 'true';
       if (this.disabled) {
-        btn.setAttribute('aria-disabled', 'true');
-      } else if (!this._authoredDisabled.has(btn)) {
-        // Only clear the mirror this method set: a segment the consumer marked
-        // `aria-disabled` stays disabled when the control is re-enabled.
+        if (!marked) {
+          this._mirroredDisabled.add(btn);
+          btn.setAttribute('aria-disabled', 'true');
+        }
+      } else if (this._mirroredDisabled.delete(btn) && marked) {
+        // Only the mirror: a segment the consumer disabled stays disabled.
         btn.removeAttribute('aria-disabled');
       }
     }
     this._focusgroup.syncTabStops();
   }
 
-  // --- Indicator ---
-
-  private _updateIndicator() {
-    const active = this._buttons.find((b) => b.getAttribute('aria-checked') === 'true');
-    if (!active) return;
-    this.style.setProperty('--_indicator-left', `${active.offsetLeft}px`);
-    this.style.setProperty('--_indicator-width', `${active.offsetWidth}px`);
-  }
-
   // --- Event handlers ---
 
+  // Space and Enter need no key handling: on a focused button, both click it.
   private _onClick = (e: Event) => {
     if (this.disabled) return;
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
-    if (!btn) return;
-    const index = this._buttons.indexOf(btn);
-    if (index < 0 || this._isDisabled(btn)) return;
-    this._select(index);
+    if (!btn || !this._buttons.includes(btn) || this._isDisabled(btn)) return;
+    this._select(btn);
     btn.focus();
   };
 
@@ -332,40 +520,43 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
   private _onKeyDown = (e: Event) => {
     if (this.disabled) return;
     const ke = e as KeyboardEvent;
-    const target = e.target as HTMLElement;
-    if (target.getAttribute('role') !== 'radio') return;
+    // Alt, Ctrl and Meta with an arrow, Home or End belong to the browser (back,
+    // top of the page…).
+    if (ke.altKey || ke.ctrlKey || ke.metaKey) return;
 
-    const current = this._buttons.indexOf(target as HTMLButtonElement);
+    const current = this._buttons.indexOf(e.target as HTMLButtonElement);
     if (current < 0) return;
 
     // The browser's focusgroup moves focus itself; the controller selects.
     if (this._focusgroup.willMove(ke)) return;
 
-    let next = current;
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    // The segments in the order the key goes through them, wrapping.
+    const after = [...this._buttons.slice(current + 1), ...this._buttons.slice(0, current)];
+    let path: HTMLButtonElement[];
     switch (ke.key) {
-      case 'ArrowRight':
       case 'ArrowDown':
-        next = this._nextEnabled(current, 1);
+      case rtl ? 'ArrowLeft' : 'ArrowRight':
+        path = after;
         break;
-      case 'ArrowLeft':
       case 'ArrowUp':
-        next = this._nextEnabled(current, -1);
+      case rtl ? 'ArrowRight' : 'ArrowLeft':
+        path = after.reverse();
         break;
       case 'Home':
-        next = this._nextEnabled(-1, 1);
+        path = this._buttons;
         break;
       case 'End':
-        next = this._nextEnabled(this._buttons.length, -1);
-        break;
-      case ' ':
-        // Space (re)selects the focused segment (APG radio group).
+        path = [...this._buttons].reverse();
         break;
       default:
         return;
     }
     e.preventDefault();
+    const next = path.find((btn) => !this._isDisabled(btn));
+    if (!next) return;
     this._select(next);
-    this._buttons[next].focus();
+    next.focus();
   };
 }
 
