@@ -9,7 +9,9 @@
   outline: none;
 }
 
-:host([disabled]) {
+/* Fade the item itself, not the whole host: the items nested in a disabled
+   branch stay enabled, and must look it. */
+:host([disabled]) :is(.item, .content) {
   opacity: 0.4;
 }
 
@@ -33,7 +35,6 @@
   position: relative;
 }
 
-.item:focus-visible,
 :host(:focus-visible) .item {
   outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
   /* Half the gap: rows/buttons sit edge to edge, a full offset would
@@ -51,13 +52,36 @@
   background-color: var(--l-color-bg-state-selected);
 }
 
+/* A bar at the row's start marks the selection by more than a 7% tint, close to
+   the hover one (WCAG 1.4.1, 1.4.11). A checkbox tree has its boxes for that. */
+:host([selected]:not([disabled]):not(:state(checkbox))) .item::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 999px;
+  background-color: var(--l-color-bg-fill-brand);
+}
+
 /* Forced colors repaint every background with Canvas, which would erase the
-   tint — the one cue of the selected row when no checkbox is shown. System
-   colors are kept as written, so paint the row with the selection pair. */
+   tint, and put a Canvas plate behind the text, which would hide a
+   HighlightText label. Opt the row out, and paint it with the selection pair;
+   the checkbox keeps its own forced-colors look. */
 @media (forced-colors: active) {
   :host([selected]:not([disabled])) .item {
+    forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
+    outline-color: CanvasText;
+  }
+
+  :host([selected]:not([disabled]):not(:state(checkbox))) .item::before {
+    background-color: HighlightText;
+  }
+
+  :host([selected]:not([disabled])) .checkbox {
+    forced-color-adjust: auto;
   }
 }
 
@@ -129,7 +153,12 @@ slot[name='expand-icon'] > .expand-glyph {
 }
 
 /* The checkbox appearance comes from the shared `.l-checkbox` skin imported
-   above; this rule only governs visibility. */
+   above. It only shows the state: the click goes to the row, so focus lands on
+   the item and never on this hidden-from-assistive-tech input. */
+.checkbox {
+  pointer-events: none;
+}
+
 :host(:not(:state(checkbox))) .checkbox {
   display: none;
 }
@@ -137,32 +166,17 @@ slot[name='expand-icon'] > .expand-glyph {
 .label {
   flex: 1;
   min-inline-size: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  /* The label truncates long text to an ellipsis, yet a slotted interactive
-     control's hover/focus decoration (a row-action button, an `<l-dropdown>`
-     trigger) must bleed past the row-height label box instead of being cut.
-
-     Only the inline axis is clipped — `clip`, unlike `hidden`, lets the block
-     axis stay `visible` — so nothing is ever cut above or below. On the inline
-     axis the clip follows the padding box, so padding cancelled by an equal
-     negative margin widens it without moving anything; it reaches exactly the
-     row's own spacing (the gap before the label, the row padding after it), so
-     the label never overlaps a sibling control, a neighbouring row, or the
-     tree's edge. Growing the box on the block axis instead would spill into the
-     rows above and below and steal their clicks; `overflow-clip-margin` would
-     not, but WebKit has no such property. */
+  /* The ellipsis only paints on a block container, not on a flex one. Only the
+     inline axis is clipped (`clip`, unlike `hidden`, lets the block axis stay
+     `visible`), and the padding cancelled by an equal negative margin widens
+     the clip up to the row's own spacing: an inline tag or badge in the label
+     keeps its edges. Buttons and menus go in `suffix`, which is not clipped. */
   overflow-x: clip;
   overflow-y: visible;
   padding-inline: var(--item-gap) var(--row-padding-inline);
   margin-inline: calc(-1 * var(--item-gap)) calc(-1 * var(--row-padding-inline));
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.label ::slotted(*) {
-  min-inline-size: 0;
 }
 
 /* Wrapper around the content slot + children — anchor for the indent guide. */
