@@ -66,38 +66,17 @@ export function clamp(date: string, min: string, max: string): string {
 }
 
 /** The `start/end` pair of a value, in order, or `null` when it is not one. */
-export function parseRange(value: string): [string, string] | null {
+export function parseRange(value: string | null | undefined): [string, string] | null {
+  // `null` once the attribute is removed.
+  if (!value) return null;
   const [start, end, extra] = value.split('/');
   if (extra !== undefined || !isDate(start) || !isDate(end)) return null;
   return start <= end ? [start, end] : [end, start];
 }
 
-// Regions whose week starts on Sunday or Saturday, per the CLDR week data. Only
-// read where `Intl.Locale` has no week info (Firefox).
-const SUNDAY_FIRST = new Set(
-  'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(
-    ' ',
-  ),
-);
-const SATURDAY_FIRST = new Set('AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '));
+/** First day of the week for a valid language tag, 0 for Sunday. Intl numbers the days 1 (Monday) to 7 (Sunday). */
+export const firstDayOfWeek = (lang: string): number =>
+  (new Intl.Locale(lang) as LocaleWithWeekInfo).getWeekInfo().firstDay % 7;
 
-interface WeekInfo {
-  firstDay: number;
-}
-type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
-
-/** First day of the week for a language, 0 for Sunday. */
-export function firstDayOfWeek(lang: string): number {
-  try {
-    const locale = new Intl.Locale(lang) as LocaleWithWeekInfo;
-    // Intl numbers the days 1 (Monday) to 7 (Sunday).
-    const info = locale.getWeekInfo?.() ?? locale.weekInfo;
-    if (info?.firstDay) return info.firstDay % 7;
-    const region = locale.maximize().region ?? '';
-    if (SUNDAY_FIRST.has(region)) return 0;
-    if (SATURDAY_FIRST.has(region)) return 6;
-  } catch {
-    // An invalid language tag falls through to Monday, the ISO 8601 default.
-  }
-  return 1;
-}
+// Not in TypeScript's own `Intl` types yet.
+type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo(): { firstDay: number } };

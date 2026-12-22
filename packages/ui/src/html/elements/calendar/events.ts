@@ -2,9 +2,16 @@
 export class CalendarChangeEvent extends Event {
   /** `YYYY-MM-DD`, or `YYYY-MM-DD/YYYY-MM-DD` in range mode. */
   readonly value: string;
+  /** First day picked, `YYYY-MM-DD`: the date itself without a range. */
+  readonly start: string;
+  /** Last day picked, `YYYY-MM-DD`: the date itself without a range. */
+  readonly end: string;
   constructor(value: string) {
     super('change', { bubbles: true, composed: false, cancelable: false });
     this.value = value;
+    const [start, end = start] = value.split('/');
+    this.start = start;
+    this.end = end;
   }
 }
 
@@ -15,9 +22,16 @@ export class CalendarChangeEvent extends Event {
 export class CalendarSelectEvent extends Event {
   /** `YYYY-MM-DD`, or `YYYY-MM-DD/YYYY-MM-DD` in range mode. */
   readonly value: string;
+  /** First day picked, `YYYY-MM-DD`: the date itself without a range. */
+  readonly start: string;
+  /** Last day picked, `YYYY-MM-DD`: the date itself without a range. */
+  readonly end: string;
   constructor(value: string) {
     super('select', { bubbles: true, composed: false, cancelable: false });
     this.value = value;
+    const [start, end = start] = value.split('/');
+    this.start = start;
+    this.end = end;
   }
 }
 

@@ -6,7 +6,7 @@ outline: deep
 <script setup>
 import calendarBasic from '../.vitepress/examples/calendar/CalendarBasic.html?raw'
 import calendarRange from '../.vitepress/examples/calendar/CalendarRange.html?raw'
-import calendarRangeEnd from '../.vitepress/examples/calendar/CalendarRangeEnd.html?raw'
+import calendarActiveEnd from '../.vitepress/examples/calendar/CalendarActiveEnd.html?raw'
 import calendarLimits from '../.vitepress/examples/calendar/CalendarLimits.html?raw'
 import calendarPastFuture from '../.vitepress/examples/calendar/CalendarPastFuture.html?raw'
 import calendarWeekNumbers from '../.vitepress/examples/calendar/CalendarWeekNumbers.html?raw'
@@ -56,13 +56,13 @@ Set `selection="range"`: a first click picks the start, a second the end. The va
 
 ### One end of a range
 
-Set `range-end` to `start` or `end`: each click sets that end of the range and keeps the other, for a From and a To field that take turns.
+Set `active-end` to `start` or `end`: each click sets that end of the range and keeps the other, for a From and a To field that take turns.
 
-<ComponentWrapper surface :html="calendarRangeEnd" />
+<ComponentWrapper surface :html="calendarActiveEnd" />
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/examples/calendar/CalendarRangeEnd.html [HTML]
+<<< @/.vitepress/examples/calendar/CalendarActiveEnd.html [HTML]
 :::
 
 ### Limits
@@ -118,7 +118,7 @@ Set `marks` to the dates that get a dot, separated by spaces, and `mark-label` t
 
 ### Month in view
 
-Set `month`, `YYYY-MM`, to show another month. `month-change` fires when the user moves to one.
+Set `month`, `YYYY-MM`, to show another month. Setting `value` later, once your data has loaded for instance, doesn’t move the view: set `month` too.
 
 ```js
 calendar.addEventListener('month-change', async (event) => {
@@ -171,6 +171,17 @@ Set `--selected-color` and `--selected-text-color`: the range band and the marks
 
 ## Examples
 
+### Delivery date in a form
+
+A button opens the calendar in a popover, and a pick closes it. The calendar submits nothing by itself: copy its value to a hidden input.
+
+<CalendarDeliveryDemo />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/components/CalendarDeliveryDemo.vue [CalendarDeliveryDemo.vue]
+:::
+
 ### Meter readings
 
 Days with a reading are marked, the others disabled. Each month’s readings load on `month-change`.
@@ -184,7 +195,7 @@ Days with a reading are marked, the others disabled. Each month’s readings loa
 
 ### Presets
 
-Buttons set a date relative to today. Setting `value` doesn’t move the view: set `month` too.
+Buttons set a date relative to today, and show its month.
 
 ```js
 const inAWeek = Temporal.Now.plainDateISO().add({ days: 7 }).toString();
@@ -208,21 +219,23 @@ Follows the grid of the APG [date picker dialog](https://www.w3.org/WAI/ARIA/apg
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Grid role exposed', Description: 'The days sit in a `role=&quot;grid&quot;` named by the month in view; in range mode it is `aria-multiselectable`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Calendar named from `label`', Description: 'The buttons and the grid form a `role=&quot;group&quot;` named by `label`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Category: 'Roles and names', Check: 'Every day named with its full date', Description: 'Each day’s `aria-label` reads the weekday, day, month and year in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Selection, today and disabled days exposed', Description: '`aria-selected` on the selected days, `aria-current=&quot;date&quot;` on today, `aria-disabled` on days that cannot be picked', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Marked days named', Description: '`mark-label`, or a localized “marked”, follows the date in the day’s name', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: 'The month and year buttons carry `aria-expanded`; a second click or `Escape` closes their chooser', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Focus and keyboard', Check: 'One Tab stop for the grid', Description: 'Roving tabindex: only the focused day has `tabindex=&quot;0&quot;`; it starts on the selection, then today, then the 1st', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Category: 'Focus and keyboard', Check: 'One Tab stop for the grid', Description: 'Roving tabindex: only the focused day has `tabindex=&quot;0&quot;`; it starts on the selection, else on today, else on the first day that can be picked', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Every day reachable from the keyboard', Description: 'Arrows, `Home`, `End`, `Page Up` and `Page Down` move the focus, across months too; `Enter` and `Space` pick', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The focused day draws the ring inside its cell via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Category: 'Display', Check: 'Month change announced', Description: 'A polite live region reads the new month, and asks for the end date while a range is pending, or for the end that `range-end` sets', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
-  { Category: 'Display', Check: '24px minimum target', Description: 'Each day is a 40px cell, and the header buttons are 40px high', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Category: 'Display', Check: 'Text contrast passes', Description: 'The selected day keeps 4.5:1 between its number and its fill, in light and dark', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a dashed `Highlight` border, the marks `CanvasText`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Category: 'Display', Check: 'Month change announced', Description: 'A polite live region reads the new month, and asks for the end date while a range is pending, or for the end that `active-end` sets', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Display', Check: '24px minimum target', Description: 'Each day is a 40px cell, and the header buttons are 40px high; the buttons follow `--cell-size` and stop at 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Category: 'Display', Check: 'Text contrast passes', Description: '4.5:1 in light and dark for the selected day on its fill, and for a day of another month inside a range or under the pointer', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a dashed `Highlight` border, the marks the color of the day’s number', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Say what the date is for', Description: 'Put a visible label or heading next to the calendar, such as “Delivery date”', Note: 'The grid is named by its month only', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
-  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar that the first click picks the start and the second the end; with `range-end`, highlight the field of the end the next click sets', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
+  { Check: 'Say what the date is for', Description: 'Put a visible label or heading next to the calendar, such as “Delivery date”, and repeat it in `label`', Note: 'Without `label`, two calendars on a page sound the same to a screen reader', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
+  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar that the first click picks the start and the second the end; with `active-end`, highlight the field of the end the next click sets', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
   { Check: 'Say what a mark means', Description: 'Set `mark-label`, and show a legend for the dot', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Keep the days at 24px or more', Description: 'Set `--cell-size` to `1.5rem` at least', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" />
 
@@ -230,9 +243,9 @@ Follows the grid of the APG [date picker dialog](https://www.w3.org/WAI/ARIA/apg
 
 <KeyboardTable :data="[
   { Key: 'Tab', Description: 'Moves focus to the previous button, the month and year buttons, the next button, then the focused day' },
-  { Key: 'ArrowLeft / ArrowRight', Description: 'Moves to the previous or next day; in the month and year choosers, to the previous or next item' },
+  { Key: 'ArrowLeft / ArrowRight', Description: 'Moves to the previous or next day; in the month and year choosers, to the previous or next item. In a right-to-left page, `ArrowLeft` goes forward and `ArrowRight` back' },
   { Key: 'ArrowUp / ArrowDown', Description: 'Moves to the same day of the previous or next week; in the month and year choosers, three items up or down' },
-  { Key: 'Home / End', Description: 'Moves to the first or last day of the week' },
+  { Key: 'Home / End', Description: 'Moves to the first or last day of the week; in the month and year choosers, to the first or last item of the row' },
   { Key: 'Page Up / Page Down', Description: 'Moves to the same day of the previous or next month; in the month chooser, to the same month of the previous or next year; in the year list, by 12 years' },
   { Key: 'Shift + Page Up / Shift + Page Down', Description: 'Moves to the same day of the previous or next year' },
   { Key: 'Enter / Space', Description: 'Picks the focused day, month or year' },
