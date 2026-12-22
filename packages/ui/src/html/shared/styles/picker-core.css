@@ -128,6 +128,14 @@
   block-size: var(--l-form-control-icon-size);
   background-color: currentColor;
   mask: var(--_glyph) center / contain no-repeat;
+  /* Forced colors would repaint the fill with Canvas, hiding the glyph. */
+  forced-color-adjust: none;
+}
+
+@media (forced-colors: active) {
+  :is(.chevron, .clear-button)::before {
+    background-color: CanvasText;
+  }
 }
 
 /* Stretches over the row rather than taking a fixed block size: l-select's

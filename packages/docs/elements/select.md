@@ -17,6 +17,10 @@ import selectTall from '../.vitepress/examples/select/SelectTall.html?raw'
 import selectNativeRichSuffix from '../.vitepress/examples/select/SelectRichSuffix.html?raw'
 import selectRichSuffix from '../.vitepress/examples/select/SelectRichSuffixEnhanced.html?raw'
 import selectLoading from '../.vitepress/examples/select/SelectLoading.html?raw'
+import selectNativeSizes from '../.vitepress/examples/select/SelectSizes.html?raw'
+import selectSizes from '../.vitepress/examples/select/SelectSizesEnhanced.html?raw'
+import selectClearable from '../.vitepress/examples/select/SelectClearable.html?raw'
+import selectForm from '../.vitepress/examples/select/SelectForm.html?raw'
 
 // Loading demo: a simulated request fills the options the first time the list opens.
 const COUNTRIES = [
@@ -63,15 +67,20 @@ Picks one or more options from a list.
 ::: code-group
 
 ```html [HTML]
-<select class="l-select">
-  <option>France</option>
-  <option>Germany</option>
-</select>
+<l-form-field>
+  <label>Country</label>
+  <select class="l-select">
+    <option>France</option>
+    <option>Germany</option>
+  </select>
+</l-form-field>
 ```
 
 :::
 
-## Basic
+## Options
+
+### Basic
 
 Add `class="l-select"` to a native `<select>` — its `<option>`s are styled automatically. No JavaScript: the recommended default for a simple single select. Built on the [Customizable Select API](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) (`appearance: base-select`), degrading to a native `<select>` where unsupported — so always keep meaningful text in each `<option>`.
 
@@ -95,6 +104,24 @@ Native `disabled` attribute, on the `<select>` for the whole control or on an in
   <option disabled>Germany</option>
 </select>
 ```
+
+### Size
+
+Set `data-size` to `xs`, `sm`, `md` (default), `lg` or `xl`; for any other height, set `--height`.
+
+<ComponentWrapper :html="selectNativeSizes" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectSizes.html [HTML]
+:::
+
+### Chevron
+
+Set these CSS custom properties on the `<select>` to restyle its chevron:
+
+- `--chevron-color`: its color.
+- `--chevron-icon`: its glyph, as a `url()`.
 
 ### Rich options
 
@@ -143,9 +170,20 @@ Put a `<label>` and the `<l-select>` in an [`<l-form-field>`](/elements/form-fie
 <<< @/.vitepress/examples/select/SelectLabel.html [HTML]
 :::
 
+### Size
+
+Set `size` to `xs`, `sm`, `md` (default), `lg` or `xl`.
+
+<ComponentWrapper :html="selectSizes" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectSizesEnhanced.html [HTML]
+:::
+
 ### Searchable
 
-Add `searchable` for a filter box inside the popover — useful for long lists. Matching is accent/case-insensitive.
+Add `searchable` for a filter box above a long list; case and accents don't matter. To search on your server instead, listen to `search`: its `value` is the query.
 
 <ComponentWrapper :html="selectSearchable" />
 
@@ -189,7 +227,14 @@ The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the 
 
 ### Clearable
 
-Add `with-clear` for a button that resets the value.
+Add `with-clear` for a button that empties the value.
+
+<ComponentWrapper :html="selectClearable" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectClearable.html [HTML]
+:::
 
 ### Loading
 
@@ -204,19 +249,21 @@ Set `loading` while the page fetches the options, then fill the `<datalist>` and
 ```js [JS]
 const select = document.querySelector('l-select');
 
-// Fetch the options the first time the list opens.
-select.addEventListener(
-  'show',
-  async () => {
-    select.loading = true;
-    const countries = await fetch('/api/countries').then((response) => response.json());
-    select
-      .querySelector('datalist')
-      .replaceChildren(...countries.map(({ code, name }) => new Option(name, code)));
+const list = select.querySelector('datalist');
+
+// Fetch the options when the list opens, until a request succeeds.
+select.addEventListener('show', async () => {
+  if (select.loading || list.options.length) return;
+  select.loading = true;
+  try {
+    const response = await fetch('/api/countries');
+    if (!response.ok) throw new Error(response.statusText);
+    const countries = await response.json();
+    list.replaceChildren(...countries.map(({ code, name }) => new Option(name, code)));
+  } finally {
     select.loading = false;
-  },
-  { once: true },
-);
+  }
+});
 ```
 
 :::
@@ -296,31 +343,47 @@ option.label = 'Français';
 
 :::
 
+## Examples
+
+### Required field in a form
+
+The error shows once the field is left empty or the form is submitted, and goes away as soon as an option is picked.
+
+<ComponentWrapper :html="selectForm" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectForm.html [HTML]
+:::
+
 ## Accessibility
 
-The native tier is a `<select>`: the browser provides its role, its states and its keyboard. The **Built in** rows below describe the `<l-select>` custom element, which follows the APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) and [listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) patterns without typeahead; with `searchable`, the search box replaces it.
+The native tier is a `<select>`: the browser provides its role, its states and its keyboard. The **Built in** rows below describe the `<l-select>` custom element, which takes its roles from the APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/). One difference: focus moves into the open list, which then works like the APG [listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), or into the search box with `searchable`.
 
 ### Criteria
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Combobox and listbox roles exposed', Description: 'The trigger has `role=&quot;combobox&quot;`; each option has `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`, which carries `aria-multiselectable` with `multiple`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },
-  { Category: 'Roles and names', Check: 'Trigger named from its label', Description: 'From `label`, else from the text of a `<label for>`, a `<label>` wrapping it or the label of its `<l-form-field>`; the chosen value is read after the name, as the value of the field', Note: 'The list takes the same name, else a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Trigger named from its label', Description: 'From `label`, else from the text of a `<label for>`, a `<label>` wrapping it or the label of its `<l-form-field>`; the chosen value is read after the name, as the value of the field', Note: 'The list takes the same name, else a built-in “Options”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: '`aria-expanded` on the trigger follows the list, and `aria-controls` points at it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Selected options exposed', Description: 'Every chosen option carries `aria-selected=&quot;true&quot;`, next to its check mark', Note: 'The option the arrow keys are on is given by `aria-activedescendant`, on the search box or on the list', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required select left empty gets `aria-invalid=&quot;true&quot;` once the user has left it', Note: 'The form then reports “Please select an option.” on the trigger, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
+  { Category: 'Roles and names', Check: 'Disabled field exposed', Description: 'A disabled select is announced as such; its trigger, its clear button and its chips leave the `Tab` order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required select gets `aria-invalid=&quot;true&quot;` once the user has left it empty or tried to submit', Note: 'The form then reports “Please select an option.” on the trigger, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Category: 'Roles and names', Check: 'Search box and buttons named', Description: 'The search box is named “Search”, the clear button “Clear”, and each chip’s button “Remove” followed by the chip’s text, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Category: 'Roles and names', Check: 'Loading state exposed', Description: 'With `loading`, the list carries `aria-busy=&quot;true&quot;` and shows “Loading” in place of “No results”; the spinners are hidden from assistive tech', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Focus and keyboard', Check: 'Focus moves into the list on open', Description: 'Into the search box with `searchable`, else onto the list', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns to the trigger on close', Description: 'After `Escape` or a single selection', Note: '`Tab` lets focus move on instead, and the list closes behind it', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The trigger and the search box take the focus color on their border; the active option draws a ring inside its row', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
+  { Category: 'Focus and keyboard', Check: 'Focus kept when a chip is removed', Description: 'It moves to the next chip’s button, else to the previous one, else to the trigger', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Chips removable from the keyboard', Description: '`Tab` reaches each chip’s remove button; `Enter`, `Space`, `Backspace` or `Delete` removes the chip', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 Suggestions”, or “No results”, when the list opens and each time it is filtered; “Loading” while `loading`, then the count once the options arrive', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 results”, or “No results”, when the list opens and each time it is filtered; “Loading” while `loading`, then the count once the options arrive', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
   { Category: 'Motion', Check: 'Reduced motion respected', Description: 'The list opens and the chevron turns without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'List taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; the options that do not fit scroll inside the list; the search box stays in place', Note: 'The panel is fixed to the viewport, so the page cannot scroll it into view, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'An option is at least `--l-menu-item-min-height` tall, 36px by default; the clear button and each chip’s remove button are at least 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Category: 'Display', Check: 'Text contrast passes', Description: 'A rich option’s description keeps at least 4.5:1 against the row, hovered or not, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Category: 'Display', Check: 'Border contrast passes', Description: 'The trigger’s resting border keeps at least 3:1 against the surface: 3.3:1 in light mode, 3.7:1 in dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Category: 'Display', Check: 'Icons visible in forced-colors mode', Description: 'The check marks, the chevron and the clear button are painted in the system’s text color' },
 ]" :rules="[
   { Check: 'Label the field', Description: 'Use a `<label>`, in an `<l-form-field>` or with `for`; with no visible label, `aria-label` on a native `<select>` or `label` on `<l-select>`', Note: 'On `<l-select>`, `label` wins over a `<label>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
   { Check: 'Show the label on the page', Description: 'With `label` on `<l-select>`, put the same text in a visible heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
@@ -357,12 +420,13 @@ In a browser without it, the page [falls back to a classic select](https://devel
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Enter / Space / ArrowDown / ArrowUp', Description: 'On the trigger, opens the list and moves focus into it: the search box with `searchable`, else the list' },
+  { Key: 'Enter / Space / ArrowDown / ArrowUp', Description: 'On the trigger, opens the list and moves focus into it: the search box with `searchable`, else the list, on the chosen option or the first one' },
   { Key: 'ArrowDown', Description: 'In the list, moves to the next option (wraps, skips disabled options)' },
   { Key: 'ArrowUp', Description: 'In the list, moves to the previous option (wraps, skips disabled options)' },
   { Key: 'Enter', Description: 'Selects the active option and closes the list. With `multiple`, toggles it and leaves the list open' },
   { Key: 'Space', Description: 'Same as `Enter` when focus is on the list. In the search box, types a space' },
-  { Key: 'Any printable character', Description: 'With `searchable`, types in the search box and filters the list' },
+  { Key: 'Home / End', Description: 'Without `searchable`, moves to the first or the last option' },
+  { Key: 'Any printable character', Description: 'Moves to the next option starting with what is typed, and opens the list if it is closed. With `searchable`, types in the search box and filters the list' },
   { Key: 'Escape', Description: 'Closes the list and returns focus to the trigger' },
   { Key: 'Tab', Description: 'Closes the list and moves focus to the next element' },
   { Key: 'Enter / Space / Backspace / Delete', Description: 'On a chip’s remove button (`multiple`), removes the chip' },

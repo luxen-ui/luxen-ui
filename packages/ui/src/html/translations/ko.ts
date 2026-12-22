@@ -33,6 +33,7 @@ const ko: LuxenTranslation = {
   selectOption: '옵션을 선택하세요.',
   suggestions: '제안',
   search: '검색',
+  options: '옵션',
   resultCount: (count) => `결과 ${count}개`,
 
   remove: '제거',
