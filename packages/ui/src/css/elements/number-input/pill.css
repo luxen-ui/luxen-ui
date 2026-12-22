@@ -101,7 +101,7 @@
        ring carries the state, and shadow-sm to shadow-md was never the part
        anyone noticed. */
     @media (hover: hover) {
-      :scope button:hover:not(:disabled) {
+      :scope button:hover:not(:disabled, [aria-disabled='true']) {
         /* Pinned so the base's --_button-bg-hover cannot slip a tint in behind
            the ring — `rounded` pins its own fill on hover for the same reason.
            The ring is the whole signal; nothing else moves. */
@@ -119,7 +119,7 @@
        is the only thing separating the two states, and on touch, where no hover
        exists at all, the only feedback a tap gets. `.l-button[data-press-effect]`
        presses instantly for the same reason. */
-    :scope button:active:not(:disabled) {
+    :scope button:active:not(:disabled, [aria-disabled='true']) {
       /* Cancels the hover easing for the duration of the press. Without it the
          elevation would fade out over 150ms while the scale snaps, so the two
          halves of the same gesture arrive at different times. Releasing still
@@ -134,14 +134,14 @@
         transition: none;
       }
 
-      :scope button:active:not(:disabled) {
+      :scope button:active:not(:disabled, [aria-disabled='true']) {
         scale: none;
       }
     }
 
     /* At a bound, the button sinks into the track instead of sitting on it as a
        dead white disc. The base already dims the icon to the disabled ink. */
-    :scope button:disabled {
+    :scope button:is(:disabled, [aria-disabled='true']) {
       background-color: transparent;
       box-shadow: none;
     }
@@ -163,6 +163,25 @@
     :scope:has(input:disabled)[appearance='pill'] {
       --_fill: var(--l-color-bg-fill-neutral-soft);
       --border-color: var(--l-form-control-border-color-disabled);
+    }
+
+    /* Forced colors drop every shadow, and with them the capsule edge and the
+       button rings: outlines draw both instead, and take no space either. The
+       focus ring is an outline too, so a focused button keeps its own. */
+    @media (forced-colors: active) {
+      :scope {
+        outline: 1px solid ButtonBorder;
+        outline-offset: -1px;
+      }
+
+      :scope button:not(:focus-visible) {
+        outline: 1px solid ButtonBorder;
+      }
+
+      :scope:has(input:disabled),
+      :scope button:is(:disabled, [aria-disabled='true']):not(:focus-visible) {
+        outline-color: GrayText;
+      }
     }
   }
 }

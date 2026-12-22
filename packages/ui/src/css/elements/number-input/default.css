@@ -10,11 +10,13 @@
     }
 
     button:first-of-type {
-      border-radius: var(--border-radius) 0 0 var(--border-radius);
+      border-start-start-radius: var(--border-radius);
+      border-end-start-radius: var(--border-radius);
     }
 
     button:last-of-type {
-      border-radius: 0 var(--border-radius) var(--border-radius) 0;
+      border-start-end-radius: var(--border-radius);
+      border-end-end-radius: var(--border-radius);
     }
 
     /* Uses the form-control disabled tokens, not the generic aliases: a number input

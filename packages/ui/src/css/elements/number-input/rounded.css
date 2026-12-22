@@ -29,7 +29,7 @@
     }
 
     @media (hover: hover) {
-      :scope button:hover:not(:disabled) {
+      :scope button:hover:not(:disabled, [aria-disabled='true']) {
         border-color: var(--l-form-control-border-color-hover);
         background-color: transparent;
       }
@@ -45,19 +45,19 @@
        inside the container's border, and shrinking one opens a gap in the corner
        of the box — which is why the shrink lives in these two files and not in
        `_base.css`. */
-    :scope button:active:not(:disabled) {
+    :scope button:active:not(:disabled, [aria-disabled='true']) {
       border-color: var(--l-form-control-border-color-hover);
       background-color: var(--_button-bg-active);
       scale: 0.94;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      :scope button:active:not(:disabled) {
+      :scope button:active:not(:disabled, [aria-disabled='true']) {
         scale: none;
       }
     }
 
-    :scope button:disabled {
+    :scope button:is(:disabled, [aria-disabled='true']) {
       border-color: var(--l-form-control-border-color-disabled);
     }
   }
