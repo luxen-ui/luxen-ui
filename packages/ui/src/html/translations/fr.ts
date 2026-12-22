@@ -29,6 +29,14 @@ const fr: LuxenTranslation = {
   removeFile: (name) => `Retirer ${name}`,
   fileTypeNotAccepted: 'Type de fichier non accepté',
   fileTooLarge: (maxSize) => `Dépasse ${maxSize}`,
+  filesAdded: (count, refused) =>
+    `${count} ${count === 1 ? 'fichier ajouté' : 'fichiers ajoutés'}${
+      refused ? `, ${refused} non ${refused === 1 ? 'accepté' : 'acceptés'}` : ''
+    }`,
+  fileRemoved: (name) => `${name} retiré`,
+  oneFileOnly: (name) => `Un seul fichier possible : ${name} a été gardé`,
+  foldersNotAccepted: 'Les dossiers ne sont pas acceptés ici',
+  noFileInFolder: 'Aucun fichier accepté dans ce dossier',
 
   increaseValue: 'Augmenter la valeur',
   decreaseValue: 'Diminuer la valeur',

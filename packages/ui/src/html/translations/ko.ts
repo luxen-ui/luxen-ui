@@ -27,6 +27,12 @@ const ko: LuxenTranslation = {
   removeFile: (name) => `${name} 제거`,
   fileTypeNotAccepted: '허용되지 않는 파일 형식',
   fileTooLarge: (maxSize) => `${maxSize} 초과`,
+  filesAdded: (count, refused) =>
+    `파일 ${count}개 추가됨${refused ? `, ${refused}개 허용되지 않음` : ''}`,
+  fileRemoved: (name) => `${name} 제거됨`,
+  oneFileOnly: (name) => `파일은 하나만 선택할 수 있습니다. ${name} 파일만 유지했습니다`,
+  foldersNotAccepted: '여기에는 폴더를 놓을 수 없습니다',
+  noFileInFolder: '이 폴더에 허용되는 파일이 없습니다',
 
   increaseValue: '값 늘리기',
   decreaseValue: '값 줄이기',

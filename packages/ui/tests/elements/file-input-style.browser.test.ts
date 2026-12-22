@@ -106,6 +106,35 @@ describe('The zone shows its state', () => {
   });
 });
 
+describe('A long file name', () => {
+  it('wraps inside the element, in full', async () => {
+    const el = await mount();
+    drag(el, 'drop', [new File(['x'], `${'quarterly-report-north-region-'.repeat(3)}.pdf`)]);
+    await el.updateComplete;
+    const row = el.querySelector('.l-file-input-item')!;
+    const name = el.querySelector<HTMLElement>('.l-file-input-name')!;
+    expect(row.getBoundingClientRect().width).toBeLessThanOrEqual(el.clientWidth);
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  });
+});
+
+describe('The status', () => {
+  it('takes no room until it has a note to show', async () => {
+    const el = await mount();
+    const height = el.offsetHeight;
+    drag(el, 'drop', [PLAN]);
+    await expect
+      .poll(() => el.querySelector('.l-file-input-announcement')?.textContent)
+      .toBe('1 file added');
+    const status = el.querySelector<HTMLElement>('.l-file-input-status')!;
+    expect(getComputedStyle(status).position).toBe('absolute');
+    expect(height).toBe(zoneOf(el).offsetHeight);
+    inputOf(el).multiple = false;
+    drag(el, 'drop', [PLAN, PLAN]);
+    await expect.poll(() => getComputedStyle(status).position).toBe('static');
+  });
+});
+
 describe('The remove buttons', () => {
   it('are at least 24px square (WCAG 2.5.8)', async () => {
     const el = await mount();
@@ -130,7 +159,7 @@ describe('The remove buttons', () => {
     expect(parseFloat(button.borderTopRightRadius)).toBe(Math.max(0, inner));
   });
 
-  it('paint their glyph in ButtonText in forced-colors mode', async () => {
+  it('paint their glyph in ButtonText in forced-colors mode, GrayText when disabled', async () => {
     const el = await mount();
     drag(el, 'drop', [PLAN]);
     await el.updateComplete;
@@ -140,5 +169,12 @@ describe('The remove buttons', () => {
     probe.style.color = 'ButtonText';
     host.append(probe);
     expect(glyph.backgroundColor).toBe(getComputedStyle(probe).color);
+    // Disabled, the glyph and the zone turn to the system's disabled color.
+    inputOf(el).disabled = true;
+    probe.style.color = 'GrayText';
+    const gray = getComputedStyle(probe).color;
+    await expect.poll(() => glyph.backgroundColor).toBe(gray);
+    expect(getComputedStyle(zoneOf(el)).color).toBe(gray);
+    expect(getComputedStyle(zoneOf(el)).borderTopColor).toBe(gray);
   });
 });
