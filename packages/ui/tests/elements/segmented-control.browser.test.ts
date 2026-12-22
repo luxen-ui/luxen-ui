@@ -103,6 +103,239 @@ describe('l-segmented-control upgrades light-DOM buttons without an animation fr
   });
 });
 
+/** A `<button>` as a framework would create it. */
+function newSegment(value: string | null, text = value ?? ''): HTMLButtonElement {
+  const btn = document.createElement('button');
+  if (value !== null) btn.setAttribute('value', value);
+  btn.textContent = text;
+  return btn;
+}
+
+const segments = () => [...el().querySelectorAll('button')];
+
+/** Names of the checked segments: one, whatever happens to the list. */
+const checked = () =>
+  page
+    .getByRole('radio', { checked: true })
+    .elements()
+    .map((btn: Element) => btn.textContent?.trim());
+
+/** Values carried by the `change` events fired from now on. */
+function changes(): string[] {
+  const values: string[] = [];
+  el().addEventListener('change', (e) => values.push(e.value));
+  return values;
+}
+
+const DAYS = `
+  <l-segmented-control label="Period" value="7">
+    <button value="7">7 days</button>
+    <button value="30">30 days</button>
+    <button value="90">90 days</button>
+  </l-segmented-control>
+`;
+
+// ---------------------------------------------------------------------------
+// The value names a segment
+// ---------------------------------------------------------------------------
+
+describe('Setting `value`', () => {
+  it('never reads an unknown value as a position', async () => {
+    await mount(DAYS);
+    el().value = '1';
+    await settle();
+    expect(checked()).toEqual(['7 days']);
+    expect(el().value).toBe('7');
+  });
+
+  it('accepts a number, as a framework may pass one', async () => {
+    await mount(`
+      <l-segmented-control label="Months" value="12">
+        <button value="1">One</button>
+        <button value="3">Three</button>
+        <button value="12">Twelve</button>
+      </l-segmented-control>
+    `);
+    (el() as { value: unknown }).value = 1;
+    await settle();
+    expect(checked()).toEqual(['One']);
+  });
+
+  it('keeps the selection when it is cleared', async () => {
+    await mount(BASIC);
+    (el() as { value: unknown }).value = null;
+    await settle();
+    expect(checked()).toEqual(['Board']);
+    expect(el().value).toBe('board');
+  });
+
+  it('selects a segment whose value is empty', async () => {
+    await mount(`
+      <l-segmented-control label="Color" value="black">
+        <button value="">All</button>
+        <button value="black">Black</button>
+      </l-segmented-control>
+    `);
+    el().value = '';
+    await settle();
+    expect(checked()).toEqual(['All']);
+  });
+
+  it('uses the index of a segment that has no value', async () => {
+    await mount(`
+      <l-segmented-control label="View" value="1">
+        <button>List</button>
+        <button>Board</button>
+      </l-segmented-control>
+    `);
+    expect(checked()).toEqual(['Board']);
+  });
+
+  it('waits for a segment rendered later', async () => {
+    await mount(BASIC);
+    el().value = 'timeline';
+    await settle();
+    expect(checked()).toEqual(['Board']);
+    el().append(newSegment('timeline', 'Timeline'));
+    await settle();
+    expect(checked()).toEqual(['Timeline']);
+  });
+
+  it('refuses a disabled segment', async () => {
+    await mount(BASIC);
+    segments()[0].disabled = true;
+    await settle();
+    el().value = 'list';
+    await settle();
+    expect(checked()).toEqual(['Board']);
+    expect(el().value).toBe('board');
+  });
+
+  it('still selects a segment of a disabled control', async () => {
+    await mount(BASIC);
+    el().disabled = true;
+    await settle();
+    el().value = 'list';
+    await settle();
+    expect(checked()).toEqual(['List']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Segments rendered by a framework
+// ---------------------------------------------------------------------------
+
+describe('Segments that change after the first render', () => {
+  it('are picked up when they all arrive late', async () => {
+    await mount('<l-segmented-control label="View" value="board"></l-segmented-control>');
+    await new Promise((r) => setTimeout(r, 20));
+    el().append(newSegment('list', 'List'));
+    await settle();
+    el().append(newSegment('board', 'Board'));
+    await settle();
+    expect(page.getByRole('radiogroup', { name: 'View' }).elements()).toHaveLength(1);
+    expect(checked()).toEqual(['Board']);
+  });
+
+  it('let a late segment marked as selected take over from the default one', async () => {
+    await mount('<l-segmented-control label="View"></l-segmented-control>');
+    el().append(newSegment('list', 'List'));
+    await settle();
+    const board = newSegment('board', 'Board');
+    board.setAttribute('aria-checked', 'true');
+    el().append(board);
+    await settle();
+    expect(checked()).toEqual(['Board']);
+  });
+
+  it('report the segment that takes over from a removed one', async () => {
+    await mount(`<form>${BASIC.replace('label', 'name="view" label')}</form>`);
+    const values = changes();
+    segments()[1].remove();
+    await settle();
+    expect(checked()).toEqual(['Calendar']);
+    expect(values).toEqual(['calendar']);
+    expect(new FormData(host.querySelector('form')!).get('view')).toBe('calendar');
+  });
+
+  it('keep the last one selected when only one is left', async () => {
+    await mount(BASIC);
+    segments()[1].remove();
+    segments()[1].remove();
+    await settle();
+    expect(checked()).toEqual(['List']);
+    expect(el().value).toBe('list');
+  });
+
+  it('do not move the selection when one is added before it', async () => {
+    await mount(`
+      <l-segmented-control label="View" value="1">
+        <button>List</button>
+        <button>Board</button>
+      </l-segmented-control>
+    `);
+    const values = changes();
+    el().prepend(newSegment(null, 'New'));
+    await settle();
+    expect(checked()).toEqual(['Board']);
+    expect(values).toEqual([]);
+  });
+
+  it('are followed by value when a list without keys reuses its buttons', async () => {
+    await mount(BASIC);
+    ['board', 'list', 'calendar'].forEach((value, i) => {
+      segments()[i].setAttribute('value', value);
+      segments()[i].textContent = value;
+    });
+    await settle();
+    expect(checked()).toEqual(['board']);
+    expect(el().value).toBe('board');
+  });
+
+  it('get their own look when an icon gains a label', async () => {
+    await mount(`
+      <l-segmented-control label="Align">
+        <button value="left" aria-label="Left"></button>
+        <button value="right">Right</button>
+      </l-segmented-control>
+    `);
+    expect(segments()[0].hasAttribute('data-icon-only')).toBe(true);
+    segments()[0].textContent = 'Left';
+    await settle();
+    expect(segments()[0].hasAttribute('data-icon-only')).toBe(false);
+  });
+});
+
+describe('An icon-only segment', () => {
+  it('may be named by hidden text, a title or an image', async () => {
+    const warnings: unknown[] = [];
+    // oxlint-disable-next-line no-console
+    const warn = console.warn;
+    console.warn = (...args) => warnings.push(args[0]);
+    try {
+      await mount(`
+        <l-segmented-control label="Align">
+          <button value="a"><span class="l-visually-hidden">Left</span></button>
+          <button value="b" title="Center"></button>
+          <button value="c"><img alt="Right" /></button>
+          <button value="d"><i></i></button>
+        </l-segmented-control>
+      `);
+      await settle();
+    } finally {
+      console.warn = warn;
+    }
+    expect(segments().map((btn) => btn.hasAttribute('data-icon-only'))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('#3');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Selection & events
 // ---------------------------------------------------------------------------
@@ -205,6 +438,41 @@ describe('A disabled segment', () => {
     expect(radio('Board', { checked: true }).elements()).toHaveLength(1);
     expect(radio('List', { checked: false }).elements()).toHaveLength(1);
   });
+
+  it('hands the selection over when it is disabled while selected', async () => {
+    await mount(`<input aria-label="Before" />${BASIC}`);
+    const values = changes();
+    segments()[1].disabled = true;
+    await settle();
+    expect(checked()).toEqual(['Calendar']);
+    expect(values).toEqual(['calendar']);
+    await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
+    await userEvent.tab();
+    expect(focused()).toBe('Calendar');
+  });
+
+  it('can be selected once it is enabled', async () => {
+    await mount(BASIC.replace('value="calendar"', '$& aria-disabled="true"'));
+    segments()[2].removeAttribute('aria-disabled');
+    await settle();
+    el().disabled = true;
+    await settle();
+    el().disabled = false;
+    await settle();
+    await userEvent.click(radio('Calendar'));
+    await settle();
+    expect(checked()).toEqual(['Calendar']);
+  });
+
+  it('is not selected with Space after a click put focus on it', async () => {
+    await mount(BASIC);
+    segments()[0].setAttribute('aria-disabled', 'true');
+    await settle();
+    await userEvent.click(radio('List'), { force: true });
+    await userEvent.keyboard(' ');
+    await settle();
+    expect(checked()).toEqual(['Board']);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -247,6 +515,18 @@ describe('When the whole control is disabled', () => {
     await userEvent.click(page.getByRole('textbox', { name: 'Before' }));
     await userEvent.tab();
     expect(focused()).toBe('Board');
+  });
+
+  it('enables every segment of a copy', async () => {
+    await mount(BASIC);
+    el().disabled = true;
+    await settle();
+    const copy = el().cloneNode(true) as SegmentedControl;
+    el().replaceWith(copy);
+    await settle();
+    copy.disabled = false;
+    await settle();
+    expect(page.getByRole('radio', { disabled: true }).elements()).toHaveLength(0);
   });
 
   it('leaves a segment the consumer disabled out of the re-enabled control', async () => {
@@ -346,6 +626,17 @@ describe('As a form control', () => {
     await settle();
     expect(radio('Cost', { checked: true }).elements()).toHaveLength(1);
     expect(new FormData(form).get('metric')).toBe('cost');
+  });
+
+  it('restores the same default after being moved in the page', async () => {
+    await mount(`<form>${BASIC}<div></div></form>`);
+    await userEvent.click(radio('List'));
+    await settle();
+    host.querySelector('form div')!.append(el());
+    await settle();
+    host.querySelector('form')!.reset();
+    await settle();
+    expect(checked()).toEqual(['Board']);
   });
 
   it('is excluded from submission when disabled', async () => {
@@ -468,6 +759,46 @@ describe('Accessibility', () => {
       await settle();
       expect(radio('Board', { checked: true }).elements()).toHaveLength(1);
       expect(focused()).toBe('Board');
+    });
+
+    it('leaves Alt, Ctrl and Meta with an arrow to the browser (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(BASIC);
+      await userEvent.click(radio('Board'));
+      // Dispatched: a real one would run the browser's own shortcut.
+      for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+        const key = new KeyboardEvent('keydown', {
+          key: 'ArrowLeft',
+          bubbles: true,
+          cancelable: true,
+          [modifier]: true,
+        });
+        document.activeElement!.dispatchEvent(key);
+        expect(key.defaultPrevented).toBe(false);
+      }
+      await settle();
+      expect(checked()).toEqual(['Board']);
+    });
+
+    // Shift: the browser's focusgroup leaves it to the element, so this runs the
+    // element's own key handling in every browser.
+    for (const keys of ['{ArrowRight}', '{Shift>}{ArrowRight}{/Shift}']) {
+      it(`moves to the segment on the right in a right-to-left page with ${keys} (WCAG 2.1.1 / RGAA 7.3)`, async () => {
+        await mount(`<div dir="rtl">${BASIC}</div>`);
+        await userEvent.click(radio('Board'));
+        await userEvent.keyboard(keys);
+        await settle();
+        expect(checked()).toEqual(['List']);
+      });
+    }
+
+    it('Space checks the focused segment (WCAG 2.1.1 / RGAA 7.3)', async () => {
+      await mount(BASIC);
+      await userEvent.click(radio('Board'));
+      el().value = 'list';
+      await settle();
+      await userEvent.keyboard(' ');
+      await settle();
+      expect(checked()).toEqual(['Board']);
     });
 
     it('answers an arrow keydown dispatched by a script', async () => {

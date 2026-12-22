@@ -87,7 +87,7 @@ const PLATFORM_FEATURES = [
     id: 'anchor-positioning',
     replaces: 'measuring an element in script to place another on it',
     reference: 'Web/CSS/Guides/Anchor_positioning',
-    elements: ['tabs', 'tab-nav'],
+    elements: ['segmented-control', 'tabs', 'tab-nav'],
   },
   {
     id: 'has',
@@ -429,6 +429,7 @@ const PLATFORM_FEATURES = [
       'progress',
       'prose-editor',
       'radio',
+      'segmented-control',
       'select',
       'slider',
       'switch',
@@ -543,7 +544,7 @@ const PLATFORM_FEATURES = [
     id: 'scrollbar-width',
     replaces: '::-webkit-scrollbar rules',
     reference: 'Web/CSS/Reference/Properties/scrollbar-width',
-    elements: ['breadcrumb', 'carousel', 'tab-nav'],
+    elements: ['breadcrumb', 'carousel', 'segmented-control', 'tab-nav'],
   },
   {
     id: 'scrollbar-color',
@@ -561,6 +562,7 @@ const PLATFORM_FEATURES = [
       'command',
       'dropdown',
       'dropdown-item',
+      'segmented-control',
       'select',
       'tab-nav',
     ],

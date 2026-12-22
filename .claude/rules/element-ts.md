@@ -47,6 +47,9 @@ src/html/elements/
 - **An element added to the consumer's markup goes last**, after their nodes.
   Vue hydrates server-rendered nodes by position: one in first place makes it
   recreate every node after it (`tabs.ts`, `_ensureIndicator`).
+- **A `value` is never read as a position** when items carry their own: with
+  options 7, 30 and 90, `value="1"` is unknown, not the second one. The index only
+  names an item without a `value` (`segmented-control.ts`, `_find`).
 - **A list without keys reuses its nodes**: after a change, check that the
   remembered item still carries the selected `value`.
 - **A box that scrolls is a Tab stop in Firefox**, even around focusable items:
