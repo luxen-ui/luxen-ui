@@ -2,12 +2,9 @@
 'luxen-ui': minor
 ---
 
-**Breaking:** `l-tabs`: tabs are selected by `value`, and `change` is now `tab-change`
+**Breaking:** `l-tabs`: `value` holds the name of the selected tab
 
-To migrate:
-
-- **Event**: listen to `tab-change` instead of `change`. It does not bubble, so the `change` of a field or of a nested `l-tabs` in a panel no longer reaches your listener. `event.name` becomes `event.value`, and the class `TabsChangeEvent` becomes `TabChangeEvent`.
-- **Tabs**: replace `name="billing"` on a tab with `value="billing"`, then select it with `<l-tabs value="billing">`. A tab without a `value` still answers to its index.
+`value` on `l-tabs` now holds the `name` of the selected tab: `<l-tabs value="billing">` opens `<button name="billing">`. A tab without a `name` still answers to its index. If you name your tabs and read `value` as an index, read `event.index` instead.
 
 New:
 
@@ -20,7 +17,7 @@ Fixed:
 
 - The `enclosed` tablist hugs its tabs instead of changing width with the open panel. Use `full-width` to stretch it.
 - A tab no longer submits the form around it.
-- The selected tab stays selected when tabs are added or removed before it. If it is removed or disabled, the next one takes over and `tab-change` fires.
+- The selected tab stays selected when tabs are added or removed before it. If it is removed or disabled, the next one takes over and `change` fires.
 - A tab disabled or enabled after load is skipped or reached by the arrow keys.
 - Tabs rendered long after the element are set up, and a `value` set before its tab exists is applied when the tab arrives.
 - The indicator follows its tab when a label changes, and shows before the script loads. It no longer slides in Firefox, which does not animate anchor positioning yet.

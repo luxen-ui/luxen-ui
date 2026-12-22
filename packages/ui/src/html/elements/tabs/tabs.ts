@@ -2,11 +2,15 @@ import { property } from 'lit/decorators.js';
 import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls, getPrefix, uniqueId } from '../../registry.js';
-import { TabChangeEvent } from './events.js';
-export { TabChangeEvent } from './events.js';
+import { TabsChangeEvent } from './events.js';
+export { TabsChangeEvent } from './events.js';
 
 export type TabsVariant = 'enclosed' | 'line';
 export type TabsOrientation = 'horizontal' | 'vertical';
+
+interface TabsEventMap {
+  change: TabsChangeEvent;
+}
 
 /**
  * Elements that take a tab stop of their own. `tabindex="-1"` is deliberately
@@ -229,13 +233,14 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * ```
  *
  * @example
- * Give each tab a `value` to select it by name and to read it in `tab-change`.
- * Without one, a tab's value is its index (`"0"`, `"1"`…).
+ * Give each tab a `name`, set `value` to the name of the one to open, and read
+ * `event.name` in `change`. A tab without a name is selected by its index
+ * (`"0"`, `"1"`…).
  * ```html
  * <l-tabs value="billing">
  *   <div>
- *     <button value="account">Account</button>
- *     <button value="billing" aria-selected="true">Billing</button>
+ *     <button name="account">Account</button>
+ *     <button name="billing" aria-selected="true">Billing</button>
  *   </div>
  *   <div>Your account.</div>
  *   <div>Your invoices.</div>
@@ -267,7 +272,7 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * </l-tabs>
  * ```
  *
- * @event tab-change - Fired when the user selects another tab, when find-in-page reveals the panel of another tab, or when the selected tab is removed or disabled and another one takes over. Not fired when you set `value`. Not cancelable. Properties: `value: string`, `index: number`.
+ * @event change - Fired when the user selects another tab, when find-in-page reveals the panel of another tab, or when the selected tab is removed or disabled and another one takes over. Not fired when you set `value`. Bubbles, like the native `change` of a field in a panel: check `event.target` when a panel holds fields or other tabs. Not cancelable. Properties: `index: number`, `name: string | null`.
  *
  * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the selected tab: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-surface` by default there).
  * @cssproperty [--indicator-thickness=2px] - `line` variant: thickness of the active underline.
@@ -278,6 +283,7 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  *
  * @customElement l-tabs
  */
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below; no uninitialized properties.
 export class Tabs extends LuxenElement {
   override createRenderRoot() {
     return this;
@@ -340,7 +346,7 @@ export class Tabs extends LuxenElement {
   @property({ reflect: true })
   variant: TabsVariant = 'line';
 
-  /** Selected tab: the `value` of its button, or its index (from `0`) when it has none. */
+  /** Selected tab: the `name` of its button, or its index (from `0`) when it has none. */
   @property({ reflect: true })
   get value(): string {
     return this._value;
@@ -504,7 +510,7 @@ export class Tabs extends LuxenElement {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['disabled', 'aria-disabled', 'value'],
+      attributeFilter: ['disabled', 'aria-disabled', 'name'],
     });
     for (const panel of this._panels) {
       this._mutationObserver.observe(panel, { childList: true, subtree: true });
@@ -568,7 +574,7 @@ export class Tabs extends LuxenElement {
     this._syncPanelTabStops();
   }
 
-  /** A tab was disabled, enabled or given another `value`. */
+  /** A tab was disabled, enabled or given another `name`. */
   private _onTabStateChange() {
     const previous = this._active;
     const hadFocus = previous !== null && document.activeElement === previous;
@@ -750,7 +756,10 @@ export class Tabs extends LuxenElement {
   }
 
   private _announceChange() {
-    if (this._active) this.dispatchEvent(new TabChangeEvent(this.value, this._activeIndex()));
+    if (this._active) {
+      const name = this._active.getAttribute('name');
+      this.dispatchEvent(new TabsChangeEvent(this._activeIndex(), name));
+    }
   }
 
   /** Scroll the tablist, and nothing else, so that the selected tab is in view. */
@@ -819,15 +828,15 @@ export class Tabs extends LuxenElement {
     return tab.disabled || tab.getAttribute('aria-disabled') === 'true';
   }
 
-  /** A tab's `value` attribute, or its index when it has none. */
+  /** A tab's `name`, or its index when it has none. */
   private _valueOf(tab: HTMLButtonElement): string {
-    return tab.getAttribute('value') ?? String(this._tabs.indexOf(tab));
+    return tab.getAttribute('name') ?? String(this._tabs.indexOf(tab));
   }
 
   private _findTab(value: string): HTMLButtonElement | undefined {
     if (value === '') return undefined;
     return (
-      this._tabs.find((tab) => tab.getAttribute('value') === value) ??
+      this._tabs.find((tab) => tab.getAttribute('name') === value) ??
       this._tabs.find((_, i) => String(i) === value)
     );
   }
@@ -850,7 +859,7 @@ export class Tabs extends LuxenElement {
    *
    * @param previousTabs The tabs before the change (none on the first setup).
    * @returns Whether the selection moved without anyone asking for it (the
-   *   selected tab was removed or disabled), which `tab-change` must report.
+   *   selected tab was removed or disabled), which `change` must report.
    */
   private _resolveActive(previousTabs: HTMLButtonElement[]): boolean {
     const tabs = this._tabs;
@@ -873,10 +882,10 @@ export class Tabs extends LuxenElement {
     let previous = this._active;
     const renamed =
       previous !== null &&
-      previous.hasAttribute('value') &&
-      previous.getAttribute('value') !== this._selectedValue;
+      previous.hasAttribute('name') &&
+      previous.getAttribute('name') !== this._selectedValue;
     if (renamed) {
-      const same = tabs.find((tab) => tab.getAttribute('value') === this._selectedValue);
+      const same = tabs.find((tab) => tab.getAttribute('name') === this._selectedValue);
       if (same) previous = this._active = same;
     }
 
@@ -886,7 +895,7 @@ export class Tabs extends LuxenElement {
       return (
         renamed &&
         tabs.length !== previousTabs.length &&
-        previous.getAttribute('value') !== this._selectedValue
+        previous.getAttribute('name') !== this._selectedValue
       );
     }
 
@@ -905,7 +914,7 @@ export class Tabs extends LuxenElement {
     }
 
     // The selected tab was rendered again under the same name.
-    const same = usable(tabs.find((tab) => tab.getAttribute('value') === this._selectedValue));
+    const same = usable(tabs.find((tab) => tab.getAttribute('name') === this._selectedValue));
     if (same) {
       this._active = same;
       return false;
@@ -1033,4 +1042,30 @@ export class Tabs extends LuxenElement {
     this._selectTab(tab);
     tab.focus();
   };
+}
+
+// Types `addEventListener('change', …)` as `TabsChangeEvent` on this element
+// (the global event map can't be augmented for the colliding name `change`).
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
+export interface Tabs {
+  addEventListener<K extends keyof TabsEventMap>(
+    type: K,
+    listener: (this: Tabs, ev: TabsEventMap[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof TabsEventMap>(
+    type: K,
+    listener: (this: Tabs, ev: TabsEventMap[K]) => void,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions,
+  ): void;
 }

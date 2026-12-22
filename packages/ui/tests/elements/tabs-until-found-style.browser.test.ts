@@ -58,7 +58,7 @@ describe.runIf(supportsUntilFound)('A closed searchable panel takes no room', ()
   it('still lets the browser reveal it, back in the flow', async () => {
     const el = await mount(tabs('hidden="until-found"'));
     const before = el.getBoundingClientRect().height;
-    const change = waitForEvent(el, 'tab-change');
+    const change = waitForEvent(el, 'change');
     location.hash = 'style-billing';
     await change;
     await new Promise((r) => setTimeout(r, 0));

@@ -89,7 +89,7 @@ Add `orientation="vertical"` to stack the tabs beside the open panel.
 
 ### Selected tab
 
-Give each tab a `value`, and set `value` on `l-tabs` to the one to open. A tab without a `value` answers to its index, from `0`. Mark the same tab with `aria-selected="true"` so it is styled as selected before the script loads.
+Give each tab a `name`, and set `value` on `l-tabs` to the name of the one to open. A tab without a `name` answers to its index, from `0`. Mark the same tab with `aria-selected="true"` so it is styled as selected before the script loads.
 
 <ComponentWrapper :html="tabsDefaultValue" />
 
@@ -190,7 +190,7 @@ Tabs that do not fit stay on one line and scroll; the selected one is brought in
 
 ### Keep the tab in the URL
 
-Listen to `tab-change` to store the selected tab, and set `value` to open it again.
+Listen to `change` to store the selected tab, and set `value` to open it again. The `change` of a field or of other tabs in a panel reaches the same listener: check `event.target` to leave it out.
 
 ```js
 const tabs = document.querySelector('l-tabs');
@@ -198,8 +198,9 @@ const url = new URL(location.href);
 
 tabs.value = url.searchParams.get('tab') ?? 'account';
 
-tabs.addEventListener('tab-change', (event) => {
-  url.searchParams.set('tab', event.value);
+tabs.addEventListener('change', (event) => {
+  if (event.target !== tabs) return;
+  url.searchParams.set('tab', event.name);
   history.replaceState(null, '', url);
 });
 ```
