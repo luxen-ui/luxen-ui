@@ -19,8 +19,11 @@
   overflow: auto;
   overscroll-behavior: contain;
   width: max-content;
+  /* Never wider than the screen: a long label wraps instead (a phone, a 400%
+     zoom). */
+  max-width: calc(100vw - 1rem);
   /* A floor, so a menu of short labels doesn't shrink to a sliver. */
-  min-width: var(--min-width, 10rem);
+  min-width: min(var(--min-width, 10rem), 100vw - 1rem);
   padding: var(--padding, var(--l-popover-padding));
   margin: 0;
   border: 1px solid var(--l-popover-border-color);

@@ -303,6 +303,11 @@ export interface PositionOptions {
    * scroll it back into view. The floating element needs `overflow: auto`.
    */
   fitViewport?: boolean;
+  /**
+   * Let the floating element cover its reference when it fits on neither side
+   * of it, instead of running off screen: a submenu on a phone.
+   */
+  coverReference?: boolean;
 }
 
 type TriggerHandlers = {
@@ -459,7 +464,7 @@ export class PopoverController implements ReactiveController {
           ]
         : []),
       flip(),
-      shift(),
+      shift({ crossAxis: options.coverReference ?? false }),
       // After flip/shift, so the room measured is the one on the final side.
       ...(options.fitViewport
         ? [

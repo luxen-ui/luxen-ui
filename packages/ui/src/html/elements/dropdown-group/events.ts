@@ -1,8 +1,8 @@
 /**
- * Internal contract: the items of an `l-dropdown-group` changed, bubbling to
- * the menu level that holds the group (its `l-dropdown` or parent
- * `l-dropdown-item`). That level's own `slotchange` only sees the group, not
- * the items added to or removed from it. Not part of the public API.
+ * Internal contract: the items of an `l-dropdown-group`, or of the submenu of
+ * an `l-dropdown-item`, changed. Bubbles to the menu level that holds it and to
+ * the `l-dropdown`, whose own `slotchange` does not see items added or removed
+ * further down. Not part of the public API.
  */
 export class DropdownGroupItemsChangeEvent extends Event {
   constructor() {

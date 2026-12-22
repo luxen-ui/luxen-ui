@@ -1,5 +1,5 @@
 ---
-description: 'A titled group of items inside <l-dropdown>, named for screen readers, that also bounds a group of radio items.'
+description: 'Gathers related items of a dropdown menu under a heading that screen readers announce, and bounds a group of radio items. A custom element for any framework.'
 outline: deep
 ---
 

@@ -7,28 +7,39 @@ import { tagName } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import menuPanelStyles from '../../shared/styles/menu-panel.styles.js';
 import rawStyles from './dropdown-item.css?inline';
+import { DropdownGroupItemsChangeEvent } from '../dropdown-group/events.js';
+import type { DropdownSelectEvent } from '../dropdown/events.js';
 
 const styles = unsafeCSS(rawStyles);
+
+interface DropdownItemEventMap {
+  select: DropdownSelectEvent;
+}
 
 export type DropdownItemType = 'normal' | 'checkbox' | 'radio';
 export type DropdownItemVariant = 'destructive';
 export type DropdownItemCheckPlacement = 'start' | 'end';
 
 /**
- * @summary A single entry inside `<l-dropdown>`.
+ * @summary An action or an option of a dropdown menu.
  *
  * @slot - Label text.
  * @slot prefix - Leading content (e.g. icon). A `type="checkbox"` or `type="radio"` item ignores it unless `check-placement="end"` frees the leading column.
  * @slot suffix - Trailing content.
  * @slot submenu - Nested `l-dropdown-item` elements rendered in a submenu panel anchored to this item. Drop an `<hr>` between them for a separator, and wrap them in an `<l-dropdown-group>` to title a group of them.
  *
+ * @csspart item - The row: the check mark, the prefix, the label, the suffix and the submenu chevron.
+ * @csspart label - The wrapper of the label.
  * @csspart check - The check mark of a `type="checkbox"` or `type="radio"` item. It keeps its column when unchecked, hidden: `l-dropdown-item[checked]::part(check)` styles the checked one.
  * @csspart submenu - The floating submenu panel.
  *
- * @cssproperty --color - Text color.
+ * @cssproperty [--color=var(--l-color-text-primary)] - Text color; `var(--l-color-text-danger)` on a `destructive` item. Not passed on to its submenu.
+ *
+ * @event select - Fired when the item is selected, or an item of its submenu. Bubbles. Cancelable: `preventDefault()` keeps the menu open. Properties: `item: DropdownItem`, `value: string`.
  *
  * @customElement l-dropdown-item
  */
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below; no uninitialized properties.
 export class DropdownItem extends LuxenElement {
   static override styles = [hostStyles, menuPanelStyles, styles];
 
@@ -77,7 +88,7 @@ export class DropdownItem extends LuxenElement {
   }
   private _checked = false;
 
-  /** Whether this item's submenu is open. Managed by the parent `l-dropdown`. */
+  /** Whether this item's submenu is open. Read it, or style it; managed by the parent `l-dropdown`. */
   @property({ type: Boolean, reflect: true, attribute: 'submenu-open' })
   accessor submenuOpen = false;
 
@@ -114,40 +125,50 @@ export class DropdownItem extends LuxenElement {
     this.addEventListener('items-change', this._onGroupItemsChange);
   }
 
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    // The browser closes a popover that leaves the page.
+    this.submenuOpen = false;
+    const panel = this._submenuEl;
+    if (panel?.matches(':popover-open')) panel.hidePopover();
+  }
+
   private get _submenuEl(): HTMLElement | null {
-    return this.shadowRoot!.querySelector<HTMLElement>('.submenu');
+    return this.shadowRoot?.querySelector<HTMLElement>('.submenu') ?? null;
   }
 
   /** Returns the text label of this item (excludes nested submenu items). */
   getTextLabel(): string {
     const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot:not([name])');
-    if (!slot) return (this.textContent ?? '').trim();
-    return slot
-      .assignedNodes({ flatten: true })
-      .map((node) => node.textContent ?? '')
-      .join('')
-      .trim();
+    const text = slot
+      ? slot
+          .assignedNodes({ flatten: true })
+          .map((node) => node.textContent ?? '')
+          .join('')
+      : (this.textContent ?? '');
+    return text.replace(/\s+/g, ' ').trim();
   }
 
-  /**
-   * Returns the enabled `l-dropdown-item` elements of this item's submenu,
-   * those of its `l-dropdown-group` elements included.
-   */
-  getSubmenuItems(): DropdownItem[] {
+  /** @internal Every item of this item's submenu, disabled ones and those of its groups included. */
+  _allSubmenuItems(): DropdownItem[] {
     const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="submenu"]');
-    if (!slot) return [];
-    return levelItems(slot.assignedElements()).filter((el) => !el.disabled);
+    return levelItems(slot?.assignedElements({ flatten: true }) ?? []);
   }
 
-  /** Opens this item's submenu panel. No-op without submenu items. */
+  /** @internal The enabled items of this item's submenu, those of its groups included. */
+  getSubmenuItems(): DropdownItem[] {
+    return this._allSubmenuItems().filter((el) => !el.disabled);
+  }
+
+  /** @internal Opens this item's submenu panel. No-op without submenu items. */
   openSubmenu() {
     if (!this._hasSubmenu || this.disabled || this.submenuOpen) return;
     this.submenuOpen = true;
   }
 
-  /** Closes this item's submenu panel, including any open nested submenus. */
+  /** @internal Closes this item's submenu panel, including any open nested submenus. */
   closeSubmenu() {
-    for (const child of this.getSubmenuItems()) child.closeSubmenu();
+    for (const child of this._allSubmenuItems()) child.closeSubmenu();
     if (this.submenuOpen) this.submenuOpen = false;
   }
 
@@ -199,6 +220,14 @@ export class DropdownItem extends LuxenElement {
   }
 
   override updated(changed: PropertyValues<this>) {
+    if (changed.has('disabled') && this.disabled && this.submenuOpen) {
+      // Focus in the submenu would go down with it.
+      const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+      if (active !== this && this.contains(active)) {
+        this.shadowRoot!.querySelector<HTMLElement>('.item')?.focus();
+      }
+      queueMicrotask(() => this.closeSubmenu());
+    }
     if (changed.has('submenuOpen')) {
       void this._handleSubmenuOpenChange();
     }
@@ -215,6 +244,7 @@ export class DropdownItem extends LuxenElement {
       // Pull the panel up by its own padding so its first item lines up with this item.
       skidding: -parseFloat(getComputedStyle(panel).paddingTop || '0'),
       fitViewport: true,
+      coverReference: true,
     };
 
     if (this.submenuOpen) {
@@ -222,12 +252,12 @@ export class DropdownItem extends LuxenElement {
       panel.showPopover();
       await this._submenuFloating.updatePosition(posOpts);
       if (!this.submenuOpen) return;
-      await this._submenuFloating.animateShow(panel);
+      void this._submenuFloating.animateShow(panel);
       this._submenuFloating.startPositioning(posOpts);
     } else {
       if (!panel.matches(':popover-open')) return;
       this._submenuFloating.stopPositioning();
-      if (!(await this._submenuFloating.animateHide(panel))) return;
+      if (!(await this._submenuFloating.animateHide(panel)) || this.submenuOpen) return;
       if (panel.matches(':popover-open')) panel.hidePopover();
     }
   }
@@ -251,10 +281,12 @@ export class DropdownItem extends LuxenElement {
 
   /** Recounts the submenu's items, those of its groups included. */
   private _syncSubmenu() {
-    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="submenu"]');
-    const items = levelItems(slot?.assignedElements() ?? []);
+    const items = this._allSubmenuItems();
     this._hasSubmenu = items.length > 0;
+    if (!this._hasSubmenu) this.submenuOpen = false;
     settleRadioGroups(items);
+    // `l-dropdown` puts focus back when the focused item was removed.
+    this.dispatchEvent(new DropdownGroupItemsChangeEvent());
   }
 
   override render() {
@@ -266,6 +298,7 @@ export class DropdownItem extends LuxenElement {
     return html`
       <div
         class="item"
+        part="item"
         role=${isCheckbox ? 'menuitemcheckbox' : isRadio ? 'menuitemradio' : 'menuitem'}
         aria-checked=${checkable ? String(this.checked) : nothing}
         aria-disabled=${this.disabled ? 'true' : nothing}
@@ -285,6 +318,7 @@ export class DropdownItem extends LuxenElement {
         ${leadingCheck ? nothing : html`<slot name="prefix"></slot>`}
         <span
           class="label"
+          part="label"
           id="label"
           ><slot></slot
         ></span>
@@ -314,6 +348,30 @@ export class DropdownItem extends LuxenElement {
       </div>
     `;
   }
+}
+
+// Typed addEventListener for the colliding `select` name.
+export interface DropdownItem {
+  addEventListener<K extends keyof DropdownItemEventMap>(
+    type: K,
+    listener: (this: DropdownItem, ev: DropdownItemEventMap[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof DropdownItemEventMap>(
+    type: K,
+    listener: (this: DropdownItem, ev: DropdownItemEventMap[K]) => void,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions,
+  ): void;
 }
 
 /**

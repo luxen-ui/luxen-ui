@@ -14,7 +14,7 @@
   text-transform: uppercase;
   line-height: 1.4;
   color: var(--label-color);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   user-select: none;
 }
 
