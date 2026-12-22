@@ -165,7 +165,7 @@ The input lives in the element’s shadow root and the rows in the page, and an 
   { Key: 'Escape', Description: 'Clears the query. On an empty query, does nothing, so an enclosing dialog closes' },
   { Key: 'Home / End', Description: 'Move the text cursor in the input' },
   { Key: 'Tab', Description: 'Moves focus out of the element' },
-  { Key: 'A row’s `shortcut`', Description: 'Runs that row from anywhere on the page, menu open or closed; a key without ⌘, Ctrl or Alt is left to the text field that has focus' },
+  { Key: 'A row’s `shortcut`', Description: 'Runs that row from anywhere on the page, menu open or closed, except behind a modal dialog; a key without ⌘, Ctrl or Alt is left to the text field that has focus' },
   { Key: 'A row action’s `data-shortcut`', Description: 'Runs the action of the active row, without choosing the row' },
 ]" />
 
