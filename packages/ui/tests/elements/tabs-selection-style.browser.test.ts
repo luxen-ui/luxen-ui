@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
+import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/tabs/index.js';
 import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
-import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
+import { emulateForcedColors, emulateMoreContrast, emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // `tabs.browser.test.ts` loads no stylesheet, so it cannot see what marks the
@@ -21,6 +21,7 @@ afterEach(async () => {
   host?.remove();
   await emulateReducedMotion(false);
   await emulateForcedColors(false);
+  await emulateMoreContrast(false);
 });
 
 type Variant = 'line' | 'enclosed';
@@ -83,7 +84,7 @@ describe('The selected tab is marked by more than its text color', () => {
     expect(bar.backgroundColor).not.toBe(TRANSPARENT);
   });
 
-  it('draws a ringed pill over the selected tab in the enclosed variant (WCAG 1.4.1 / RGAA 3.1)', async () => {
+  it('draws a raised pill over the selected tab in the enclosed variant (WCAG 1.4.1 / RGAA 3.1)', async () => {
     await mount('enclosed');
     const pill = box(indicatorEl());
     const target = box(tab('Account'));
@@ -92,7 +93,10 @@ describe('The selected tab is marked by more than its text color', () => {
     expect(pill.top).toBeCloseTo(target.top, 0);
     expect(pill.width).toBeCloseTo(target.width, 0);
     expect(pill.height).toBeCloseTo(target.height, 0);
-    expect(indicator().boxShadow).toContain('inset');
+    expect(indicator().backgroundColor).not.toBe(TRANSPARENT);
+    expect(indicator().boxShadow).not.toBe('none');
+    // Soft by default: the ring is for `prefers-contrast: more`.
+    expect(indicator().boxShadow).not.toContain('inset');
   });
 
   it('marks the selected tab of a vertical tablist on the side of the panels (WCAG 1.4.1 / RGAA 3.1)', async () => {
@@ -174,16 +178,49 @@ describe.each(['light', 'dark'])(
       ).toBeGreaterThanOrEqual(3);
     });
 
-    it('rings its pill at 3:1 or more on the track', async () => {
-      document.documentElement.style.colorScheme = scheme;
-      await mount('enclosed');
-      const ring = indicator().boxShadow.match(/[a-z]+\([^)]*\)/)![0];
-      expect(contrast(ring, getComputedStyle(tablist()).backgroundColor)).toBeGreaterThanOrEqual(3);
-    });
+    // Playwright's Firefox reports the emulated contrast to `matchMedia` but does
+    // not apply it to the stylesheets already in the page.
+    it.skipIf(server.browser === 'firefox')(
+      'rings its pill at 3:1 or more on the track when more contrast is asked for',
+      async () => {
+        document.documentElement.style.colorScheme = scheme;
+        await mount('enclosed');
+        await emulateMoreContrast(true);
+        expect(indicator().boxShadow).toContain('inset');
+        const ring = indicator().boxShadow.match(/[a-z]+\([^)]*\)/)![0];
+        expect(contrast(ring, getComputedStyle(tablist()).backgroundColor)).toBeGreaterThanOrEqual(
+          3,
+        );
+      },
+    );
   },
 );
 
 describe('The tabs fit the room they get', () => {
+  it('keeps the width of the enclosed tablist whatever panel is open', async () => {
+    // A flex row shrinks l-tabs to its content, so the open panel sizes it.
+    await mountHtml(`
+      <div style="display: flex">
+        <l-tabs variant="enclosed">
+          <div><button>One</button><button>Two</button></div>
+          <div>A panel much wider than the two tabs above it</div>
+          <div>Short</div>
+        </l-tabs>
+      </div>
+    `);
+    const width = box(tablist()).width;
+    expect(box(page.getByRole('tabpanel').element()).width).toBeGreaterThan(width);
+
+    tab('Two').click();
+    await slide();
+    expect(box(tablist()).width).toBeCloseTo(width, 0);
+  });
+
+  it('still stretches the enclosed tablist with full-width', async () => {
+    await mountHtml(`<div style="width: 400px">${markup('enclosed', 'full-width')}</div>`);
+    expect(box(tablist()).width).toBe(400);
+  });
+
   const many = (attrs = '') => `
     <div style="width: 320px">
       <l-tabs ${attrs}>

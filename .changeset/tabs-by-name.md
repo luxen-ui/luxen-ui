@@ -11,10 +11,11 @@ New:
 - `orientation="vertical"` stacks the tabs beside the open panel.
 - Tabs that do not fit scroll sideways instead of widening the page.
 - `aria-selected="true"` on a tab opens it on load, without `value`.
-- `--indicator-color` also colors the pill of the `enclosed` variant, which now has a border that meets the 3:1 contrast.
+- `--indicator-color` also colors the pill of the `enclosed` variant, which gains a border at 3:1 contrast for readers who ask their system for more contrast.
 
 Fixed:
 
+- The `enclosed` tablist hugs its tabs instead of changing width with the open panel. Use `full-width` to stretch it.
 - A tab no longer submits the form around it.
 - The selected tab stays selected when tabs are added or removed before it. If it is removed or disabled, the next one takes over and `change` fires.
 - A tab disabled or enabled after load is skipped or reached by the arrow keys.

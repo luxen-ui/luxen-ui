@@ -47,10 +47,16 @@ src/html/elements/
 - **An element added to the consumer's markup goes last**, after their nodes.
   Vue hydrates server-rendered nodes by position: one in first place makes it
   recreate every node after it (`tabs.ts`, `_ensureIndicator`).
+- **A `value` is never read as a position** when items carry their own: with
+  options 7, 30 and 90, `value="1"` is unknown, not the second one. The index only
+  names an item without a `value` (`segmented-control.ts`, `_find`).
 - **A list without keys reuses its nodes**: after a change, check that the
   remembered item still carries the selected `value`.
 - **A box that scrolls is a Tab stop in Firefox**, even around focusable items:
   give it `tabindex="-1"` when its items handle the keyboard.
+- **A scroll parent must have something to scroll**: `overflow-x: hidden` alone
+  computes to `overflow-y: auto`. Check `scrollHeight > clientHeight` too
+  (`tab-nav.ts`, `scrollParent`).
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - Remove in `disconnectedCallback()` every listener added outside the element's
