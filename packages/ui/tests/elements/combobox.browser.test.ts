@@ -4,9 +4,10 @@ import { page } from 'vite-plus/test/browser/context';
 // required stylesheet — so without it they collapse and cannot be clicked.
 import '../../src/css/tokens.css';
 import '../../src/html/elements/combobox/index.js';
+import '../../src/html/elements/form-field/index.js';
 import type { Combobox } from '../../src/html/elements/combobox/combobox.js';
 import { deepActiveElement } from './support/a11y.js';
-import { emulateReducedMotion } from './support/media.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { waitUntil } from './support/timing.js';
@@ -128,10 +129,8 @@ describe('A host page can follow what the user types', () => {
     const seen = record(el);
     await userEvent.click(page.getByRole('button', { name: 'Clear' }));
     await settle(el);
-    expect(seen).toEqual([
-      { type: 'input', value: '', isComposing: false },
-      { type: 'change', value: '' },
-    ]);
+    // No option was chosen: the value stays empty, so no `change`.
+    expect(seen).toEqual([{ type: 'input', value: '', isComposing: false }]);
   });
 
   it('hears the text go back to empty when Escape clears a chosen option', async () => {
@@ -319,15 +318,15 @@ describe('With allow-custom, leaving the field keeps what the user typed', () =>
     expect(seen).toEqual(['Narnia']);
   });
 
-  it('keeps the selection when the user empties the text and leaves', async () => {
+  it('clears the selection when the user empties the text and leaves', async () => {
     const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom value="fr"'));
     const seen = changes(el);
     await userEvent.fill(combobox(), '');
     await clickOutside();
     await settle(el);
-    expect(seen).toEqual([]);
-    expect(el.value).toBe('fr');
-    expect(combobox().element()).toHaveProperty('value', 'France');
+    expect(seen).toEqual(['']);
+    expect(el.value).toBe('');
+    expect(combobox().element()).toHaveProperty('value', '');
   });
 
   it('commits nothing the user did not type when an option is relabelled while open', async () => {
@@ -425,7 +424,7 @@ describe('With allow-custom, leaving the field keeps what the user typed', () =>
     expect(page.getByRole('option').elements()).toHaveLength(4);
   });
 
-  it('fires only the clearing change when the clear button discards typed text', async () => {
+  it('fires no change when the clear button discards typed text', async () => {
     const el = await mount(CUSTOM.replace('allow-custom', 'allow-custom with-clear'));
     const seen = changes(el);
     await userEvent.click(combobox());
@@ -433,7 +432,7 @@ describe('With allow-custom, leaving the field keeps what the user typed', () =>
     await settle(el);
     await userEvent.click(page.getByRole('button', { name: 'Clear' }));
     await settle(el);
-    expect(seen).toEqual(['']);
+    expect(seen).toEqual([]);
     expect(el.value).toBe('');
     expect(deepActiveElement()).toBe(combobox().element());
   });
@@ -639,10 +638,443 @@ describe('The input follows the options it was given', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Clearing, and what counts as a change
+// ---------------------------------------------------------------------------
+
+const displayed = (el: Combobox) => el.shadowRoot!.querySelector<HTMLInputElement>('.input')!.value;
+const isExpanded = () => combobox().element().getAttribute('aria-expanded') === 'true';
+const isPanelShown = (el: Combobox) =>
+  el.shadowRoot!.querySelector('.panel')!.matches(':popover-open');
+const active = () =>
+  page
+    .getByRole('option', { selected: true })
+    .elements()
+    .map((o: Element) => o.textContent.trim());
+const changesOf = (el: Combobox) => {
+  const seen: string[] = [];
+  el.addEventListener('change', (e) => seen.push(e.value));
+  return seen;
+};
+const WITH_VALUE = FIXTURE.replace('<l-combobox', '<l-combobox value="fr"');
+const AFTER = '<input aria-label="Next field" />';
+
+describe('Emptying the text clears the value', () => {
+  it('clears it when the user leaves the field with Tab', async () => {
+    const el = await mount(WITH_VALUE + AFTER);
+    const seen = changesOf(el);
+    await userEvent.fill(combobox(), '');
+    await userEvent.tab();
+    await settle(el);
+    expect(seen).toEqual(['']);
+    expect(el.value).toBe('');
+    expect(displayed(el)).toBe('');
+  });
+
+  it('clears it with Enter and closes the list', async () => {
+    const el = await mount(WITH_VALUE);
+    await userEvent.fill(combobox(), '');
+    await settle(el);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('');
+    expect(isExpanded()).toBe(false);
+  });
+
+  it('puts the selection back with Escape', async () => {
+    const el = await mount(WITH_VALUE);
+    const seen = changesOf(el);
+    await userEvent.fill(combobox(), '');
+    await settle(el);
+    await userEvent.keyboard('{Escape}');
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(displayed(el)).toBe('France');
+  });
+
+  it('never keeps blank text, nor the spaces around a custom value', async () => {
+    const el = await mount(FIXTURE.replace('<l-combobox', '<l-combobox allow-custom'));
+    await userEvent.fill(combobox(), '   ');
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('');
+    await userEvent.fill(combobox(), ' Narnia ');
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('Narnia');
+    expect(displayed(el)).toBe('Narnia');
+  });
+});
+
+describe('Only what the user chose changes the value', () => {
+  it('fires no change when the user opens the list and tabs away', async () => {
+    const el = await mount(WITH_VALUE + AFTER);
+    const seen = changesOf(el);
+    await userEvent.click(combobox());
+    await settle(el);
+    await userEvent.tab();
+    await settle(el);
+    expect(seen).toEqual([]);
+  });
+
+  it('fires no change when the user picks the selected option again', async () => {
+    const el = await mount(WITH_VALUE);
+    const seen = changesOf(el);
+    await userEvent.click(combobox());
+    await userEvent.click(page.getByRole('option', { name: 'France' }));
+    await settle(el);
+    expect(seen).toEqual([]);
+    expect(isExpanded()).toBe(false);
+  });
+
+  it('leaves the option under the mouse alone when the user tabs away', async () => {
+    const el = await mount(FIXTURE + AFTER);
+    await userEvent.click(combobox());
+    await userEvent.hover(page.getByRole('option', { name: 'Germany' }));
+    await settle(el);
+    await userEvent.tab();
+    await settle(el);
+    expect(el.value).toBe('');
+  });
+
+  it('selects with Tab the option the arrow keys reached', async () => {
+    const el = await mount(FIXTURE + AFTER);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.tab();
+    await settle(el);
+    expect(el.value).toBe('us');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Options that come from a server
+// ---------------------------------------------------------------------------
+
+describe('Options can come from a server', () => {
+  it('goes on showing the selected label when a search replaces the options', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('fr{ArrowDown}{Enter}');
+    await settle(el);
+    el.querySelector('datalist')!.replaceChildren(new Option('Belgium', 'be'));
+    await settle(el);
+    expect(el.value).toBe('fr');
+    expect(displayed(el)).toBe('France');
+  });
+
+  it('shows every result with `no-filter`, whatever was typed', async () => {
+    const el = await mount(FIXTURE.replace('<l-combobox', '<l-combobox no-filter'));
+    await userEvent.click(combobox());
+    await userEvent.keyboard('zz');
+    await settle(el);
+    expect(page.getByRole('option').elements()).toHaveLength(4);
+  });
+
+  it('says it is loading rather than that nothing matches', async () => {
+    const el = await mount(
+      '<l-combobox label="Country" loading><datalist></datalist></l-combobox>',
+    );
+    await userEvent.click(combobox());
+    await settle(el);
+    const listbox = el.shadowRoot!.querySelector('[role="listbox"]')!;
+    const status = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+    expect(status.textContent.trim()).toBe('Loading');
+    expect(listbox.getAttribute('aria-busy')).toBe('true');
+    expect(el.shadowRoot!.querySelector('[part="empty"]')).toBeNull();
+    el.querySelector('datalist')!.append(new Option('France', 'fr'));
+    el.loading = false;
+    await settle(el);
+    expect(status.textContent.trim()).toBe('1 result');
+    expect(listbox.hasAttribute('aria-busy')).toBe(false);
+  });
+
+  it('applies a new filter to the open list', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    el.filter = (item) => item.value === 'de';
+    await settle(el);
+    expect(page.getByRole('option').elements()).toHaveLength(1);
+  });
+
+  it('keeps a filter set before the element is defined', async () => {
+    class Late extends (customElements.get('l-combobox') as typeof Combobox) {}
+    const el = document.createElement('x-late-combobox') as Combobox;
+    el.setAttribute('label', 'Country');
+    el.append(document.createElement('datalist'));
+    el.querySelector('datalist')!.append(new Option('France', 'fr'), new Option('Spain', 'es'));
+    el.filter = (item) => item.value === 'es';
+    host = document.createElement('div');
+    host.append(el);
+    document.body.append(host);
+    customElements.define('x-late-combobox', Late);
+    await settle(el);
+    await userEvent.click(combobox());
+    await settle(el);
+    expect(page.getByRole('option').elements()).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Opening and closing
+// ---------------------------------------------------------------------------
+
+describe('The list and its state stay in step', () => {
+  it('opens again after the element was removed with its list open', async () => {
+    const el = await mount(FIXTURE);
+    el.show();
+    await settle(el);
+    const parent = el.parentElement!;
+    el.remove();
+    parent.append(el);
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    await userEvent.click(combobox());
+    await settle(el);
+    expect(isPanelShown(el)).toBe(true);
+  });
+
+  it('stays closed when opened and closed at once', async () => {
+    const el = await mount(FIXTURE);
+    el.show();
+    el.hide();
+    await settle(el);
+    expect(isPanelShown(el)).toBe(false);
+  });
+
+  it('closes a list opened by script when the user clicks elsewhere', async () => {
+    const el = await mount(`<p id="outside" style="block-size: 4rem">Elsewhere</p>${FIXTURE}`);
+    el.show();
+    await settle(el);
+    expect(isExpanded()).toBe(true);
+    await userEvent.click(page.elementLocator(document.getElementById('outside')!));
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    expect(isPanelShown(el)).toBe(false);
+  });
+
+  it('closes when the field becomes disabled', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    await settle(el);
+    el.disabled = true;
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+  });
+
+  it('leaves a right-click to the context menu', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox(), { button: 'right' });
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+  });
+
+  it('shows the selected option in a long list', async () => {
+    const options = Array.from(
+      { length: 60 },
+      (_, i) => `<option value="c${i}">Country ${i}</option>`,
+    ).join('');
+    const el = await mount(
+      `<l-combobox label="Country" value="c50"><datalist>${options}</datalist></l-combobox>`,
+    );
+    await userEvent.click(combobox());
+    const listbox = el.shadowRoot!.querySelector('.listbox')!;
+    await waitUntil(() => listbox.scrollTop > 0);
+    const row = page.getByRole('option', { selected: true }).element();
+    expect(row.textContent.trim()).toBe('Country 50');
+    expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      listbox.getBoundingClientRect().bottom + 1,
+    );
+  });
+
+  it('follows a value set while the list is open', async () => {
+    const el = await mount(WITH_VALUE);
+    await userEvent.click(combobox());
+    await settle(el);
+    el.value = 'de';
+    await settle(el);
+    expect(displayed(el)).toBe('Germany');
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('de');
+  });
+});
+
+describe('Inside a dialog, Escape is used by the field first', () => {
+  it('clears the field without closing the dialog', async () => {
+    host = document.createElement('div');
+    host.innerHTML = `<dialog>${WITH_VALUE}</dialog>`;
+    document.body.append(host);
+    const dialog = host.querySelector('dialog')!;
+    const el = host.querySelector<Combobox>('l-combobox')!;
+    dialog.showModal();
+    await userEvent.click(combobox());
+    await settle(el);
+    await userEvent.keyboard('{Escape}');
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    await userEvent.keyboard('{Escape}');
+    await settle(el);
+    expect(el.value).toBe('');
+    expect(dialog.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    expect(dialog.open).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Initial value, reset and validity
+// ---------------------------------------------------------------------------
+
+describe('A form can rely on the field', () => {
+  it('starts on the option marked `selected`, and resets to it', async () => {
+    const el = await mount(
+      `<form>${FIXTURE.replace('<option value="de"', '<option selected value="de"')}</form>`,
+    );
+    expect(el.value).toBe('de');
+    expect(displayed(el)).toBe('Germany');
+    el.value = 'es';
+    await settle(el);
+    host.querySelector('form')!.reset();
+    await settle(el);
+    expect(el.value).toBe('de');
+  });
+
+  it('resets to its first value after being moved in the page', async () => {
+    const el = await mount(`<form>${WITH_VALUE}</form>`);
+    const form = host.querySelector('form')!;
+    el.value = 'de';
+    await settle(el);
+    form.append(el);
+    await settle(el);
+    form.reset();
+    await settle(el);
+    expect(el.value).toBe('fr');
+  });
+
+  it('follows `required` when it is added or removed', async () => {
+    const el = await mount(FIXTURE);
+    el.required = true;
+    await settle(el);
+    expect(el.validity.valueMissing).toBe(true);
+    el.required = false;
+    await settle(el);
+    expect(el.validity.valid).toBe(true);
+  });
+
+  it('keeps an error set by the page until the page clears it', async () => {
+    const el = await mount(WITH_VALUE + AFTER);
+    el.setCustomValidity('Not available in your plan.');
+    await userEvent.click(combobox());
+    await userEvent.tab();
+    await settle(el);
+    expect(el.validationMessage).toBe('Not available in your plan.');
+    expect(combobox().element().getAttribute('aria-invalid')).toBe('true');
+    el.setCustomValidity('');
+    await settle(el);
+    expect(el.validity.valid).toBe(true);
+    expect(combobox().element().hasAttribute('aria-invalid')).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Accessibility details (APG combobox)
 // ---------------------------------------------------------------------------
 
 describe('Accessibility', () => {
+  it('takes its name from the label of its form field, and keeps it current (WCAG 4.1.2 / RGAA 7.1)', async () => {
+    const el = await mount(
+      `<l-form-field><label>Country</label>${FIXTURE.replace(' label="Country"', '')}</l-form-field>`,
+    );
+    await settle(el);
+    expect(combobox().elements()).toHaveLength(1);
+    host.querySelector('label')!.textContent = 'Region';
+    await settle(el);
+    expect(page.getByRole('combobox', { name: 'Region' }).elements()).toHaveLength(1);
+  });
+
+  it('focuses the input from a click on its label, without opening the list', async () => {
+    const el = await mount(`<label for="country">Pays</label>${FIXTURE}`);
+    el.id = 'country';
+    await userEvent.click(page.getByText('Pays'));
+    await settle(el);
+    expect(deepActiveElement()).toBe(combobox().element());
+    expect(isExpanded()).toBe(false);
+  });
+
+  it('describes the input with the hint, then the error, of its form field (WCAG 1.3.1 / RGAA 11.10)', async () => {
+    const el = await mount(
+      `<l-form-field><label>Country</label>${FIXTURE.replace('<l-combobox', '<l-combobox required')}
+        <p class="l-hint">Where you pay taxes.</p><p class="l-error">Choose a country.</p></l-form-field>${AFTER}`,
+    );
+    await settle(el);
+    const described = () =>
+      combobox()
+        .element()
+        .ariaDescribedByElements?.map((node: Element) => node.textContent);
+    expect(described()).toEqual(['Where you pay taxes.']);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('f{Backspace}');
+    await userEvent.tab();
+    await settle(el);
+    expect(described()).toEqual(['Where you pay taxes.', 'Choose a country.']);
+  });
+
+  it('flags the field a submitted form refused as invalid (WCAG 3.3.1 / RGAA 11.10)', async () => {
+    const el = await mount(
+      `<form>${FIXTURE.replace('<l-combobox', '<l-combobox required')}<button>Save</button></form>`,
+    );
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    await settle(el);
+    expect(combobox().element().getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('leaves Enter and the arrows to an IME while it composes', async () => {
+    const el = await mount(FIXTURE.replace('<l-combobox', '<l-combobox allow-custom'));
+    await userEvent.click(combobox());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    // No runner can drive a real IME: these are the keys it sends.
+    for (const key of ['ArrowDown', 'Enter']) {
+      const press = new KeyboardEvent('keydown', {
+        key,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      combobox().element().dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(false);
+    }
+    await settle(el);
+    expect(el.value).toBe('');
+    expect(isExpanded()).toBe(true);
+  });
+
+  it('opens on the selected option with the arrow keys (WCAG 2.1.1 / RGAA 7.3)', async () => {
+    const el = await mount(WITH_VALUE);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(active()).toEqual(['France']);
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(active()).toEqual(['Germany']);
+  });
+
+  it('opens with Alt+ArrowDown, closes with Alt+ArrowUp and leaves Shift+arrow to the text', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.tab();
+    await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await settle(el);
+    expect(isExpanded()).toBe(true);
+    expect(active()).toEqual([]);
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+  });
+
   it('reflects required as aria-required on the input', async () => {
     await mount(
       `<l-combobox label="Country" required><datalist><option value="fr">France</option></datalist></l-combobox>`,
@@ -659,7 +1091,10 @@ describe('Accessibility', () => {
           <l-combobox label="Country" name="country"><datalist>${Array.from({ length: 14 }, (_, i) => `<option value="c${i}">Country ${i}</option>`).join('')}</datalist></l-combobox>
         </div>
       `);
-      await userEvent.click(combobox());
+      // By keyboard: right after the viewport shrinks, a click in Firefox can
+      // miss the page altogether.
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowDown}');
       await settle(el);
       const panel = el.shadowRoot!.querySelector<HTMLElement>('.panel')!;
       await waitUntil(() => panel.getBoundingClientRect().bottom <= window.innerHeight);
@@ -733,7 +1168,7 @@ describe('Accessibility', () => {
     await userEvent.click(combobox());
     await userEvent.keyboard('fr');
     await settle(el);
-    expect(status.textContent.trim()).toBe('1 Suggestions');
+    expect(status.textContent.trim()).toBe('1 result');
     await userEvent.keyboard('zzz');
     await settle(el);
     expect(status.textContent.trim()).toBe('No results');
@@ -968,9 +1403,9 @@ describe('Typing highlights the match inside rich options', () => {
     expect(el.shadowRoot!.querySelector('[role="option"] mark mark')).toBeNull();
   });
 
-  it('leaves rich options untouched when `highlight` is off', async () => {
+  it('leaves rich options untouched with `no-highlight`', async () => {
     const el = await mount(RICH_HIGHLIGHT);
-    el.highlight = false;
+    el.noHighlight = true;
     await userEvent.click(combobox());
     await userEvent.keyboard('lux');
     await settle(el);
@@ -1030,5 +1465,29 @@ describe('The list opens without animation under reduced motion', () => {
     await emulateReducedMotion(true);
     expect(getComputedStyle(panel).transitionDuration).not.toContain('0.12s');
     expect(parseFloat(getComputedStyle(panel).transitionDuration)).toBe(0);
+  });
+});
+
+describe('Forced colors keep the icons and the active option visible', () => {
+  afterEach(() => emulateForcedColors(false));
+
+  it('paints the chevron, the clear button and the check mark with the text color', async () => {
+    const el = await mount(FIXTURE.replace('<l-combobox', '<l-combobox value="fr" with-clear'));
+    await userEvent.click(combobox());
+    await userEvent.hover(page.getByRole('option', { name: 'Spain' }));
+    await emulateForcedColors(true);
+    const probe = document.createElement('span');
+    probe.style.color = 'CanvasText';
+    host.append(probe);
+    const text = getComputedStyle(probe).color;
+    const paint = (selector: string, pseudo: string) =>
+      getComputedStyle(el.shadowRoot!.querySelector(selector)!, pseudo).backgroundColor;
+    // The clear button fades to its color; the others switch at once.
+    await waitUntil(() => paint('[part="clear"]', '::before') === text);
+    expect(paint('[part="chevron"]', '::before')).toBe(text);
+    expect(paint('[part="clear"]', '::before')).toBe(text);
+    expect(paint('.option[data-current]', '::after')).toBe(text);
+    const row = page.getByRole('option', { selected: true }).element();
+    expect(getComputedStyle(row).outlineStyle).toBe('solid');
   });
 });

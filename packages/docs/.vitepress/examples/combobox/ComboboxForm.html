@@ -1,0 +1,24 @@
+<form class="grid w-80 gap-4 justify-items-start">
+  <l-form-field class="w-full">
+    <label>Shipping country</label>
+    <l-combobox
+      name="country"
+      required
+    >
+      <datalist>
+        <option value="be">Belgium</option>
+        <option value="fr">France</option>
+        <option value="lu">Luxembourg</option>
+        <option value="ch">Switzerland</option>
+      </datalist>
+    </l-combobox>
+    <p class="l-hint">We ship within two working days.</p>
+    <p class="l-error">Choose a country we ship to.</p>
+  </l-form-field>
+  <button
+    class="l-button"
+    data-variant="primary"
+  >
+    Continue
+  </button>
+</form>
