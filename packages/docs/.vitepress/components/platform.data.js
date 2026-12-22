@@ -571,7 +571,7 @@ const PLATFORM_FEATURES = [
     id: 'field-sizing',
     replaces: 'a resize script on every keystroke',
     reference: 'Web/CSS/Reference/Properties/field-sizing',
-    elements: ['textarea'],
+    elements: ['number-input', 'textarea'],
   },
   {
     id: 'interpolate-size',

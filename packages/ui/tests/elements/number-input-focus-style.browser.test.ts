@@ -18,7 +18,8 @@ afterEach(() => host?.remove());
 async function mount(appearance: string): Promise<HTMLInputElement> {
   host = document.createElement('div');
   // A text field first: Tab from it reaches the number field in every engine
-  // (macOS WebKit leaves the step buttons out of the Tab order).
+  // (macOS WebKit leaves the step buttons out of the Tab order, so it takes one
+  // Tab there and two elsewhere).
   host.innerHTML = `
     <input aria-label="Before" />
     <l-number-input appearance="${appearance}">
@@ -37,6 +38,8 @@ describe('The number field of l-number-input shows keyboard focus', () => {
       expect(getComputedStyle(input).outlineStyle).toBe('none');
       await userEvent.click(host.querySelector<HTMLInputElement>('input[aria-label="Before"]')!);
       await userEvent.tab();
+      // Past the decrease button, where the engine makes it a Tab stop.
+      if (document.activeElement !== input) await userEvent.tab();
       expect(document.activeElement).toBe(input);
       const style = getComputedStyle(input);
       expect(style.outlineStyle).toBe('solid');

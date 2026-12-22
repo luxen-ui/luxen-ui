@@ -46,6 +46,8 @@
       align-items: stretch;
       white-space: nowrap;
       box-sizing: border-box;
+      width: var(--width, auto);
+      max-width: 100%;
     }
 
     /*
@@ -112,6 +114,10 @@
       cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
+      /* A long press repeats the step: no text selection or callout on the way. */
+      user-select: none;
+      -webkit-touch-callout: none;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -136,7 +142,7 @@
         background-color: ButtonText;
       }
 
-      button:disabled::before {
+      button:is(:disabled, [aria-disabled='true'])::before {
         background-color: GrayText;
       }
     }
@@ -161,18 +167,18 @@
        token does the whole job — and undiluted, unlike the opacity fade it
        replaces, which also dimmed the border token the `rounded` appearance
        sets on this same state. Matches `input:disabled` below. */
-    button:disabled {
+    button:is(:disabled, [aria-disabled='true']) {
       cursor: not-allowed;
       color: var(--l-form-control-text-color-disabled);
     }
 
     @media (hover: hover) {
-      button:hover:not(:disabled) {
+      button:hover:not(:disabled, [aria-disabled='true']) {
         background-color: var(--_button-bg-hover);
       }
     }
 
-    button:active:not(:disabled) {
+    button:active:not(:disabled, [aria-disabled='true']) {
       background-color: var(--_button-bg-active);
     }
 
@@ -190,13 +196,26 @@
       font-variant-numeric: tabular-nums;
       border: 0;
       text-align: center;
-      width: calc(3ch + var(--_button-size) * 2 / 3);
+      /* Three digits at least, then as wide as the value. Without `field-sizing`,
+         the field keeps its starting width and `--width` makes room for more. */
+      --_field-width: calc(3ch + var(--_button-size) * 2 / 3);
+      flex: 1 1 var(--_field-width);
+      width: var(--_field-width);
       min-width: 0;
       padding-inline: calc(var(--_button-size) / 3);
       align-self: stretch;
       background: transparent;
       color: inherit;
       caret-shape: underscore;
+    }
+
+    @supports (field-sizing: content) {
+      input {
+        field-sizing: content;
+        flex-basis: auto;
+        width: auto;
+        min-width: var(--_field-width);
+      }
     }
 
     /* The reset above strips the UA outline, and the field has no border of its
@@ -221,7 +240,19 @@
       position: relative;
       display: flex;
       align-items: center;
+      flex: 1 1 auto;
       min-width: 0;
+    }
+
+    /* The new value, read out after a press on a step button. Hidden here rather
+       than with `.l-visually-hidden`, which the reset above would undo. */
+    .l-number-input-status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     /* No background: the overlay REPLACES the input's digits (see the opacity rule
@@ -236,6 +267,7 @@
       height: var(--_button-size);
       overflow: hidden;
       pointer-events: none;
+      font-size: var(--l-form-control-font-size);
       font-variant-numeric: tabular-nums;
     }
 
@@ -258,11 +290,12 @@
 
     /* Hide the real digits while the roller is the thing on screen. `opacity`, NOT
        `visibility`/`display` — those drop the input out of the tab order, so the
-       :focus-within rule below could never fire to swap the two back. Gated on both
-       the attribute and the overlay's presence because the overlay is built once at
-       setup: toggling `with-roller` afterwards must not blank the value. */
+       :focus-within rule below could never fire to swap the two back. Gated on the
+       attribute and on a number in the overlay: the overlay is built once at setup,
+       so toggling `with-roller` afterwards must not blank the value, and it holds no
+       number while the field is empty, where the placeholder shows instead. */
     :scope[with-roller]
-      .l-number-input-value:has(.l-number-input-track-display):not(:focus-within)
+      .l-number-input-value:has(.l-number-input-track div):not(:focus-within)
       input {
       opacity: 0;
     }
