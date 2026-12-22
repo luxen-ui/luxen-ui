@@ -1,4 +1,4 @@
-import { html, nothing, unsafeCSS } from 'lit';
+import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
@@ -15,6 +15,27 @@ export type SliderOrientation = 'horizontal' | 'vertical';
 
 type Thumb = 'min' | 'max' | 'value';
 
+/** A press on the slider, from `pointerdown` to its release. */
+interface Drag {
+  pointerId: number;
+  /** Null while two thumbs share a value: the first movement tells which one to move. */
+  thumb: Thumb | null;
+  /** Distance, in value, between the pointer and the thumb it grabbed. */
+  offset: number;
+  /** The values before the press. */
+  start: number[];
+}
+
+/** `v` when it is a usable number, else `fallback` (missing or mistyped attribute). */
+const finite = (v: number | null | undefined, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+
+/** Number of decimals `n` is written with: 2 for 0.25, 7 for 1e-7. */
+function decimals(n: number): number {
+  const [digits = '', exponent = '0'] = String(n).split('e');
+  return Math.max(0, (digits.split('.')[1]?.length ?? 0) - Number(exponent));
+}
+
 interface SliderEventMap {
   input: SliderInputEvent;
   change: SliderChangeEvent;
@@ -23,7 +44,8 @@ interface SliderEventMap {
 /**
  * A single- or dual-thumb range slider. Pick a numeric value, or a min–max
  * range with `range`. Form-associated: the value is submitted under `name`
- * (range mode submits the low and high values as two entries).
+ * (range mode submits the low and high values as two entries). It always has a
+ * value, so `required` has no effect.
  *
  * @summary Picks a value, or a range, between a minimum and a maximum.
  *
@@ -33,12 +55,10 @@ interface SliderEventMap {
  * ```
  *
  * @example Range (min–max)
- * ```html
  * <l-slider label="Price" range min="0" max="100" min-value="20" max-value="70" name="price"></l-slider>
- * ```
  *
- * @event input - Fired continuously while a thumb moves. Bubbles. Not cancelable. Properties: `value: number`, `values: number[]`.
- * @event change - Fired when a thumb is released. Bubbles. Not cancelable. Properties: `value: number`, `values: number[]`.
+ * @event input - Fired each time the value changes, while a thumb is dragged or stepped from the keyboard. Bubbles. Not cancelable. Properties: `value: number`, `values: number[]`.
+ * @event change - Fired when a changed value is committed: a thumb is released on a new value, or a key moves it. Bubbles. Not cancelable. Properties: `value: number`, `values: number[]`.
  *
  * @csspart slider - The slider container.
  * @csspart track - The full-width rail.
@@ -51,12 +71,19 @@ interface SliderEventMap {
  * @cssproperty [--track-color=color-mix(in oklab, var(--indicator-color) 20%, transparent)] - Color of the unfilled rail.
  * @cssproperty [--indicator-color=var(--l-form-control-activated-color)] - Color of the filled portion.
  * @cssproperty [--thumb-color] - Background color of the thumbs.
+ * @cssproperty [--length=11rem] - Height of a vertical slider.
  *
  * @customElement l-slider
  */
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below; no uninitialized properties.
 export class Slider extends LuxenFormAssociatedElement {
   static override styles = [hostStyles, styles];
+
+  // `focus()` and a click on a `<label for>` reach the (first) thumb.
+  static override shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
 
   private _localize = new LocalizeController(this);
 
@@ -68,7 +95,7 @@ export class Slider extends LuxenFormAssociatedElement {
   @property({ type: Number, reflect: true })
   accessor max = 100;
 
-  /** Step increment. */
+  /** Step increment, counted from `min`. */
   @property({ type: Number, reflect: true })
   accessor step = 1;
 
@@ -80,13 +107,13 @@ export class Slider extends LuxenFormAssociatedElement {
   @property({ type: Boolean, reflect: true })
   accessor range = false;
 
-  /** Lower value (range mode). */
+  /** Lower value (range mode). Defaults to `min`. */
   @property({ type: Number, reflect: true, attribute: 'min-value' })
-  accessor minValue = 0;
+  accessor minValue: number | undefined;
 
-  /** Upper value (range mode). */
+  /** Upper value (range mode). Defaults to `max`. */
   @property({ type: Number, reflect: true, attribute: 'max-value' })
-  accessor maxValue = 100;
+  accessor maxValue: number | undefined;
 
   /** Accessible label for the slider (and base for the range thumbs' names). */
   @property()
@@ -108,39 +135,33 @@ export class Slider extends LuxenFormAssociatedElement {
    * Formats a value for the tooltip and the `aria-valuetext` announcement.
    * Assign a function `(value: number) => string`, e.g. to add a unit or currency.
    */
-  valueFormatter?: (value: number) => string;
+  @property({ attribute: false })
+  accessor valueFormatter: ((value: number) => string) | undefined;
 
-  /** The thumb currently being dragged, or null. */
-  @state() private accessor _activeThumb: Thumb | null = null;
+  /** The press in progress, or null. */
+  @state() private accessor _drag: Drag | null = null;
+
+  private _hasDefault = false;
 
   override connectedCallback() {
     super.connectedCallback();
-    this._defaultFormValue = this._serialize();
+    // The first connection only: moving the element must not turn the user's
+    // value into the one a form reset restores.
+    if (!this._hasDefault) {
+      this._hasDefault = true;
+      this._defaultFormValue = this._serialize();
+    }
     this._syncForm();
   }
 
-  override willUpdate(changed: PropertyValues<this>) {
-    // Keep values inside [min, max] and, in range mode, ordered low ≤ high.
-    if (
-      changed.has('min') ||
-      changed.has('max') ||
-      changed.has('value') ||
-      changed.has('minValue') ||
-      changed.has('maxValue') ||
-      changed.has('range')
-    ) {
-      if (this.range) {
-        this.minValue = this._clamp(this.minValue);
-        this.maxValue = this._clamp(this.maxValue);
-        if (this.minValue > this.maxValue) {
-          // The thumb the user is NOT dragging holds its ground.
-          if (this._activeThumb === 'max') this.maxValue = this.minValue;
-          else this.minValue = this.maxValue;
-        }
-      } else {
-        this.value = this._clamp(this.value);
-      }
-    }
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this._drag = null;
+  }
+
+  override willUpdate() {
+    this._normalize();
+    if (this.disabled) this._drag = null;
   }
 
   override updated() {
@@ -148,88 +169,113 @@ export class Slider extends LuxenFormAssociatedElement {
   }
 
   override formResetCallback() {
-    const [lo, hi] = this._parse(this._defaultFormValue);
-    if (this.range) {
-      this.minValue = lo;
-      this.maxValue = hi;
-    } else {
-      this.value = lo;
-    }
     super.formResetCallback();
+    this._drag = null;
+    this._restore(this._defaultFormValue);
   }
 
   override formStateRestoreCallback(state: string) {
-    const [lo, hi] = this._parse(state);
-    if (this.range) {
-      this.minValue = lo;
-      this.maxValue = hi;
-    } else {
-      this.value = lo;
-    }
+    this._restore(state);
   }
 
   // --- Value helpers ---
 
-  private _clamp(v: number): number {
-    const min = this.min;
-    const max = this.max;
-    const step = this.step > 0 ? this.step : 1;
-    const stepped = Math.round((v - min) / step) * step + min;
-    return Math.min(Math.max(stepped, min), max);
+  /** `min`, `max` and `step`, with the defaults in place of unusable numbers. */
+  private get _bounds() {
+    const min = finite(this.min, 0);
+    const max = Math.max(finite(this.max, 100), min);
+    const step = finite(this.step, 1);
+    return { min, max, step: step > 0 ? step : 1 };
   }
 
-  private _percent(v: number): number {
-    const span = this.max - this.min;
-    return span > 0 ? ((v - this.min) / span) * 100 : 0;
+  /** The closest value a thumb can take: a whole number of steps from `min`, up to `max`. */
+  private _snap(v: number): number {
+    const { min, max, step } = this._bounds;
+    // The epsilon absorbs binary rounding: 0.3 / 0.1 is 2.9999999999999996.
+    const lastStep = Math.floor((max - min) / step + 1e-9);
+    const steps = Math.min(Math.max(Math.round((v - min) / step), 0), lastStep);
+    const precision = Math.min(Math.max(decimals(step), decimals(min)), 100);
+    return Number((min + steps * step).toFixed(precision));
+  }
+
+  /** Bring the values onto a step inside [min, max] and, in range mode, in order. */
+  private _normalize() {
+    if (this.range) {
+      const [low, high] = this.values as [number, number];
+      this.maxValue = this._snap(high);
+      this.minValue = Math.min(this._snap(low), this.maxValue);
+    } else {
+      this.value = this._snap(finite(this.value, 0));
+    }
+  }
+
+  private _ratio(v: number): number {
+    const { min, max } = this._bounds;
+    return max > min ? (v - min) / (max - min) : 0;
   }
 
   /** Current thumb values, low to high. */
   get values(): number[] {
-    return this.range ? [this.minValue, this.maxValue] : [this.value];
+    const { min, max } = this._bounds;
+    return this.range
+      ? [finite(this.minValue, min), finite(this.maxValue, max)]
+      : [finite(this.value, 0)];
   }
 
   private _serialize(): string {
-    return this.range ? `${this.minValue},${this.maxValue}` : String(this.value);
+    return this.values.join(',');
   }
 
-  private _parse(s: string): [number, number] {
-    const parts = s.split(',').map(Number);
-    return [parts[0] ?? this.min, parts[1] ?? this.max];
+  /** Apply values written by `_serialize()`. */
+  private _restore(serialized: string) {
+    this._assign(serialized.split(',').map(Number));
+    this._normalize();
+    this._syncForm();
+  }
+
+  private _assign(values: number[]) {
+    if (this.range) [this.minValue, this.maxValue] = values;
+    else this.value = finite(values[0], 0);
   }
 
   private _syncForm() {
     if (this.range) {
       const data = new FormData();
-      if (this.name) {
-        data.append(this.name, String(this.minValue));
-        data.append(this.name, String(this.maxValue));
-      }
-      this._internals.setFormValue(data);
+      if (this.name) for (const v of this.values) data.append(this.name, String(v));
+      // The second argument is what `formStateRestoreCallback` gets back.
+      this._internals.setFormValue(data, this._serialize());
     } else {
-      this._syncFormValue(String(this.value));
+      this._syncFormValue(this._serialize());
     }
   }
 
   // --- Mutations ---
 
-  private _set(thumb: Thumb, raw: number, commit: boolean) {
-    const next = this._clamp(raw);
+  /** Move a thumb. Returns false, and fires nothing, when its value stays the same. */
+  private _set(thumb: Thumb, raw: number): boolean {
+    const before = this._valueOf(thumb);
+    const next = this._snap(raw);
     if (thumb === 'min') {
-      this.minValue = Math.min(next, this.maxValue);
+      this.minValue = Math.min(next, this._valueOf('max'));
     } else if (thumb === 'max') {
-      this.maxValue = Math.max(next, this.minValue);
+      this.maxValue = Math.max(next, this._valueOf('min'));
     } else {
       this.value = next;
     }
+    if (this._valueOf(thumb) === before) return false;
     this.hasInteracted = true;
-    this.dispatchEvent(new SliderInputEvent(this.values));
-    if (commit) this.dispatchEvent(new SliderChangeEvent(this.values));
+    this._emit(SliderInputEvent);
+    return true;
+  }
+
+  /** The form gets the value first, so a listener can read or submit it. */
+  private _emit(EventClass: typeof SliderInputEvent | typeof SliderChangeEvent) {
+    this._syncForm();
+    this.dispatchEvent(new EventClass(this.values));
   }
 
   private _valueOf(thumb: Thumb): number {
-    if (thumb === 'min') return this.minValue;
-    if (thumb === 'max') return this.maxValue;
-    return this.value;
+    return this.values[thumb === 'max' ? 1 : 0];
   }
 
   private _format(v: number): string {
@@ -239,9 +285,10 @@ export class Slider extends LuxenFormAssociatedElement {
   // --- Keyboard (APG slider pattern) ---
 
   private _onKeyDown(thumb: Thumb, e: KeyboardEvent) {
-    if (this.disabled) return;
-    const step = this.step > 0 ? this.step : 1;
-    const big = Math.max(step, (this.max - this.min) / 10);
+    // Alt, Ctrl and Command combinations belong to the browser.
+    if (this.disabled || e.altKey || e.ctrlKey || e.metaKey) return;
+    const { min, max, step } = this._bounds;
+    const big = Math.max(step, (max - min) / 10);
     const current = this._valueOf(thumb);
     // A horizontal slider in a right-to-left page grows leftward, so the arrow
     // pointing that way is the one that increases (APG slider pattern).
@@ -268,61 +315,110 @@ export class Slider extends LuxenFormAssociatedElement {
         next = current - big;
         break;
       case 'Home':
-        next = this.min;
+        next = min;
         break;
       case 'End':
-        next = this.max;
+        next = max;
         break;
       default:
         return;
     }
     e.preventDefault();
-    this._set(thumb, next, true);
+    if (this._set(thumb, next)) this._emit(SliderChangeEvent);
   }
 
   // --- Pointer drag ---
 
   private _onPointerDown(e: PointerEvent) {
     if (this.disabled || e.button !== 0) return;
-    const track = this.shadowRoot?.querySelector('.track') as HTMLElement | undefined;
-    if (!track) return;
+    const base = e.currentTarget as HTMLElement;
+    // A second finger does not take over the press in progress. The capture tells
+    // a live press from one whose release never came (an `alert()`, say).
+    if (this._drag && base.hasPointerCapture(this._drag.pointerId)) return;
+    const raw = this._valueFromPointer(base, e);
+    const thumb = this._nearestThumb(raw);
+    const pressed = (e.target as Element).closest<HTMLElement>('.thumb');
 
-    const valueAt = this._valueFromPointer(track, e);
-    const thumb: Thumb = this.range
-      ? Math.abs(valueAt - this.minValue) <= Math.abs(valueAt - this.maxValue)
-        ? 'min'
-        : 'max'
-      : 'value';
-
-    this._activeThumb = thumb;
-    this._set(thumb, valueAt, false);
-    this._focusThumb(thumb);
-
-    const move = (ev: PointerEvent) => this._set(thumb, this._valueFromPointer(track, ev), false);
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      this._activeThumb = null;
-      this.dispatchEvent(new SliderChangeEvent(this.values));
+    base.setPointerCapture(e.pointerId);
+    this._drag = {
+      pointerId: e.pointerId,
+      thumb,
+      // A thumb grabbed off its center keeps that distance, so it doesn't jump.
+      offset: pressed ? raw - this._valueOf(thumb ?? 'min') : 0,
+      start: this.values,
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    this._focusThumb(thumb ?? (pressed?.dataset.thumb as Thumb | undefined) ?? 'max');
+    if (!pressed && thumb) this._set(thumb, raw);
   }
 
-  private _valueFromPointer(track: HTMLElement, e: PointerEvent): number {
-    const rect = track.getBoundingClientRect();
-    // Vertical sliders increase upward: top edge is max, bottom edge is min.
-    const ratio =
-      this.orientation === 'vertical'
-        ? rect.height > 0
-          ? (rect.bottom - e.clientY) / rect.height
-          : 0
-        : rect.width > 0
-          ? this._isRtl()
-            ? (rect.right - e.clientX) / rect.width
-            : (e.clientX - rect.left) / rect.width
-          : 0;
-    return this.min + ratio * (this.max - this.min);
+  private _onPointerMove(e: PointerEvent) {
+    const drag = this._drag;
+    if (drag?.pointerId !== e.pointerId) return;
+    const target = this._valueFromPointer(e.currentTarget as HTMLElement, e) - drag.offset;
+    if (!drag.thumb) {
+      const next = this._snap(target);
+      const shared = this._valueOf('min');
+      if (next === shared) return;
+      drag.thumb = next > shared ? 'max' : 'min';
+      this._focusThumb(drag.thumb);
+      this.requestUpdate();
+    }
+    this._set(drag.thumb, target);
+  }
+
+  private _onPointerUp(e: PointerEvent) {
+    const drag = this._drag;
+    if (drag?.pointerId !== e.pointerId) return;
+    this._drag = null;
+    if (this._serialize() !== drag.start.join(',')) this._emit(SliderChangeEvent);
+  }
+
+  /** The browser took the pointer over, to scroll the page: undo the press. */
+  private _onPointerCancel(e: PointerEvent) {
+    const drag = this._drag;
+    if (drag?.pointerId !== e.pointerId) return;
+    this._drag = null;
+    if (this._serialize() === drag.start.join(',')) return;
+    this._assign(drag.start);
+    this._emit(SliderInputEvent);
+  }
+
+  /**
+   * The thumb a press at `raw` moves. When both share a value, the side of the
+   * press decides; null when the press is right on them.
+   */
+  private _nearestThumb(raw: number): Thumb | null {
+    if (!this.range) return 'value';
+    const [low, high] = this.values as [number, number];
+    if (low === high) {
+      const next = this._snap(raw);
+      return next === low ? null : next > low ? 'max' : 'min';
+    }
+    return raw - low <= high - raw ? 'min' : 'max';
+  }
+
+  /** The value under the pointer, before it is brought onto a step. */
+  private _valueFromPointer(base: HTMLElement, e: PointerEvent): number {
+    const rect = base.getBoundingClientRect();
+    // A thumb stays inside the slider: its center travels the length minus its
+    // own box.
+    const box = base.querySelector('.thumb')!.getBoundingClientRect();
+    const vertical = this.orientation === 'vertical';
+    const travel = vertical ? rect.height - box.height : rect.width - box.width;
+    const distance = vertical
+      ? // Increases upward: the bottom edge is the minimum.
+        rect.bottom - e.clientY - box.height / 2
+      : (this._isRtl() ? rect.right - e.clientX : e.clientX - rect.left) - box.width / 2;
+    const { min, max } = this._bounds;
+    return min + (travel > 0 ? distance / travel : 0) * (max - min);
+  }
+
+  /**
+   * The browser's own answer to a press would take the focus off the thumb, and
+   * select the text the pointer is dragged over.
+   */
+  private _onMouseDown(e: MouseEvent) {
+    e.preventDefault();
   }
 
   /** The slider's own direction, inherited from the page or set with `dir`. */
@@ -331,14 +427,16 @@ export class Slider extends LuxenFormAssociatedElement {
   }
 
   private _focusThumb(thumb: Thumb) {
-    const sel = thumb === 'value' ? '.thumb' : `.thumb[data-thumb="${thumb}"]`;
-    (this.shadowRoot?.querySelector(sel) as HTMLElement | undefined)?.focus();
+    this.shadowRoot
+      ?.querySelector<HTMLElement>(`.thumb[data-thumb="${thumb}"]`)
+      ?.focus({ preventScroll: true });
   }
 
   // --- Render ---
 
   private _renderThumb(thumb: Thumb, ariaLabel: string) {
     const v = this._valueOf(thumb);
+    const { min, max } = this._bounds;
     return html`<span
       class="thumb"
       part="thumb"
@@ -346,28 +444,31 @@ export class Slider extends LuxenFormAssociatedElement {
       role="slider"
       tabindex=${this.disabled ? -1 : 0}
       aria-label=${ariaLabel || nothing}
-      aria-valuemin=${this.min}
-      aria-valuemax=${this.max}
+      aria-valuemin=${thumb === 'max' ? this._valueOf('min') : min}
+      aria-valuemax=${thumb === 'min' ? this._valueOf('max') : max}
       aria-valuenow=${v}
       aria-valuetext=${this.valueFormatter ? this._format(v) : nothing}
       aria-orientation=${this.orientation}
       aria-disabled=${this.disabled ? 'true' : nothing}
-      ?data-active=${this._activeThumb === thumb}
-      style="--pos:${this._percent(v)}%"
+      ?data-active=${this._drag?.thumb === thumb}
+      style="--pos:${this._ratio(v)}"
       @keydown=${(e: KeyboardEvent) => this._onKeyDown(thumb, e)}
     >
-      <span
-        class="tooltip"
-        part="tooltip"
-        aria-hidden="true"
-        >${this._format(v)}</span
-      >
+      ${
+        this.withTooltip
+          ? html`<span
+              class="tooltip"
+              part="tooltip"
+              aria-hidden="true"
+              >${this._format(v)}</span
+            >`
+          : nothing
+      }
     </span>`;
   }
 
   override render() {
-    const start = this.range ? this._percent(this.minValue) : 0;
-    const end = this.range ? this._percent(this.maxValue) : this._percent(this.value);
+    const [low, high] = this.values as [number, number?];
     const thumbLabel = (term: 'rangeMinimum' | 'rangeMaximum') =>
       this.label ? `${this.label} ${this._localize.term(term)}` : this._localize.term(term);
 
@@ -375,10 +476,14 @@ export class Slider extends LuxenFormAssociatedElement {
       <div
         class="base"
         part="slider"
-        role="group"
-        aria-label=${this.label || nothing}
-        aria-disabled=${this.disabled ? 'true' : nothing}
+        role=${this.range ? 'group' : nothing}
+        aria-label=${(this.range && this.label) || nothing}
+        aria-disabled=${this.range && this.disabled ? 'true' : nothing}
         @pointerdown=${this._onPointerDown}
+        @pointermove=${this._onPointerMove}
+        @pointerup=${this._onPointerUp}
+        @pointercancel=${this._onPointerCancel}
+        @mousedown=${this._onMouseDown}
       >
         <div
           class="track"
@@ -387,7 +492,7 @@ export class Slider extends LuxenFormAssociatedElement {
           <div
             class="indicator"
             part="indicator"
-            style="--start:${start}%;--end:${end}%"
+            style="--start:${this._ratio(low)};--end:${this._ratio(high ?? low)}"
           ></div>
         </div>
         ${

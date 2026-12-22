@@ -4,14 +4,24 @@ outline: deep
 ---
 
 <script setup>
+import { onMounted } from 'vue'
 import sliderDefault from '../.vitepress/examples/slider/SliderDefault.html?raw'
 import sliderRange from '../.vitepress/examples/slider/SliderRange.html?raw'
+import sliderStep from '../.vitepress/examples/slider/SliderStep.html?raw'
 import sliderSizes from '../.vitepress/examples/slider/SliderSizes.html?raw'
 import sliderCustomColors from '../.vitepress/examples/slider/SliderCustomColors.html?raw'
 import sliderTooltip from '../.vitepress/examples/slider/SliderTooltip.html?raw'
 import sliderVertical from '../.vitepress/examples/slider/SliderVertical.html?raw'
 import sliderDisabled from '../.vitepress/examples/slider/SliderDisabled.html?raw'
+import sliderPriceFilter from '../.vitepress/examples/slider/SliderPriceFilter.html?raw'
+import { showPercent } from '../.vitepress/examples/slider/tooltip.js'
+import { showPrices } from '../.vitepress/examples/slider/price-filter.js'
 import notDefinedCss from 'luxen-ui/css/slider?raw'
+
+onMounted(() => {
+  for (const slider of document.querySelectorAll('#slider-brightness')) showPercent(slider)
+  for (const filter of document.querySelectorAll('.price-filter')) showPrices(filter)
+})
 </script>
 
 # Slider <Badge type="tip">&lt;l-slider&gt;</Badge>
@@ -38,7 +48,7 @@ Picks a value, or a range, between a minimum and a maximum.
 
 ### Basic
 
-Set `value` (and optionally `min`, `max`, `step`). `label` gives the thumb its accessible name.
+Set `value` to a number between `min` and `max`, 0 and 100 unless you change them.
 
 <ComponentWrapper :html="sliderDefault" />
 
@@ -49,13 +59,24 @@ Set `value` (and optionally `min`, `max`, `step`). `label` gives the thumb its a
 
 ### Range
 
-Add `range` and set `min-value` / `max-value` for a two-thumb min–max selection. The thumbs cannot cross.
+Add `range` to pick a minimum and a maximum, and set them with `min-value` and `max-value`. The thumbs cannot cross.
 
 <ComponentWrapper :html="sliderRange" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/slider/SliderRange.html [HTML]
+:::
+
+### Step
+
+Set `step` to the gap between two values, decimals included: the thumb only stops on `min` plus a whole number of steps.
+
+<ComponentWrapper :html="sliderStep" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/slider/SliderStep.html [HTML]
 :::
 
 ### Sizes
@@ -93,13 +114,14 @@ Set `orientation="vertical"` for a vertical slider (it increases upward). Overri
 
 ### With tooltip
 
-Add `with-tooltip` to show the current value above a thumb while it's focused or dragged. Assign the `valueFormatter` property — `(value) => string` — to add a unit or currency (it also sets `aria-valuetext`).
+Add `with-tooltip` to show the value while a thumb is focused or dragged. Set the `valueFormatter` property, `(value) => string`, to add a unit or a currency.
 
 <ComponentWrapper :html="sliderTooltip" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/slider/SliderTooltip.html [HTML]
+<<< @/.vitepress/examples/slider/tooltip.js [JS]
 :::
 
 ### Disabled
@@ -121,6 +143,20 @@ Before the custom element upgrades (`:not(:defined)`), `<l-slider>` paints a sta
 
 Once upgraded, the shadow root renders the interactive track and thumbs.
 
+## Examples
+
+### Price filter
+
+A price range whose two limits stay visible and follow the thumbs.
+
+<ComponentWrapper :html="sliderPriceFilter" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/slider/SliderPriceFilter.html [HTML]
+<<< @/.vitepress/examples/slider/price-filter.js [JS]
+:::
+
 ## Accessibility
 
 ### Criteria
@@ -128,7 +164,7 @@ Once upgraded, the shadow root renders the interactive track and thumbs.
 Follows the APG [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) pattern, and the [multi-thumb slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/) pattern in range mode.
 
 <AccessibilityTable :data="[
-  { Check: 'Slider role and value exposed', Description: 'Each thumb has `role=&quot;slider&quot;` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-orientation`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Slider role and value exposed', Description: 'Each thumb has `role=&quot;slider&quot;` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-orientation`; in range mode, the limits of a thumb stop at the other thumb', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Thumb named from `label`', Description: 'In range mode the two thumbs are named after `label` followed by “Minimum” and “Maximum”, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
   { Check: 'Range thumbs grouped under `label`', Description: 'The thumbs sit in a `role=&quot;group&quot;` named by `label`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)' },
   { Check: 'Disabled state exposed', Description: '`disabled` sets `aria-disabled=&quot;true&quot;` on each thumb and takes it out of the Tab order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
@@ -138,10 +174,10 @@ Follows the APG [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) patte
   { Check: '24px minimum target', Description: 'Each thumb has a 24 × 24px hit area at every size, wider than its disc', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Check: 'Value tooltip hidden from assistive tech', Description: 'The `with-tooltip` bubble is `aria-hidden`: the value is read from the thumb', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Reduced motion respected', Description: 'The thumb and the tooltip change without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
-  { Check: 'Slider visible in forced-colors mode', Description: 'The rail keeps an outline, the filled part and the disc ring take `Highlight`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Slider visible in forced-colors mode', Description: 'The rail keeps an outline, the filled part and the disc ring take `Highlight`, the value tooltip gets an outline', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
-  { Check: 'Label the field', Description: 'Set `label`', Note: 'The thumbs live in a shadow root: a `<label>` in the page cannot name them', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
-  { Check: 'Show the label on the page', Description: 'Put the same text in visible text next to the slider', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
+  { Check: 'Label the field', Description: 'Set `label`', Note: 'The thumbs live in a shadow root: a `<label for>` in the page moves the focus to them but cannot name them', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Show the label on the page', Description: 'Put the same text next to the slider, in a `<label for>` so that a click on it focuses the thumb', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
   { Check: 'Give the value its unit', Description: 'Set `valueFormatter` when a bare number is not enough, such as a price or a percentage', Note: 'Its result becomes `aria-valuetext`, read in place of the number', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'valuetext' },
   { Check: 'Show the value in text', Description: 'Use `with-tooltip`, or print the value next to the slider', Note: 'Without it a sighted user can only estimate the value from the thumb’s position', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
 ]">

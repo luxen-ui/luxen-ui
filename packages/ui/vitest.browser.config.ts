@@ -69,12 +69,13 @@ async function bounded<T>(step: string, deadline: Deadline, call: Promise<T>): P
 }
 
 // Rests a finger on the element that matches `selector` for `holdMs`, then
-// lifts it, as for a long press. With `moveBy`, the finger first slides that
-// many CSS pixels to the right, as when a press turns into a scroll or a drag.
+// lifts it, as for a long press. With `moveBy` or `moveDownBy`, the finger first
+// slides that many CSS pixels to the right or down, as when a press turns into a
+// drag or a scroll.
 // Chromium only, like `tapWithFinger`.
 const pressWithFinger = defineBrowserCommand<
-  [selector: string, options: { holdMs: number; moveBy?: number }]
->(async (context, selector, { holdMs, moveBy = 0 }) => {
+  [selector: string, options: { holdMs: number; moveBy?: number; moveDownBy?: number }]
+>(async (context, selector, { holdMs, moveBy = 0, moveDownBy = 0 }) => {
   const { page } = context;
   const tap = deadlineIn(TAP_BUDGET + holdMs);
   const box = await bounded(
@@ -104,13 +105,13 @@ const pressWithFinger = defineBrowserCommand<
       tap,
       cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
     );
-    if (moveBy) {
+    if (moveBy || moveDownBy) {
       await bounded(
         'touchMove',
         tap,
         cdp.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
-          touchPoints: [{ x: x + moveBy, y }],
+          touchPoints: [{ x: x + moveBy, y: y + moveDownBy }],
         }),
       );
     }

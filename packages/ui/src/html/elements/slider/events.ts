@@ -1,4 +1,4 @@
-/** Fired continuously while a thumb is dragged or stepped. Bubbles; not composed. */
+/** Fired each time the value changes, while a thumb is dragged or stepped. Bubbles; not composed. */
 export class SliderInputEvent extends Event {
   /** Value of the (first) thumb. */
   readonly value: number;
@@ -11,7 +11,7 @@ export class SliderInputEvent extends Event {
   }
 }
 
-/** Fired when a thumb is released after a change. Bubbles; not composed. */
+/** Fired when a changed value is committed, by a release or a key. Bubbles; not composed. */
 export class SliderChangeEvent extends Event {
   /** Value of the (first) thumb. */
   readonly value: number;

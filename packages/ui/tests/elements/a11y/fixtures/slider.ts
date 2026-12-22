@@ -8,5 +8,8 @@ export default defineA11yFixture({
   states: {
     default: `<l-slider label="Volume" value="40"></l-slider>`,
     range: `<l-slider label="Price" range min-value="20" max-value="70"></l-slider>`,
+    vertical: `<l-slider label="Volume" orientation="vertical" value="40"></l-slider>`,
+    disabled: `<l-slider label="Volume" value="40" disabled></l-slider>`,
+    tooltip: `<l-slider label="Volume" value="40" with-tooltip></l-slider>`,
   },
 });
