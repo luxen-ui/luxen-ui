@@ -14,6 +14,10 @@ import { waitForEvent } from './support/events.js';
 
 let host: HTMLElement;
 
+// Created on load, like the one the popover controller reads: WebKit updates
+// such a query some frames after the preference changes, a new one at once.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
 afterEach(async () => {
   await emulateReducedMotion(false);
   await emulateForcedColors(false);
@@ -88,8 +92,7 @@ describe('Accessibility', () => {
     await waitForEvent(el(), 'after-hide');
     el().style.setProperty('--show-duration', '10s');
     await emulateReducedMotion(true);
-    // WebKit updates the media queries already read at its next frames.
-    await new Promise((r) => setTimeout(r, 100));
+    await expect.poll(() => reducedMotion.matches, { timeout: 5000 }).toBe(true);
     const shown = waitForEvent(el(), 'after-show', 2000);
     el().open = true;
     await shown;
