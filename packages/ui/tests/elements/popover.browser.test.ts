@@ -431,6 +431,44 @@ describe('A panel opened by hover, in use', () => {
   });
 });
 
+describe('The arrow', () => {
+  // A box held by both `left` and `right` follows `right` in a right-to-left
+  // page: an offset left over from the previous side draws it on the far edge.
+  it.for([
+    ['ltr', 'left', 'right'],
+    ['rtl', 'left', 'right'],
+    ['rtl', 'right', 'left'],
+    ['rtl', 'left', 'bottom'],
+    ['rtl', 'top', 'bottom'],
+  ])('points at the trigger in %s once moved from %s to %s', async ([dir, from, to]: string[]) => {
+    await mount(`
+      <div dir="${dir}" style="padding: 150px; width: 60px">
+        <button id="trigger" style="width: 60px">Go</button>
+        <l-popover id="panel" for="trigger" placement="${from}" ${NO_ANIMATION}>Detail</l-popover>
+      </div>
+    `);
+    const p = panel('panel');
+    p.show();
+    await waitUntil(() => p.dataset.placement === from);
+    p.placement = to as Popover['placement'];
+    await waitUntil(() => p.dataset.placement === to);
+    await settle();
+
+    const arrow = p.shadowRoot!.querySelector('i')!.getBoundingClientRect();
+    const box = nativePanel().getBoundingClientRect();
+    const target = anchor('trigger').getBoundingClientRect();
+    const middle = (r: DOMRect) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+    const [x, y] = middle(arrow);
+    if (to === 'bottom') {
+      expect(Math.abs(x - middle(target)[0])).toBeLessThan(2);
+      expect(Math.abs(y - box.top)).toBeLessThan(2);
+    } else {
+      expect(Math.abs(y - middle(target)[1])).toBeLessThan(2);
+      expect(Math.abs(x - (to === 'right' ? box.left : box.right))).toBeLessThan(2);
+    }
+  });
+});
+
 describe('An overlay inside the panel', () => {
   it.for(['click', 'hover focus'])(
     'keeps the panel open around a modal dialog, with `%s`',

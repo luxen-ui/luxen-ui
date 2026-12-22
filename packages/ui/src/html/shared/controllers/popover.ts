@@ -535,7 +535,11 @@ export class PopoverController implements ReactiveController {
     if (middlewareData.arrow && arrowEl) {
       const { x: ax, y: ay } = middlewareData.arrow;
       const side = STATIC_SIDE[placement.split('-')[0] as keyof typeof STATIC_SIDE];
+      // All four sides: an offset left over from the previous placement would
+      // fight the new one, and `right` wins over `left` in a right-to-left page.
       Object.assign(arrowEl.style, {
+        right: '',
+        bottom: '',
         left: ax != null ? `${ax}px` : '',
         top: ay != null ? `${ay}px` : '',
         [side]: `${-arrowEl.offsetWidth / 2}px`,

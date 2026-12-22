@@ -1333,3 +1333,30 @@ describe('Repositioning that races a close', () => {
     expect(bubbleX()).toBeCloseTo(anchorX('anchor-a'), 0);
   });
 });
+
+describe('The arrow of a tooltip in a right-to-left page', () => {
+  it('points at the trigger once moved from left to right', async () => {
+    await mount(`
+      <div dir="rtl" style="padding: 150px; width: 60px">
+        <button id="go" style="width: 60px">Go</button>
+        <l-tooltip id="tip" for="go" placement="left" style="--show-duration: 0ms; --hide-duration: 0ms">Detail</l-tooltip>
+      </div>
+    `);
+    const t = tip('tip');
+    const box = () => t.shadowRoot!.querySelector('[popover]')!.getBoundingClientRect();
+    const arrowX = () => {
+      const { left, right } = t.shadowRoot!.querySelector('i')!.getBoundingClientRect();
+      return (left + right) / 2;
+    };
+    const target = cell('go').getBoundingClientRect();
+    t.open = true;
+    // Placed on the left, arrow included, before the move.
+    await waitUntil(() => box().right <= target.left && Math.abs(arrowX() - box().right) < 2);
+    t.placement = 'right';
+    await waitUntil(() => box().left >= target.right);
+    await settle();
+
+    expect(box().left).toBeGreaterThanOrEqual(target.right);
+    expect(Math.abs(arrowX() - box().left)).toBeLessThan(2);
+  });
+});
