@@ -15,7 +15,7 @@
  *
  * @attribute aria-label - Names the navigation landmark (use `"Breadcrumb"`).
  * @attribute aria-current - Set to `page` on the current crumb's `<a>`.
- * @attribute data-unstyled-links - Opt out of Luxen's link theming (color, underline, hover) so you can apply your own link class. Layout, separators, scroll, and current-page behavior stay.
+ * @attribute data-unstyled-links - Opt out of Luxen's link theming (color, underline, hover) so you can apply your own link class. Layout, separators and scroll stay.
  *
  * @cssClass .l-breadcrumb - Breadcrumb navigation on a `<nav>` wrapping an `<ol>` of `<li><a>` crumbs.
  *

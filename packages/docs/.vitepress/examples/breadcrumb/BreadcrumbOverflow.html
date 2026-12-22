@@ -1,7 +1,6 @@
 <!--
-  Long trails: keep the first and last crumbs visible and collapse the middle
-  ones into an l-dropdown. The trigger is a plain button styled to sit inline
-  with the trail; the hidden ancestors become links inside the menu.
+  Long trails: keep the first and last crumbs visible and fold the middle ones
+  into an l-popover that holds a list of links.
 -->
 <nav
   class="l-breadcrumb"
@@ -10,18 +9,46 @@
   <ol>
     <li><a href="#">Home</a></li>
     <li>
-      <l-dropdown class="inline-flex items-center">
-        <button
-          slot="trigger"
-          class="inline-flex items-center rounded-[--l-radius-sm] px-1 text-tertiary hover:text-primary"
-          aria-label="Show 3 more breadcrumbs"
-        >
-          <l-icon name="lucide:ellipsis"></l-icon>
-        </button>
-        <l-dropdown-item><a href="#">Products</a></l-dropdown-item>
-        <l-dropdown-item><a href="#">Bags</a></l-dropdown-item>
-        <l-dropdown-item><a href="#">Leather</a></l-dropdown-item>
-      </l-dropdown>
+      <button
+        id="breadcrumb-more"
+        type="button"
+        class="inline-flex size-6 items-center justify-center rounded text-tertiary hover:text-primary"
+        aria-label="Show 3 more breadcrumbs"
+      >
+        <l-icon name="lucide:ellipsis"></l-icon>
+      </button>
+      <l-popover
+        for="breadcrumb-more"
+        placement="bottom-start"
+        without-arrow
+      >
+        <ul class="flex min-w-36 flex-col p-1">
+          <li>
+            <a
+              href="#"
+              class="block rounded px-3 py-1.5 hover:underline"
+            >
+              Products
+            </a>
+          </li>
+          <li>
+            <a
+              href="#"
+              class="block rounded px-3 py-1.5 hover:underline"
+            >
+              Bags
+            </a>
+          </li>
+          <li>
+            <a
+              href="#"
+              class="block rounded px-3 py-1.5 hover:underline"
+            >
+              Leather
+            </a>
+          </li>
+        </ul>
+      </l-popover>
     </li>
     <li><a href="#">Totes</a></li>
     <li>
