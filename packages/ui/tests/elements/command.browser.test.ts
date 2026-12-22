@@ -137,6 +137,92 @@ describe('A user narrows the list by typing', () => {
   });
 });
 
+describe('The list follows its rows and its query', () => {
+  const MANY = `<l-command label="Search the app">${Array.from(
+    { length: 40 },
+    (_, i) => `<l-command-item>Item ${i}</l-command-item>`,
+  ).join('')}</l-command>`;
+
+  it('scrolls back to the first match when the query changes', async () => {
+    const el = await mount(MANY);
+    await userEvent.click(input());
+    await userEvent.keyboard('{ArrowUp}');
+    const list = el.shadowRoot!.querySelector<HTMLElement>('[part="list"]')!;
+    await waitUntil(() => list.scrollTop > 0);
+    await userEvent.keyboard('i');
+    await settle(el);
+    expect(activeOption()?.label).toBe('Item 0');
+    expect(activeOption()!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      list.getBoundingClientRect().top,
+    );
+  });
+
+  it('stays where the user scrolled when the app passes a new `filter`', async () => {
+    const el = await mount(MANY);
+    await userEvent.click(input());
+    await userEvent.keyboard('{ArrowUp}');
+    const list = el.shadowRoot!.querySelector<HTMLElement>('[part="list"]')!;
+    await waitUntil(() => list.scrollTop > 0);
+    const scrolled = list.scrollTop;
+    el.filter = () => true;
+    await settle(el);
+    expect(list.scrollTop).toBe(scrolled);
+  });
+
+  it('shows every row again when the app removes `query`', async () => {
+    const el = await mount(FIXTURE);
+    el.setAttribute('query', 'quo');
+    await settle(el);
+    expect(shownOptions()).toEqual(['Quotes']);
+    el.removeAttribute('query');
+    await settle(el);
+    expect(el.query).toBe('');
+    expect(shownOptions()).toHaveLength(6);
+  });
+
+  it('filters again when the app sets the `keywords` property of a row', async () => {
+    const el = await mount(FIXTURE);
+    const row = option('Quotes').element() as CommandItem;
+    await typeQuery(el, 'estimate');
+    expect(shownOptions()).toEqual([]);
+    row.keywords = 'estimate';
+    await settle(el);
+    expect(shownOptions()).toEqual(['Quotes']);
+  });
+
+  it('hands a new `value` to a custom `filter`', async () => {
+    const el = await mount(FIXTURE);
+    const row = option('Quotes').element() as CommandItem;
+    el.filter = (item, query) => item.value.startsWith(query);
+    await typeQuery(el, '/estimates');
+    expect(shownOptions()).toEqual([]);
+    row.value = '/estimates';
+    await settle(el);
+    expect(shownOptions()).toEqual(['Quotes']);
+  });
+
+  it('matches nothing on the keywords of a row that lost them', async () => {
+    const el = await mount(FIXTURE);
+    option('Dark mode').element().removeAttribute('keywords');
+    await settle(el);
+    await typeQuery(el, 'null');
+    expect(shownOptions()).toEqual([]);
+  });
+
+  it('separates a group from the ungrouped rows above it, not from the top of the list', async () => {
+    await mount(`
+      <l-command label="Search the app">
+        <l-command-item>Home</l-command-item>
+        <l-command-group label="Pages"><l-command-item>Contacts</l-command-item></l-command-group>
+      </l-command>`);
+    const group = () => page.getByRole('group', { name: 'Pages' }).element();
+    expect(group().matches(':state(divided)')).toBe(true);
+    host.remove();
+    await mount(FIXTURE);
+    expect(group().matches(':state(divided)')).toBe(false);
+  });
+});
+
 describe('Rows the server already matched', () => {
   it('stay shown in a `no-filter` group while the other groups filter', async () => {
     const el = await mount(`
@@ -237,6 +323,15 @@ describe('A user chooses a command', () => {
     const event = (await selected) as CommandSelectEvent;
     expect(event.value).toBe('/quotes');
     expect(event.item.label).toBe('Quotes');
+  });
+
+  it('runs the row once while Enter is held', async () => {
+    const el = await mount(FIXTURE);
+    let runs = 0;
+    el.addEventListener('select', () => (runs += 1));
+    await userEvent.click(input());
+    await userEvent.keyboard('{Enter>4/}');
+    expect(runs).toBe(1);
   });
 
   it('runs a row on click, the event reaching a listener on that row', async () => {
@@ -488,6 +583,47 @@ describe('A row’s keyboard shortcut', () => {
     expect(activeOption()?.label).toBe('First');
   });
 
+  it('stays quiet behind a modal dialog the list is not in', async () => {
+    const el = await mount(`${SHORTCUTS}
+      <l-dialog title="Delete the quote?" open style="--show-duration: 0ms; --hide-duration: 0ms">
+        <button autofocus>Delete</button>
+      </l-dialog>`);
+    const seen: string[] = [];
+    el.addEventListener('select', (e) => seen.push(e.value));
+    const button = host.querySelector('l-dialog button');
+    await waitUntil(() => document.activeElement === button);
+    await userEvent.keyboard(`{${MOD}>}e{/${MOD}}`);
+    await settle(el);
+    expect(seen).toEqual([]);
+  });
+
+  it('still runs from a fullscreen element the list is not in', async () => {
+    const el = await mount(`<div id="panel"><input aria-label="Editor"></div>${SHORTCUTS}`);
+    const panel = host.querySelector('#panel')!;
+    const seen: string[] = [];
+    el.addEventListener('select', (e) => seen.push(e.value));
+    panel.addEventListener('click', () => void panel.requestFullscreen(), { once: true });
+    await userEvent.click(page.getByRole('textbox', { name: 'Editor' }));
+    await waitUntil(() => document.fullscreenElement === panel);
+    expect(document.fullscreenElement).toBe(panel);
+    await userEvent.keyboard(`{${MOD}>}e{/${MOD}}`);
+    await document.exitFullscreen();
+    expect(seen).toEqual(['new-quote']);
+  });
+
+  it('drops its keys when the app removes `shortcut`', async () => {
+    const el = await mount(SHORTCUTS);
+    const seen: string[] = [];
+    el.addEventListener('select', (e) => seen.push(e.value));
+    const item = row('New quote');
+    item.removeAttribute('shortcut');
+    await settle(el);
+    expect(keys(item)).toBeNull();
+    expect(item.hasAttribute('aria-keyshortcuts')).toBe(false);
+    await userEvent.keyboard(`{${MOD}>}e{/${MOD}}`);
+    expect(seen).toEqual([]);
+  });
+
   it('stops listening once the list leaves the page', async () => {
     const el = await mount(SHORTCUTS);
     const seen: string[] = [];
@@ -661,6 +797,25 @@ describe('A row’s action', () => {
     await settle(el);
     expect(removed).toEqual([]);
     expect(el.query).toBe('gi');
+  });
+
+  it('removes no row when the key that clears the query stays held', async () => {
+    const el = await mount(ACTIONS);
+    const removed = removeOnAction(el);
+    await userEvent.click(input());
+    await userEvent.keyboard('g{Shift>}{Backspace>4/}{/Shift}');
+    await settle(el);
+    expect(el.query).toBe('');
+    expect(removed).toEqual([]);
+  });
+
+  it('runs the action once while its key is held', async () => {
+    const el = await mount(ACTIONS);
+    const removed = removeOnAction(el);
+    await userEvent.click(input());
+    await userEvent.keyboard('{Shift>}{Backspace>4/}{/Shift}');
+    await settle(el);
+    expect(removed).toEqual(['diff']);
   });
 
   it('keeps the action out of the tab order and out of the row’s name', async () => {
