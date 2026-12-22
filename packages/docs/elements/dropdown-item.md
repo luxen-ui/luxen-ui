@@ -1,11 +1,11 @@
 ---
-description: 'A single entry inside <l-dropdown>: an action, a checkbox or radio item, a destructive or disabled item, or the trigger of a submenu.'
+description: 'An action or an option of a dropdown menu: a command, a checkbox or radio item, a destructive action, or a submenu. A custom element for any framework.'
 outline: deep
 ---
 
 # Dropdown item <Badge type="tip">&lt;l-dropdown-item&gt;</Badge>
 
-A single entry inside [`<l-dropdown>`](/elements/dropdown).
+An action or an option of a [dropdown](/elements/dropdown) menu.
 
 <ElementSpec element="dropdown-item" />
 
@@ -23,15 +23,19 @@ import 'luxen-ui/dropdown-item';
 
 ### Attributes & Properties
 
-An item is an action by default. Set `type` to make it a [checkbox](/elements/dropdown#checkbox-items) or a [radio](/elements/dropdown#radio-items) item, and `variant="destructive"` for a [destructive action](/elements/dropdown#destructive-items).
+An item is an action by default. Set `type` to make it a [checkbox](/elements/dropdown#checkbox-items) or a [radio](/elements/dropdown#radio-items) item, and `variant="destructive"` for a [destructive action](/elements/dropdown#destructive-items). `<l-dropdown>` sets `submenu-open` itself: read it, don’t set it.
 
 <ApiTable element="dropdown-item" section="properties" />
 
 ### Methods
 
-`<l-dropdown>` opens and closes the submenus itself, with the keyboard and the pointer: leave `openSubmenu()`, `closeSubmenu()` and `submenu-open` to it.
-
 <ApiTable element="dropdown-item" section="methods" />
+
+### Events
+
+Listen on the item, or on the dropdown to hear [every selection](/elements/dropdown#selection).
+
+<ApiTable element="dropdown-item" section="events" />
 
 ### Slots
 

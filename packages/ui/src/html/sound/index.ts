@@ -133,6 +133,7 @@ const WATCHED_EVENTS = [
   'expand',
   'collapse',
   'select',
+  'slide-change',
   'confirm',
   'remove',
   'change',
@@ -259,7 +260,7 @@ function isAmbient(element: Element): boolean {
 function isSelfDriven(event: Event, element: Element): boolean {
   return (
     (event.type === 'hide' && element.localName === tagName('toast')) ||
-    (event.type === 'select' && element.localName === tagName('carousel'))
+    (event.type === 'slide-change' && element.localName === tagName('carousel'))
   );
 }
 
@@ -332,6 +333,7 @@ function soundForEvent(event: Event, target: Element): SoundName | null {
     // `select` is also a native text-selection event on inputs and textareas,
     // which fires on every drag across a field. Only trust our own.
     case 'select':
+    case 'slide-change':
     case 'confirm':
       return luxen ? 'select' : null;
 

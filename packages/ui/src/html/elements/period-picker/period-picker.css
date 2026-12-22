@@ -451,16 +451,31 @@ button:focus-visible {
   }
 
   /* Focus keeps its own ring: the active end shows once focus has moved on. */
-  .date:not(:focus-visible) {
+  .date:not(:focus-visible, [aria-invalid='true']) {
     border-color: var(--_selected);
     box-shadow: inset 0 0 0 1px var(--_selected);
   }
 }
 
-.hint {
+.hint,
+.error {
   margin: 0;
   color: var(--l-color-text-secondary);
   font-size: var(--l-text-xs);
+}
+
+.hint[hidden] {
+  display: none;
+}
+
+/* Always rendered, so its text is announced; without one it takes no room, nor
+   the gap of the column. */
+.error {
+  color: var(--l-form-control-error-message-color);
+
+  &:not([data-shown]) {
+    position: absolute;
+  }
 }
 
 .date {
@@ -475,7 +490,9 @@ button:focus-visible {
   background-color: var(--l-form-control-background-color);
   color: var(--l-form-control-value-color);
   font: inherit;
-  font-size: var(--l-text-sm);
+  /* The text size of every field: 16px on a touch screen, under which iOS
+     zooms the page on focus. */
+  font-size: var(--l-form-control-font-size);
   font-variant-numeric: tabular-nums;
   line-height: normal;
 
@@ -488,6 +505,11 @@ button:focus-visible {
     &:hover {
       border-color: var(--l-form-control-border-color-hover);
     }
+  }
+
+  &[aria-invalid='true']:not(:focus-visible) {
+    border-color: var(--l-form-control-border-color-invalid);
+    box-shadow: none;
   }
 
   &:focus-visible {
@@ -611,11 +633,20 @@ button:focus-visible {
     outline: 2px solid ButtonText;
   }
 
-  .cell[data-range],
+  .cell[data-range='edge'],
   .duration[aria-pressed='true'] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* Outlined where the selected cell is filled. A shadow, not an outline: that
+     is the focus ring. */
+  .cell[data-range='middle'] {
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 2px Highlight;
+    color: CanvasText;
   }
 
   .cell[aria-disabled='true'] {

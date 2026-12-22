@@ -1,9 +1,10 @@
-/** Fired when the active slide changes. Bubbles; not composed. */
-export class CarouselSelectEvent extends Event {
-  readonly index: number;
-  constructor(index: number) {
-    super('select', { bubbles: true, composed: false, cancelable: false });
-    this.index = index;
+/** Fired when the carousel moves to another snap. */
+export class SlideChangeEvent extends Event {
+  /** The snap, counted from 0. */
+  readonly snap: number;
+  constructor(snap: number) {
+    super('slide-change', { bubbles: false, composed: false, cancelable: false });
+    this.snap = snap;
   }
 }
 
@@ -16,16 +17,17 @@ export class SlidesInViewEvent extends Event {
   }
 }
 
-/** Fired when the fullscreen button is activated. */
-export class FullscreenToggleEvent extends Event {
+/** Fired when the visitor presses the fullscreen button. */
+export class FullscreenRequestEvent extends Event {
   constructor() {
-    super('fullscreen', { bubbles: false, composed: false, cancelable: false });
+    super('fullscreen-request', { bubbles: false, composed: false, cancelable: false });
   }
 }
 
 declare global {
   interface GlobalEventHandlersEventMap {
+    'slide-change': SlideChangeEvent;
     'slides-in-view': SlidesInViewEvent;
-    fullscreen: FullscreenToggleEvent;
+    'fullscreen-request': FullscreenRequestEvent;
   }
 }

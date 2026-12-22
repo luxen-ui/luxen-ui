@@ -111,7 +111,10 @@ describe('l-carousel default colors follow the color scheme', () => {
     const { root, page } = await mount(scheme);
     const button = root.querySelector<HTMLElement>('.button-next')!;
     const fill = paint(getComputedStyle(button).backgroundColor, hex(page));
-    const arrow = paint(getComputedStyle(button.querySelector('svg')!).color, hex(fill));
+    const arrow = paint(
+      getComputedStyle(button.querySelector('.arrow')!).backgroundColor,
+      hex(fill),
+    );
 
     expect(contrast(arrow, fill)).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });

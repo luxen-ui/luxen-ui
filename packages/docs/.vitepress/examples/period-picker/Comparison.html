@@ -1,5 +1,5 @@
 <div class="period-comparison flex w-full flex-col gap-3">
-  <!-- The header bar: the period and its comparison first, the filters next. -->
+  <!-- The header bar of a dashboard: the period and its comparison. -->
   <div
     class="flex flex-wrap items-center gap-2 rounded-[var(--l-radius-md)] border border-divider bg-[var(--l-color-bg-fill-neutral-soft)] px-4 py-3"
   >
@@ -62,33 +62,5 @@
         </l-dropdown-item>
       </l-dropdown>
     </div>
-    <!-- An action, so a button, not a field. -->
-    <button class="filters-button l-button">
-      <l-icon name="lucide:sliders-horizontal"></l-icon>
-      Filters
-      <span
-        class="filters-dot size-[7px] rounded-full bg-[var(--l-color-bg-fill-brand)]"
-        aria-hidden="true"
-      ></span>
-      <span class="filters-on sr-only">(active)</span>
-    </button>
-  </div>
-  <!-- What the data is filtered by, under the bar. -->
-  <div class="filters-applied flex flex-wrap items-center gap-2 px-4">
-    <span class="text-xs text-secondary">Filtered by</span>
-    <l-tag removable>
-      <l-icon
-        slot="prefix"
-        name="lucide:building-2"
-      ></l-icon>
-      Head office
-    </l-tag>
-    <l-tag removable>
-      <l-icon
-        slot="prefix"
-        name="lucide:palette"
-      ></l-icon>
-      Color
-    </l-tag>
   </div>
 </div>
