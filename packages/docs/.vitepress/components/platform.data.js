@@ -215,7 +215,7 @@ const PLATFORM_FEATURES = [
     id: 'state',
     replaces: 'state attributes reflected on the host',
     reference: 'Web/CSS/Reference/Selectors/:state',
-    elements: ['command-group', 'command-item', 'file-input', 'icon', 'tree-item'],
+    elements: ['carousel-item', 'command-group', 'command-item', 'file-input', 'icon', 'tree-item'],
   },
   {
     id: 'backdrop',
@@ -537,7 +537,7 @@ const PLATFORM_FEATURES = [
     id: 'scrollbar-gutter',
     replaces: 'layout shift when a scrollbar appears',
     reference: 'Web/CSS/Reference/Properties/scrollbar-gutter',
-    elements: ['carousel'],
+    elements: ['dialog', 'stories-viewer'],
   },
   {
     id: 'scrollbar-width',

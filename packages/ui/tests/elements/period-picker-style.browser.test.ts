@@ -219,6 +219,10 @@ describe('Period picker styles', () => {
       await expect
         .poll(() => getComputedStyle(selected).backgroundColor)
         .toBe(systemColor('Highlight'));
+      // A covered month is outlined, not filled: the selected cell stands apart.
+      const covered = root.querySelector<HTMLElement>('[data-range="middle"]')!;
+      expect(getComputedStyle(covered).backgroundColor).toBe(systemColor('Canvas'));
+      expect(getComputedStyle(covered).boxShadow).toContain('inset');
     },
   );
 });

@@ -1,10 +1,18 @@
 import type { DropdownItem } from '../dropdown-item/dropdown-item.js';
 
-/** Fired when a dropdown item is selected. Bubbles; not composed. */
+/**
+ * Fired on the `l-dropdown-item` that is selected. Bubbles, so one listener on
+ * `l-dropdown` hears every item; not composed. Cancelable: `preventDefault()`
+ * keeps the menu open.
+ */
 export class DropdownSelectEvent extends Event {
+  /** The selected item. */
   readonly item: DropdownItem;
+  /** The item's `value`. */
+  readonly value: string;
   constructor(item: DropdownItem) {
-    super('select', { bubbles: true, composed: false, cancelable: false });
+    super('select', { bubbles: true, composed: false, cancelable: true });
     this.item = item;
+    this.value = item.value;
   }
 }

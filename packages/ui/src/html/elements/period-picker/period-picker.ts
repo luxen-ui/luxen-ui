@@ -17,6 +17,7 @@ import {
   compare,
   dateFormat,
   firstOfMonth,
+  gregorianLang,
   parseISO,
   rangeISO,
   today,
@@ -26,6 +27,7 @@ import {
 import {
   calendarFrame,
   comparisonPeriod,
+  formatDay,
   formatDayRange,
   formatPeriod,
   formatValue,
@@ -163,13 +165,17 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   @property()
   accessor value = '';
 
-  /** Earliest selectable day, ISO 8601 (`2020-01-01`). Default: none. */
+  /**
+   * Earliest selectable day, ISO 8601 (`2020-01-01`). Default: none. A period
+   * that starts before it is cut there; one that ends before it is invalid.
+   */
   @property()
   accessor min = '';
 
   /**
    * Latest selectable day, ISO 8601. Default: today, so the future is disabled.
-   * A period still in progress, and a rolling period, end on this day.
+   * A period still in progress, and a rolling period, end on this day; one that
+   * starts after it is invalid.
    */
   @property()
   accessor max = '';
@@ -214,8 +220,8 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   @state() private accessor _yearFocus = 0;
   /**
    * The range the Exact dates tab builds, one end at a time. It starts from a
-   * custom range value, empty from any other: the value changes once both
-   * ends are set.
+   * custom range value, empty from any other: the value changes once it is
+   * applied, by the pick that completes it, Enter, or leaving the panel.
    */
   @state() private accessor _draft: { start: Day | null; end: Day | null } = {
     start: null,
@@ -223,8 +229,14 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   };
   /** The end the next click in the calendar sets: its field is highlighted. */
   @state() private accessor _activeEnd: RangeEnd = 'start';
-  /** Set from a press in the calendar until the focus it moves has left a field. */
-  private _pressInCalendar = false;
+  /** Why the date typed in a field was refused. */
+  @state() private accessor _fieldError: { end: RangeEnd; text: string } | null = null;
+  /** The dates refused, as typed: they stay in their fields, out of the draft. */
+  @state() private accessor _refused: Partial<Record<RangeEnd, string>> = {};
+  /** The press under way started outside the panel: its release dismisses the panel. */
+  private _pressedOutside = false;
+  /** Timer that draws the picker again when the day changes. */
+  private _midnight: ReturnType<typeof setTimeout> | undefined;
 
   /** Set while the element writes `value` itself, so the view does not jump. */
   private _selecting = false;
@@ -258,7 +270,11 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
    */
   get valueText(): string {
     const lang = this._localize.lang();
-    const text = formatPeriod(this.value, lang);
+    const resolved = this._resolved();
+    // A custom range goes by the days it analyses, once cut to `min` and `max`.
+    const value =
+      resolved?.period.kind === 'range' ? rangeISO(resolved.start, resolved.end) : this.value;
+    const text = formatPeriod(value, lang);
     const pick = this._pick();
     return pick && this.valueFormatter ? this.valueFormatter({ ...pick, text, lang }) : text;
   }
@@ -266,6 +282,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   /** Opens the panel. Does nothing when disabled. */
   show() {
     if (this.disabled) return;
+    this._prepareOpen();
     this._popoverEl?.show();
     void this._focusPanelOnOpen();
   }
@@ -283,8 +300,8 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   /**
    * The period to compare the value against: `previous-year` (the same period a
    * year earlier) or `previous-period` (the one just before, of equal
-   * duration). A period still in progress is compared over the same number of
-   * days. Returns `{ value, start, end }`, or `null` without a value.
+   * duration). A period still in progress, or cut by `min`, is compared over the
+   * same number of days. Returns `{ value, start, end }`, or `null` without a value.
    */
   comparisonPeriod(mode: ComparisonMode): ComparisonPeriod | null {
     return comparisonPeriod(this.value, mode, this._options());
@@ -298,6 +315,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     this.addEventListener('focusout', this._onHostFocusOut);
     this.addEventListener('click', this._onHostClick);
     this.addEventListener('invalid', this._onInvalid);
+    this._scheduleMidnight();
   }
 
   override disconnectedCallback() {
@@ -305,6 +323,21 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     this.removeEventListener('focusout', this._onHostFocusOut);
     this.removeEventListener('click', this._onHostClick);
     this.removeEventListener('invalid', this._onInvalid);
+    this._stopWatchingPresses();
+    clearTimeout(this._midnight);
+  }
+
+  /** The default latest day is today: the disabled cells, “to date” and the validity follow it. */
+  private _scheduleMidnight() {
+    clearTimeout(this._midnight);
+    const now = Temporal.Now.zonedDateTimeISO();
+    const next = now.toPlainDate().add({ days: 1 }).toZonedDateTime(now.timeZoneId);
+    this._midnight = setTimeout(() => {
+      this.requestUpdate();
+      // The page's own message (`setCustomValidity`) outlasts the day.
+      if (!this.validity.customError) this._syncForm();
+      this._scheduleMidnight();
+    }, next.epochMilliseconds - now.epochMilliseconds);
   }
 
   override willUpdate(changed: PropertyValues<this>) {
@@ -321,9 +354,9 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       changed.has('max') ||
       changed.has('name')
     ) {
-      this._syncFormValue(this._resolved() ? this.value : '');
-      this._updateValidity();
+      this._syncForm();
     }
+    if (changed.has('disabled') && this.disabled) this.hide();
     // The year list opens with the year in view in the middle of its box.
     if (changed.has('_view') && this._view === 'years') {
       const list = this.shadowRoot?.querySelector<HTMLElement>('.years');
@@ -362,12 +395,46 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     return this._triggerEl ?? undefined;
   }
 
+  /** About to open: the panel starts from the selection, whatever it showed last. */
+  private _prepareOpen() {
+    if (!this._popoverEl || this._popoverEl.open) return;
+    this._showSelection();
+    // The latest day may have changed since the last render.
+    this.requestUpdate();
+    this._pressedOutside = false;
+    document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
+    document.addEventListener('pointerup', this._onDocumentPointerUp, true);
+  }
+
+  private _stopWatchingPresses() {
+    document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
+    document.removeEventListener('pointerup', this._onDocumentPointerUp, true);
+  }
+
+  private _isOutsidePanel(e: Event): boolean {
+    return !this._popoverEl || !e.composedPath().includes(this._popoverEl);
+  }
+
+  private _onDocumentPointerDown = (e: PointerEvent) => {
+    this._pressedOutside = this._isOutsidePanel(e);
+  };
+
+  /**
+   * A press outside the panel dismisses it on release, and applies the dates
+   * it leaves behind. The release of a scroll never comes: it is cancelled.
+   */
+  private _onDocumentPointerUp = (e: PointerEvent) => {
+    if (!this._popoverEl?.open) return this._stopWatchingPresses();
+    if (this._pressedOutside && this._isOutsidePanel(e)) this._applyOnLeave();
+  };
+
   /**
    * Once the panel is open, focus goes into it: to the selected cell or
    * duration, or to the highlighted date field.
    */
   private async _focusPanelOnOpen() {
     const popover = this._popoverEl;
+    await this.updateComplete;
     await popover?.updateComplete;
     if (!popover?.open) return;
     const root = this.shadowRoot!;
@@ -381,6 +448,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   /** The field opens the panel on click (the popover's own toggle), and on ArrowDown or ArrowUp. */
   private _onTriggerClick = () => {
+    this._prepareOpen();
     // The popover toggles in its own listener of this click, which runs after
     // this one and after the microtasks between them: look on the next task.
     setTimeout(() => void this._focusPanelOnOpen());
@@ -392,11 +460,12 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     this.show();
   };
 
-  /** Tab past the panel's last control closes it; focus going back to the field keeps it. */
+  /** Tab past the panel's last control applies the dates and closes it; focus going back to the field keeps it. */
   private _onPanelFocusOut = (e: FocusEvent) => {
     const next = e.relatedTarget;
     if (!(next instanceof Node)) return;
     if (this._popoverEl?.contains(next) || next === this._triggerEl) return;
+    this._applyOnLeave();
     this.hide();
   };
 
@@ -422,17 +491,49 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   // --- Form ------------------------------------------------------------------
 
-  private _updateValidity() {
-    if (this.required && !this._resolved()) {
-      this.setValidity({ valueMissing: true }, this._localize.term('choosePeriod'));
-    } else {
-      this.setValidity();
+  /** Hand the value and its validity to the form. */
+  private _syncForm() {
+    this._syncFormValue(this._resolved() ? this.value : '');
+    const problem = this._problem();
+    if (problem) this.setValidity({ [problem.flag]: true }, problem.message);
+    else this.setValidity();
+  }
+
+  /** What makes the value invalid: none where one is required, or one out of `min` and `max`. */
+  private _problem(): {
+    flag: 'valueMissing' | 'rangeUnderflow' | 'rangeOverflow';
+    message: string;
+  } | null {
+    const resolved = this._resolved();
+    if (!resolved) {
+      return this.required
+        ? { flag: 'valueMissing', message: this._localize.term('choosePeriod') }
+        : null;
     }
+    const min = this._min();
+    if (compare(resolved.start, this._latest()) > 0) {
+      return { flag: 'rangeOverflow', message: this._limitText('rangeOverflow') };
+    }
+    if (min && compare(resolved.end, min) < 0) {
+      return { flag: 'rangeUnderflow', message: this._limitText('rangeUnderflow') };
+    }
+    return null;
+  }
+
+  /** “Choose Dec 17, 2026 or earlier”: the limit a date is past. */
+  private _limitText(flag: 'rangeUnderflow' | 'rangeOverflow'): string {
+    const lang = this._localize.lang();
+    const min = this._min();
+    return flag === 'rangeUnderflow' && min
+      ? this._localize.term('dateOrLater', formatDay(min, lang))
+      : this._localize.term('dateOrEarlier', formatDay(this._latest(), lang));
   }
 
   override formResetCallback() {
     this.value = this._defaultFormValue;
     super.formResetCallback();
+    // The value may not change: `aria-invalid` still has to go.
+    this.requestUpdate();
   }
 
   override formStateRestoreCallback(state: string) {
@@ -487,12 +588,38 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     this._resetDraft();
   }
 
-  /** The Exact dates tab starts from a custom range value, and empty from any other. */
-  private _resetDraft() {
+  /** What the Exact dates tab starts from: a custom range value, empty for any other. */
+  private _initialDraft(): { start: Day | null; end: Day | null } {
     const resolved = this._resolved();
-    const range = resolved?.period.kind === 'range';
-    this._draft = range ? { start: resolved.start, end: resolved.end } : { start: null, end: null };
+    return resolved?.period.kind === 'range'
+      ? { start: resolved.start, end: resolved.end }
+      : { start: null, end: null };
+  }
+
+  private _resetDraft() {
+    this._setDraft(this._initialDraft());
     this._activeEnd = 'start';
+  }
+
+  /**
+   * Set the draft and write it in the fields. Lit sets a field only when its
+   * bound value changes: a date typed there since would stay.
+   */
+  private _setDraft(
+    draft: { start: Day | null; end: Day | null },
+    refused: Partial<Record<RangeEnd, string>> = {},
+  ) {
+    this._draft = draft;
+    this._refused = refused;
+    this._fieldError = null;
+    const [from, to] = this._fields();
+    if (from) from.value = this._fieldValue('start');
+    if (to) to.value = this._fieldValue('end');
+  }
+
+  /** What a date field shows: its refused date, else its end of the draft. */
+  private _fieldValue(which: RangeEnd): string {
+    return this._refused[which] ?? this._draft[which]?.toString() ?? '';
   }
 
   private _showYearOf(day: Day) {
@@ -568,8 +695,12 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   }
 
   private _step(direction: -1 | 1) {
-    if (!this._canStep(direction)) return;
-    this._year += direction;
+    if (this._canStep(direction)) this._year += direction;
+  }
+
+  /** An arrow button turns the year; the grid's Tab stop goes to that year's selection, if any. */
+  private _onArrowClick(direction: -1 | 1) {
+    this._step(direction);
     this._resetPeriodFocus();
   }
 
@@ -590,17 +721,23 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   /**
    * A completed pick: `change` when it changes the value. The panel closes
-   * in any case, the period picked again included.
+   * in any case, the period picked again included. `leaving`: the press or the
+   * Tab outside the panel closes it, and puts focus where it goes. Closed here,
+   * the panel would open again on the click of a press on the field.
    */
-  private _select(period: Period) {
+  private _select(period: Period, { leaving = false } = {}) {
     const value = formatValue(period);
+    const current = this._period();
     this.hasInteracted = true;
-    if (value !== this.value) {
+    if (!current || value !== formatValue(current)) {
       this._selecting = true;
       this.value = value;
+      // Before `change`: its listeners read the form, or submit it.
+      this._syncForm();
       const pick = this._pick();
       if (pick) this.dispatchEvent(new PeriodChangeEvent(pick));
     }
+    if (leaving) return;
     this.hide();
     // Now, not once the panel has faded out: the next key goes to the field.
     this.focus();
@@ -619,11 +756,13 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   /**
    * Set one end of the draft, then point at the end still to set: the end
    * after a start, the start after an end. A start past the end, or an end
-   * before the start, begins again from that day. Both ends set: the range
-   * becomes the value.
+   * before the start, begins again from that day. The pick that completes the
+   * range applies it. A start picked over the value's own end does not: that
+   * end is still to confirm, or to pick again.
    */
   private _setEnd(which: RangeEnd, day: Day) {
     let { start, end } = this._draft;
+    const kept = this._initialDraft().end;
     if (which === 'start') {
       start = day;
       if (end && compare(end, day) < 0) end = null;
@@ -635,29 +774,61 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       end = day;
       this._activeEnd = 'start';
     }
-    this._draft = { start, end };
-    if (start && end) this._apply(start, end);
+    this._setDraft({ start, end });
+    if (start && end && (which === 'end' || !kept?.equals(end))) this._apply(start, end);
+  }
+
+  /** Whether a range covers exactly the days of the value. */
+  private _isValue(start: Day, end: Day): boolean {
+    const resolved = this._resolved();
+    return Boolean(resolved && resolved.start.equals(start) && resolved.end.equals(end));
   }
 
   /**
    * The draft range becomes the value. The days the value already covers
    * keep it: `2026-Q4` picked as its own days stays a quarter, a pick all the same.
    */
-  private _apply(start: Day, end: Day) {
-    const resolved = this._resolved();
-    const same = resolved && resolved.start.equals(start) && resolved.end.equals(end);
-    this._select(same ? resolved.period : { kind: 'range', start, end });
+  private _apply(start: Day, end: Day, options?: { leaving?: boolean }) {
+    const period = this._period();
+    this._select(
+      period && this._isValue(start, end) ? period : { kind: 'range', start, end },
+      options,
+    );
+  }
+
+  /** Focus or a press leaves the panel: a complete range that changes the value is applied. */
+  private _applyOnLeave() {
+    if (this._view !== 'days' || !this._takeFields()) return;
+    const { start, end } = this._draft;
+    if (start && end && !this._isValue(start, end)) this._apply(start, end, { leaving: true });
+  }
+
+  /** Whether the Exact dates tab holds dates not applied yet, typed or picked. */
+  private _hasPendingDates(): boolean {
+    const initial = this._initialDraft();
+    const fields = this._fields();
+    return (['start', 'end'] as const).some((which, i) => {
+      const written = initial[which]?.toString() ?? '';
+      const field = fields[i];
+      return (
+        (this._draft[which]?.toString() ?? '') !== written ||
+        (field && (field.value !== written || field.validity.badInput))
+      );
+    });
   }
 
   /**
-   * Escape drops a range with one end set, back to where the tab started;
-   * the panel stays open. With nothing to drop, Escape closes the panel.
+   * Escape goes back one step, the panel staying open: from the list of years
+   * to the year, or from dates not applied yet to those the tab started from.
+   * With nothing to go back from, Escape closes the panel.
    */
   private _onViewKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || this._view !== 'days') return;
-    const { start, end } = this._draft;
-    if (!start === !end) return;
-    this._resetDraft();
+    if (e.key !== 'Escape') return;
+    if (this._view === 'years') {
+      const inGrid = (e.target as Element).closest('[role="grid"]') !== null;
+      this._setView('year', inGrid);
+    } else if (this._view === 'days' && this._hasPendingDates()) this._resetDraft();
+    else return;
     // Handled: no ancestor sees the key, and the panel's close request is cancelled.
     e.preventDefault();
     e.stopPropagation();
@@ -679,10 +850,13 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   }
 
   /**
-   * A date typed in a field shows its month in the calendar; the value waits
-   * for the field to be left. A year still being typed (`0202`) is not shown.
+   * A date typed in a field shows its month in the calendar; the value waits.
+   * A year still being typed (`0202`) is not shown.
    */
   private _onFieldInput = (e: Event) => {
+    // Native `input` is composed: it would reach the page as the picker's own.
+    e.stopPropagation();
+    this._fieldError = null;
     const input = e.target as HTMLInputElement;
     const day = input.validity.valid ? parseISO(input.value) : null;
     if (!day || day.year < 1000) return;
@@ -690,76 +864,66 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     this._month = day.month - 1;
   };
 
-  /** Enter applies the typed dates, as leaving the fields does. */
+  /** Enter applies the typed dates, or goes to the field still empty. */
   private _onFieldKeyDown = (e: KeyboardEvent) => {
-    // A key in a field: no press in the calendar is under way.
-    this._pressInCalendar = false;
     if (e.key !== 'Enter') return;
     // Handled: a pick moves focus to the field, and the key must not click it.
     e.preventDefault();
-    this._applyFields('enter');
+    if (!this._takeFields()) return;
+    const { start, end } = this._draft;
+    if (start && end) this._apply(start, end);
+    else this._fields()[start ? 1 : 0]?.focus();
   };
 
-  /**
-   * Focus left both fields: moving from From to To applies nothing yet, nor
-   * does a turn of the calendar's month or year, where the range goes on.
-   */
+  /** Focus left both fields: their dates go in the calendar, where the range goes on. */
   private _onFieldsFocusOut = (e: FocusEvent) => {
     const fields = e.currentTarget as HTMLElement;
-    const next = e.relatedTarget as Node | null;
-    if (fields.contains(next)) return;
-    // A press, not the focus: Tab into the calendar leaves the fields.
-    const pressed = this._pressInCalendar;
-    this._pressInCalendar = false;
-    this._applyFields(pressed ? 'keep' : 'leave');
+    if (!fields.contains(e.relatedTarget as Node | null)) this._takeFields();
   };
 
   /**
-   * A press in the calendar: the focus it takes from a field goes there.
-   * Safari focuses no button on a click, so `relatedTarget` can't tell. The
-   * press lasts until its click: a finger's pointerdown comes at touchstart,
-   * long before the emulated mouse events that move focus.
+   * Take the typed dates into the draft, in order. A field cleared clears its
+   * end; one half typed gets the draft's date back. A start typed past an end
+   * left as it was drops that end, as a click does. Returns `false` when a date
+   * is out of `min` and `max`: it stays in its field, with the reason, and the
+   * other date is taken.
    */
-  private _onCalendarPointerDown = () => {
-    this._pressInCalendar = true;
-  };
-
-  private _onCalendarPressEnd = () => {
-    // After the click's own focus change, which some browsers make on it.
-    setTimeout(() => (this._pressInCalendar = false));
-  };
-
-  /**
-   * Take the two typed dates into the draft, in order, and apply them when
-   * both are set. A field cleared clears its end; a date out of reach, or
-   * half typed, gets the draft's date back.
-   * - `enter`: applies, the value's own days included (a pick, as a click).
-   * - `leave`: applies only days that change the value, so a field merely
-   *   visited leaves the panel open.
-   * - `keep`: applies nothing: focus went on to the calendar, still choosing.
-   */
-  private _applyFields(when: 'enter' | 'leave' | 'keep') {
+  private _takeFields(): boolean {
     const [from, to] = this._fields();
-    if (!from || !to) return;
-    const read = (input: HTMLInputElement, kept: Day | null) => {
-      if (input.value === '' && !input.validity.badInput) return null;
-      const day = input.validity.valid ? parseISO(input.value) : null;
-      if (day) return day;
-      input.value = kept?.toString() ?? '';
-      return kept;
+    if (!from || !to) return true;
+    const refused: Partial<Record<RangeEnd, string>> = {};
+    let error: { end: RangeEnd; text: string } | null = null;
+    const read = (which: RangeEnd, input: HTMLInputElement) => {
+      const { badInput, rangeUnderflow, rangeOverflow } = input.validity;
+      if (rangeUnderflow || rangeOverflow) {
+        refused[which] = input.value;
+        const text = this._limitText(rangeUnderflow ? 'rangeUnderflow' : 'rangeOverflow');
+        error ??= { end: which, text };
+        return null;
+      }
+      return badInput ? this._draft[which] : parseISO(input.value);
     };
-    const a = read(from, this._draft.start);
-    const b = read(to, this._draft.end);
-    const [start, end] = a && b && compare(b, a) < 0 ? [b, a] : [a, b];
-    // Lit sets a field only when its bound value changes: put the order back.
-    from.value = start?.toString() ?? '';
-    to.value = end?.toString() ?? '';
-    this._draft = { start, end };
-    if (!start || !end || when === 'keep') return;
-    const resolved = this._resolved();
-    const same = resolved && resolved.start.equals(start) && resolved.end.equals(end);
-    if (when === 'leave' && same) return;
-    this._apply(start, end);
+    const kept = this._draft;
+    let start = read('start', from);
+    let end = read('end', to);
+    const typed = (day: Day | null, was: Day | null) => Boolean(day && !(was && day.equals(was)));
+    const typedStart = typed(start, kept.start);
+    const typedEnd = typed(end, kept.end);
+    const reversed = start && end && compare(end, start) < 0;
+    if (reversed) {
+      if (typedStart && !typedEnd) end = null;
+      else [start, end] = [end, start];
+    }
+    this._setDraft({ start, end }, refused);
+    this._fieldError = error;
+    // A click in the calendar now sets the end refused, else the one not typed.
+    const refusedEnd = (['start', 'end'] as const).find((which) => which in refused);
+    if (refusedEnd) this._activeEnd = refusedEnd;
+    else if (typedStart !== typedEnd) {
+      // An end typed before the start became the start.
+      this._activeEnd = typedStart || reversed ? 'end' : 'start';
+    }
+    return !refusedEnd;
   }
 
   /** The calendar moved to another month: the Calendar tab opens on its year. */
@@ -783,6 +947,8 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   }
 
   private _onPeriodKeyDown = (e: KeyboardEvent) => {
+    // The browser's own shortcuts, such as Alt+ArrowLeft for the previous page.
+    if (e.altKey || e.metaKey) return;
     let { row, col } = this._periodFocus;
     const h = this._horizontal(e.key);
     if (h) col = Math.max(0, Math.min(5, col + h));
@@ -814,6 +980,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   /** APG tabs, with automatic activation: the arrows, Home and End open the tab they reach. */
   private _onTabsKeyDown = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const index = TABS.indexOf(this._tab());
     const h = this._horizontal(e.key);
     let next: number;
@@ -827,6 +994,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   };
 
   private _onYearsKeyDown = (e: KeyboardEvent) => {
+    if (e.altKey || e.metaKey) return;
     const [first, last] = this._yearBounds();
     const offset = this._yearFocus - first;
     const column = offset % YEAR_COLUMNS;
@@ -862,7 +1030,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
     const icon = staticTag('icon');
     const popover = staticTag('popover');
-    const invalid = this.required && !resolved && this.hasInteracted;
+    const invalid = this.hasInteracted && this._problem() !== null;
     return staticHtml`
       <button
         class="trigger"
@@ -975,7 +1143,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
             >
               <span class="summary-label">${term('analyzed')}</span>
               <span class="summary-range"
-                >${resolved ? this._rangeText(resolved.start, resolved.end, lang) : ''}</span
+                >${resolved ? formatDayRange(resolved.start, resolved.end, lang) : ''}</span
               >
               ${
                 resolved?.inProgress
@@ -996,13 +1164,15 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
    */
   private _renderRolling(lang: string): TemplateResult {
     const term = this._localize.term.bind(this._localize);
+    const current = this._period();
+    const value = current ? formatValue(current) : '';
     return html`<div
       class="durations"
       role="group"
       aria-label=${term('rollingPeriods')}
     >
       ${this._presets().map((p, i) => {
-        const pressed = this.value === formatValue(p);
+        const pressed = value === formatValue(p);
         const days = resolveDays(p, this._options());
         const id = `${this._id}-days-${i}`;
         return html`<button
@@ -1017,15 +1187,11 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
             class="duration-days"
             id=${id}
             aria-hidden="true"
-            >${this._rangeText(days.start, days.end, lang)}</span
+            >${formatDayRange(days.start, days.end, lang)}</span
           >
         </button>`;
       })}
     </div>`;
-  }
-
-  private _rangeText(a: Day, b: Day, lang: string): string {
-    return formatDayRange(a, b, lang);
   }
 
   private _presets() {
@@ -1046,7 +1212,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         ?data-hidden=${years}
         aria-label=${term('previousYear')}
         ?disabled=${!this._canStep(-1)}
-        @click=${() => this._step(-1)}
+        @click=${() => this._onArrowClick(-1)}
       >
         <span
           class="glyph"
@@ -1060,7 +1226,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         ?data-hidden=${years}
         aria-label=${term('nextYear')}
         ?disabled=${!this._canStep(1)}
-        @click=${() => this._step(1)}
+        @click=${() => this._onArrowClick(1)}
       >
         <span
           class="glyph"
@@ -1098,6 +1264,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     const [selA, selB] = here ? calendarFrame(calendar.kind, year, calendar.index) : [null, null];
     const monthName = dateFormat(lang, { month: 'short' });
     const focus = cellAt(this._periodFocus.row, this._periodFocus.col);
+    const now = today();
 
     const renderCell = (c: PeriodCell) => {
       const [a, b] = calendarFrame(c.kind, year, c.index);
@@ -1121,6 +1288,9 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         data-range=${selected ? 'edge' : covered ? 'middle' : nothing}
         aria-rowspan=${c.kind === 'half' ? '2' : c.kind === 'year' ? '4' : nothing}
         aria-selected=${selected ? 'true' : 'false'}
+        aria-current=${
+          c.kind === 'month' && year === now.year && c.index === now.month - 1 ? 'date' : nothing
+        }
         aria-disabled=${disabled ? 'true' : nothing}
         tabindex=${focus.kind === c.kind && focus.index === c.index ? 0 : -1}
         @click=${() => {
@@ -1218,12 +1388,14 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   /**
    * Exact dates: two date fields, From and To, where a distant date is typed,
    * above a range calendar where a near one is clicked. Both show what the
-   * value analyses; the calendar changes it once a range is complete, the
-   * fields once they are left, other than by a click in the calendar.
+   * value analyses; a pick that completes the range changes it, as Enter in a
+   * field and leaving the panel do.
    */
   private _renderDays(lang: string): TemplateResult {
     const term = this._localize.term.bind(this._localize);
     const latest = this._latest().toString();
+    const error = this._fieldError;
+    const errorId = `${this._id}-error`;
     const field = (which: RangeEnd, label: string) =>
       html`<label
         class="field"
@@ -1233,9 +1405,11 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         <input
           class="date"
           type="date"
-          .value=${this._draft[which]?.toString() ?? ''}
+          .value=${this._fieldValue(which)}
           min=${this.min || nothing}
           max=${latest}
+          aria-invalid=${error?.end === which ? 'true' : nothing}
+          aria-describedby=${error?.end === which ? errorId : nothing}
           @input=${this._onFieldInput}
           @keydown=${this._onFieldKeyDown}
           @focus=${() => this._activate(which)}
@@ -1248,7 +1422,20 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       >
         ${field('start', term('rangeFrom'))} ${field('end', term('rangeTo'))}
       </div>
-      <p class="hint">${term(this._activeEnd === 'start' ? 'chooseStartDate' : 'chooseEndDate')}</p>
+      <p
+        class="error"
+        id=${errorId}
+        role="alert"
+        ?data-shown=${error !== null}
+      >
+        ${error?.text ?? nothing}
+      </p>
+      <p
+        class="hint"
+        ?hidden=${error !== null}
+      >
+        ${term(this._activeEnd === 'start' ? 'chooseStartDate' : 'chooseEndDate')}
+      </p>
       ${this._renderCalendar(lang)}
     `;
   }
@@ -1269,16 +1456,13 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       class="calendar"
       selection="range"
       range-end=${this._activeEnd}
-      lang=${lang}
+      lang=${gregorianLang(lang)}
       .value=${live(draft)}
       .month=${month}
       .min=${this.min}
       .max=${this._latest().toString()}
       @select=${this._onCalendarSelect}
       @month-change=${this._onCalendarMonthChange}
-      @pointerdown=${this._onCalendarPointerDown}
-      @click=${this._onCalendarPressEnd}
-      @pointercancel=${this._onCalendarPressEnd}
     ></${calendarTag}>`;
   }
 }

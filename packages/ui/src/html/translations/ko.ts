@@ -12,6 +12,12 @@ const ko: LuxenTranslation = {
   nextSlide: '다음 슬라이드',
   toggleFullscreen: '전체 화면 전환',
   goToSlide: (n) => `${n}번 슬라이드로 이동`,
+  goToSlides: (first, last) => `${first}번~${last}번 슬라이드로 이동`,
+  slidePosition: (n, total) => `${total}개 중 ${n}번째`,
+  carousel: '캐러셀',
+  slide: '슬라이드',
+  startRotation: '슬라이드 자동 재생 시작',
+  stopRotation: '슬라이드 자동 재생 중지',
 
   showPassword: '비밀번호 표시',
 
@@ -102,6 +108,28 @@ const ko: LuxenTranslation = {
   week: '주',
   weekAbbr: '주',
   weekNumber: (number) => `${number}주`,
+
+  wholeYear: (year) => `${year} 전체`,
+  yearShort: '전체',
+  period: '기간',
+  choosePeriod: '기간을 선택하세요',
+  periodType: '기간 유형',
+  periodCalendar: '달력',
+  periodRolling: '최근 기간',
+  exactDates: '직접 입력',
+  rangeFrom: '시작일',
+  rangeTo: '종료일',
+  analyzed: '분석 기간',
+  toDate: '현재까지',
+  rollingPeriods: '최근 기간',
+  dateOrLater: (date) => `${date} 이후로 선택하세요`,
+  dateOrEarlier: (date) => `${date} 이전으로 선택하세요`,
+  quarterShort: (n) => `${n}분기`,
+  halfShort: (n) => (n === 1 ? '상반기' : '하반기'),
+  quarterOfYear: (n, year) => `${year}년 ${n}분기`,
+  halfOfYear: (n, year) => `${year}년 ${n === 1 ? '상반기' : '하반기'}`,
+  lastDuration: (amount, unit) =>
+    `최근 ${amount}${{ day: '일', week: '주', month: '개월', year: '년' }[unit]}`,
 };
 
 registerTranslation(ko);

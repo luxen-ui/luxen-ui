@@ -3,8 +3,11 @@
 }
 
 :host([disabled]) {
-  pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.4;
+}
+
+:host([disabled]) .item {
+  cursor: not-allowed;
 }
 
 .item {
@@ -18,8 +21,10 @@
   border-radius: var(--l-menu-item-border-radius);
   font-size: var(--l-popover-font-size);
   line-height: var(--l-popover-line-height);
-  color: var(--l-color-text-primary);
-  white-space: nowrap;
+  /* A fallback, not a default on :host: slotted content (an l-avatar) reads a
+     `--color` of its own and must not inherit the text color. */
+  color: var(--color, var(--l-color-text-primary));
+  overflow-wrap: anywhere;
   text-align: start;
 }
 
@@ -34,7 +39,7 @@
 }
 
 @media (hover: hover) {
-  .item:hover {
+  :host(:not([disabled])) .item:hover {
     background: var(--l-color-bg-state-hover);
   }
 }
@@ -48,7 +53,7 @@
    fill and focus ring on hover/focus so the highlight reads as "danger" rather
    than the neutral hover tint. */
 :host([variant='destructive']) .item {
-  color: var(--l-color-text-danger);
+  color: var(--color, var(--l-color-text-danger));
 }
 
 :host([variant='destructive']) .item:focus-visible {
@@ -57,7 +62,7 @@
 }
 
 @media (hover: hover) {
-  :host([variant='destructive']) .item:hover {
+  :host([variant='destructive']:not([disabled])) .item:hover {
     background: var(--l-color-bg-fill-danger-soft);
   }
 }
@@ -110,4 +115,10 @@
 
 .label {
   flex: 1;
+  min-inline-size: 0;
+}
+
+/* A color set on a parent item is for its row, not for the items it opens. */
+.submenu {
+  --color: initial;
 }

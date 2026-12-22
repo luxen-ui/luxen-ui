@@ -133,6 +133,39 @@ function deepActiveElement(): HTMLElement | null {
   return el instanceof HTMLElement ? el : null;
 }
 
+/** Whether `node` is shown inside `container`: slots and shadow roots are followed, whichever tree owns the node. */
+function rendersInside(container: Element, node: Node | null): boolean {
+  let at: Node | null = node;
+  while (at) {
+    if (at === container) return true;
+    at =
+      (at instanceof Element ? at.assignedSlot : null) ??
+      (at instanceof ShadowRoot ? at.host : at.parentNode);
+  }
+  return false;
+}
+
+/** The accessible name the app gave `el` with `aria-labelledby` or `aria-label`, if any. */
+function givenName(el: Element): string {
+  const root = el.getRootNode() as Document | ShadowRoot;
+  // By id rather than with `ariaLabelledByElements`, which crashed Firefox when
+  // the trigger was labelled that way.
+  const labels = (el.getAttribute('aria-labelledby') ?? '')
+    .split(/\s+/)
+    .map((id) => (id ? root.getElementById(id) : null))
+    .filter((label) => label !== null);
+  const name = labels.length
+    ? labels.map((label) => label.getAttribute('aria-label') ?? label.textContent ?? '').join(' ')
+    : (el.getAttribute('aria-label') ?? '');
+  return name.replace(/\s+/g, ' ').trim();
+}
+
+/** Where focus goes in the menu once it is open, and whether it shows the focus ring. */
+interface FocusOnOpen {
+  item: 'first' | 'last';
+  visible: boolean;
+}
+
 /**
  * @summary A menu of actions or options that opens from a button, or at the pointer as a context menu.
  *
@@ -146,19 +179,19 @@ function deepActiveElement(): HTMLElement | null {
  *
  * @csspart panel - The floating menu container.
  *
- * @cssproperty --background - Panel background color. Default `var(--l-color-surface-overlay)`.
- * @cssproperty --border-radius - Panel border radius. Default `var(--l-popover-border-radius)` (6px).
- * @cssproperty --padding - Panel inner padding. Default `var(--l-popover-padding)` (0.25rem). Slotted `<l-divider>` elements bleed by this amount on each side to span the panel edges.
- * @cssproperty --shadow - Panel box shadow. Default `var(--l-popover-shadow)`.
- * @cssproperty --min-width - Smallest width of the panel and its submenus. Default `10rem`. `min-width="trigger"` replaces it with the trigger's width.
- * @cssproperty --show-duration - Show animation duration. Default `150ms`.
- * @cssproperty --hide-duration - Hide animation duration. Default `100ms`.
+ * @cssproperty [--background=var(--l-color-surface-overlay)] - Panel background color.
+ * @cssproperty [--border-radius=var(--l-popover-border-radius)] - Panel border radius.
+ * @cssproperty [--padding=var(--l-popover-padding)] - Panel inner padding. Slotted `<l-divider>` elements bleed by this amount on each side to span the panel edges.
+ * @cssproperty [--shadow=var(--l-popover-shadow)] - Panel box shadow.
+ * @cssproperty [--min-width=10rem] - Smallest width of the panel and its submenus. `min-width="trigger"` replaces it with the trigger's width.
+ * @cssproperty [--show-duration=150ms] - Show animation duration.
+ * @cssproperty [--hide-duration=100ms] - Hide animation duration.
  *
  * @event show - Fired before the dropdown opens. Cancelable.
  * @event after-show - Fired after the open animation completes.
  * @event hide - Fired before the dropdown closes. Cancelable.
  * @event after-hide - Fired after the close animation completes.
- * @event select - Fired when an item is selected, including items nested in submenus. Bubbles. Properties: `item: DropdownItem`.
+ * @event select - Fired on the selected `l-dropdown-item`, submenu items included, and heard here as it bubbles. Bubbles. Cancelable: `preventDefault()` keeps the menu open. Properties: `item: DropdownItem`, `value: string`.
  *
  * @customElement l-dropdown
  */
@@ -181,10 +214,20 @@ export class Dropdown extends LuxenElement {
   private _anchor: { ref: VirtualElement; point: boolean } | null = null;
   /** The element that had focus when the menu opened away from its trigger. */
   private _returnFocus: HTMLElement | null = null;
-  /** How the next open moves focus into the menu, when it opens away from its trigger. */
-  private _focusOnOpen: 'pointer' | 'keyboard' | null = null;
+  /** How the next open moves focus into the menu; null leaves it on the trigger. */
+  private _focusOnOpen: FocusOnOpen | null = null;
   /** Set by `_openAt` for the update it causes, so `willUpdate` keeps its anchor. */
   private _opening = false;
+  /** Whether the panel is shown, which `open` may be ahead of until the next update. */
+  private _shown = false;
+  /** Set when the `show` or `hide` event of the pending change was already fired. */
+  private _announced = false;
+  /** Counts the shows and hides: one that is overtaken while it awaits gives up. */
+  private _run = 0;
+  /** The trigger that received the menu-button attributes. */
+  private _wiredTrigger: HTMLElement | null = null;
+  /** The item last made active in this opening, and its place, for when it is removed. */
+  private _active: { item: DropdownItem; parent: DropdownItem | null; index: number } | null = null;
   /**
    * The panel is a `manual` popover while it shows away from its trigger. An
    * `auto` one is light-dismissed by the release of the press that opened it:
@@ -245,7 +288,7 @@ export class Dropdown extends LuxenElement {
 
   private get _triggerEl(): HTMLElement | null {
     const slot = this.shadowRoot!.querySelector<HTMLSlotElement>('.trigger slot');
-    return (slot?.assignedElements()[0] as HTMLElement) ?? null;
+    return (slot?.assignedElements({ flatten: true })[0] as HTMLElement) ?? null;
   }
 
   private get _panelEl(): HTMLElement | null {
@@ -261,17 +304,26 @@ export class Dropdown extends LuxenElement {
   private _getAllItems(): DropdownItem[] {
     const menuSlot = this.shadowRoot!.querySelector<HTMLSlotElement>('slot:not([name])');
     if (!menuSlot) return [];
-    return levelItems(menuSlot.assignedElements());
+    return levelItems(menuSlot.assignedElements({ flatten: true }));
   }
 
-  /** Every item in the menu tree, submenu items included (light-DOM descendants). */
-  private _getAllItemsDeep(): DropdownItem[] {
-    return [...this.querySelectorAll<DropdownItem>(tagName('dropdown-item'))];
+  /** Every item in the menu tree, submenu items included. */
+  private _getAllItemsDeep(items = this._getAllItems()): DropdownItem[] {
+    // An item that is not upgraded yet has no submenu to read.
+    return items.flatMap((item) => [
+      item,
+      ...this._getAllItemsDeep(item._allSubmenuItems?.() ?? []),
+    ]);
+  }
+
+  /** Every item of the menu level `item` belongs to, itself and the disabled ones included. */
+  private _allLevelItemsOf(item: DropdownItem): DropdownItem[] {
+    return parentItemOf(item)?._allSubmenuItems() ?? this._getAllItems();
   }
 
   /** The enabled items of the menu level `item` belongs to (its siblings, itself included). */
   private _levelItemsOf(item: DropdownItem): DropdownItem[] {
-    return parentItemOf(item)?.getSubmenuItems() ?? this._getItems();
+    return this._allLevelItemsOf(item).filter((el) => !el.disabled);
   }
 
   /** The parent item whose submenu contains `item`, or null at the root level. */
@@ -293,13 +345,19 @@ export class Dropdown extends LuxenElement {
    * Given a point, `{ x, y }` in viewport coordinates (a pointer event's `clientX` and `clientY`), the menu opens there instead of at the trigger, flipping at the screen edges, and focus moves to its first item. Closing it returns focus to the element that had it. It can be called from another event's handler, such as a `contextmenu` listener.
    */
   show(point?: DropdownPoint) {
-    this._openAt(point ? { ref: pointAnchor(point), point: true } : null, 'pointer');
+    if (point) {
+      // Called from a button pressed with a key, the focus ring goes on showing.
+      const visible = deepActiveElement()?.matches(':focus-visible') ?? false;
+      this._openAt({ ref: pointAnchor(point), point: true }, { item: 'first', visible });
+    } else this._openAt(null, null);
   }
 
-  /** Closes the menu. Does nothing when a listener cancels the `hide` event. */
+  /** Closes the menu; focus in it returns to the trigger, or to the element that had it. Does nothing when a listener cancels the `hide` event. */
   hide() {
-    if (!this.open) return;
-    if (this.dispatchEvent(new HideEvent())) this.open = false;
+    if (!this.open || !this.dispatchEvent(new HideEvent())) return;
+    this._announced = true;
+    this.open = false;
+    this._restoreFocus();
   }
 
   /** Opens the menu when it is closed, closes it when it is open. */
@@ -310,40 +368,53 @@ export class Dropdown extends LuxenElement {
 
   private _openAt(
     anchor: { ref: VirtualElement; point: boolean } | null,
-    focus: 'pointer' | 'keyboard',
+    focus: FocusOnOpen | null,
   ) {
     if (this.open || this.disabled) return;
     if (!this.dispatchEvent(new ShowEvent())) return;
     this._anchor = anchor;
     this._returnFocus = anchor ? deepActiveElement() : null;
-    this._focusOnOpen = anchor ? focus : null;
+    this._focusOnOpen = focus;
     this._opening = true;
+    this._announced = true;
     this.open = true;
+  }
+
+  /** Opens the menu from its trigger with focus on an item, or moves focus there when it is open. */
+  private _enterMenu(item: FocusOnOpen['item']) {
+    if (!this._shown) this._openAt(null, { item, visible: true });
+    else if (item === 'first') this._focusFirstItem();
+    else this._focusLastItem();
   }
 
   /**
    * Focus back to the trigger, or to the element that had it when the menu
    * opened elsewhere. When that was the page itself (a right-click on text
    * moves focus to `<body>`), focus leaves the closed menu for the page: some
-   * browsers would keep it on a hidden item.
+   * browsers would keep it on a hidden item. Focus the app has already moved
+   * out of the menu stays where it is. Returns whether focus moved.
    */
-  private _restoreFocus() {
+  private _restoreFocus(): boolean {
+    if (!this._hasFocusInMenu()) return false;
     const target = this._anchor ? this._returnFocus : this._triggerEl;
-    if (target && target !== document.body && target.isConnected) {
-      target.focus();
-      return;
-    }
-    // `:focus-within` on the host is not reliable here: Safari does not match
-    // it while focus is in an item's shadow root.
-    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
-    if (active && (active === this || this.contains(active))) deepActiveElement()?.blur();
+    if (target && target !== document.body && target.isConnected) target.focus();
+    // No such element, or one that cannot take focus (a disabled button).
+    if (this._hasFocusInMenu()) deepActiveElement()?.blur();
+    return true;
+  }
+
+  private _hasFocusInMenu(): boolean {
+    const panel = this._panelEl;
+    return panel !== null && rendersInside(panel, deepActiveElement());
   }
 
   // --- Lifecycle ---
 
   override connectedCallback() {
     super.connectedCallback();
-    this.addEventListener('items-change', this._onGroupItemsChange);
+    this.addEventListener('items-change', this._onMenuSlotChange);
+    // Opened while it was out of the page, where a popover cannot show.
+    if (this.hasUpdated && this.open) this.requestUpdate('open', false);
   }
 
   override disconnectedCallback() {
@@ -351,10 +422,22 @@ export class Dropdown extends LuxenElement {
     this._cancelHoverIntent({ forget: true });
     this._cancelLongPress();
     this._listenForDismiss(false);
+    this._clearTypeahead();
+    if (!this._shown) return;
+    // The browser closes a popover that leaves the page, with no event: start
+    // closed again if the element comes back (a sorted list, a kept-alive view).
+    this._run++;
+    this._shown = false;
+    this._active = null;
+    this.open = false;
+    if (this.trigger !== 'contextmenu') this._triggerEl?.setAttribute('aria-expanded', 'false');
+    // `moveBefore()` keeps the panel showing.
+    const panel = this._panelEl;
+    if (panel?.matches(':popover-open')) panel.hidePopover();
   }
 
   override willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('open') && this.open) {
+    if (changed.has('open') && this.open && !this._shown) {
       // Opened by the property or the attribute: at the trigger.
       if (!this._opening) {
         this._anchor = null;
@@ -373,26 +456,30 @@ export class Dropdown extends LuxenElement {
   }
 
   override updated(changed: PropertyValues<this>) {
-    if (changed.has('trigger') && changed.get('trigger') !== undefined) {
-      this._onTriggerSlotChange();
-    }
-    // `open` reads as changed on the first update even when it stays false. A
-    // menu that was never opened has nothing to close — running the close path
-    // there would fire a stray `after-hide` and call into items that may not be
-    // upgraded yet (l-dropdown defined before l-dropdown-item), which throws.
-    // React to real transitions only.
-    const wasOpen = changed.get('open');
-    if (changed.has('open') && (this.open || wasOpen !== undefined)) {
-      void this._handleOpenChange();
+    if (changed.has('trigger') && changed.get('trigger') !== undefined) this._syncTrigger();
+    const announced = this._announced;
+    this._announced = false;
+    // Compared with what is shown, not with the previous `open`: the first
+    // update, or a change taken back before it landed, has nothing to do.
+    if (!changed.has('open') || this.open === this._shown || !this.isConnected) return;
+    // A canceled event puts `open` back after this update, not from inside it.
+    if (this.open) {
+      if (announced || this.dispatchEvent(new ShowEvent())) void this._showPanel();
+      else queueMicrotask(() => (this.open = false));
+    } else if (announced || this.dispatchEvent(new HideEvent())) {
+      void this._hidePanel();
+    } else {
+      queueMicrotask(() => (this.open = true));
     }
   }
 
   // --- Open/Close ---
 
-  private async _handleOpenChange() {
+  private async _showPanel() {
     const panel = this._panelEl;
     if (!panel) return;
-
+    const run = ++this._run;
+    this._shown = true;
     const posOpts = {
       placement: this.placement,
       // A point opens the panel with its corner on it, the way a context menu does.
@@ -401,32 +488,49 @@ export class Dropdown extends LuxenElement {
       minWidth: this._anchor ? undefined : this.minWidth,
       fitViewport: true,
     };
-    const isButton = this.trigger !== 'contextmenu';
 
-    if (this.open) {
-      panel.showPopover();
-      this._listenForDismiss(panel.popover === 'manual');
+    // The trigger's name may have changed since it was slotted.
+    this._syncTrigger();
+    panel.showPopover();
+    this._listenForDismiss(panel.popover === 'manual');
+    await this._floating.updatePosition(posOpts);
+    if (run !== this._run) return;
+    void this._floating.animateShow(panel);
+    this._floating.startPositioning(posOpts);
+    if (this._focusOnOpen) {
+      // `startPositioning` measures the panel again without its height cap, which
+      // drops its scroll position: focus once that is done, or the last item of a
+      // tall menu ends up out of view.
       await this._floating.updatePosition(posOpts);
-      if (!this.open) return;
-      const focus = this._focusOnOpen;
+      if (run !== this._run) return;
+      const { item, visible } = this._focusOnOpen;
       this._focusOnOpen = null;
-      if (focus) {
-        const first = this._getItems()[0];
-        if (first) this._setActiveItem(first, { focusVisible: focus === 'keyboard' });
-      }
-      await this._floating.animateShow(panel);
-      this._floating.startPositioning(posOpts);
-      if (isButton) this._triggerEl?.setAttribute('aria-expanded', 'true');
-      this.dispatchEvent(new AfterShowEvent());
-    } else {
-      this._listenForDismiss(false);
-      this._floating.stopPositioning();
-      this._closeAllSubmenus();
-      if (isButton) this._triggerEl?.setAttribute('aria-expanded', 'false');
-      if (!(await this._floating.animateHide(panel))) return;
-      if (panel.matches(':popover-open')) panel.hidePopover();
-      this.dispatchEvent(new AfterHideEvent());
+      const items = this._getItems();
+      const target = item === 'first' ? items[0] : items[items.length - 1];
+      if (target) this._setActiveItem(target, { focusVisible: visible });
     }
+    // Interrupted animations reject: whatever interrupted them has the panel.
+    await Promise.allSettled(panel.getAnimations().map((animation) => animation.finished));
+    if (run === this._run) this.dispatchEvent(new AfterShowEvent());
+  }
+
+  private async _hidePanel() {
+    const panel = this._panelEl;
+    if (!panel) return;
+    const run = ++this._run;
+    this._shown = false;
+    this._active = null;
+    this._clearTypeahead();
+    this._listenForDismiss(false);
+    this._floating.stopPositioning();
+    this._closeAllSubmenus();
+    if (this.trigger !== 'contextmenu') this._triggerEl?.setAttribute('aria-expanded', 'false');
+    // Closed by the `open` property, with focus still in the menu.
+    this._restoreFocus();
+    const finished = await this._floating.animateHide(panel);
+    if (!finished || run !== this._run) return;
+    if (panel.matches(':popover-open')) panel.hidePopover();
+    this.dispatchEvent(new AfterHideEvent());
   }
 
   // --- Submenus ---
@@ -442,9 +546,10 @@ export class Dropdown extends LuxenElement {
     // would vanish under the focus and drop it to <body> — move focus to `item`
     // first so the roving tabindex stays coherent.
     let stealsFocus = false;
-    for (const sibling of this._levelItemsOf(item)) {
+    const focused = deepActiveElement();
+    for (const sibling of this._allLevelItemsOf(item)) {
       if (sibling === item) continue;
-      if (sibling.contains(document.activeElement)) stealsFocus = true;
+      if (rendersInside(sibling, focused)) stealsFocus = true;
       sibling.closeSubmenu();
     }
     if (stealsFocus && !focus) this._setActiveItem(item);
@@ -511,10 +616,15 @@ export class Dropdown extends LuxenElement {
    * whole tree, submenu items included. Returns the row.
    */
   private _setTabStop(item: DropdownItem): HTMLElement | null {
-    const itemEl = item.shadowRoot!.querySelector<HTMLElement>('.item');
+    const itemEl = item.shadowRoot?.querySelector<HTMLElement>('.item');
     if (!itemEl) return null;
+    this._active = {
+      item,
+      parent: parentItemOf(item),
+      index: this._levelItemsOf(item).indexOf(item),
+    };
     for (const i of this._getAllItemsDeep()) {
-      i.shadowRoot!.querySelector<HTMLElement>('.item')?.setAttribute('tabindex', '-1');
+      i.shadowRoot?.querySelector<HTMLElement>('.item')?.setAttribute('tabindex', '-1');
     }
     itemEl.setAttribute('tabindex', '0');
     return itemEl;
@@ -528,7 +638,7 @@ export class Dropdown extends LuxenElement {
     // APG: moving focus within a level collapses any sibling's open submenu, so
     // an unfocused parent never keeps aria-expanded="true". The active item's
     // own submenu (one level down) is untouched — `item` is not its own sibling.
-    for (const sibling of this._levelItemsOf(item)) {
+    for (const sibling of this._allLevelItemsOf(item)) {
       if (sibling !== item) sibling.closeSubmenu();
     }
   }
@@ -544,45 +654,85 @@ export class Dropdown extends LuxenElement {
     if (items.length) this._setActiveItem(items[items.length - 1], { focusVisible: true });
   }
 
+  /** The item that has focus: moved there by a key, a click, or the app. */
   private _getCurrentItem(): DropdownItem | null {
     return (
-      this._getAllItemsDeep().find((item) => {
-        const el = item.shadowRoot!.querySelector<HTMLElement>('.item');
-        return el?.getAttribute('tabindex') === '0' && item.shadowRoot!.activeElement === el;
-      }) ?? null
+      this._getAllItemsDeep().find((item) =>
+        item.shadowRoot?.activeElement?.classList.contains('item'),
+      ) ?? null
     );
   }
 
-  private _focusNextItem() {
-    const items = this._currentLevelItems();
+  /** Moves focus to the next (1) or previous (-1) enabled item of the level, wrapping. */
+  private _focusStep(diff: 1 | -1) {
     const current = this._getCurrentItem();
-    const index = current ? items.indexOf(current) : -1;
-    const next = items[(index + 1) % items.length];
-    if (next) this._setActiveItem(next);
+    if (!current) return diff > 0 ? this._focusFirstItem() : this._focusLastItem();
+    // Counted among all the items: the current one may just have been disabled.
+    const items = this._allLevelItemsOf(current);
+    const n = items.length;
+    let index = items.indexOf(current);
+    for (let step = 0; step < n; step++) {
+      index = (index + diff + n) % n;
+      if (!items[index].disabled) return this._setActiveItem(items[index]);
+    }
   }
 
-  private _focusPreviousItem() {
-    const items = this._currentLevelItems();
-    const current = this._getCurrentItem();
-    const index = current ? items.indexOf(current) : 0;
-    const prev = items[(index - 1 + items.length) % items.length];
-    if (prev) this._setActiveItem(prev);
+  /**
+   * The app removed the focused item, which drops focus on the page: move it to
+   * the item that took its place, else to the last one, else to the parent item.
+   */
+  private _recoverFocus() {
+    const active = this._active;
+    if (!this._shown || !active) return;
+    const focused = deepActiveElement();
+    if (focused && focused !== document.body) return;
+    // Put back right away (a sorted list): it keeps focus.
+    const panel = this._panelEl;
+    if (panel && rendersInside(panel, active.item)) return this._setActiveItem(active.item);
+    const parent = active.parent?.isConnected ? active.parent : null;
+    const items = parent?.getSubmenuItems() ?? this._getItems();
+    const next = items[Math.min(Math.max(active.index, 0), items.length - 1)] ?? parent;
+    if (next) this._setActiveItem(next);
   }
 
   // --- Typeahead ---
 
+  /** The enabled item of the current level whose text starts with `text`, looking from the current one on, or just after it. */
+  private _findItem(text: string, from: 'current' | 'next'): DropdownItem | undefined {
+    const current = this._getCurrentItem();
+    const items = current ? this._allLevelItemsOf(current) : this._getAllItems();
+    const start = current ? items.indexOf(current) + (from === 'next' ? 1 : 0) : 0;
+    return [...items.slice(start), ...items.slice(0, start)].find(
+      (item) => !item.disabled && item.getTextLabel().toLowerCase().startsWith(text),
+    );
+  }
+
   private _handleTypeahead(key: string) {
     clearTimeout(this._typeaheadTimeout);
     this._typeaheadBuffer += key.toLowerCase();
-    this._typeaheadTimeout = window.setTimeout(() => {
-      this._typeaheadBuffer = '';
-    }, 500);
+    this._typeaheadTimeout = window.setTimeout(() => this._clearTypeahead(), 500);
 
-    const items = this._currentLevelItems();
-    const match = items.find((item) =>
-      item.getTextLabel().toLowerCase().startsWith(this._typeaheadBuffer),
-    );
+    const text = this._typeaheadBuffer;
+    let match = text.length > 1 ? this._findItem(text, 'current') : undefined;
+    // APG: a letter moves to the next item that starts with it, so pressing it
+    // again goes through them all.
+    if (!match && text === text[0].repeat(text.length)) {
+      match = this._findItem(text[0], 'next');
+    }
     if (match) this._setActiveItem(match);
+  }
+
+  private _clearTypeahead() {
+    clearTimeout(this._typeaheadTimeout);
+    this._typeaheadBuffer = '';
+  }
+
+  /** Whether a Space goes on with the text being typed ("New folder") instead of activating the item. */
+  private _isTypingSpace(): boolean {
+    return (
+      this._typeaheadBuffer !== '' &&
+      this._findItem(`${this._typeaheadBuffer} `, 'current') !== undefined
+    );
   }
 
   // --- Event handlers ---
@@ -590,32 +740,41 @@ export class Dropdown extends LuxenElement {
   /**
    * Expose menu-button semantics on whatever element is slotted as the trigger,
    * and give the root `role="menu"` panel an accessible name derived from it.
-   * Runs on initial assignment and on any runtime trigger swap.
+   * Runs when the trigger is slotted or swapped, and at each opening.
    */
-  private _onTriggerSlotChange = () => {
+  private _syncTrigger = () => {
     const trigger = this._triggerEl;
-    if (!trigger) return;
-    const menu = this.shadowRoot?.querySelector<HTMLElement>('[role="menu"]');
-
-    if (this.trigger === 'contextmenu') {
-      // An area (a table, a list) is not a menu button: it keeps its own role
-      // and states. Its `aria-label`, if any, names the menu; its text would
-      // be the whole area's.
-      trigger.removeAttribute('aria-haspopup');
-      trigger.removeAttribute('aria-expanded');
-      const name = trigger.getAttribute('aria-label');
-      if (name) menu?.setAttribute('aria-label', name);
-      else menu?.removeAttribute('aria-label');
-      return;
+    // An area (a table, a list) is not a menu button: it keeps its own role and
+    // states.
+    const button = this.trigger === 'contextmenu' ? null : trigger;
+    if (this._wiredTrigger && this._wiredTrigger !== button) {
+      this._wiredTrigger.removeAttribute('aria-haspopup');
+      this._wiredTrigger.removeAttribute('aria-expanded');
     }
+    this._wiredTrigger = button;
+    button?.setAttribute('aria-haspopup', 'menu');
+    button?.setAttribute('aria-expanded', String(this._shown));
 
-    trigger.setAttribute('aria-haspopup', 'menu');
-    trigger.setAttribute('aria-expanded', String(this.open));
+    // The trigger's name is copied onto the menu as an `aria-label`: an id
+    // cannot cross the shadow boundary, and testing tools do not read
+    // `ariaLabelledByElements` yet. An area's text would be the whole area's.
+    const name =
+      (trigger && givenName(trigger)) || (button?.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    const menu = this.shadowRoot?.querySelector<HTMLElement>('[role="menu"]');
+    if (name) menu?.setAttribute('aria-label', name);
+    else menu?.removeAttribute('aria-label');
+  };
 
-    // Cross-shadow aria-labelledby to the trigger is impossible, so copy its
-    // accessible name onto the menu as a plain aria-label.
-    const name = trigger.getAttribute('aria-label') ?? trigger.textContent?.trim() ?? '';
-    if (menu && name) menu.setAttribute('aria-label', name);
+  /**
+   * A text field in a slot fires the native `select` when its text is selected,
+   * and it bubbles: stopped here, so that `select` on the element always
+   * carries an item.
+   */
+  private _onSelect = (e: Event) => {
+    const target = e.composedPath()[0];
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      e.stopPropagation();
+    }
   };
 
   private _onTriggerClick = (e: MouseEvent) => {
@@ -626,12 +785,10 @@ export class Dropdown extends LuxenElement {
     // would emit a second one. A keyboard activation never gets here — no
     // light-dismiss, so the panel is still open.
     if (this.open && !this._panelEl?.matches(':popover-open')) return;
-    this.toggle();
     // Space/Enter on a native button dispatches click with detail=0; focus the
     // first item so the menu is keyboard-navigable immediately on open.
-    if (this.open && e.detail === 0) {
-      requestAnimationFrame(() => this._focusFirstItem());
-    }
+    if (!this.open && e.detail === 0) this._enterMenu('first');
+    else this.toggle();
   };
 
   private _onTriggerKeyDown = (e: KeyboardEvent) => {
@@ -660,12 +817,13 @@ export class Dropdown extends LuxenElement {
       // Focus is already on the trigger — nothing to restore.
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      this.show();
-      requestAnimationFrame(() => this._focusFirstItem());
+      this._enterMenu('first');
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      this.show();
-      requestAnimationFrame(() => this._focusLastItem());
+      this._enterMenu('last');
+    } else if (e.key === 'Enter' && e.repeat) {
+      // Still held from the item it selected: it would open the menu again.
+      e.preventDefault();
     }
   };
 
@@ -712,7 +870,7 @@ export class Dropdown extends LuxenElement {
       keyboard && target instanceof Element
         ? { ref: elementAnchor(target), point: false }
         : { ref: pointAnchor({ x: e.clientX, y: e.clientY }), point: true },
-      keyboard ? 'keyboard' : 'pointer',
+      { item: 'first', visible: keyboard },
     );
   };
 
@@ -845,7 +1003,6 @@ export class Dropdown extends LuxenElement {
       if (e.key === 'Escape') {
         e.preventDefault();
         this.hide();
-        this._restoreFocus();
       } else if (
         (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
         ownsVerticalArrows(e, e.currentTarget as Element)
@@ -860,14 +1017,17 @@ export class Dropdown extends LuxenElement {
       }
       return;
     }
+    // Submenus open on the inline-end side: the arrow that points there opens
+    // them, the other one closes them.
+    const rtl = this.matches(':dir(rtl)');
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        this._focusNextItem();
+        this._focusStep(1);
         break;
       case 'ArrowUp':
         e.preventDefault();
-        this._focusPreviousItem();
+        this._focusStep(-1);
         break;
       case 'Home':
         e.preventDefault();
@@ -877,18 +1037,21 @@ export class Dropdown extends LuxenElement {
         e.preventDefault();
         this._focusLastItem(this._currentLevelItems());
         break;
-      case 'ArrowRight': {
+      case rtl ? 'ArrowLeft' : 'ArrowRight': {
         const current = this._getCurrentItem();
-        if (current?.hasSubmenu) {
-          e.preventDefault();
+        // Kept from the browser with no submenu too: it would scroll the page,
+        // and Firefox may take focus out of the menu.
+        if (current) e.preventDefault();
+        if (current?.hasSubmenu && !current.disabled) {
           void this._openSubmenu(current, { focus: true });
         }
         break;
       }
-      case 'ArrowLeft': {
-        const parentItem = this._parentItemOf(this._getCurrentItem());
+      case rtl ? 'ArrowRight' : 'ArrowLeft': {
+        const current = this._getCurrentItem();
+        if (current) e.preventDefault();
+        const parentItem = this._parentItemOf(current);
         if (parentItem) {
-          e.preventDefault();
           parentItem.closeSubmenu();
           this._setActiveItem(parentItem);
         }
@@ -903,7 +1066,6 @@ export class Dropdown extends LuxenElement {
           this._setActiveItem(parentItem);
         } else {
           this.hide();
-          this._restoreFocus();
         }
         break;
       }
@@ -912,6 +1074,12 @@ export class Dropdown extends LuxenElement {
       case 'Enter':
       case ' ':
         e.preventDefault();
+        // Held since it opened the menu, or a submenu: not a choice of the item.
+        if (e.repeat) break;
+        if (e.key === ' ' && this._isTypingSpace()) {
+          this._handleTypeahead(e.key);
+          break;
+        }
         // APG: Enter activates the item and closes the menu; Space checks a
         // checkbox or radio item and leaves the menu open.
         this._selectCurrentItem({ close: e.key === 'Enter' });
@@ -926,6 +1094,8 @@ export class Dropdown extends LuxenElement {
   private _onItemClick = (e: Event) => {
     const item = this._itemFromEvent(e);
     if (!item || item.disabled) return;
+    // The arrow keys go on from the clicked item when the menu stays open.
+    if (item.hasSubmenu || item._checkable) this._setActiveItem(item);
     if (item.hasSubmenu) {
       // A parent item toggles its submenu instead of selecting
       this._cancelHoverIntent();
@@ -968,13 +1138,10 @@ export class Dropdown extends LuxenElement {
     this._cancelHoverIntent({ forget: true });
   };
 
+  /** The items changed, at any level: a `slotchange`, or the `items-change` of a group or a parent item. */
   private _onMenuSlotChange = () => {
     settleRadioGroups(this._getAllItems());
-  };
-
-  /** A group of the root level gained or lost items: settle its radios again. */
-  private _onGroupItemsChange = (e: Event) => {
-    if ((e.target as Element).parentElement === this) this._onMenuSlotChange();
+    this._recoverFocus();
   };
 
   // --- Leaving the menu with Tab ---
@@ -1007,7 +1174,8 @@ export class Dropdown extends LuxenElement {
   private _onPanelFocusOut = (e: FocusEvent) => {
     if (!this.open || !this._tabbing) return;
     const to = e.relatedTarget;
-    if (!(to instanceof Node) || !this.contains(to) || this._triggerEl?.contains(to)) {
+    const panel = this._panelEl;
+    if (!(to instanceof Node) || !panel || !rendersInside(panel, to)) {
       this.hide();
       return;
     }
@@ -1034,7 +1202,7 @@ export class Dropdown extends LuxenElement {
 
   private _selectCurrentItem(opts: { close?: boolean } = {}) {
     const current = this._getCurrentItem();
-    if (!current) return;
+    if (!current || current.disabled) return;
     if (current.hasSubmenu) {
       void this._openSubmenu(current, { focus: true });
     } else {
@@ -1050,24 +1218,26 @@ export class Dropdown extends LuxenElement {
       // the rest of its group itself.
       item.checked = true;
     }
-    this.dispatchEvent(new DropdownSelectEvent(item));
     // A click or Space on a checkable item keeps the menu open so the new
     // state is visible; Enter closes it like any other item.
-    if (close || !item._checkable) {
-      this.hide();
-      this._restoreFocus();
+    if (!close && item._checkable) {
+      item.dispatchEvent(new DropdownSelectEvent(item));
+      return;
     }
+    // Focus leaves the menu before the event: a listener may move it (a field to
+    // rename), or open a dialog, which gives it back to the element that had it.
+    const moved = this._restoreFocus();
+    const returned = deepActiveElement();
+    if (item.dispatchEvent(new DropdownSelectEvent(item))) this.hide();
+    // Kept open by the app: back to the item, unless the app moved focus.
+    if (moved && this.open && deepActiveElement() === returned) this._setActiveItem(item);
   }
 
   /**
    * Route `popover="auto"` light-dismiss through the same close path as every
    * other user-driven close (trigger click, Escape, item selection), so the
    * cancelable `hide` event fires for it too. Assigning `open` here directly
-   * would skip it and desync anything a consumer syncs on `hide`.
-   *
-   * Driving `open` as a property or attribute still closes the menu with only
-   * `after-hide` — `l-dialog` mediates that path from `updated()`, this element
-   * does not. A gap worth closing on its own.
+   * would fire it too late: the panel has already gone when `updated()` runs.
    *
    * The platform makes a popover's close non-cancelable (`beforetoggle` is only
    * cancelable when opening), so a vetoed `hide` is honored by putting the panel
@@ -1085,6 +1255,7 @@ export class Dropdown extends LuxenElement {
     if (this._panelEl?.matches(':popover-open')) return;
 
     if (this.dispatchEvent(new HideEvent())) {
+      this._announced = true;
       this.open = false;
       return;
     }
@@ -1105,10 +1276,11 @@ export class Dropdown extends LuxenElement {
         @pointerup=${this._onAreaPointerEnd}
         @pointercancel=${this._onAreaPointerEnd}
         @selectstart=${this._onAreaSelectStart}
+        @select=${this._onSelect}
       >
         <slot
           name="trigger"
-          @slotchange=${this._onTriggerSlotChange}
+          @slotchange=${this._syncTrigger}
           @click=${this._onAreaClickCapture}
         ></slot>
       </div>
@@ -1121,6 +1293,7 @@ export class Dropdown extends LuxenElement {
         @pointerover=${this._onPanelPointerOver}
         @pointerout=${this._onPanelPointerOut}
         @toggle=${this._onToggle}
+        @select=${this._onSelect}
       >
         <slot name="header"></slot>
         <div role="menu">
