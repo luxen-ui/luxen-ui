@@ -300,8 +300,20 @@ export class Combobox extends LuxenFormAssociatedElement {
     if (changed.has('value') && this.value) this._seedable = false;
     if (!this._open) return;
     if (this.disabled) this._close();
-    else if (changed.has('filter') || changed.has('noFilter')) this._nav.reset();
+    else if (changed.has('filter') || changed.has('noFilter')) this._reanchorActive(changed);
     else if (changed.has('value') && !this._edited) this._activateSelected();
+  }
+
+  /**
+   * Keep the active option when the filter changes, if the new one still lets it
+   * through: a filter written inline is a new function at each render of the page.
+   */
+  private _reanchorActive(changed: PropertyValues<this>) {
+    const filter = changed.get('filter') ?? this.filter;
+    const noFilter = changed.get('noFilter') ?? this.noFilter;
+    const before = noFilter ? this._items : this._items.filter((i) => filter(i, this._query));
+    const active = before[this._nav.activeIndex];
+    this._nav.setActive(active ? this._filtered.indexOf(active) : -1);
   }
 
   override updated(changed: PropertyValues<this>) {
@@ -337,7 +349,11 @@ export class Combobox extends LuxenFormAssociatedElement {
     if (e.composedPath()[0] === this) this.focus();
   };
 
-  /** A form that refused to submit it shows the field as invalid, as `:user-invalid` does. */
+  /**
+   * A form that refused to submit it shows the field as invalid. `checkValidity()`
+   * does too, unlike with `:user-invalid`: it fires the same `invalid` event as a
+   * submit, with nothing to tell them apart. `validity` reads the state silently.
+   */
   private _onInvalid = () => {
     this.hasInteracted = true;
     this.requestUpdate();
@@ -563,11 +579,12 @@ export class Combobox extends LuxenFormAssociatedElement {
     if (!item.disabled) this._setValue(item.value, item.label);
   }
 
-  /** Enter: the active option, else the text as it stands. */
+  /** Enter: the active option, else the text as it stands. Untouched text has nothing to commit: just close. */
   private _commitActiveOrText() {
     const active = this._filtered[this._nav.activeIndex];
     if (active) this._commit(active);
-    else this._commitText();
+    else if (this._edited) this._commitText();
+    else this.hide();
   }
 
   /**
@@ -588,16 +605,17 @@ export class Combobox extends LuxenFormAssociatedElement {
    * Commit the text the user edited. Shared by Enter and blur, so both resolve
    * the same text to the same value: emptied, it clears the value; with
    * `allow-custom`, it selects the option it names, else becomes the value.
-   * The text of a disabled option commits nothing.
+   * The text of a disabled option commits nothing. Returns whether the text was
+   * dealt with, and the list asked to close.
    */
-  private _commitText() {
-    if (!this._edited) return;
+  private _commitText(): boolean {
+    if (!this._edited) return false;
     const text = this._inputEl?.value.trim() ?? '';
     if (!text) {
       this._setValue('');
-      return;
+      return true;
     }
-    if (!this.allowCustom) return;
+    if (!this.allowCustom) return false;
     const match = this._optionForText(text);
     if (match?.disabled) {
       this.hide();
@@ -605,6 +623,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     } else if (match) this._commit(match);
     else if (text === this.value) this._setValue(text, this._labelForValue(text));
     else this._setValue(text);
+    return true;
   }
 
   private _clear() {
@@ -671,7 +690,8 @@ export class Combobox extends LuxenFormAssociatedElement {
       // Like a native select: Alt+Down opens the list, Alt+Up closes it.
       e.preventDefault();
       if (e.key === 'ArrowDown') this.show();
-      else this.hide();
+      // Closing puts the value's label back: keep the typed text first, as leaving the field does.
+      else if (this._open && !this._commitText()) this.hide();
       return;
     }
     if (!this._open) {

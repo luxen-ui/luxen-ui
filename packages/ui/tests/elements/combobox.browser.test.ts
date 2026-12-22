@@ -899,6 +899,60 @@ describe('The list and its state stay in step', () => {
   });
 });
 
+describe('Closing and filtering keep what the user was doing', () => {
+  const CUSTOM_VALUE = FIXTURE.replace('<l-combobox', '<l-combobox allow-custom value="Narnia"');
+
+  it('closes the list with Enter when the text was not touched', async () => {
+    const el = await mount(CUSTOM_VALUE);
+    await userEvent.click(combobox());
+    await settle(el);
+    expect(isExpanded()).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    expect(el.value).toBe('Narnia');
+  });
+
+  it('keeps the typed custom text when Alt+ArrowUp closes the list', async () => {
+    const el = await mount(CUSTOM_VALUE);
+    const seen = changesOf(el);
+    await userEvent.fill(combobox(), 'Atlantis');
+    await settle(el);
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    expect(displayed(el)).toBe('Atlantis');
+    expect(seen).toEqual(['Atlantis']);
+  });
+
+  it('puts the selection back when Alt+ArrowUp closes on text that names nothing', async () => {
+    const el = await mount(WITH_VALUE);
+    await userEvent.fill(combobox(), 'Atlantis');
+    await settle(el);
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await settle(el);
+    expect(isExpanded()).toBe(false);
+    expect(displayed(el)).toBe('France');
+  });
+
+  it('keeps the active option when the page passes an equivalent filter again', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await settle(el);
+    expect(active()).toEqual(['France']);
+    el.filter = () => true;
+    await settle(el);
+    expect(active()).toEqual(['France']);
+    el.filter = (item) => item.value !== 'us';
+    await settle(el);
+    expect(active()).toEqual(['France']);
+    el.filter = (item) => item.value === 'de';
+    await settle(el);
+    expect(active()).toEqual([]);
+  });
+});
+
 describe('Inside a dialog, Escape is used by the field first', () => {
   it('clears the field without closing the dialog', async () => {
     host = document.createElement('div');

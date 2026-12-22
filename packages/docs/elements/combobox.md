@@ -45,7 +45,7 @@ onMounted(async () => {
       server.loading = false
     }, 800)
   }
-  server?.addEventListener('show', () => search(''), { once: true })
+  server?.addEventListener('show', () => search(''))
   server?.addEventListener('input', (event) => search(event.value))
 })
 </script>
@@ -227,7 +227,7 @@ combobox.filter = (item, query) =>
 
 ### Server search
 
-Add `no-filter` to show the options as the server returns them, and set `loading` during each request.
+Add `no-filter` to show the options as the server returns them, and set `loading` during each request. Search when the list opens (`show`) as well as when the text changes (`input`), or it opens on the results of the previous search.
 
 <ComponentWrapper :html="comboboxServer" />
 
@@ -239,7 +239,7 @@ Add `no-filter` to show the options as the server returns them, and set `loading
 const combobox = document.querySelector('l-combobox');
 let latest;
 
-combobox.addEventListener('input', async ({ value }) => {
+async function search(value) {
   latest = value;
   combobox.loading = true;
   const url = `/api/customers?search=${encodeURIComponent(value)}`;
@@ -250,7 +250,10 @@ combobox.addEventListener('input', async ({ value }) => {
     .querySelector('datalist')
     .replaceChildren(...customers.map(({ id, name }) => new Option(name, id)));
   combobox.loading = false;
-});
+}
+
+combobox.addEventListener('show', () => search(''));
+combobox.addEventListener('input', ({ value }) => search(value));
 ```
 
 :::
@@ -289,7 +292,7 @@ option.label = 'Français';
 
 ### Required field in a form
 
-An empty field shows its error when the user leaves it or submits the form.
+An empty field shows its error when the user leaves it or submits the form. `checkValidity()` shows it too: read `validity.valid` to test the field without showing anything.
 
 <ComponentWrapper :html="comboboxForm" />
 
@@ -355,7 +358,7 @@ A `<label for>`, or the one `<l-form-field>` links, names the `<l-combobox>` ele
 <KeyboardTable :data="[
   { Key: 'ArrowDown', Description: 'Opens the list and makes the first option active, or the selected one if there is one; then moves to the next option (wraps, skips disabled options)' },
   { Key: 'ArrowUp', Description: 'Opens the list and makes the last option active, or the selected one if there is one; then moves to the previous option (wraps, skips disabled options)' },
-  { Key: 'Alt + ArrowDown / Alt + ArrowUp', Description: 'Opens the list without moving in it / closes it' },
+  { Key: 'Alt + ArrowDown / Alt + ArrowUp', Description: 'Opens the list without moving in it / closes it, treating the typed text as when leaving the field' },
   { Key: 'Any printable character', Description: 'Types in the input, opens the list and filters it' },
   { Key: 'Enter', Description: 'Selects the active option and closes the list. With no active option: clears the value if the text was emptied, or with `allow-custom` keeps the typed text as the value' },
   { Key: 'Escape', Description: 'Closes the list and puts the selected value’s text back. When the list is already closed, clears the field; on an empty field, left to the page (an enclosing dialog closes)' },
