@@ -4,6 +4,7 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
+import { behindModal, fromEditable, matchesShortcut, typesText } from '../../shared/shortcut.js';
 import { tagName } from '../../registry.js';
 import {
   levelItems,
@@ -27,6 +28,22 @@ export type { Placement };
 
 /** Keys that decide nothing on their own — pressing one must not drop a pending hover. */
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta']);
+
+/** The menus shown now: an open menu goes before a closed one that has the same `shortcut`. */
+const shownMenus = new Set<Dropdown>();
+
+/** Keys the menu uses itself: without a modifier, an item's `shortcut` cannot take them while focus is on an item. */
+const MENU_KEYS = new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'Enter',
+  'Escape',
+  'Tab',
+]);
 
 /** `<input>` types that do nothing with the vertical arrow keys. */
 const ARROWLESS_INPUT_TYPES = new Set([
@@ -413,6 +430,7 @@ export class Dropdown extends LuxenElement {
   override connectedCallback() {
     super.connectedCallback();
     this.addEventListener('items-change', this._onMenuSlotChange);
+    window.addEventListener('keydown', this._onWindowKeyDown);
     // Opened while it was out of the page, where a popover cannot show.
     if (this.hasUpdated && this.open) this.requestUpdate('open', false);
   }
@@ -422,7 +440,9 @@ export class Dropdown extends LuxenElement {
     this._cancelHoverIntent({ forget: true });
     this._cancelLongPress();
     this._listenForDismiss(false);
+    window.removeEventListener('keydown', this._onWindowKeyDown);
     this._clearTypeahead();
+    shownMenus.delete(this);
     if (!this._shown) return;
     // The browser closes a popover that leaves the page, with no event: start
     // closed again if the element comes back (a sorted list, a kept-alive view).
@@ -480,6 +500,7 @@ export class Dropdown extends LuxenElement {
     if (!panel) return;
     const run = ++this._run;
     this._shown = true;
+    shownMenus.add(this);
     const posOpts = {
       placement: this.placement,
       // A point opens the panel with its corner on it, the way a context menu does.
@@ -519,6 +540,7 @@ export class Dropdown extends LuxenElement {
     if (!panel) return;
     const run = ++this._run;
     this._shown = false;
+    shownMenus.delete(this);
     this._active = null;
     this._clearTypeahead();
     this._listenForDismiss(false);
@@ -734,6 +756,54 @@ export class Dropdown extends LuxenElement {
       this._findItem(`${this._typeaheadBuffer} `, 'current') !== undefined
     );
   }
+
+  // --- Shortcuts ---
+
+  /** The item whose `shortcut` is pressed, unless the item or one of its parent items can't be used. */
+  private _shortcutItem(e: KeyboardEvent): DropdownItem | undefined {
+    if (e.defaultPrevented || e.isComposing || e.repeat || this.disabled) return undefined;
+    const group = `${tagName('dropdown-group')}[hidden]`;
+    const usable = (item: DropdownItem | null): boolean =>
+      !item ||
+      (!item.disabled && !item.hidden && !item.closest(group) && usable(parentItemOf(item)));
+    const onItem = this._shown && this._itemFromEvent(e) !== null;
+    return this._getAllItemsDeep().find(
+      (item) =>
+        item._shortcutCombinations?.some(
+          (combo) =>
+            matchesShortcut(e, combo) &&
+            // A key that types text is left to the field that has focus, and in
+            // the menu to the typeahead.
+            !(
+              typesText(combo) &&
+              (fromEditable(e) || (onItem && (combo.key.length === 1 || MENU_KEYS.has(combo.key))))
+            ),
+        ) && usable(item),
+    );
+  }
+
+  private _runShortcut(e: KeyboardEvent): boolean {
+    const item = this._shortcutItem(e);
+    if (!item) return false;
+    e.preventDefault();
+    this._selectItem(item);
+    return true;
+  }
+
+  /**
+   * An item's `shortcut` selects it from anywhere on the page, but not from a
+   * modal dialog the menu is not in. The first menu to take a key prevents its
+   * default, and the others then leave it alone.
+   */
+  private _onWindowKeyDown = (e: KeyboardEvent) => {
+    // A menu opened at a point acts on what was under it: closed, on nothing.
+    if (!this._shown && (this.trigger === 'contextmenu' || !this._triggerEl)) return;
+    if (behindModal(e, this)) return;
+    if (!this._shown) {
+      for (const menu of shownMenus) if (menu._shortcutItem(e) && !behindModal(e, menu)) return;
+    }
+    this._runShortcut(e);
+  };
 
   // --- Event handlers ---
 
@@ -991,6 +1061,8 @@ export class Dropdown extends LuxenElement {
 
   private _onPanelKeyDown = (e: KeyboardEvent) => {
     if (!MODIFIER_KEYS.has(e.key)) this._cancelHoverIntent();
+    // Before the keys of the menu: Ctrl+ArrowDown may be a shortcut.
+    if (this._runShortcut(e)) return;
     if (e.key === 'Tab') this._noteTab();
     // Focus is on a control of the `header` or `footer` slot (a link, a
     // button, a field): the menu keys are not ours there. Enter and Space must
@@ -1086,6 +1158,8 @@ export class Dropdown extends LuxenElement {
         break;
       default:
         if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+          // Taken: it runs no one-letter shortcut of the page.
+          e.preventDefault();
           this._handleTypeahead(e.key);
         }
     }

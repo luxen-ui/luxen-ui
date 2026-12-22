@@ -6,7 +6,7 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { normalize } from '../../shared/highlight.js';
-import { fromEditable, matchesShortcut, typesText } from '../../shared/shortcut.js';
+import { behindModal, fromEditable, matchesShortcut, typesText } from '../../shared/shortcut.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import hostStyles from '../../shared/styles/host.styles.js';
@@ -41,25 +41,6 @@ function nearestEnabled(rows: CommandItem[], from: number): number {
   if (next >= 0) return next;
   for (let i = from; i >= 0; i--) if (!rows[i].disabled) return i;
   return -1;
-}
-
-/**
- * Whether a key was pressed in a modal dialog that `el` is not in: the page
- * behind it is inert, so nothing there may run. Walks the flat tree, as the
- * `<dialog>` of an `l-dialog` sits in its shadow root, around the slot.
- */
-function behindModal(e: KeyboardEvent, el: Element): boolean {
-  // Dialogs only: `:modal` also matches a fullscreen element, which makes nothing inert.
-  const modal = e.composedPath().find((n) => n instanceof HTMLDialogElement && n.matches(':modal'));
-  if (!modal) return false;
-  let node: Node | null = el;
-  while (node && node !== modal) {
-    node =
-      (node instanceof Element && node.assignedSlot) ||
-      node.parentNode ||
-      (node instanceof ShadowRoot ? node.host : null);
-  }
-  return node === null;
 }
 
 interface CommandEventMap {

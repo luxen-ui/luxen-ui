@@ -118,6 +118,13 @@
   min-inline-size: 0;
 }
 
+/* The keys of `shortcut`: an l-kbd, drawn by kbd.styles (the page's
+   `luxen-ui/css/kbd` does not reach into this shadow root). */
+.shortcut {
+  flex: none;
+  margin-inline-start: 0.5rem;
+}
+
 /* A color set on a parent item is for its row, not for the items it opens. */
 .submenu {
   --color: initial;

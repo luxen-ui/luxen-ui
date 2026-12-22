@@ -25,9 +25,9 @@ export default defineA11yFixture({
         <l-dropdown style="--show-duration: 0; --hide-duration: 0">
           <button slot="trigger">Menu</button>
           <l-dropdown-group label="Fruit">
-            <l-dropdown-item>Apple</l-dropdown-item>
+            <l-dropdown-item shortcut="Mod+E">Apple</l-dropdown-item>
             <l-dropdown-item>Banana</l-dropdown-item>
-            <l-dropdown-item disabled>Cherry</l-dropdown-item>
+            <l-dropdown-item disabled shortcut="Mod+Shift+D">Cherry</l-dropdown-item>
           </l-dropdown-group>
           <l-dropdown-item type="checkbox">Notifications</l-dropdown-item>
           <l-divider></l-divider>

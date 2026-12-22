@@ -209,3 +209,22 @@ export function fromEditable(event: Event): boolean {
   }
   return false;
 }
+
+/**
+ * Whether a key was pressed in a modal dialog that `el` is not in: the page
+ * behind it is inert, so nothing there may run. Walks the flat tree, as the
+ * `<dialog>` of an `l-dialog` sits in its shadow root, around the slot.
+ */
+export function behindModal(e: KeyboardEvent, el: Element): boolean {
+  // Dialogs only: `:modal` also matches a fullscreen element, which makes nothing inert.
+  const modal = e.composedPath().find((n) => n instanceof HTMLDialogElement && n.matches(':modal'));
+  if (!modal) return false;
+  let node: Node | null = el;
+  while (node && node !== modal) {
+    node =
+      (node instanceof Element && node.assignedSlot) ||
+      node.parentNode ||
+      (node instanceof ShadowRoot ? node.host : null);
+  }
+  return node === null;
+}
