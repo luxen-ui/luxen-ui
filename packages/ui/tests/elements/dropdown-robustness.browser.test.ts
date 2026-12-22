@@ -163,6 +163,37 @@ describe('Going from the mouse to the keyboard', () => {
   });
 });
 
+describe('A pointer resting where the menu opens', () => {
+  /** Longer than the 100ms after which a hovered row takes focus. */
+  const hoverDelay = () => new Promise((r) => setTimeout(r, 250));
+
+  /** Leaves the pointer where the row will be, with the menu closed. */
+  async function restOn(name: string) {
+    el().show();
+    await settle();
+    await userEvent.hover(row(name));
+    await hoverDelay();
+    el().open = false;
+    await settle();
+  }
+
+  it('leaves focus on the first item of a menu opened from the keyboard (WCAG 2.4.3 / RGAA 12.8)', async () => {
+    await mount(FIXTURE);
+    await restOn('New folder');
+    await openByKey();
+    await hoverDelay();
+    expect(focused()).toBe('copy');
+  });
+
+  it('hovers the row again once it moves', async () => {
+    await mount(SUBMENU_FIXTURE);
+    await restOn('Rename');
+    await openByClick();
+    await userEvent.hover(page.getByRole('menuitem', { name: 'Move to' }));
+    await expect.poll(() => item('move').submenuOpen).toBe(true);
+  });
+});
+
 describe('Handling a selection', () => {
   it('focus moved by a select listener stays there', async () => {
     await mount(FIXTURE);
