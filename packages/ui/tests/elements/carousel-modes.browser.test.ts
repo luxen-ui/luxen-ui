@@ -117,7 +117,7 @@ describe('A carousel with a scrollbar', () => {
   it('follows the visitor who scrolls it', async () => {
     const el = await mount('with-scrollbar with-dots');
     const moves: number[] = [];
-    el.addEventListener('slide-change', (event) => moves.push(event.snap));
+    el.addEventListener('slide-change', (event) => moves.push(event.index));
     viewport(el).scrollTo({ left: 600, behavior: 'instant' });
 
     await waitUntil(() => moves.length > 0);

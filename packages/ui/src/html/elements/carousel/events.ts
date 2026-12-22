@@ -1,10 +1,13 @@
 /** Fired when the carousel moves to another snap. */
 export class SlideChangeEvent extends Event {
-  /** The snap, counted from 0. */
-  readonly snap: number;
-  constructor(snap: number) {
+  /**
+   * The snap reached, counted from 0. It is the slide's own index, unless the
+   * slides move in groups (`slides-to-scroll`): it then counts the groups.
+   */
+  readonly index: number;
+  constructor(index: number) {
     super('slide-change', { bubbles: false, composed: false, cancelable: false });
-    this.snap = snap;
+    this.index = index;
   }
 }
 

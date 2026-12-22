@@ -117,7 +117,7 @@ export type CarouselScrollButtonsPosition = 'inside' | 'outside';
  * @cssproperty --dot-edge-scale - Scale of the dots at the ends of a `max-visible-dots` row, which tell that more follow (default `0.5`).
  * @cssproperty --scrollbar-color - Colors of the scrollbar with `with-scrollbar`: the thumb, then the track.
  *
- * @event slide-change - Fired when the carousel moves to another snap. Not cancelable. Properties: `snap: number`, counted from 0.
+ * @event slide-change - Fired when the carousel moves to another snap. Not cancelable. Properties: `index: number`, the snap reached, counted from 0: the slide's index, or the group's when `slides-to-scroll` moves several at once.
  * @event slides-in-view - Fired when the set of slides in view changes. Not cancelable. Properties: `indexes: number[]`.
  * @event fullscreen-request - Fired when the visitor presses the fullscreen button: the page opens the larger view. Not cancelable.
  *
