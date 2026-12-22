@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/dialog/index.js';
+import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/popover/index.js';
 import type { Popover } from '../../src/html/elements/popover/popover.js';
 import { deepActiveElement } from './support/a11y.js';
@@ -430,6 +431,63 @@ describe('A panel opened by hover, in use', () => {
   });
 });
 
+describe('An overlay inside the panel', () => {
+  it.for(['click', 'hover focus'])(
+    'keeps the panel open around a modal dialog, with `%s`',
+    async (trigger: string) => {
+      await mount(
+        withTrigger(
+          trigger,
+          `<button id="edit">Edit</button>
+           <l-dialog id="dialog" title="Edit"><input id="field" aria-label="Field" /></l-dialog>`,
+        ),
+      );
+      const dialog = host.querySelector<HTMLElement & { open: boolean }>('#dialog')!;
+      anchor('edit').addEventListener('click', () => (dialog.open = true));
+      await userEvent.click(anchor('trigger'));
+      await waitUntil(isOpen);
+      await userEvent.click(anchor('edit'));
+      await waitUntil(() => deepActiveElement() === anchor('field'));
+      await settle();
+      expect(isOpen()).toBe(true);
+      expect(anchor('field').checkVisibility()).toBe(true);
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !dialog.open);
+      expect(dialog.open).toBe(false);
+      expect(isOpen()).toBe(true);
+    },
+  );
+
+  it('leaves Escape to a picker whose panel is two shadow roots down', async () => {
+    await mount(withTrigger('hover focus', '<l-period-picker id="picker"></l-period-picker>'));
+    await userEvent.click(anchor('trigger'));
+    await waitUntil(isOpen);
+    const inner = () => anchor('picker').shadowRoot!.querySelector<Popover>('.popover')!;
+    await userEvent.click(anchor('picker').shadowRoot!.querySelector('#trigger'));
+    await waitUntil(() => inner().open);
+
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => !inner().open);
+    expect(inner().open).toBe(false);
+    expect(isOpen()).toBe(true);
+  });
+
+  it('stays when a component inside it opens a popover of its own', async () => {
+    await mount(withTrigger('hover', '<div id="component"></div>'));
+    const root = anchor('component').attachShadow({ mode: 'open' });
+    root.innerHTML = `<button id="more">More</button>
+      <l-popover for="more" trigger="hover" ${NO_ANIMATION}>Deep</l-popover>`;
+    await userEvent.hover(anchor('trigger'));
+    await waitUntil(isOpen);
+    await userEvent.hover(root.querySelector('#more'));
+    await waitUntil(() => root.querySelector<Popover>('l-popover')!.open);
+    await settle();
+    expect(root.querySelector<Popover>('l-popover')!.open).toBe(true);
+    expect(isOpen()).toBe(true);
+  });
+});
+
 describe('A trigger that changes', () => {
   it('works when it is rendered after the popover', async () => {
     await mount(`<div id="slot"></div><l-popover id="panel" for="trigger">Detail</l-popover>`);
@@ -560,6 +618,23 @@ describe('Events', () => {
     await settle();
     expect(isOpen()).toBe(false);
     expect(nativePanel().matches(':popover-open')).toBe(false);
+  });
+
+  it('leaves focus in the field when `hide` is cancelled after Escape', async () => {
+    await mount(FORM);
+    await openByClick();
+    await userEvent.click(anchor('name'));
+    let asked = 0;
+    panel('panel').addEventListener('hide', (e) => {
+      asked++;
+      e.preventDefault();
+    });
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => asked === 1);
+    await settle();
+    expect(asked).toBe(1);
+    expect(isOpen()).toBe(true);
+    expect(deepActiveElement()).toBe(anchor('name'));
   });
 
   it.for(['trigger', 'before'])(

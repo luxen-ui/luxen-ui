@@ -24,7 +24,14 @@ const CONTROL =
   'button, summary, a[href], [role="button"], [role="link"], [role="combobox"], [role="tab"], [role="menuitem"]';
 
 /** An open overlay inside the panel. A tooltip is not one: it goes with the pointer. */
-const OPEN_OVERLAY = ':popover-open:not([role="tooltip"])';
+const OPEN_OVERLAY = ':is(:popover-open:not([role="tooltip"]), :modal)';
+
+/** Whether `root` holds an open overlay, in the shadow roots inside it too, however deep. */
+function holdsOpenOverlay(root: Element | ShadowRoot): boolean {
+  return [...root.querySelectorAll('*')].some(
+    (el) => el.matches(OPEN_OVERLAY) || (el.shadowRoot !== null && holdsOpenOverlay(el.shadowRoot)),
+  );
+}
 
 /** `from` and what is around it, out of shadow roots and slots. */
 function* around(from: Element | null): Generator<Node> {
@@ -34,6 +41,12 @@ function* around(from: Element | null): Generator<Node> {
     if (node instanceof ShadowRoot) node = node.host;
     else node = (node as Element).assignedSlot ?? node.parentNode;
   }
+}
+
+/** Whether `node` is inside `container`, as displayed. */
+function isWithin(node: Element | null, container: EventTarget | null): boolean {
+  for (const ancestor of around(node)) if (ancestor === container) return true;
+  return false;
 }
 
 /** The modal `<dialog>` that holds `from`. */
@@ -301,7 +314,7 @@ export class Popover extends LuxenElement {
     if (!this.dispatchEvent(new HideEvent())) {
       // The press on the trigger that asked for this also made the browser
       // hide a native panel.
-      if (!panel.matches(':popover-open')) panel.showPopover();
+      this._reopenNative(panel);
       queueMicrotask(() => {
         this.open = true;
       });
@@ -330,6 +343,7 @@ export class Popover extends LuxenElement {
     this._stopSelfDismiss();
     this.ownerDocument.removeEventListener('focusin', this._followModal, true);
     this._openedBy = null;
+    this._focusToRestore = null;
   }
 
   /**
@@ -347,7 +361,7 @@ export class Popover extends LuxenElement {
 
   private _startSelfDismiss() {
     for (const other of selfDismissed) {
-      if (other !== this && !other.contains(this)) other.hide();
+      if (other !== this && !isWithin(this, other)) other.hide();
     }
     selfDismissed.add(this);
     const doc = this.ownerDocument;
@@ -443,9 +457,7 @@ export class Popover extends LuxenElement {
   }
 
   private _hasOpenOverlay() {
-    return [...this.querySelectorAll('*')].some(
-      (el) => el.matches(OPEN_OVERLAY) || el.shadowRoot?.querySelector(OPEN_OVERLAY),
-    );
+    return holdsOpenOverlay(this);
   }
 
   private _hasFocusInside() {
@@ -505,19 +517,34 @@ export class Popover extends LuxenElement {
    */
   private _onBeforeToggle = (e: Event) => {
     if ((e as ToggleEvent).newState !== 'closed') return;
-    if (this._hasFocusInside()) this._focusTrigger();
+    if (!this._hasFocusInside()) return;
+    // Still shown for us: the browser closes the panel, and `hide` comes next.
+    if (this._shown) this._focusToRestore = deepActiveElement();
+    this._focusTrigger();
   };
 
+  /** What had focus in a panel the browser closed, until `hide` is accepted or cancelled. */
+  private _focusToRestore: Element | null = null;
+
+  /** `hide` was cancelled after the browser hid the panel: put it back as it was. */
+  private _reopenNative(panel: HTMLElement) {
+    if (panel.isConnected && !panel.matches(':popover-open')) panel.showPopover();
+    const target = this._focusToRestore;
+    this._focusToRestore = null;
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+  }
+
   /**
-   * A control of the panel opened a modal dialog: close, which not every browser
-   * does for a native panel. The browser will give focus
-   * back to that control, hidden by then with the panel, and lose it: send it
-   * to the trigger instead. Not read from the focus of the panel: Safari does
-   * not focus a button on click.
+   * A control of the panel opened a modal dialog elsewhere in the page: close,
+   * which not every browser does for a native panel. The browser will give
+   * focus back to that control, hidden by then with the panel, and lose it:
+   * send it to the trigger instead. Not read from the focus of the panel:
+   * Safari does not focus a button on click.
    */
   private _followModal = () => {
     const modal = modalAround(deepActiveElement());
-    if (!modal || modal === modalAround(this)) return;
+    // One inside the panel needs it open: hidden, it would still block the page.
+    if (!modal || modal === modalAround(this) || isWithin(modal, this)) return;
     this.hide();
     modal.addEventListener('close', this._onModalClose, { once: true });
   };
@@ -531,7 +558,7 @@ export class Popover extends LuxenElement {
       !active ||
       active === document.body ||
       this._hasFocusInside() ||
-      [...around(active)].includes(e.currentTarget as Node);
+      isWithin(active, e.currentTarget);
     if (lost) this._focusTrigger();
   };
 
@@ -573,7 +600,7 @@ export class Popover extends LuxenElement {
     // Our own close clears `_shown` first; reopened since, there is nothing to do.
     if (!this._shown || panel.matches(':popover-open')) return;
     if (!this.dispatchEvent(new HideEvent())) {
-      if (panel.isConnected) panel.showPopover();
+      this._reopenNative(panel);
       return;
     }
     this._shown = false;
