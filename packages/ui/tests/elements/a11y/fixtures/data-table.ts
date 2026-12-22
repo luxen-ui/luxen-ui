@@ -37,11 +37,17 @@ const FILTERED = [
   { accessorKey: 'stock', header: 'In stock', meta: { align: 'end', filter: 'range' } },
 ];
 
-/** Opens the `index`th overlay matching `selector` in the table: a filter popover or menu. */
+/**
+ * Opens the `index`th overlay matching `selector` in the table: the column manager, a filter
+ * popover or menu. The table renders it, so its durations are set here rather than in the markup:
+ * mid-fade, axe would measure the contrast of half-transparent text.
+ */
 function openOverlay(selector: string, index = 0) {
   return async (host: HTMLElement) => {
     const table = host.querySelector('l-data-table') as Table;
     const overlay = table.shadowRoot!.querySelectorAll(selector)[index] as Table;
+    overlay.style.setProperty('--show-duration', '0');
+    overlay.style.setProperty('--hide-duration', '0');
     overlay.open = true;
     await overlay.updateComplete;
     await new Promise((r) => setTimeout(r, 0));
@@ -88,11 +94,7 @@ export default defineA11yFixture({
       html: HTML,
       setup: async (host) => {
         await setUp({ withColumnManager: true })(host);
-        const table = host.querySelector('l-data-table') as Table;
-        const popover = table.shadowRoot!.querySelector('l-popover') as Table;
-        popover.open = true;
-        await popover.updateComplete;
-        await new Promise((r) => setTimeout(r, 0));
+        await openOverlay('l-popover')(host);
       },
     },
     selectedMultiple: {
