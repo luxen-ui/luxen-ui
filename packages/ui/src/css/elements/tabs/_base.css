@@ -16,25 +16,61 @@
      from the plain light DOM — the element is progressive, so it must look right
      before JS runs and adds the ARIA roles. First child = tablist; its buttons =
      tabs; remaining children = panels. JS only enhances (roles, keyboard, the
-     sliding indicator, and hiding inactive panels). */
+     element behind the sliding indicator, and hiding inactive panels). */
   l-tabs > :first-child {
     --_duration: 150ms;
     --_easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 
     display: flex;
     position: relative;
+    /* Keeps the anchor name below to this tablist. A safety net: only an anchor
+       inside the indicator's containing block can be picked anyway. */
+    anchor-scope: --tabs-selected;
 
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      pointer-events: none;
-      will-change: transform, width;
-      transition:
-        transform var(--_duration) var(--_easing),
-        width var(--_duration) var(--_easing);
-      transform: translateX(var(--_indicator-left, 0));
-      width: var(--_indicator-width, 0);
+    /* Never wrap: scroll sideways, no scrollbar. */
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   Indicator
+   Anchored to the selected tab, it slides when `aria-selected` moves. The
+   tablist's ::before draws it until the script adds the span: Safari drops the
+   transition of an anchored pseudo-element some of the time.
+   https://bugs.webkit.org/show_bug.cgi?id=332060
+   With no selected tab, the fallbacks give an empty box.
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  l-tabs > :first-child::before,
+  l-tabs > :first-child > .l-tabs-indicator {
+    content: '';
+    position: absolute;
+    position-anchor: --tabs-selected;
+    inset-inline: anchor(self-start, 0px) anchor(self-end, 100%);
+    inset-block: anchor(self-start, 0px) anchor(self-end, 100%);
+    pointer-events: none;
+    /* Firefox does not animate anchor() yet: the indicator jumps there.
+       https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
+    transition: inset var(--_duration) var(--_easing);
+  }
+
+  l-tabs > [role='tablist']:first-child::before {
+    content: none;
+  }
+
+  /* No anchor positioning: each variant puts a static mark on the selected tab. */
+  @supports not (anchor-name: --tabs-selected) {
+    l-tabs > :first-child::before,
+    l-tabs > :first-child > .l-tabs-indicator {
+      display: none;
     }
   }
 
@@ -45,6 +81,7 @@
   */
 
   l-tabs > :first-child button {
+    flex: none;
     appearance: none;
     border: none;
     background: none;
@@ -62,6 +99,7 @@
     -webkit-tap-highlight-color: transparent;
 
     &[aria-selected='true'] {
+      anchor-name: --tabs-selected;
       color: var(--l-color-text-primary);
     }
 
@@ -98,6 +136,14 @@
     }
   }
 
+  /* The browser greys a `disabled` button in forced colors, not an
+     `aria-disabled` one. */
+  @media (forced-colors: active) {
+    l-tabs > :first-child button[aria-disabled='true'] {
+      color: GrayText;
+    }
+  }
+
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    Tab panel
@@ -129,12 +175,41 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
-  l-tabs[full-width] > :first-child {
+  l-tabs[full-width]:not([orientation='vertical']) > :first-child {
     width: 100%;
   }
 
-  l-tabs[full-width] > :first-child button {
-    flex: 1;
+  l-tabs[full-width]:not([orientation='vertical']) > :first-child button {
+    flex: 1 0 0;
+    /* At least its label: a row too narrow scrolls instead of clipping it. */
+    min-inline-size: max-content;
     text-align: center;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   Vertical
+   The tabs stacked in a first column, the open panel beside them. The tablist
+   spans two rows, so a tall one never pushes down what follows the panel.
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  l-tabs[orientation='vertical'] {
+    display: grid;
+    grid-template: auto 1fr / auto minmax(0, 1fr);
+
+    & > :first-child {
+      grid-area: 1 / 1 / span 2;
+      flex-direction: column;
+      overflow: visible;
+    }
+
+    & > :not(:first-child) {
+      grid-column: 2;
+    }
+
+    & > :first-child button {
+      text-align: start;
+    }
   }
 }

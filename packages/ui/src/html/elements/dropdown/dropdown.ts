@@ -1307,7 +1307,7 @@ export class Dropdown extends LuxenElement {
 
 // Types `addEventListener('select', …)` as `DropdownSelectEvent` on this element
 // (the global event map can't be augmented for the colliding name `select`).
-// See the Tabs interface in tabs.ts for the full rationale and the gotchas.
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
 export interface Dropdown {
   addEventListener<K extends keyof DropdownEventMap>(
     type: K,

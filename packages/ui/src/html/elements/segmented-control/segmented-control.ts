@@ -369,12 +369,34 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
   };
 }
 
-// Type `addEventListener('change', …)` so listeners receive a `SegmentChangeEvent`
-// (with `.value`/`.index`) instead of a bare `Event`. `change` collides with
-// lib.dom's `GlobalEventHandlersEventMap`, so it can't be augmented globally —
-// the overloads are declaration-merged onto this element's interface instead.
-// The interface MUST come after the class (the CEM analyzer dedups on the first
-// declaration of the name). See `tabs.ts` for the fully-annotated reference.
+// Type `addEventListener('change', …)` on this element so the listener receives
+// a `SegmentChangeEvent` (with `.value`/`.index`) instead of a bare `Event`, with no
+// cast. This is the canonical reference for the pattern used across the library.
+//
+// Why a same-named interface and not a global augmentation: `change` already
+// exists in lib.dom's `GlobalEventHandlersEventMap` (typed `Event`), and TS
+// forbids re-declaring an existing key with a different type — so colliding
+// names (`change`, `select`, `input`, `toggle`) can't be typed globally. Merging
+// a same-named `interface SegmentedControl` into the `class SegmentedControl` adds these overloads to
+// the element's own type only. (Non-colliding names like `show`/`story-change`
+// ARE augmented globally in their event-class module — no per-element block.)
+//
+// In `(type: K, listener: (ev: SegmentedControlEventMap[K]) => void)`, K is pinned to the
+// string literal you pass, and `SegmentedControlEventMap[K]` indexes the event type from it
+// (`'change'` → `SegmentChangeEvent`). `this: SegmentedControl` is a fake parameter that types
+// `this` inside a non-arrow listener; it emits no runtime code.
+//
+// Three load-bearing details:
+//   1. The `(type: string, …)` fallback overloads are REQUIRED: declaring our
+//      own `addEventListener` hides ALL inherited `HTMLElement` overloads, so
+//      without them `addEventListener('click', …)` would stop compiling. The
+//      typed overload comes first so `'change'` resolves before the fallback.
+//   2. This interface sits AFTER the class: the CEM analyzer dedups on the first
+//      declaration of the name, so an interface before the class would shadow it
+//      and the manifest would extract nothing for this element.
+//   3. The merge is flagged by `no-unsafe-declaration-merging` (disabled on the
+//      class above) — safe here because we merge only method overloads, never
+//      uninitialized properties.
 export interface SegmentedControl {
   addEventListener<K extends keyof SegmentedControlEventMap>(
     type: K,

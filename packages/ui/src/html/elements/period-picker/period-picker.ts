@@ -1469,7 +1469,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
 // Types `addEventListener('change', …)` as `PeriodChangeEvent` on this element
 // (the global event map can't be augmented for the colliding name `change`).
-// See the Tabs interface in tabs.ts for the full rationale and the gotchas.
+// See the SegmentedControl interface in segmented-control.ts for the full rationale and the gotchas.
 export interface PeriodPicker {
   addEventListener<K extends keyof PeriodPickerEventMap>(
     type: K,

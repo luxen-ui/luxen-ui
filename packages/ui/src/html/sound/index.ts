@@ -137,6 +137,7 @@ const WATCHED_EVENTS = [
   'confirm',
   'remove',
   'change',
+  'tab-change',
 ] as const;
 
 /** What a visitor does. A sound must answer one of these, recently. */
@@ -339,6 +340,9 @@ function soundForEvent(event: Event, target: Element): SoundName | null {
     case 'change':
       if (isPicker(target)) return 'select';
       return target.matches(DISCRETE) || luxen ? 'toggle' : null;
+
+    case 'tab-change':
+      return luxen ? 'toggle' : null;
 
     default:
       return null;

@@ -265,7 +265,7 @@ export class Tag extends LuxenElement {
 // `GlobalEventHandlersEventMap`, so it can't be augmented globally — the
 // overloads are declaration-merged onto this element's interface instead. The
 // interface MUST come after the class (the CEM analyzer dedups on the first
-// declaration of the name). See `tabs.ts` for the fully-annotated reference.
+// declaration of the name). See `segmented-control.ts` for the fully-annotated reference.
 export interface Tag {
   addEventListener<K extends keyof TagEventMap>(
     type: K,
