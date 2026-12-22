@@ -1,9 +1,13 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/file-input/index.js';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/translations/fr.js';
-import type { FileInput } from '../../src/html/elements/file-input/index.js';
+import {
+  type FileInput,
+  fileMatchesAccept,
+  formatFileSize,
+} from '../../src/html/elements/file-input/index.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
 
@@ -39,6 +43,9 @@ const el = () => host.querySelector<FileInput>('l-file-input')!;
 const input = () => el().querySelector<HTMLInputElement>('input')!;
 const names = () => [...input().files!].map((file) => file.name);
 const rows = () => [...el().querySelectorAll<HTMLLIElement>('.l-file-input-item')];
+const note = () => el().querySelector('.l-file-input-note')?.textContent;
+const status = () =>
+  el().querySelector('[aria-live="polite"]')!.textContent.replace(/\s+/g, ' ').trim();
 const zone = () => el().querySelector<HTMLElement>('.l-file-input-zone')!;
 
 function makeFile(name: string, type: string, size = 1200): File {
@@ -92,6 +99,50 @@ describe('l-file-input upgrades a native file input', () => {
   it('words the instruction in the plural with `multiple`', async () => {
     await mount(MULTIPLE);
     expect(zone().textContent).toContain('Drop files here or click to browse');
+  });
+});
+
+describe('l-file-input keeps the input in place', () => {
+  it('when the script runs before the markup is parsed', async () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    const frame = document.createElement('iframe');
+    host.append(frame);
+    const src = new URL('../../src/html/elements/file-input/index.ts', import.meta.url).href;
+    const doc = frame.contentDocument!;
+    // Written in pieces, the page is parsed the way it comes off the network.
+    doc.open();
+    doc.write(`<!doctype html><script type="module" async src="${src}"></script><form>`);
+    await expect
+      .poll(() => !!frame.contentWindow!.customElements.get('l-file-input'), { timeout: 10_000 })
+      .toBe(true);
+    doc.write('<l-file-input><input type="file" name="plan" aria-label="Floor plan" />');
+    await new Promise((r) => setTimeout(r, 20));
+    doc.write('<div class="l-file-input-zone">Choose a plan</div></l-file-input></form>');
+    doc.close();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(doc.querySelectorAll('input[name="plan"]')).toHaveLength(1);
+    const zones = doc.querySelectorAll('.l-file-input-zone');
+    expect([...zones].map((node) => node.textContent)).toEqual(['Choose a plan']);
+  });
+
+  it('when a framework adds it later, then replaces it', async () => {
+    await mount('<l-file-input></l-file-input>');
+    const add = () => {
+      const node = document.createElement('input');
+      node.type = 'file';
+      return node;
+    };
+    el().append(add());
+    await settle();
+    await drop([PLAN]);
+    expect(names()).toEqual(['floor-plan.png']);
+    input().replaceWith(add());
+    await settle();
+    expect(rows()).toHaveLength(0);
+    await drop([PHOTO]);
+    expect(names()).toEqual(['lobby.jpg']);
+    expect(rows()).toHaveLength(1);
   });
 });
 
@@ -162,6 +213,25 @@ describe('A user drops files on the zone', () => {
     expect(el().matches(':state(dragover)')).toBe(true);
     drag('dragleave', [PLAN]);
     expect(el().matches(':state(dragover)')).toBe(false);
+  });
+
+  it('forgets a drag interrupted by a move in the page', async () => {
+    await mount(SINGLE);
+    drag('dragenter', [PLAN]);
+    host.append(el());
+    drag('dragenter', [PLAN]);
+    drag('dragleave', [PLAN]);
+    expect(el().matches(':state(dragover)')).toBe(false);
+  });
+
+  it('says that only one file was kept without `multiple`', async () => {
+    await mount(SINGLE);
+    await drop([PHOTO, PLAN]);
+    await expect.poll(note).toBe('Only one file can be chosen: lobby.jpg was kept');
+    // The note goes with the next change.
+    input().value = '';
+    await settle();
+    expect(note()).toBeUndefined();
   });
 
   it('ignores a drop on a disabled input, without letting the browser open the file', async () => {
@@ -252,6 +322,35 @@ describe('A user drops a folder', () => {
     expect(rows()[0].hasAttribute('data-invalid')).toBe(true);
   });
 
+  it('keeps files of two subfolders that look the same', async () => {
+    await mount(MULTIPLE);
+    const front = () => fileEntry(makeFile('front.jpg', 'image/jpeg'));
+    await dropEntries([
+      folderEntry('products', [folderEntry('chair', [front()]), folderEntry('desk', [front()])]),
+    ]);
+    await expect.poll(names).toEqual(['front.jpg', 'front.jpg']);
+  });
+
+  it('skips a file it cannot read, and keeps the others', async () => {
+    await mount(MULTIPLE);
+    const locked = {
+      ...fileEntry(PHOTO),
+      file: (_: unknown, reject: (error: Error) => void) => reject(new Error('locked')),
+    } as unknown as Entry;
+    await dropEntries([folderEntry('site', [locked, fileEntry(PLAN)])]);
+    await expect.poll(names).toEqual(['floor-plan.png']);
+  });
+
+  it('says why a folder adds nothing', async () => {
+    await mount(MULTIPLE);
+    await dropEntries([folderEntry('docs', [fileEntry(NOTES)])]);
+    await expect.poll(note).toBe('No accepted file in this folder');
+    host.remove();
+    await mount(SINGLE);
+    await dropEntries([LOBBY]);
+    await expect.poll(note).toBe('Folders are not accepted here');
+  });
+
   it('ignores the folder without `multiple`, and takes the file dropped beside it', async () => {
     await mount(SINGLE);
     const seen = record('change');
@@ -284,7 +383,7 @@ describe('An author writes the zone', () => {
     await mount(AUTHORED);
     await drop([PLAN]);
     expect(names()).toEqual(['floor-plan.png']);
-    expect(zone().nextElementSibling?.matches('.l-file-input-list')).toBe(true);
+    expect(el().querySelector('.l-file-input-zone ~ .l-file-input-list')).not.toBeNull();
   });
 
   it('still draws none once moved elsewhere in the page', async () => {
@@ -333,6 +432,20 @@ describe('A user removes a file', () => {
     await settle();
     expect(rows()).toHaveLength(0);
   });
+
+  it('empties the list when a form added later resets', async () => {
+    await mount(SINGLE);
+    input().setAttribute('form', 'late-form');
+    host.insertAdjacentHTML(
+      'beforeend',
+      '<form id="late-form"><button type="reset">Reset</button></form>',
+    );
+    await drop([PLAN]);
+    await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+    await settle();
+    await settle();
+    expect(rows()).toHaveLength(0);
+  });
 });
 
 describe('l-file-input validates what the picker cannot', () => {
@@ -354,6 +467,50 @@ describe('l-file-input validates what the picker cannot', () => {
       </l-file-input>`);
     await drop([makeFile('lease.PDF', ''), PHOTO, NOTES]);
     expect(rows().map((row) => row.hasAttribute('data-invalid'))).toEqual([false, false, true]);
+  });
+
+  it('takes a file whose type the system does not know, or names otherwise', () => {
+    expect(fileMatchesAccept(PLAN, '*/*')).toBe(true);
+    expect(fileMatchesAccept(makeFile('lobby.heic', ''), 'image/*')).toBe(true);
+    expect(fileMatchesAccept(makeFile('p.csv', 'application/vnd.ms-excel'), 'text/csv')).toBe(true);
+    expect(fileMatchesAccept(makeFile('p.xls', 'application/vnd.ms-excel'), 'text/csv')).toBe(
+      false,
+    );
+    expect(fileMatchesAccept(makeFile('lobby.heic', ''), '.png')).toBe(false);
+  });
+
+  it('keeps the error the page sets, beside its own', async () => {
+    await mount(MULTIPLE);
+    input().addEventListener('change', () =>
+      input().setCustomValidity(input().files!.length > 1 ? 'One photo at most' : ''),
+    );
+    await drop([PLAN, PHOTO]);
+    expect(input().validationMessage).toBe('One photo at most');
+    await userEvent.click(page.getByRole('button', { name: 'Remove floor-plan.png' }));
+    await settle();
+    expect(input().validity.valid).toBe(true);
+    // The page clears its error: the element's own stays.
+    await userEvent.click(page.getByRole('button', { name: 'Remove lobby.jpg' }));
+    await drop([NOTES]);
+    expect(input().validationMessage).toBe('notes.txt: File type not accepted');
+  });
+
+  it('shows a file just over the limit as larger than it', async () => {
+    await mount(`
+      <l-file-input max-size="1MB"><input type="file" aria-label="Plan" /></l-file-input>`);
+    await drop([makeFile('plan.png', 'image/png', 1_000_001)]);
+    expect(rows()[0].querySelector('.l-file-input-size')!.textContent).toBe('1.1 MB');
+    expect(formatFileSize(999_950, 'en')).toBe('1 MB');
+    expect(formatFileSize(999_949, 'en')).toBe('999.9 kB');
+  });
+
+  it('warns about a `max-size` it cannot read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await mount(
+      '<l-file-input max-size="5 Mo"><input type="file" aria-label="Plan" /></l-file-input>',
+    );
+    expect(warn.mock.calls.flat().join(' ')).toContain('max-size="5 Mo"');
+    warn.mockRestore();
   });
 
   it('flags a file larger than `max-size`', async () => {
@@ -441,6 +598,17 @@ describe('Accessibility', () => {
       expect(page.getByRole('button', { name: 'Remove lobby.jpg' }).elements()).toHaveLength(1);
     });
 
+    it('describes the remove button of a refused file with the reason (WCAG 3.3.1 / RGAA 11.10)', async () => {
+      await mount(MULTIPLE);
+      await drop([PHOTO, NOTES]);
+      const describedBy = (name: string) =>
+        page.getByRole('button', { name }).element().getAttribute('aria-describedby');
+      expect(describedBy('Remove lobby.jpg')).toBeNull();
+      expect(document.getElementById(describedBy('Remove notes.txt'))!.textContent).toBe(
+        'File type not accepted',
+      );
+    });
+
     it('disables the remove buttons with the input', async () => {
       await mount(MULTIPLE);
       await drop([PLAN]);
@@ -449,6 +617,22 @@ describe('Accessibility', () => {
       expect(
         page.getByRole('button', { name: 'Remove floor-plan.png', disabled: true }).elements(),
       ).toHaveLength(1);
+    });
+  });
+
+  describe('Announcements', () => {
+    it('announces added, refused and removed files (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount(MULTIPLE);
+      const region = el().querySelector('[aria-live="polite"]');
+      expect(region).not.toBeNull();
+      expect(status()).toBe('');
+      await userEvent.upload(input(), [PHOTO]);
+      await expect.poll(status).toBe('1 file added');
+      await drop([PLAN, NOTES]);
+      await expect.poll(status).toBe('2 files added, 1 not accepted');
+      await userEvent.click(page.getByRole('button', { name: 'Remove notes.txt' }));
+      await expect.poll(status).toBe('notes.txt removed');
+      expect(el().querySelector('[aria-live="polite"]')).toBe(region);
     });
   });
 
@@ -486,6 +670,27 @@ describe('Accessibility', () => {
       await userEvent.keyboard('{Enter}');
       await settle();
       expect(deepActiveElement()?.getAttribute('aria-label')).toBe('Remove lobby.jpg');
+    });
+
+    it('moves focus to the previous remove button after the last row (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(MULTIPLE);
+      await drop([PLAN, PHOTO]);
+      await tabInto(host);
+      await userEvent.tab();
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      expect(deepActiveElement()?.getAttribute('aria-label')).toBe('Remove floor-plan.png');
+    });
+
+    it('leaves focus where the page moved it on `change`', async () => {
+      await mount(`${MULTIPLE}<button id="undo">Undo</button>`);
+      await drop([PLAN, PHOTO]);
+      const undo = host.querySelector<HTMLElement>('#undo')!;
+      input().addEventListener('change', () => undo.focus());
+      await userEvent.click(page.getByRole('button', { name: 'Remove floor-plan.png' }));
+      await settle();
+      expect(deepActiveElement()).toBe(undo);
     });
 
     it('moves focus back to the input when the last file is removed (WCAG 2.4.3 / RGAA 12.8)', async () => {

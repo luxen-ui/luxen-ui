@@ -64,6 +64,11 @@ export interface LuxenTranslation {
   removeFile?: (name: string) => string;
   fileTypeNotAccepted?: string;
   fileTooLarge?: (maxSize: string) => string;
+  filesAdded?: (count: number, refused: number) => string;
+  fileRemoved?: (name: string) => string;
+  oneFileOnly?: (name: string) => string;
+  foldersNotAccepted?: string;
+  noFileInFolder?: string;
 
   // number-input
   increaseValue: string;
