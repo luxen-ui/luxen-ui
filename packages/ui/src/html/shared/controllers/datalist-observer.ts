@@ -3,9 +3,8 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 /**
  * `<option>` attributes that change what the host displays.
  *
- * Deliberately not `selected`: it seeds the initial value once, in the host's
- * `connectedCallback`, and is read nowhere else — `l-combobox` does not even
- * keep it. Watching it would buy a datalist walk and a render per toggle for no
+ * Deliberately not `selected`: it only seeds the initial value, when the host
+ * reads its options, and is read nowhere else. Watching it would buy a datalist walk and a render per toggle for no
  * visible change, and imply a live binding that does not exist.
  */
 const OPTION_ATTRIBUTES = ['label', 'value', 'disabled'];

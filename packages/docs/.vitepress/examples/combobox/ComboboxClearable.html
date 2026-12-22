@@ -1,14 +1,16 @@
 <div class="w-72">
-  <l-combobox
-    label="Country"
-    value="fr"
-    with-clear
-  >
-    <datalist>
-      <option value="us">United States</option>
-      <option value="fr">France</option>
-      <option value="de">Germany</option>
-      <option value="es">Spain</option>
-    </datalist>
-  </l-combobox>
+  <l-form-field>
+    <label>Project</label>
+    <l-combobox
+      value="onboarding"
+      with-clear
+    >
+      <datalist>
+        <option value="website">Website redesign</option>
+        <option value="onboarding">Customer onboarding</option>
+        <option value="billing">Billing migration</option>
+        <option value="mobile">Mobile app</option>
+      </datalist>
+    </l-combobox>
+  </l-form-field>
 </div>
