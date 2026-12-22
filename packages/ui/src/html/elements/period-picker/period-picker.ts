@@ -231,6 +231,8 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   @state() private accessor _activeEnd: RangeEnd = 'start';
   /** Why the date typed in a field was refused. */
   @state() private accessor _fieldError: { end: RangeEnd; text: string } | null = null;
+  /** The dates refused, as typed: they stay in their fields, out of the draft. */
+  @state() private accessor _refused: Partial<Record<RangeEnd, string>> = {};
   /** The press under way started outside the panel: its release dismisses the panel. */
   private _pressedOutside = false;
   /** Timer that draws the picker again when the day changes. */
@@ -268,7 +270,11 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
    */
   get valueText(): string {
     const lang = this._localize.lang();
-    const text = formatPeriod(this.value, lang);
+    const resolved = this._resolved();
+    // A custom range goes by the days it analyses, once cut to `min` and `max`.
+    const value =
+      resolved?.period.kind === 'range' ? rangeISO(resolved.start, resolved.end) : this.value;
+    const text = formatPeriod(value, lang);
     const pick = this._pick();
     return pick && this.valueFormatter ? this.valueFormatter({ ...pick, text, lang }) : text;
   }
@@ -328,7 +334,8 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     const next = now.toPlainDate().add({ days: 1 }).toZonedDateTime(now.timeZoneId);
     this._midnight = setTimeout(() => {
       this.requestUpdate();
-      this._syncForm();
+      // The page's own message (`setCustomValidity`) outlasts the day.
+      if (!this.validity.customError) this._syncForm();
       this._scheduleMidnight();
     }, next.epochMilliseconds - now.epochMilliseconds);
   }
@@ -598,12 +605,21 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
    * Set the draft and write it in the fields. Lit sets a field only when its
    * bound value changes: a date typed there since would stay.
    */
-  private _setDraft(draft: { start: Day | null; end: Day | null }) {
+  private _setDraft(
+    draft: { start: Day | null; end: Day | null },
+    refused: Partial<Record<RangeEnd, string>> = {},
+  ) {
     this._draft = draft;
+    this._refused = refused;
     this._fieldError = null;
     const [from, to] = this._fields();
-    if (from) from.value = draft.start?.toString() ?? '';
-    if (to) to.value = draft.end?.toString() ?? '';
+    if (from) from.value = this._fieldValue('start');
+    if (to) to.value = this._fieldValue('end');
+  }
+
+  /** What a date field shows: its refused date, else its end of the draft. */
+  private _fieldValue(which: RangeEnd): string {
+    return this._refused[which] ?? this._draft[which]?.toString() ?? '';
   }
 
   private _showYearOf(day: Day) {
@@ -705,10 +721,11 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   /**
    * A completed pick: `change` when it changes the value. The panel closes
-   * in any case, the period picked again included. `focusField: false` leaves
-   * focus where a press or Tab outside the panel puts it.
+   * in any case, the period picked again included. `leaving`: the press or the
+   * Tab outside the panel closes it, and puts focus where it goes. Closed here,
+   * the panel would open again on the click of a press on the field.
    */
-  private _select(period: Period, { focusField = true } = {}) {
+  private _select(period: Period, { leaving = false } = {}) {
     const value = formatValue(period);
     const current = this._period();
     this.hasInteracted = true;
@@ -720,9 +737,10 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       const pick = this._pick();
       if (pick) this.dispatchEvent(new PeriodChangeEvent(pick));
     }
+    if (leaving) return;
     this.hide();
     // Now, not once the panel has faded out: the next key goes to the field.
-    if (focusField) this.focus();
+    this.focus();
   }
 
   /**
@@ -770,7 +788,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
    * The draft range becomes the value. The days the value already covers
    * keep it: `2026-Q4` picked as its own days stays a quarter, a pick all the same.
    */
-  private _apply(start: Day, end: Day, options?: { focusField?: boolean }) {
+  private _apply(start: Day, end: Day, options?: { leaving?: boolean }) {
     const period = this._period();
     this._select(
       period && this._isValue(start, end) ? period : { kind: 'range', start, end },
@@ -782,7 +800,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
   private _applyOnLeave() {
     if (this._view !== 'days' || !this._takeFields()) return;
     const { start, end } = this._draft;
-    if (start && end && !this._isValue(start, end)) this._apply(start, end, { focusField: false });
+    if (start && end && !this._isValue(start, end)) this._apply(start, end, { leaving: true });
   }
 
   /** Whether the Exact dates tab holds dates not applied yet, typed or picked. */
@@ -867,37 +885,45 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
    * Take the typed dates into the draft, in order. A field cleared clears its
    * end; one half typed gets the draft's date back. A start typed past an end
    * left as it was drops that end, as a click does. Returns `false` when a date
-   * is out of `min` and `max`: it stays in its field, with the reason.
+   * is out of `min` and `max`: it stays in its field, with the reason, and the
+   * other date is taken.
    */
   private _takeFields(): boolean {
     const [from, to] = this._fields();
     if (!from || !to) return true;
-    for (const [end, input] of [
-      ['start', from],
-      ['end', to],
-    ] as const) {
-      const { rangeUnderflow, rangeOverflow } = input.validity;
-      if (!rangeUnderflow && !rangeOverflow) continue;
-      const text = this._limitText(rangeUnderflow ? 'rangeUnderflow' : 'rangeOverflow');
-      this._fieldError = { end, text };
-      return false;
-    }
-    const read = (input: HTMLInputElement, kept: Day | null) =>
-      input.validity.badInput ? kept : parseISO(input.value);
+    const refused: Partial<Record<RangeEnd, string>> = {};
+    let error: { end: RangeEnd; text: string } | null = null;
+    const read = (which: RangeEnd, input: HTMLInputElement) => {
+      const { badInput, rangeUnderflow, rangeOverflow } = input.validity;
+      if (rangeUnderflow || rangeOverflow) {
+        refused[which] = input.value;
+        const text = this._limitText(rangeUnderflow ? 'rangeUnderflow' : 'rangeOverflow');
+        error ??= { end: which, text };
+        return null;
+      }
+      return badInput ? this._draft[which] : parseISO(input.value);
+    };
     const kept = this._draft;
-    let start = read(from, kept.start);
-    let end = read(to, kept.end);
+    let start = read('start', from);
+    let end = read('end', to);
     const typed = (day: Day | null, was: Day | null) => Boolean(day && !(was && day.equals(was)));
     const typedStart = typed(start, kept.start);
     const typedEnd = typed(end, kept.end);
-    if (start && end && compare(end, start) < 0) {
+    const reversed = start && end && compare(end, start) < 0;
+    if (reversed) {
       if (typedStart && !typedEnd) end = null;
       else [start, end] = [end, start];
     }
-    this._setDraft({ start, end });
-    // The start is set: a click in the calendar now sets the end.
-    if (typedStart && !typedEnd) this._activeEnd = 'end';
-    return true;
+    this._setDraft({ start, end }, refused);
+    this._fieldError = error;
+    // A click in the calendar now sets the end refused, else the one not typed.
+    const refusedEnd = (['start', 'end'] as const).find((which) => which in refused);
+    if (refusedEnd) this._activeEnd = refusedEnd;
+    else if (typedStart !== typedEnd) {
+      // An end typed before the start became the start.
+      this._activeEnd = typedStart || reversed ? 'end' : 'start';
+    }
+    return !refusedEnd;
   }
 
   /** The calendar moved to another month: the Calendar tab opens on its year. */
@@ -1379,7 +1405,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         <input
           class="date"
           type="date"
-          .value=${this._draft[which]?.toString() ?? ''}
+          .value=${this._fieldValue(which)}
           min=${this.min || nothing}
           max=${latest}
           aria-invalid=${error?.end === which ? 'true' : nothing}

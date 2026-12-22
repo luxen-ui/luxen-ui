@@ -118,8 +118,8 @@ const ko: LuxenTranslation = {
   rollingPeriods: '최근 기간',
   dateOrLater: (date) => `${date} 이후로 선택하세요`,
   dateOrEarlier: (date) => `${date} 이전으로 선택하세요`,
-  quarterShort: (n) => `${n}Q`,
-  halfShort: (n) => `${n}H`,
+  quarterShort: (n) => `${n}분기`,
+  halfShort: (n) => (n === 1 ? '상반기' : '하반기'),
   quarterOfYear: (n, year) => `${year}년 ${n}분기`,
   halfOfYear: (n, year) => `${year}년 ${n === 1 ? '상반기' : '하반기'}`,
   lastDuration: (amount, unit) =>
