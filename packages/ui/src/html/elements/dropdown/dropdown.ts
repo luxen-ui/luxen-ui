@@ -243,6 +243,12 @@ export class Dropdown extends LuxenElement {
   private _run = 0;
   /** The trigger that received the menu-button attributes. */
   private _wiredTrigger: HTMLElement | null = null;
+  /**
+   * Whether the pointer has moved since the menu opened or a key was pressed.
+   * Until then, a row that comes under a resting pointer (the menu opens or
+   * scrolls there) is not hovered: it would take focus from the keyboard.
+   */
+  private _pointerMoved = false;
   /** The item last made active in this opening, and its place, for when it is removed. */
   private _active: { item: DropdownItem; parent: DropdownItem | null; index: number } | null = null;
   /**
@@ -500,6 +506,7 @@ export class Dropdown extends LuxenElement {
     if (!panel) return;
     const run = ++this._run;
     this._shown = true;
+    this._pointerMoved = false;
     shownMenus.add(this);
     const posOpts = {
       placement: this.placement,
@@ -1060,7 +1067,10 @@ export class Dropdown extends LuxenElement {
   };
 
   private _onPanelKeyDown = (e: KeyboardEvent) => {
-    if (!MODIFIER_KEYS.has(e.key)) this._cancelHoverIntent();
+    if (!MODIFIER_KEYS.has(e.key)) {
+      this._cancelHoverIntent();
+      this._pointerMoved = false;
+    }
     // Before the keys of the menu: Ctrl+ArrowDown may be a shortcut.
     if (this._runShortcut(e)) return;
     if (e.key === 'Tab') this._noteTab();
@@ -1184,7 +1194,7 @@ export class Dropdown extends LuxenElement {
   private _onPanelPointerOver = (e: PointerEvent) => {
     // Touch taps fire pointerover too — they must only toggle via click,
     // or the hover timer would reopen a submenu the tap just closed.
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || !this._pointerMoved) return;
     const item = this._itemFromEvent(e);
     if (item === this._hoverItem) return;
     this._cancelHoverIntent();
@@ -1193,6 +1203,14 @@ export class Dropdown extends LuxenElement {
     this._hoverTimer = window.setTimeout(() => {
       void this._openSubmenu(item);
     }, 100);
+  };
+
+  /** The first move after a rest hovers the row the pointer is on. */
+  private _onPanelPointerMove = (e: PointerEvent) => {
+    // Some browsers fire a move with no distance when the page changes under the pointer.
+    if (this._pointerMoved || (e.movementX === 0 && e.movementY === 0)) return;
+    this._pointerMoved = true;
+    this._onPanelPointerOver(e);
   };
 
   private _onPanelPointerOut = (e: PointerEvent) => {
@@ -1365,6 +1383,7 @@ export class Dropdown extends LuxenElement {
         @focusout=${this._onPanelFocusOut}
         @click=${this._onItemClick}
         @pointerover=${this._onPanelPointerOver}
+        @pointermove=${this._onPanelPointerMove}
         @pointerout=${this._onPanelPointerOut}
         @toggle=${this._onToggle}
         @select=${this._onSelect}
