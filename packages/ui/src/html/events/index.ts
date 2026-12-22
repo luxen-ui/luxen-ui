@@ -64,7 +64,7 @@ export {
   MuteChangeEvent,
 } from '../elements/stories-viewer/events.js';
 export { StoryOpenEvent } from '../elements/stories/events.js';
-export { TabChangeEvent } from '../elements/tabs/events.js';
+export { TabsChangeEvent } from '../elements/tabs/events.js';
 export { TagRemoveEvent, TagChangeEvent } from '../elements/tag/events.js';
 export {
   ToastShowEvent,

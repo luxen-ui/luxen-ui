@@ -1,21 +1,11 @@
-/**
- * Fired when the selected tab changes. Does not bubble, and is not named
- * `change`: the panels hold the consumer's own form controls, whose native
- * `change` bubbles through the element.
- */
-export class TabChangeEvent extends Event {
-  /** The tab's `value`, or its index when it has none. */
-  readonly value: string;
+/** Fired when the selected tab changes. Bubbles; not composed. */
+export class TabsChangeEvent extends Event {
   readonly index: number;
-  constructor(value: string, index: number) {
-    super('tab-change', { bubbles: false, composed: false, cancelable: false });
-    this.value = value;
+  /** The tab's `name`, or `null` when it has none. */
+  readonly name: string | null;
+  constructor(index: number, name: string | null) {
+    super('change', { bubbles: true, composed: false, cancelable: false });
     this.index = index;
-  }
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    'tab-change': TabChangeEvent;
+    this.name = name;
   }
 }

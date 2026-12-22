@@ -119,9 +119,9 @@ Conventions:
   - Lifecycle (`show`/`hide`/`after-*`, `expand`/`collapse`): `bubbles: false,
     composed: false` — listen on the element itself (like `toggle`/`close`).
   - Value/change (`change`, `select`): `bubbles: true, composed: false` — like
-    native `change` (bubbles, but does not cross shadow boundaries). Never on an
-    element that holds the consumer's own fields (`l-tabs`): their native
-    `change` reaches the same listener. Name it `<thing>-change`, not bubbling.
+    native `change` (bubbles, but does not cross shadow boundaries). On
+    `l-tabs`, whose panels can hold fields, the native `change` of a field
+    reaches the same listener: the docs say to check `event.target`.
   - Informational/media-like (`story-*`, `mute-change`, `slides-in-view`,
     `selection-change`…): `bubbles: false, composed: false`.
   - Internal parent↔child contracts (tree-item → tree `selection-toggle`):
