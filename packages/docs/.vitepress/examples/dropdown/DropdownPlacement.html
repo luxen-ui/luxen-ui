@@ -1,4 +1,4 @@
-<div class="flex gap-4">
+<div class="flex flex-wrap gap-4">
   <l-dropdown placement="bottom-start">
     <button
       slot="trigger"
@@ -7,9 +7,9 @@
     >
       Bottom start
     </button>
-    <l-dropdown-item>Option 1</l-dropdown-item>
-    <l-dropdown-item>Option 2</l-dropdown-item>
-    <l-dropdown-item>Option 3</l-dropdown-item>
+    <l-dropdown-item value="rename">Rename</l-dropdown-item>
+    <l-dropdown-item value="duplicate">Duplicate</l-dropdown-item>
+    <l-dropdown-item value="archive">Archive</l-dropdown-item>
   </l-dropdown>
 
   <l-dropdown placement="bottom-end">
@@ -20,9 +20,9 @@
     >
       Bottom end
     </button>
-    <l-dropdown-item>Option 1</l-dropdown-item>
-    <l-dropdown-item>Option 2</l-dropdown-item>
-    <l-dropdown-item>Option 3</l-dropdown-item>
+    <l-dropdown-item value="share">Share</l-dropdown-item>
+    <l-dropdown-item value="copy-link">Copy link</l-dropdown-item>
+    <l-dropdown-item value="export">Export</l-dropdown-item>
   </l-dropdown>
 
   <l-dropdown placement="top-start">
@@ -33,8 +33,8 @@
     >
       Top start
     </button>
-    <l-dropdown-item>Option 1</l-dropdown-item>
-    <l-dropdown-item>Option 2</l-dropdown-item>
-    <l-dropdown-item>Option 3</l-dropdown-item>
+    <l-dropdown-item value="reply">Reply</l-dropdown-item>
+    <l-dropdown-item value="forward">Forward</l-dropdown-item>
+    <l-dropdown-item value="mark-as-unread">Mark as unread</l-dropdown-item>
   </l-dropdown>
 </div>
