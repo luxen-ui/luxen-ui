@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/html/elements/otp-input/index.js';
 import { userEvent } from './support/user-event.js';
-import { emulateReducedMotion } from './support/media.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 
 // The browser config has no setup file, so light-DOM stylesheets are not loaded
 // by default — `otp-input.browser.test.ts` asserts behaviour and does not need
@@ -14,11 +14,22 @@ let host: HTMLElement;
 
 afterEach(() => host?.remove());
 
-async function mount(style = ''): Promise<HTMLElement> {
+// The pointer stays where the last test left it, and a hovered cell has another
+// border: park it in the corner.
+beforeEach(async () => {
+  const spot = document.createElement('div');
+  spot.style.cssText =
+    'position: fixed; inset-block-end: 0; inset-inline-end: 0; inline-size: 8px; block-size: 8px';
+  document.body.append(spot);
+  await userEvent.hover(spot);
+  spot.remove();
+});
+
+async function mount(style = '', attributes = ''): Promise<HTMLElement> {
   host = document.createElement('div');
   host.innerHTML = `
     <l-otp-input style="${style}">
-      <input maxlength="6" value="12" aria-label="Verification code" />
+      <input maxlength="6" value="12" aria-label="Verification code" ${attributes} />
     </l-otp-input>`;
   document.body.append(host);
   await customElements.whenDefined('l-otp-input');
@@ -107,5 +118,88 @@ describe('The real input stays the pointer target', () => {
     expect(Math.round(input.width)).toBe(Math.round(cells.width));
     expect(Math.round(input.height)).toBe(Math.round(cells.height));
     expect(input.height).toBeGreaterThanOrEqual(24);
+  });
+});
+
+/** Past the 150ms fade of the border. */
+const settleTransition = () => new Promise((r) => setTimeout(r, 250));
+
+describe('The state of the field shows on the cells', () => {
+  afterEach(() => emulateForcedColors(false));
+
+  it('takes the invalid border of the text fields (WCAG 3.3.1)', async () => {
+    await mount('--l-form-control-border-color-invalid: rgb(200, 0, 0)', 'aria-invalid="true"');
+    expect(cell().borderTopColor).toBe('rgb(200, 0, 0)');
+    await userEvent.click(host.querySelector('input')!);
+    await settleTransition();
+    const active = getComputedStyle(host.querySelector('.l-otp-input-cell[data-active]')!);
+    expect(active.borderTopColor).toBe('rgb(200, 0, 0)');
+  });
+
+  it('keeps the caret and the active cell visible in forced colors (WCAG 2.4.7)', async () => {
+    await mount();
+    await userEvent.click(host.querySelector('input')!);
+    await userEvent.keyboard('{End}');
+    await emulateForcedColors(true);
+    await settleTransition();
+    const active = host.querySelector('.l-otp-input-cell[data-active]')!;
+    const caret = getComputedStyle(active, '::after');
+    expect(caret.borderInlineStartWidth).toBe('1px');
+    expect(caret.borderInlineStartColor).not.toBe(getComputedStyle(active).backgroundColor);
+    expect(getComputedStyle(active).outlineStyle).toBe('solid');
+  });
+
+  it('greys a disabled code in forced colors', async () => {
+    await mount('', 'disabled');
+    await emulateForcedColors(true);
+    await settleTransition();
+    expect(cell().color).toBe(resolveColor('GrayText'));
+  });
+
+  it('shows the pointer of a text field, or that it is disabled', async () => {
+    await mount();
+    expect(getComputedStyle(host.querySelector('input')!).cursor).toBe('text');
+    host.remove();
+    await mount('', 'disabled');
+    expect(getComputedStyle(host.querySelector('input')!).cursor).toBe('not-allowed');
+  });
+});
+
+describe('The row of cells', () => {
+  const cells = () => [...host.querySelectorAll<HTMLElement>('.l-otp-input-cell')];
+
+  it('reads left to right in a right-to-left page', async () => {
+    await mount();
+    host.dir = 'rtl';
+    const [first, second] = cells().map((c) => c.getBoundingClientRect().x);
+    expect(first).toBeLessThan(second);
+  });
+
+  it('shrinks to fit a 320px-wide screen (WCAG 1.4.10)', async () => {
+    await mount('--cell-size: 3.5rem');
+    // A flex parent, which its content could otherwise widen.
+    host.style.cssText = 'display: flex; inline-size: 288px';
+    const parent = document.createElement('div');
+    parent.append(host.querySelector('l-otp-input')!);
+    host.append(parent);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(host.scrollWidth).toBeLessThanOrEqual(288);
+    expect(cells()[0].getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+    expect(cells()[0].getBoundingClientRect().height).toBe(56);
+  });
+
+  it('takes the box the field had before the script loaded', async () => {
+    await mount();
+    host.style.inlineSize = '800px';
+    host.insertAdjacentHTML(
+      'beforeend',
+      '<l-otp-input separator-after="3"><input /></l-otp-input>',
+    );
+    const boxes = [...host.querySelectorAll('l-otp-input')].map((o) => o.getBoundingClientRect());
+    // 6 cells of 44px and 5 gaps of 8px; the separator adds 12px and its gap.
+    expect(boxes.map((b) => [b.width, b.height])).toEqual([
+      [304, 44],
+      [324, 44],
+    ]);
   });
 });

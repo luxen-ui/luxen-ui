@@ -51,6 +51,7 @@ export {
 } from '../elements/data-table/events.js';
 export { DropdownSelectEvent } from '../elements/dropdown/events.js';
 export { NumberInputChangeEvent } from '../elements/number-input/events.js';
+export { OtpCompleteEvent } from '../elements/otp-input/events.js';
 export { PeriodChangeEvent } from '../elements/period-picker/events.js';
 export {
   EditorChangeEvent,

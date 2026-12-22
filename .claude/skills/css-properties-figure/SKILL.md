@@ -110,7 +110,7 @@ mistake this order prevents.
      the targets are looked up in, so they then select inside the wrapper
      (`l-divider`, `div:first-child`).
    - **Fit 343px.** At 375px the element must fit in the figure, or its badges
-     are cut at the edge: drop to fewer items (`--digits: 4` on the OTP input,
+     are cut at the edge: drop to fewer items (`digits="4"` on the OTP input,
      not six cells). Set a width (`w-64`) on an element that would take the
      whole line: the longest name needs room beside it. A width that suits
      the wide figure but not 343px takes a breakpoint (`w-64 sm:w-80` on the
