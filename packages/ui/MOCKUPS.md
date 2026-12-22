@@ -103,5 +103,5 @@ Use this when writing tag attributes — don't invent attribute names.
 ## Notes for specific elements
 
 - **`<l-icon>`** proxies to `iconify-icon`, which fetches icon sets at runtime from `api.iconify.design`. Works in artifacts, requires network egress.
-- **Form elements** (`l-otp-input`, `l-number-input`) render correctly but don't submit data without a custom form handler. Fine for visual mockups, not form-logic prototypes.
+- **Form elements built around a native input** (`l-number-input`, `l-otp-input`) submit with their `<form>` like any input: put `name` on the inner `<input>`, not on the element.
 - **Dark mode**: tokens use `light-dark()`. To force a mode in a mockup, set `color-scheme: dark` (or `light`) on `<html>`.
