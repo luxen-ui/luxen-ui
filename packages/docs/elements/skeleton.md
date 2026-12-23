@@ -21,7 +21,13 @@ Shows where content will appear while it loads.
 
 ### Shapes
 
-A skeleton is a block. Set `shape` to `text` for a bar that takes the height of one line of text, or to `circle` for an avatar.
+Set `shape` to `text` or `circle`. Without it, the skeleton is a block.
+
+| `shape`              | Look                               | Stands for              |
+| -------------------- | ---------------------------------- | ----------------------- |
+| no `shape` (default) | A block, at the size you give it   | An image, a chart       |
+| `text`               | A bar, as tall as one line of text | A title, a line of text |
+| `circle`             | A disc                             | An avatar               |
 
 <ComponentWrapper :html="skeletonShapes" />
 
