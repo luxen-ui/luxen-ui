@@ -60,6 +60,10 @@ are not layered: the shadow root already scopes them.
 - **`:first-child` and `:last-child` count what is not drawn**: a tooltip, a
   popover, a `<template>`, a `hidden` item. To style the ends of a row, name
   what is not an item (`button-group.css`).
+- **`height: 100%` is 0 in a flex row with no height of its own**: to be as tall
+  as the row, use `align-self: stretch` (`divider.css`).
+- **Never cover something with `--l-color-surface`** to hide it behind a text: the
+  patch shows on a dialog in dark mode and on any tinted background.
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
 
@@ -81,7 +85,11 @@ are not layered: the shadow root already scopes them.
   The form-control halo (`--l-form-control-focus-halo-width`) is a `box-shadow`
   added **on top of** the indicator, never in place of it.
 - Off-screen text for screen readers uses `.l-visually-hidden`
-  (`src/html/shared/styles/visually-hidden.css`).
+  (`src/html/shared/styles/visually-hidden.css`). It is `position: absolute`:
+  in a shadow root with no positioned box around it, it leaves a list that
+  scrolls and stretches the page. Wrap it in a `position: relative` span, not
+  selectable when the text doubles what is drawn, or it is copied too
+  (`.spoken` in `kbd.css`).
 
 ## Forced colors
 
@@ -91,6 +99,8 @@ are not layered: the shadow root already scopes them.
   `color: HighlightText`. Otherwise the browser paints a `Canvas` box behind the
   text and the label disappears. The computed `color` looks right either way:
   check a screenshot, not only the style.
+- **A line is a border, never a `background-color`**: a background is not printed
+  by default, and disappears in forced colors (`divider.css`).
 - `box-shadow` is removed, and an `aria-disabled` control is not greyed for you
   (`color: GrayText`).
 
@@ -212,6 +222,18 @@ in the page (`command-style.browser.test.ts`).
 All components must support dark mode. Global design tokens (`@luxen-ui/design-tokens`) use the `light-dark()` CSS function to define both light and dark values. Components get dark mode for free by referencing these semantic tokens — never hardcode colors for a single mode.
 
 `light-dark()` does not reliably resolve nested relative color functions like `oklch(from ...)`. For complex color derivations, use `@media (prefers-color-scheme: dark)` instead.
+
+A shape or a layout that changes with the mode follows the `color-scheme` that
+applies where the element sits, never `prefers-color-scheme` nor a script: a page
+may be light on a dark OS, or hold a dark section. Set a private property to
+`light-dark(white, black)`, register it as a `<color>` from the script, and
+compare it in `@container style()` (`color-scheme-icon.css`).
+
+**`light-dark()` in a shadow stylesheet does not survive every build**: for older
+targets the CSS minifier rewrites it into variables that only a `color-scheme`
+rule of the same bundle sets. The source works, the CDN files and a consumer's
+production build do not. Read a token instead, or write the declaration in a Lit
+`css` template, which no minifier touches (`color-scheme-icon.ts`).
 
 ### Don't switch on a mode signal when contrast depends on a public CSS variable
 

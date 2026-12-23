@@ -37,7 +37,7 @@ From Lea Verou's [Dark mode toggles should be a two-state switch](https://lea.ve
 
 ## Building a control
 
-The glyph follows the scheme on its own and is `aria-hidden`, so what you wire is the state a screen reader hears — `aria-pressed` on a button, `checked` on a menu row.
+The glyph follows the page’s `color-scheme` on its own and is `aria-hidden`, so what you wire is the state a screen reader hears — `aria-pressed` on a button, `checked` on a menu row. `apply: 'root'` writes the choice on `<html>`, which is what changes the page.
 
 <ComponentWrapper :html="buttonExample" />
 
@@ -57,6 +57,8 @@ The glyph follows the scheme on its own and is `aria-hidden`, so what you wire i
 ```js [JS]
 import 'luxen-ui/color-scheme-icon';
 import { colorScheme } from 'luxen-ui/color-scheme';
+
+colorScheme.configure({ apply: 'root' });
 
 const button = document.querySelector('button[aria-label="Dark theme"]');
 
@@ -93,7 +95,7 @@ export default defineConfig({
 
 Baked in at build time by the Vite plugin, like a [renamed prefix](/overview/customizing-prefix). `configure()` stays for what the build cannot know — a key that depends on the signed-in user, say.
 
-`apply: 'root'` replaces the `:root` rule above — the module then owns the declaration. It is off by default because most applications already own a color-mode story, and a library that rewrote `documentElement` behind their back would fight it.
+`apply: 'root'` replaces the `:root` rule above — the module then owns the declaration, and writes it as soon as it loads: import `luxen-ui/color-scheme` on every page, even one with no control. It is off by default because most applications already own a color-mode story, and a library that rewrote `documentElement` behind their back would fight it.
 
 ## Before first paint
 
@@ -147,7 +149,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 This is the one place a custom `storageKey` must be repeated by hand: the script runs before any module, so the build cannot rewrite it.
 
-With a server rendering the page — Nuxt, Next — you can skip the script entirely by keeping the choice in a cookie and writing `color-scheme` on `<html>` server-side. There is then nothing to correct on the client, and this module becomes optional: set `storageKey: ''` and drive the glyph from your own state.
+With a server rendering the page — Nuxt, Next — you can skip the script entirely by keeping the choice in a cookie and writing `color-scheme` on `<html>` server-side. There is then nothing to correct on the client, and this module becomes optional: the glyph follows what you wrote.
 
 ## Already using a color-mode library?
 
@@ -162,7 +164,7 @@ html.dark {
 }
 ```
 
-Drive [`<l-color-scheme-icon>`](/elements/color-scheme-icon) from their state through its `scheme` attribute, and you can skip everything above — with one exception, because they do not both cover the flash:
+[`<l-color-scheme-icon>`](/elements/color-scheme-icon) follows those two lines, and you can skip everything above — with one exception, because they do not both cover the flash:
 
 | Library               | Before first paint                                                           |
 | --------------------- | ---------------------------------------------------------------------------- |

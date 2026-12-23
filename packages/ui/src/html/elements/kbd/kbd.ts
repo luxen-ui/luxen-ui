@@ -29,6 +29,15 @@ const SPOKEN: Record<string, TermKey | [apple: TermKey, other: TermKey]> = {
   ArrowLeft: 'keyArrowLeft',
   ArrowRight: 'keyArrowRight',
   Escape: 'keyEscape',
+  Enter: 'keyEnter',
+  Backspace: 'keyBackspace',
+  Delete: 'keyDelete',
+  Tab: 'keyTab',
+  Space: 'keySpace',
+  Home: 'keyHome',
+  End: 'keyEnd',
+  PageUp: 'keyPageUp',
+  PageDown: 'keyPageDown',
 };
 
 /**
@@ -43,8 +52,10 @@ export class Kbd extends LuxenElement {
   /**
    * The shortcut to show, its modifiers then its key joined by `+`
    * (`Mod+Shift+D`), as `aria-keyshortcuts` writes it. `Mod` is ⌘ on Apple
-   * platforms and Ctrl elsewhere; `Ctrl`, `Cmd` and `Option` are read too. Of
-   * several combinations separated by a space, only the first is shown.
+   * platforms and Ctrl elsewhere; the usual names (`Ctrl`, `Cmd`, `Esc`, `Del`)
+   * are read too, in any case. A shortcut with an unknown modifier (`Fn+F5`) is
+   * shown as written. Of several combinations separated by a space, only the
+   * first is shown.
    */
   @property()
   accessor shortcut = '';
@@ -66,7 +77,7 @@ export class Kbd extends LuxenElement {
 
   override render() {
     const apple = this.platform ? this.platform === 'apple' : isApplePlatform();
-    const [combo] = parseShortcut(this.shortcut, apple);
+    const [combo] = parseShortcut(this.shortcut ?? '', apple);
     if (!combo?.key) return html`<slot></slot>`;
     const spoken = spokenShortcut(combo, (key) => this._spokenName(key, apple), apple);
     // Glyphs (⇧⌘, arrows) are missing from most monospace fonts, whose
@@ -86,6 +97,6 @@ export class Kbd extends LuxenElement {
       );
     // No whitespace between the nodes: it would show inside the key.
     return html`<span aria-hidden="true">${shown}</span
-      ><span class=${cls('visually-hidden')}>${spoken}</span>`;
+      ><span class="spoken"><span class=${cls('visually-hidden')}>${spoken}</span></span>`;
   }
 }

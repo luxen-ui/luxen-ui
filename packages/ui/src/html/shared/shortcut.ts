@@ -15,6 +15,12 @@ export interface Combination {
   modifiers: ReadonlySet<Modifier>;
   /** The key, as `KeyboardEvent.key` names it (`E`, `Enter`, `ArrowUp`). */
   key: string;
+  /**
+   * The combination as written, set when it names a modifier unknown here
+   * (`Fn+F5`): it is shown as is and never runs, since what is left of it is
+   * another shortcut.
+   */
+  written?: string;
 }
 
 /** Whether `Mod` means ⌘ here. */
@@ -39,40 +45,89 @@ const MODIFIER_NAMES: Record<string, Modifier> = {
   shift: 'Shift',
 };
 
+/** Key names, lower case, by the standard one they stand for: any case, plus the usual short names. */
+const KEY_NAMES: Record<string, string> = {
+  enter: 'Enter',
+  return: 'Enter',
+  escape: 'Escape',
+  esc: 'Escape',
+  tab: 'Tab',
+  space: 'Space',
+  backspace: 'Backspace',
+  delete: 'Delete',
+  del: 'Delete',
+  home: 'Home',
+  end: 'End',
+  pageup: 'PageUp',
+  pagedown: 'PageDown',
+  arrowup: 'ArrowUp',
+  up: 'ArrowUp',
+  arrowdown: 'ArrowDown',
+  down: 'ArrowDown',
+  arrowleft: 'ArrowLeft',
+  left: 'ArrowLeft',
+  arrowright: 'ArrowRight',
+  right: 'ArrowRight',
+  // The name `aria-keyshortcuts` gives the plus sign.
+  plus: '+',
+};
+
 /**
- * Reads a shortcut, `Mod` resolved for this platform. A modifier takes its
- * standard name or a usual one (`Ctrl`, `Cmd`, `Option`), in any case; an
- * unknown one is dropped.
+ * Spaces around the `+` that joins two keys (`Mod + K`, `Mod +K`, `Mod+ K`).
+ * The `+` of `Mod++ Mod+P` is a key: the space after it separates two
+ * combinations.
+ */
+const SPACED_PLUS = /(?<=[^\s+])(?:\s*\+\s+|\s+\+)(?=\S)/g;
+
+/**
+ * Reads a shortcut, `Mod` resolved for this platform. Modifiers and keys take
+ * their standard name or a usual one (`Ctrl`, `Cmd`, `Esc`), in any case. A
+ * combination with an unknown modifier keeps its text in `written`.
  */
 export function parseShortcut(value: string, apple = isApplePlatform()): Combination[] {
   return value
     .trim()
+    .replace(SPACED_PLUS, '+')
     .split(/\s+/)
     .filter(Boolean)
     .map((combo) => {
-      // `Mod++` presses the plus key: a trailing `++` names it.
-      const plusKey = combo.endsWith('++');
+      // `Mod++` presses the plus key: a trailing `++` names it, as a lone `+` does.
+      const plusKey = combo === '+' || combo.endsWith('++');
       const parts = (plusKey ? combo.slice(0, -2) : combo).split('+').filter(Boolean);
       const mod = (name: string) =>
         name.toLowerCase() === 'mod'
           ? apple
             ? 'Meta'
             : 'Control'
-          : (MODIFIER_NAMES[name.toLowerCase()] ?? name);
+          : (MODIFIER_NAMES[name.toLowerCase()] ?? KEY_NAMES[name.toLowerCase()] ?? name);
       const key = plusKey ? '+' : mod(parts.pop() ?? '');
       const modifiers = new Set<Modifier>();
+      let known = true;
       for (const part of parts) {
         const name = mod(part);
         if ((MODIFIERS as readonly string[]).includes(name)) modifiers.add(name);
+        else known = false;
       }
-      return { modifiers, key: key.length === 1 ? key.toUpperCase() : key };
+      return {
+        modifiers,
+        // `f5` is F5, as `e` is E.
+        key: key.length === 1 || /^f\d{1,2}$/.test(key) ? key.toUpperCase() : key,
+        ...(known ? {} : { written: combo }),
+      };
     });
 }
 
-/** The value of `aria-keyshortcuts`: standard names only, `Mod` resolved. */
+/**
+ * The value of `aria-keyshortcuts`: standard names only, `Mod` resolved, the
+ * plus sign as `Plus`. A combination with an unknown modifier never runs, so it
+ * is left out.
+ */
 export function ariaKeyShortcuts(combos: Combination[]): string {
   return combos
-    .map((c) => [...MODIFIERS.filter((m) => c.modifiers.has(m)), c.key].join('+'))
+    .filter((c) => c.written === undefined)
+    .map((c) =>
+      [...MODIFIERS.filter((m) => c.modifiers.has(m)), c.key === '+' ? 'Plus' : c.key].join('+'),
+    )
     .join(' ');
 }
 
@@ -89,11 +144,15 @@ const KEY_GLYPHS: Record<string, string> = {
   ArrowLeft: '←',
   ArrowRight: '→',
   Escape: 'Esc',
+  PageUp: 'Page Up',
+  PageDown: 'Page Down',
 };
 /** Keys macOS menus draw as a glyph, where other platforms write the name. */
 const APPLE_KEY_GLYPHS: Record<string, string> = {
   Enter: '↩',
   Backspace: '⌫',
+  // Not the word: the key marked “delete” on a Mac is Backspace.
+  Delete: '⌦',
   Tab: '⇥',
 };
 
@@ -101,7 +160,7 @@ const APPLE_KEY_GLYPHS: Record<string, string> = {
  * The runs of glyphs `displayShortcut` draws in place of key names: split a
  * displayed shortcut on it, and the glyphs are the odd items.
  */
-export const SHORTCUT_GLYPHS = /([⌃⌥⇧⌘↑↓←→↩⌫⇥]+)/;
+export const SHORTCUT_GLYPHS = /([⌃⌥⇧⌘↑↓←→↩⌫⌦⇥]+)/;
 
 /**
  * The keys as the platform's own menus show them: `⇧⌘D` and `⌘↩` on Apple
@@ -110,6 +169,7 @@ export const SHORTCUT_GLYPHS = /([⌃⌥⇧⌘↑↓←→↩⌫⇥]+)/;
  */
 export function displayShortcut(combo: Combination | undefined, apple = isApplePlatform()): string {
   if (!combo) return '';
+  if (combo.written !== undefined) return combo.written;
   const names = apple ? APPLE_GLYPHS : OTHER_NAMES;
   const key =
     names[combo.key] ??
@@ -142,11 +202,13 @@ export function spokenShortcut(
   apple = isApplePlatform(),
 ): string {
   if (!combo) return '';
+  if (combo.written !== undefined) return combo.written;
   return [...orderedModifiers(combo, apple), combo.key].map((k) => name(k) ?? k).join('+');
 }
 
 /** Whether a keydown presses this combination, no more and no fewer modifiers. */
 export function matchesShortcut(event: KeyboardEvent, combo: Combination): boolean {
+  if (combo.written !== undefined) return false;
   const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
   // ⌥ on a Mac, or a non-Latin layout, changes `key` (⌥E gives ´): only then
   // is a letter or a digit matched by its physical key, `code`. A Latin `key`

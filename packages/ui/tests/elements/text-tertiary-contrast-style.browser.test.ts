@@ -96,16 +96,13 @@ describe('Tertiary text stays readable', () => {
     },
   );
 
-  it.each(SCHEMES)(
-    'keeps an l-divider label at 4.5:1 in %s mode (WCAG 1.4.3 / RGAA 3.2)',
-    (scheme: Scheme) => {
-      const { pane } = mount(scheme, '--l-color-surface', `<l-divider label="Or"></l-divider>`);
-      // The label paints its own surface over the line, so it is measured on it.
-      const label = getComputedStyle(pane.firstElementChild!, '::after');
+  it.each(TOKEN_CASES)(
+    'keeps the text of an l-divider at 4.5:1 in %s mode on %s (WCAG 1.4.3 / RGAA 3.2)',
+    (scheme: Scheme, surface: Surface) => {
+      const { pane, background } = mount(scheme, surface, `<l-divider>Or</l-divider>`);
+      const text = parse(getComputedStyle(pane.firstElementChild!).color);
 
-      expect(contrast(parse(label.color), parse(label.backgroundColor))).toBeGreaterThanOrEqual(
-        MIN_TEXT_CONTRAST,
-      );
+      expect(contrast(text, background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     },
   );
 

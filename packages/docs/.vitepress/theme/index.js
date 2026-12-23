@@ -80,64 +80,63 @@ export default {
         sound.configure({ storageKey: '' });
       });
 
-      // Exposed so the color-scheme-icon examples drive the real store from inline
-      // handlers. `storageKey: ''` keeps the demos session-only, so browsing
-      // the docs never writes a color-scheme override into a visitor's browser.
-      void import('luxen-ui/color-scheme').then(({ colorScheme }) => {
-        colorScheme.configure({ storageKey: '' });
-        window.colorScheme = colorScheme;
-
-        // Docs-only shim. An inline `onclick` can toggle but cannot subscribe,
-        // so an example's `aria-pressed` / `checked` would start stale whenever
-        // a visitor's OS is already dark. Real applications do this with
-        // `colorScheme.subscribe` — see the snippets on the color-scheme-icon page.
-        // Every write is guarded on the current value: `setAttribute` with an
-        // unchanged value still produces a mutation record, which would feed the
-        // observer below back into itself.
-        // A demo toggle: a pressed button holding the icon, in the page, not the
-        // site header's own dark-theme button, which VitePress drives.
-        const isDemoToggle = (el) =>
-          Boolean(el?.querySelector('l-color-scheme-icon')) && !el.closest('.site-header');
-
-        const syncDemos = () => {
-          const scheme = colorScheme.current;
-          const dark = scheme === 'dark';
-          for (const el of document.querySelectorAll('button[aria-pressed][aria-label]')) {
-            if (!isDemoToggle(el)) continue;
-            if (el.getAttribute('aria-pressed') !== String(dark)) {
-              el.setAttribute('aria-pressed', String(dark));
-            }
-          }
-          for (const el of document.querySelectorAll('l-dropdown-item[value="theme"]')) {
-            if (el.checked !== dark) el.checked = dark;
-          }
-          for (const el of document.querySelectorAll('[data-color-scheme-readout]')) {
-            if (el.textContent !== scheme) el.textContent = scheme;
-          }
-        };
-
-        // The examples carry no inline handlers on purpose: they are inlined
-        // verbatim into the generated agent skill, so they must be markup a
-        // consumer can copy as-is. The interaction lives here instead, delegated
-        // so it survives VitePress navigation.
-        document.addEventListener('click', (event) => {
-          const button = event.target.closest?.('button[aria-pressed][aria-label]');
-          if (isDemoToggle(button)) colorScheme.toggle();
-        });
-        document.addEventListener('select', (event) => {
-          const item = event.item;
-          if (item?.value === 'theme') colorScheme.set(item.checked ? 'dark' : 'light');
-        });
-
-        colorScheme.subscribe(syncDemos);
-        // The first subscribe lands before any page has rendered, and VitePress
-        // swaps content on client-side navigation — so watch the DOM rather than
-        // guess when a demo exists.
-        new MutationObserver(syncDemos).observe(document.body, {
-          childList: true,
-          subtree: true,
-        });
-      });
+      wireColorSchemeDemos();
     }
   },
 };
+
+// The color-scheme examples switch the docs themselves, as they would
+// switch a consumer's page. VitePress owns the site's mode, not
+// `luxen-ui/color-scheme`, so the demos go through the header's button.
+// Every write is guarded on the current value: `setAttribute` with an
+// unchanged value still produces a mutation record, which would feed the
+// observer below back into itself.
+function wireColorSchemeDemos() {
+  // A demo toggle: a pressed button holding the icon, in an example, not one of
+  // the site's own dark-theme buttons, which VitePress drives.
+  const isDemoToggle = (el) =>
+    Boolean(el?.closest('.component-wrapper') && el.querySelector('l-color-scheme-icon'));
+
+  const isDark = () => document.documentElement.classList.contains('dark');
+  const switchSite = () => document.getElementById('site-dark-toggle')?.click();
+
+  const syncDemos = () => {
+    const dark = isDark();
+    const scheme = dark ? 'dark' : 'light';
+    for (const el of document.querySelectorAll('button[aria-pressed][aria-label]')) {
+      if (!isDemoToggle(el)) continue;
+      if (el.getAttribute('aria-pressed') !== String(dark)) {
+        el.setAttribute('aria-pressed', String(dark));
+      }
+    }
+    for (const el of document.querySelectorAll('l-dropdown-item[value="theme"]')) {
+      if (el.checked !== dark) el.checked = dark;
+    }
+    for (const el of document.querySelectorAll('[data-color-scheme-readout]')) {
+      if (el.textContent !== scheme) el.textContent = scheme;
+    }
+  };
+
+  // The examples carry no inline handlers on purpose: they are inlined
+  // verbatim into the generated agent skill, so they must be markup a
+  // consumer can copy as-is. The interaction lives here instead, delegated
+  // so it survives VitePress navigation.
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('button[aria-pressed][aria-label]');
+    if (isDemoToggle(button)) switchSite();
+  });
+  document.addEventListener('select', (event) => {
+    const item = event.item;
+    if (item?.value === 'theme' && item.checked !== isDark()) switchSite();
+  });
+
+  // VitePress swaps content on client-side navigation, so watch the DOM
+  // rather than guess when a demo exists. The class on <html> is the mode.
+  syncDemos();
+  const observer = new MutationObserver(syncDemos);
+  observer.observe(document.documentElement, { attributeFilter: ['class'] });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
+}

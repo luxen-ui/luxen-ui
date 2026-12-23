@@ -34,8 +34,20 @@ describe('Mod resolves to the platform’s main modifier', () => {
     expect(ariaKeyShortcuts(parseShortcut('Mod+K  Mod+P', false))).toBe('Control+K Control+P');
   });
 
-  it('reads the plus key from a trailing ++', () => {
-    expect(ariaKeyShortcuts(parseShortcut('Mod++', false))).toBe('Control++');
+  it('reads the plus key from a trailing ++, a lone + or its name, Plus', () => {
+    for (const value of ['Mod++', 'Mod+Plus', 'Mod + +'])
+      expect(displayShortcut(parseShortcut(value, false)[0], false)).toBe('Ctrl++');
+    expect(displayShortcut(parseShortcut('+', false)[0], false)).toBe('+');
+  });
+
+  it('names the plus key Plus for assistive tech, as aria-keyshortcuts asks', () => {
+    expect(ariaKeyShortcuts(parseShortcut('Mod++', false))).toBe('Control+Plus');
+  });
+
+  it('allows spaces around the +', () => {
+    for (const value of ['Mod + K', 'Mod +K', 'Mod+ K'])
+      expect(ariaKeyShortcuts(parseShortcut(value, false))).toBe('Control+K');
+    expect(ariaKeyShortcuts(parseShortcut('Mod++ Mod+P', false))).toBe('Control+Plus Control+P');
   });
 });
 
@@ -48,6 +60,15 @@ describe('The usual names of the modifiers are understood', () => {
 
   it('ignores their case', () => {
     expect(ariaKeyShortcuts(parseShortcut('ctrl+shift+p', false))).toBe('Control+Shift+P');
+  });
+
+  it('reads the usual names of the keys, in any case', () => {
+    const standard = (value: string) => ariaKeyShortcuts(parseShortcut(value, false));
+    expect(standard('enter Return')).toBe('Enter Enter');
+    expect(standard('esc ESCAPE')).toBe('Escape Escape');
+    expect(standard('Del delete')).toBe('Delete Delete');
+    expect(standard('Up arrowleft')).toBe('ArrowUp ArrowLeft');
+    expect(standard('Mod+pagedown f5')).toBe('Control+PageDown F5');
   });
 
   it('reads an alias alone as a key of its own', () => {
@@ -70,6 +91,16 @@ describe('The keys are shown as the platform writes them', () => {
     expect(displayShortcut(parseShortcut('Mod+Backspace', true)[0], true)).toBe('⌘⌫');
     expect(displayShortcut(parseShortcut('Shift+Tab', true)[0], true)).toBe('⇧⇥');
     expect(displayShortcut(parseShortcut('Mod+Enter', false)[0], false)).toBe('Ctrl+Enter');
+  });
+
+  it('draws Delete as ⌦ on Apple platforms, where the word means Backspace', () => {
+    expect(displayShortcut(parseShortcut('Mod+Delete', true)[0], true)).toBe('⌘⌦');
+    expect(displayShortcut(parseShortcut('Mod+Delete', false)[0], false)).toBe('Ctrl+Delete');
+  });
+
+  it('writes Page Up and Page Down in two words', () => {
+    expect(displayShortcut(parseShortcut('PageUp', false)[0], false)).toBe('Page Up');
+    expect(displayShortcut(parseShortcut('Mod+PageDown', true)[0], true)).toBe('⌘Page Down');
   });
 
   it('shows only the first of several combinations', () => {
@@ -140,6 +171,22 @@ describe('A keydown runs the combination it presses', () => {
     expect(matchesShortcut(press('D', 'KeyD', { ctrlKey: true, shiftKey: true }), modD)).toBe(
       false,
     );
+  });
+});
+
+describe('A combination with an unknown modifier is not turned into another one', () => {
+  it('is shown and read as written', () => {
+    for (const value of ['Fn+F5', 'Win+E', 'Ctrl+K+S']) {
+      const [combo] = parseShortcut(value, false);
+      expect(displayShortcut(combo, false)).toBe(value);
+      expect(spokenShortcut(combo, () => undefined, false)).toBe(value);
+    }
+  });
+
+  it('never runs, and is not announced as a shortcut', () => {
+    const [winE] = parseShortcut('Win+E', false);
+    expect(matchesShortcut(press('e', 'KeyE'), winE)).toBe(false);
+    expect(ariaKeyShortcuts(parseShortcut('Win+E Mod+E', false))).toBe('Control+E');
   });
 });
 

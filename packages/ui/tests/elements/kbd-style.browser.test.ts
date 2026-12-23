@@ -113,3 +113,51 @@ describe('The key cap', () => {
     expect(key(el).whiteSpace).toBe('nowrap');
   });
 });
+
+describe('A shortcut in a page', () => {
+  it('does not stretch the page from inside a list that scrolls', async () => {
+    const row = `<p style="line-height: 40px"><l-kbd shortcut="Mod+K"></l-kbd></p>`;
+    await mount(`<div style="height: 100px; overflow: auto">${row.repeat(60)}</div>`);
+    const page = document.documentElement;
+    expect(host.firstElementChild!.scrollHeight).toBeGreaterThan(2000);
+    expect(page.scrollHeight).toBeLessThan(2000);
+  });
+
+  it('keeps the order of its keys in a right-to-left page', async () => {
+    /** Where the first and last characters of the drawn keys start. */
+    const ends = (el: Kbd) => {
+      const drawn = el.shadowRoot!.querySelector('[aria-hidden]')!;
+      const texts: Text[] = [];
+      const walker = document.createTreeWalker(drawn, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode())
+        if (walker.currentNode.textContent) texts.push(walker.currentNode as Text);
+      const left = (node: Text, offset: number) => {
+        const range = document.createRange();
+        range.setStart(node, offset);
+        range.setEnd(node, offset + 1);
+        return range.getBoundingClientRect().left;
+      };
+      const last = texts[texts.length - 1];
+      return [left(texts[0], 0), left(last, last.length - 1)];
+    };
+    for (const [shortcut, platform] of [
+      ['Mod+Shift+D', 'apple'],
+      ['Mod+/', 'other'],
+    ]) {
+      const el = await mount(
+        `<div dir="rtl"><l-kbd shortcut="${shortcut}" platform="${platform}"></l-kbd></div>`,
+      );
+      const [first, last] = ends(el);
+      expect(first).toBeLessThan(last);
+      host.remove();
+    }
+  });
+
+  it('is copied once: the text for screen readers cannot be selected', async () => {
+    const el = await mount(`<l-kbd shortcut="Mod+K" platform="apple"></l-kbd>`);
+    const spoken = el.shadowRoot!.querySelector('.l-visually-hidden')!;
+    expect(spoken.textContent).toBe('Command+K');
+    const style = getComputedStyle(spoken.parentElement!);
+    expect(style.userSelect || style.webkitUserSelect).toBe('none');
+  });
+});

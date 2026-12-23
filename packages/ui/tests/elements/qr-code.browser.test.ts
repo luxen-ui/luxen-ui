@@ -148,6 +148,45 @@ describe('A phone camera reads the value back from the code', () => {
     });
   }
 
+  // The smallest code, 21 modules, has the least data to spare: about a third of
+  // these numbers were unreadable when the logo cleared 7 modules of it.
+  for (const size of ['0.2', '0.25']) {
+    it(`reads every asset number behind a logo at logo-size ${size}`, async () => {
+      const el = await mount(`<l-qr-code logo-size="${size}">${LOGO}</l-qr-code>`);
+      const numbers = Array.from({ length: 20 }, (_, i) => `PO-${4801 + i}`);
+      const read: string[] = [];
+      for (const number of numbers) {
+        el.value = number;
+        await settle(el);
+        expect(modulesOf(el)).toBe(21);
+        read.push(await scan(el).catch(() => 'unreadable'));
+      }
+
+      expect(read).toEqual(numbers);
+    });
+  }
+
+  it('reads a number or a URL object set by a framework binding', async () => {
+    const el = await mount(`<l-qr-code></l-qr-code>`);
+
+    el.value = 48210937 as unknown as string;
+    await settle(el);
+    expect(await scan(el)).toBe('48210937');
+
+    el.value = new URL('https://example.com/a') as unknown as string;
+    await settle(el);
+    expect(await scan(el)).toBe('https://example.com/a');
+  });
+
+  it('reads a text cut in the middle of an emoji', async () => {
+    const el = await mount(`<l-qr-code></l-qr-code>`);
+
+    el.value = 'Thanks 🎉'.slice(0, 8);
+    await settle(el);
+
+    expect(await scan(el)).toBe('Thanks \ufffd');
+  });
+
   it('reads the new value after the value changes', async () => {
     const el = await mount(`<l-qr-code value="https://example.com/a"></l-qr-code>`);
 
@@ -190,6 +229,21 @@ describe('l-qr-code draws only what can be scanned', () => {
     expect(warn.mock.calls[0][0]).toContain('too long');
   });
 
+  it('says so when the logo is what makes the value too long', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount(`<l-qr-code></l-qr-code>`);
+
+    el.value = 'x'.repeat(1500);
+    await settle(el);
+    expect(svgOf(el)).not.toBeNull();
+
+    el.insertAdjacentHTML('beforeend', LOGO);
+    await settle(el);
+
+    expect(svgOf(el)).toBeNull();
+    expect(warn.mock.calls[0][0]).toContain('logo');
+  });
+
   it('surrounds the code with the 4-module quiet zone of the standard', async () => {
     const el = await mount(`<l-qr-code value="https://example.com"></l-qr-code>`);
     const coordinates = [...pathOf(el).matchAll(/M(\d+),(\d+)/g)].flatMap(([, x, y]) => [+x, +y]);
@@ -208,6 +262,22 @@ describe('l-qr-code draws only what can be scanned', () => {
     );
 
     expect(pathOf(el)).toBe(pathOf(reference));
+  });
+
+  it('goes back to error correction M once the attribute is removed', async () => {
+    const VALUE = 'https://example.com/pricing?plan=team';
+    const reference = await mount(`<l-qr-code value="${VALUE}"></l-qr-code>`);
+    const expected = pathOf(reference);
+    const el = await mount(`<l-qr-code value="${VALUE}" error-correction="H"></l-qr-code>`);
+    expect(pathOf(el)).not.toBe(expected);
+
+    el.removeAttribute('error-correction');
+    await settle(el);
+    expect(pathOf(el)).toBe(expected);
+
+    el.errorCorrection = undefined as unknown as QrCode['errorCorrection'];
+    await settle(el);
+    expect(pathOf(el)).toBe(expected);
   });
 
   it('reads the error correction level in any case', async () => {
@@ -263,13 +333,13 @@ describe('l-qr-code makes room for a slotted logo', () => {
   it('clears a larger area for a larger logo-size', async () => {
     const small = await mount(`<l-qr-code value="${VALUE}" logo-size="0.1">${LOGO}</l-qr-code>`);
     const smallPath = pathOf(small).length;
-    const large = await mount(`<l-qr-code value="${VALUE}" logo-size="0.3">${LOGO}</l-qr-code>`);
+    const large = await mount(`<l-qr-code value="${VALUE}" logo-size="0.25">${LOGO}</l-qr-code>`);
 
     expect(pathOf(large).length).toBeLessThan(smallPath);
   });
 
-  it('treats a logo-size above 0.3 as 0.3', async () => {
-    const capped = await mount(`<l-qr-code value="${VALUE}" logo-size="0.3">${LOGO}</l-qr-code>`);
+  it('treats a logo-size above 0.25 as 0.25', async () => {
+    const capped = await mount(`<l-qr-code value="${VALUE}" logo-size="0.25">${LOGO}</l-qr-code>`);
     const cappedPath = pathOf(capped);
     const tooLarge = await mount(`<l-qr-code value="${VALUE}" logo-size="0.8">${LOGO}</l-qr-code>`);
 
@@ -383,6 +453,49 @@ describe('Accessibility', () => {
       );
 
       expect(el.getAttribute('aria-label')).toBe('Acme website QR code');
+    });
+
+    it('is an image when the page names it itself, instead of with a label', async () => {
+      const el = await mount(
+        `<h2 id="qr-heading">Acme app QR code</h2>
+         <l-qr-code aria-label="Acme website QR code" label="Ignored" value="https://example.com"></l-qr-code>`,
+      );
+      expect(page.getByRole('img', { name: 'Acme website QR code' }).elements()).toHaveLength(1);
+
+      el.setAttribute('aria-labelledby', 'qr-heading');
+      await settle(el);
+      expect(page.getByRole('img', { name: 'Acme app QR code' }).elements()).toHaveLength(1);
+
+      el.removeAttribute('aria-labelledby');
+      el.removeAttribute('aria-label');
+      await settle(el);
+      expect(page.getByRole('img', { name: 'Ignored' }).elements()).toHaveLength(1);
+    });
+
+    it('stays decorative when the page says so, whatever its label', async () => {
+      const el = await mount(
+        `<l-qr-code role="presentation" value="https://example.com" label="Acme website"></l-qr-code>`,
+      );
+
+      expect(el.hasAttribute('aria-label')).toBe(false);
+      expect(page.getByRole('img').elements()).toHaveLength(0);
+    });
+
+    it('follows the label of a copied code', async () => {
+      const el = await mount(
+        `<l-qr-code value="https://example.com" label="Acme website"></l-qr-code>`,
+      );
+      const copy = el.cloneNode(true) as QrCode;
+      el.replaceWith(copy);
+      await settle(copy);
+
+      copy.label = 'Acme pricing';
+      await settle(copy);
+      expect(page.getByRole('img', { name: 'Acme pricing' }).elements()).toHaveLength(1);
+
+      copy.label = '';
+      await settle(copy);
+      expect(page.getByRole('img').elements()).toHaveLength(0);
     });
 
     itInChromium('keeps the logo out of the accessibility tree: it is decoration', async () => {

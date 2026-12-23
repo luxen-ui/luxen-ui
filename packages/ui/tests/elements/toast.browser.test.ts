@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
+import '../../src/html/elements/dialog/index.js';
+import '../../src/html/elements/dropdown/index.js';
+import '../../src/html/elements/dropdown-item/index.js';
 import '../../src/html/elements/toast/index.js';
 import '../../src/html/translations/fr.js';
-import type { Toast } from '../../src/html/elements/toast/toast.js';
+import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
+import type { Dropdown } from '../../src/html/elements/dropdown/dropdown.js';
+import type { Toast, ToastOptions } from '../../src/html/elements/toast/toast.js';
 import { deepActiveElement } from './support/a11y.js';
+import { emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 
@@ -14,16 +20,18 @@ import { waitUntil } from './support/timing.js';
 
 let host: HTMLElement;
 
-afterEach(() => {
+afterEach(async () => {
   host?.remove();
   document.documentElement.removeAttribute('lang');
+  await emulateReducedMotion(false);
 });
 
-async function mount(attributes = ''): Promise<Toast> {
+async function mount(attributes = '', around = ''): Promise<Toast> {
   host = document.createElement('div');
   host.innerHTML = `
     <input id="field" aria-label="Search" />
     <l-toast ${attributes}></l-toast>
+    ${around}
   `;
   document.body.append(host);
   await customElements.whenDefined('l-toast');
@@ -31,7 +39,6 @@ async function mount(attributes = ''): Promise<Toast> {
   return stack();
 }
 
-/** A toast can only be dismissed once its show frame has run. */
 async function settle() {
   await stack().updateComplete;
   await new Promise((r) => requestAnimationFrame(r));
@@ -66,6 +73,162 @@ describe('Showing toasts', () => {
     await settle();
     await sleep(300);
     expect(items()).toHaveLength(1);
+  });
+});
+
+describe('What a toast says', () => {
+  it('shows the text rather than the HTML when it is given both', async () => {
+    const el = await mount();
+    const both = { text: 'Saved', html: '<b>Archived</b>' } as unknown as ToastOptions;
+    el.toast(both);
+    await settle();
+    expect(messages()).toEqual(['Saved']);
+  });
+
+  it('shows the words of an HTML message in every browser, with or without the Sanitizer API', async () => {
+    const el = await mount();
+    el.toast({ html: 'Invoice <b>4F-22</b> was archived' });
+    await settle();
+    expect(messages()).toEqual(['Invoice 4F-22 was archived']);
+  });
+
+  it('draws its icon with no other element on the page', async () => {
+    const el = await mount();
+    el.toast({ text: 'Saved', icon: 'lucide:check' });
+    await settle();
+    expect(customElements.get('iconify-icon')).toBeDefined();
+  });
+});
+
+describe('Dismissing a toast early', () => {
+  it('leaves as soon as the page calls hide() on it', async () => {
+    const el = await mount();
+    const saving = el.toast({ text: 'Saving…', duration: 0 });
+    el.toast({ text: 'Another one', duration: 0 });
+    await settle();
+    saving.hide();
+    expect(messages()).toEqual(['Another one']);
+  });
+
+  it('leaves when it is dismissed in the same breath as it was shown', async () => {
+    const el = await mount();
+    el.toast({ text: 'Saving…', duration: 0 }).hide();
+    await settle();
+    expect(items()).toHaveLength(0);
+  });
+
+  it('tells the page a toast is shown only if it still is', async () => {
+    const el = await mount();
+    const events: string[] = [];
+    for (const type of ['show', 'after-show', 'hide', 'after-hide'] as const) {
+      el.addEventListener(type, () => events.push(type));
+    }
+    el.toast({ text: 'Saving…', duration: 0 }).hide();
+    await settle();
+    await sleep(100);
+    expect(events).toEqual(['show', 'hide', 'after-hide']);
+  });
+
+  it('never adds to the page a toast whose show was prevented', async () => {
+    const el = await mount();
+    let inPage = true;
+    el.addEventListener('show', (e) => {
+      inPage = e.toast.isConnected;
+      e.preventDefault();
+    });
+    el.toast({ text: 'Saved' });
+    await settle();
+    expect(inPage).toBe(false);
+    expect(items()).toHaveLength(0);
+  });
+
+  it('keeps counting down once the page has taken the stack out and put it back', async () => {
+    const el = await mount();
+    el.toast({ text: 'Saved', duration: 200 });
+    el.remove();
+    await sleep(400);
+    host.append(el);
+    expect(items()).toHaveLength(1);
+    await waitUntil(() => items().length === 0);
+    expect(items()).toHaveLength(0);
+  });
+});
+
+describe('While a modal dialog is open', () => {
+  const dialogMarkup = `
+    <l-dialog title="Edit the contract" style="--show-duration: 0ms; --hide-duration: 0ms">
+      <input aria-label="Price" />
+    </l-dialog>`;
+  const dialog = () => host.querySelector<Dialog>('l-dialog')!;
+
+  async function openDialog() {
+    dialog().open = true;
+    await waitUntil(() => dialog().dialog.matches(':modal'));
+    await settle();
+  }
+
+  it('can be dismissed with the pointer, shown before the dialog or after', async () => {
+    const el = await mount('', dialogMarkup);
+    el.toast({ text: 'Shown before', duration: 0 });
+    await openDialog();
+    await waitUntil(() => dialog().contains(stack()));
+    el.toast({ text: 'Shown after', duration: 0 });
+    await settle();
+
+    await userEvent.click(page.getByRole('button', { name: 'Close' }).last());
+    await waitUntil(() => items().length === 1);
+    expect(messages()).toEqual(['Shown after']);
+    expect(dialog().open).toBe(true);
+  });
+
+  it('exposes the toast to assistive tech (WCAG 4.1.3 / RGAA 7.5)', async () => {
+    const el = await mount('', dialogMarkup);
+    await openDialog();
+    el.toast({ text: 'The contract could not be saved', variant: 'danger' });
+    await settle();
+    // The browser makes everything outside the dialog inert.
+    expect(page.getByRole('alert').element().closest('l-dialog')).toBe(dialog());
+  });
+
+  it('outlives the dialog, back where the page put the stack', async () => {
+    const el = await mount('', dialogMarkup);
+    const parent = el.parentNode;
+    const next = el.nextElementSibling;
+    await openDialog();
+    el.toast({ text: 'Contract saved', duration: 0 });
+    dialog().open = false;
+    await waitUntil(() => el.parentNode === parent);
+    expect(el.nextElementSibling).toBe(next);
+    expect(messages()).toEqual(['Contract saved']);
+    expect(el.matches(':popover-open')).toBe(true);
+  });
+
+  it('outlives a dialog removed from the page while open', async () => {
+    const el = await mount('', dialogMarkup);
+    await openDialog();
+    el.toast({ text: 'Contract saved', duration: 0 });
+    dialog().remove();
+    await waitUntil(() => el.isConnected);
+    expect(el.isConnected).toBe(true);
+    expect(messages()).toEqual(['Contract saved']);
+    expect(el.matches(':popover-open')).toBe(true);
+  });
+
+  it('follows a second dialog opened over the first, and comes back to the first', async () => {
+    const el = await mount('', '<dialog id="one">One</dialog><dialog id="two">Two</dialog>');
+    const [one, two] = ['#one', '#two'].map((id) => host.querySelector<HTMLDialogElement>(id)!);
+    one.showModal();
+    el.toast({ text: 'Contract saved', duration: 0 });
+    expect(one.contains(el)).toBe(true);
+    two.showModal();
+    await waitUntil(() => two.contains(el));
+    expect(two.contains(el)).toBe(true);
+    two.close();
+    await waitUntil(() => one.contains(el));
+    expect(one.contains(el)).toBe(true);
+    one.close();
+    await waitUntil(() => el.parentNode === host);
+    expect(el.parentNode).toBe(host);
   });
 });
 
@@ -141,6 +304,57 @@ describe('Accessibility', () => {
   });
 
   describe('Keyboard interaction', () => {
+    it('still dismisses the most recent toast after the stack changed sides', async () => {
+      const el = await mount('placement="top-end"');
+      el.toast({ text: 'First', duration: 0 });
+      el.toast({ text: 'Second', duration: 0 });
+      el.placement = 'bottom-end';
+      await settle();
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => items().length === 1);
+      expect(messages()).toEqual(['First']);
+    });
+
+    it('lets Escape close the open dialog first', async () => {
+      const el = await mount('', '<dialog><input aria-label="Price" /></dialog>');
+      el.toast({ text: 'Saved', duration: 0 });
+      const dialog = host.querySelector('dialog')!;
+      dialog.showModal();
+      await settle();
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => !dialog.open);
+      expect(dialog.open).toBe(false);
+      expect(items()).toHaveLength(1);
+
+      await userEvent.keyboard('{Escape}');
+      await waitUntil(() => items().length === 0);
+      expect(items()).toHaveLength(0);
+    });
+
+    it.each([false, true])(
+      'lets Escape close the open menu first (reduced motion: %s)',
+      async (reduce: boolean) => {
+        const el = await mount(
+          '',
+          `<l-dropdown>
+            <button slot="trigger">Actions</button>
+            <l-dropdown-item>Archive</l-dropdown-item>
+          </l-dropdown>`,
+        );
+        await emulateReducedMotion(reduce);
+        el.toast({ text: 'Saved', duration: 0 });
+        const dropdown = host.querySelector<Dropdown>('l-dropdown')!;
+        await userEvent.click(page.getByRole('button', { name: 'Actions' }));
+        await waitUntil(() => dropdown.open);
+
+        await userEvent.keyboard('{Escape}');
+        await waitUntil(() => !dropdown.open);
+        expect(dropdown.open).toBe(false);
+        expect(items()).toHaveLength(1);
+      },
+    );
+
     it('dismisses the most recent toast with Escape in a top stack (WCAG 2.1.1 / RGAA 7.3)', async () => {
       const el = await mount('placement="top-end"');
       el.toast({ text: 'First', duration: 0 });
@@ -183,16 +397,60 @@ describe('Accessibility', () => {
       await settle();
       expect(deepActiveElement()).toBe(host.querySelector('#field'));
     });
+
+    // macOS WebKit leaves buttons out of the Tab order, see "Timing".
+    it.skipIf(server.browser === 'webkit' && server.platform === 'darwin')(
+      'goes to the next toast, then back to where it was (WCAG 2.4.3 / RGAA 12.8)',
+      async () => {
+        const el = await mount();
+        await userEvent.click(host.querySelector('#field'));
+        el.toast({ text: 'First', duration: 0 });
+        el.toast({ text: 'Second', duration: 0 });
+        await settle();
+
+        await userEvent.tab();
+        await userEvent.keyboard('{Enter}');
+        await waitUntil(() => items().length === 1);
+        expect(deepActiveElement()).toBe(page.getByRole('button', { name: 'Close' }).element());
+
+        await userEvent.keyboard('{Enter}');
+        await waitUntil(() => items().length === 0);
+        expect(deepActiveElement()).toBe(host.querySelector('#field'));
+      },
+    );
+
+    it('does not hold the other toasts when one is closed with the pointer', async () => {
+      const el = await mount();
+      await userEvent.click(host.querySelector('#field'));
+      el.toast({ text: 'First', duration: 0 });
+      el.toast({ text: 'Second', duration: 0 });
+      await settle();
+      await userEvent.click(page.getByRole('button', { name: 'Close' }).first());
+      await waitUntil(() => items().length === 1);
+      expect(items()[0].contains(deepActiveElement())).toBe(false);
+    });
   });
 
   describe('Timing', () => {
+    // Long enough for a busy machine to bring the pointer or the focus into the
+    // toast before it leaves: at 300ms, a stall of 270ms was enough to fail.
+    const DURATION = 1500;
+
+    it('keeps an error until it is dismissed, unless told otherwise (WCAG 2.2.1 / RGAA 13.1)', async () => {
+      const el = await mount('duration="100"');
+      el.toast({ text: 'Payment failed', variant: 'danger' });
+      el.toast({ text: 'Payment failed, for a moment', variant: 'danger', duration: 100 });
+      await sleep(400);
+      expect(messages()).toEqual(['Payment failed']);
+    });
+
     it('holds the countdown while the pointer is over the toast (WCAG 2.2.1 / RGAA 13.1)', async () => {
       const el = await mount();
-      el.toast({ text: 'Saved', duration: 300 });
+      el.toast({ text: 'Saved', duration: DURATION });
       await settle();
 
       await userEvent.hover(items()[0]);
-      await sleep(600);
+      await sleep(DURATION + 300);
       expect(items()).toHaveLength(1);
 
       await userEvent.hover(host.querySelector('#field'));
@@ -207,12 +465,18 @@ describe('Accessibility', () => {
       async () => {
         const el = await mount();
         await userEvent.click(host.querySelector('#field'));
-        el.toast({ text: 'Saved', duration: 300 });
+        el.toast({ text: 'Saved', duration: DURATION });
         await settle();
 
         await userEvent.tab();
         expect(deepActiveElement()).toBe(page.getByRole('button', { name: 'Close' }).element());
-        await sleep(600);
+        await sleep(DURATION + 300);
+        expect(items()).toHaveLength(1);
+
+        // The pointer coming and going does not end what the focus holds.
+        await userEvent.hover(items()[0]);
+        await userEvent.hover(host.querySelector('#field'));
+        await sleep(DURATION + 300);
         expect(items()).toHaveLength(1);
 
         await userEvent.tab({ shift: true });
@@ -220,5 +484,25 @@ describe('Accessibility', () => {
         expect(items()).toHaveLength(0);
       },
     );
+
+    it('waits for the browser tab to be back, even for a toast shown meanwhile (WCAG 2.2.1 / RGAA 13.1)', async () => {
+      // The one state no simulated user can reach: a tab that is not visible.
+      const setHidden = (hidden: boolean) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      const el = await mount();
+      try {
+        setHidden(true);
+        el.toast({ text: 'Saved', duration: 100 });
+        await sleep(400);
+        expect(items()).toHaveLength(1);
+        setHidden(false);
+        await waitUntil(() => items().length === 0);
+        expect(items()).toHaveLength(0);
+      } finally {
+        Reflect.deleteProperty(document, 'hidden');
+      }
+    });
   });
 });

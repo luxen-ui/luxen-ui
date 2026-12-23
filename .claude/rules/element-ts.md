@@ -27,10 +27,16 @@ src/html/elements/
   (`shared/luxen-form-associated-element.ts`), which owns `ElementInternals`,
   the validity API, the form callbacks and the `:state()` custom states — call
   `_syncFormValue()` whenever the value changes.
+- **A light-DOM element with no property and nothing to render** returns `false`
+  from `shouldUpdate()`: a Lit update leaves a comment in the element, and Vue
+  then reports a hydration mismatch (`skeleton.ts`).
 - **Registration**: `index.ts` calls `define(baseName, Class)` from
   `src/html/define.ts`. No `@customElement()` decorator — the class carries a
   `@customElement l-<name>` JSDoc tag for the manifest instead.
 - **Light DOM** (`custom` / `progressive`): `createRenderRoot() { return this; }`.
+  An element that renders nothing returns `document.createDocumentFragment()`:
+  Lit writes a comment in its root, and throws on the next update once the page
+  replaced the text around it (`divider.ts`).
 - **Set up light-DOM markup synchronously**, with a `MutationObserver` that waits
   for children arriving late. Never wait on `requestAnimationFrame`: it does not
   fire in a hidden tab.
@@ -66,6 +72,12 @@ src/html/elements/
 - **A scroll parent must have something to scroll**: `overflow-x: hidden` alone
   computes to `overflow-y: auto`. Check `scrollHeight > clientHeight` too
   (`tab-nav.ts`, `scrollParent`).
+- **The host's `style` attribute belongs to the page**: a string binding rewrites
+  it whole and wipes a private custom property set with `this.style`. Set it on
+  an inner node (`qr-code.ts`, `--_modules` on the `<svg>`).
+- **A string property can hold `null` or `undefined`**: removing its attribute
+  writes the first, a framework binding the second. Guard it before calling a
+  method on it (`qr-code.ts`, `errorCorrection`).
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - **Never move the consumer's `<input>`** into a wrapper: moving it drops the
@@ -109,6 +121,11 @@ change) goes through a live region. Reference: `data-table.ts`
   `disconnectedCallback()`.
 - **Localized text**: the message comes from the `LocalizeController`, never a
   hardcoded English string.
+- **Keep an empty region rendered**: `display: none`, or a closed popover, takes
+  it out of the accessibility tree. Clip it to 1px instead (`toast.css`).
+- **Outside an open modal `<dialog>`, a region is inert**, in the top layer too:
+  neither read nor clickable. It has to be inside the dialog
+  (`toast/modal.ts`).
 - **A container of messages** carries the role itself instead of an inner
   region: `l-toast` is `role="log"` with `aria-relevant="additions"`, and
   `l-form-field` gives its error `role="alert"`.

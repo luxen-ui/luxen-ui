@@ -23,13 +23,25 @@
   color: var(--color);
 }
 
+/* The scheme that applies here, as a color: white in light, black in dark. The
+   default, which follows the page, is in color-scheme-icon.ts. */
+:host([scheme='light']) {
+  --_color-scheme-icon: white;
+}
+
+:host([scheme='dark']) {
+  --_color-scheme-icon: black;
+}
+
 svg {
   inline-size: 100%;
   block-size: 100%;
   fill: currentColor;
   /* The tilt is what sells the transition: the glyph turns as it changes, so the
-     eye reads one object moving instead of two states cross-fading. */
-  rotate: 0deg;
+     eye reads one object moving instead of two states cross-fading. The sun is
+     the one that is turned: with eight rays it looks the same every 45°, and
+     the moon ends upright, open to the upper right. */
+  rotate: -45deg;
   transition: rotate 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -54,8 +66,7 @@ svg {
      computed against the disc's *authored* r=9, not the 5.04 the sun appears to
      be: masking happens in the element's own user space, before its `scale` is
      applied, so the mask sees the full-size circle. 16px on both axes puts the
-     centres 22.6 apart against a 9+11 sum — the earlier 13px looked ample and
-     still bit a notch out of the sun's upper right.
+     centres 22.6 apart against a 9+9 sum.
      It slides in rather than fading, so the crescent is carved, never dissolved. */
   translate: 16px -16px;
   transition: translate 500ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -69,15 +80,17 @@ svg {
   transition-delay: calc(var(--i) * 18ms);
 }
 
-:host([data-scheme='dark']) {
+@container style(--_color-scheme-icon: black) {
   svg {
-    rotate: 40deg;
+    rotate: 0deg;
   }
 
   .disc {
     scale: 1;
   }
 
+  /* As large as the disc, and offset by the same amount on both axes: the
+     crescent then fills its box evenly, and looks centred in a button. */
   .biter {
     translate: 5px -5px;
   }

@@ -3,9 +3,6 @@
   --color: var(--l-qr-code-color);
   --corner-color: var(--color);
   --background-color: var(--l-qr-code-background-color);
-  /* Modules per side of the drawn code, quiet zone included. Set by the
-     element; 0 while nothing is drawn. */
-  --_modules: 0;
 
   display: inline-block;
   position: relative;
@@ -14,11 +11,10 @@
      code counts as the SVG's default 300px width. */
   inline-size: var(--size);
   max-inline-size: 100%;
-  /* A code whose modules are too small is not read at all, so this floor wins
-     over --size and over the container: a dense code in a narrow column
-     overflows rather than shrink. 0.396mm is the minimum module size of the
-     GS1 General Specifications (table 5-46) for a phone scanning a product. */
-  min-inline-size: calc(var(--_modules) * 0.396mm);
+  /* A code whose modules are too small is not read at all, so the floor of the
+     svg wins over --size and over the container: a dense code in a narrow
+     column overflows rather than shrink. */
+  min-inline-size: min-content;
   /* Reserves the square before the code is drawn: no layout shift. */
   aspect-ratio: 1;
   vertical-align: middle;
@@ -30,6 +26,11 @@ svg {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  /* The floor: 0.396mm is the minimum module size of the GS1 General
+     Specifications (table 5-46) for a phone scanning a product. --_modules is
+     the modules per side, quiet zone included, set by the element here rather
+     than on the host, whose style attribute belongs to the page. */
+  min-inline-size: calc(var(--_modules) * 0.396mm);
   /* Forced colors may swap to a light-on-dark palette, and many scanners do
      not read an inverted code: keep the authored colors. */
   forced-color-adjust: none;
