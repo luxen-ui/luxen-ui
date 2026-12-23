@@ -1,31 +1,55 @@
 <div class="flex gap-2 flex-wrap">
   <button
     class="l-button"
-    onclick="toast({ text: 'Neutral message' })"
+    onclick="
+      toast({
+        text: 'Link copied',
+      })
+    "
   >
     Neutral
   </button>
   <button
     class="l-button"
-    onclick="toast({ text: 'Informational message', variant: 'info' })"
+    onclick="
+      toast({
+        text: 'A new version of the report is available',
+        variant: 'info',
+      })
+    "
   >
     Info
   </button>
   <button
     class="l-button"
-    onclick="toast({ text: 'Operation successful!', variant: 'success' })"
+    onclick="
+      toast({
+        text: 'Invoice LX-2042 sent',
+        variant: 'success',
+      })
+    "
   >
     Success
   </button>
   <button
     class="l-button"
-    onclick="toast({ text: 'Please be careful', variant: 'warning' })"
+    onclick="
+      toast({
+        text: 'Invoice LX-2042 is due tomorrow',
+        variant: 'warning',
+      })
+    "
   >
     Warning
   </button>
   <button
     class="l-button"
-    onclick="toast({ text: 'Something went wrong', variant: 'danger' })"
+    onclick="
+      toast({
+        text: 'Error: invoice LX-2042 could not be sent',
+        variant: 'danger',
+      })
+    "
   >
     Danger
   </button>

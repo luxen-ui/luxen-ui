@@ -1,0 +1,12 @@
+<button
+  class="l-button"
+  onclick="
+    const sending = toast({ text: 'Sending 12 invoices…', duration: 0 });
+    setTimeout(() => {
+      sending.hide();
+      toast({ text: '12 invoices sent', variant: 'success' });
+    }, 2000);
+  "
+>
+  Send the invoices
+</button>
