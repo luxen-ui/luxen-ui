@@ -9,6 +9,7 @@ import { HAS_BASE_SELECT } from './support/features.js';
 // shadow-DOM elements carry their own styles.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/button.css';
+import '../../src/css/elements/checkbox.css';
 import '../../src/css/elements/disclosure.css';
 import '../../src/css/elements/select.css';
 import '../../src/css/elements/input.css';
@@ -180,6 +181,14 @@ describe('A brand re-skins a system icon once, on :root', () => {
       );
       const option = el.shadowRoot!.querySelector('.option[data-current]')!;
       expect(maskOf(option, '::after')).toContain(SENTINEL.check);
+    });
+
+    it('paints the mark of a checked .l-checkbox', async () => {
+      const box = await mount(
+        '<input type="checkbox" class="l-checkbox" aria-label="Accept" checked>',
+        'input',
+      );
+      expect(maskOf(box, '::before')).toContain(SENTINEL.check);
     });
 
     it('paints the check of a checked l-dropdown-item', async () => {

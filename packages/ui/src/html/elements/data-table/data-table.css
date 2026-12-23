@@ -532,7 +532,7 @@ thead > tr > th > .filter-menu > .filter-button {
   visibility: visible;
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
   border-radius: calc(var(--l-form-control-toggle-size) * 0.2);
-  background: var(--l-form-control-background-color) no-repeat center / 75%;
+  background: var(--l-form-control-background-color);
   mask: none;
   /* Centered on the line, a box looks high beside a lowercase value: the
      middle of the letters sits below the middle of the line. */
@@ -542,7 +542,14 @@ thead > tr > th > .filter-menu > .filter-button {
 .filter-option[checked]::part(check) {
   border-color: var(--l-form-control-activated-color);
   background-color: var(--l-form-control-activated-color);
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>');
+}
+
+.filter-option[checked]::part(check)::before {
+  content: '';
+  display: block;
+  block-size: 100%;
+  background-color: var(--l-form-control-activated-content-color);
+  mask: var(--l-icon-check) center / 75% no-repeat;
 }
 
 @media (forced-colors: active) {
@@ -554,6 +561,10 @@ thead > tr > th > .filter-menu > .filter-button {
   .filter-option[checked]::part(check) {
     border-color: Highlight;
     background-color: Highlight;
+  }
+
+  .filter-option[checked]::part(check)::before {
+    background-color: HighlightText;
   }
 }
 

@@ -16,12 +16,11 @@
    template literals in element JS — so a hardcoded class attribute would stop
    matching the rewritten selector and the checkbox would render unstyled.
 
-   The checkmark / indeterminate dash are drawn with a `background-image` SVG on
-   the input itself — `::before`/`::after` do not paint on replaced elements
-   like `<input>`. `background-image` can't read the host's `currentColor`, so
-   the glyph color is baked white. This stays legible because the accent
-   (`--l-form-control-activated-color`) is a stable color that does not invert
-   between light and dark. Override `--checkmark` to swap the icon. */
+   The checkmark and the indeterminate dash are masks on `::before`, which every
+   engine paints on a checkbox with `appearance: none`. Their color is the
+   switch thumb's, `--l-form-control-activated-content-color`: a light accent
+   needs a dark one there. Override `--checkmark` to swap the shape. `none`
+   does not hide it: a mask of `none` masks nothing, and the square paints whole. */
 
 @layer components {
   .l-checkbox,
@@ -29,8 +28,8 @@
     /* Public knobs */
     --size: var(--l-form-control-toggle-size);
     --accent: var(--l-form-control-activated-color);
-    --checkmark: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>');
-    --_dash: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>');
+    --checkmark: var(--l-icon-check);
+    --_dash: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>');
 
     box-sizing: border-box;
     flex: 0 0 auto;
@@ -38,36 +37,49 @@
     block-size: var(--size);
     margin: 0;
     padding: 0;
+    /* `--size` is in em: without a CSS reset, or in a shadow root, the browser
+       gives an input its own font size, unrelated to the label's. */
+    font-size: inherit;
     appearance: none;
     border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
     border-radius: calc(var(--size) * 0.2);
     background-color: var(--l-form-control-background-color);
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 75%;
     vertical-align: middle;
     cursor: pointer;
     transition-property: background-color, border-color;
     transition-duration: 150ms;
 
+    /* Before the checked and invalid rules, and no more specific than them, so
+       they keep their border on hover. */
+    @media (hover: hover) {
+      &:hover:where(:not(:disabled)) {
+        border-color: var(--l-form-control-border-color-hover);
+      }
+    }
+
     &:checked,
     &:indeterminate {
       border-color: var(--accent);
       background-color: var(--accent);
+      /* Browsers drop backgrounds on paper: the box would print empty. The mark
+         inherits it. */
+      print-color-adjust: exact;
     }
 
     &:checked {
-      background-image: var(--checkmark);
+      --_mark: var(--checkmark);
     }
 
     &:indeterminate {
-      background-image: var(--_dash);
+      --_mark: var(--_dash);
     }
 
-    @media (hover: hover) {
-      &:hover:not(:disabled) {
-        border-color: var(--l-form-control-border-color-hover);
-      }
+    &:is(:checked, :indeterminate)::before {
+      content: '';
+      display: block;
+      block-size: 100%;
+      background-color: var(--l-form-control-activated-content-color);
+      mask: var(--_mark) center / 75% no-repeat;
     }
 
     &:focus-visible {
@@ -75,14 +87,17 @@
       outline-offset: var(--l-focus-ring-offset);
     }
 
-    /* High contrast: the checked fill is forced to Canvas, hiding the accent and
-       leaving the baked-white glyph invisible — pin the checked box to a system
-       color so the checkmark/dash stays legible. */
+    /* High contrast: fill and mark are both forced to Canvas, so the box would
+       look empty. Paint them with a pair of system colors. */
     @media (forced-colors: active) {
       &:checked,
       &:indeterminate {
         border-color: Highlight;
         background-color: Highlight;
+      }
+
+      &:is(:checked, :indeterminate)::before {
+        background-color: HighlightText;
       }
 
       &:disabled {
@@ -91,6 +106,10 @@
 
       &:disabled:is(:checked, :indeterminate) {
         background-color: GrayText;
+      }
+
+      &:disabled:is(:checked, :indeterminate)::before {
+        background-color: Canvas;
       }
     }
 
@@ -124,10 +143,7 @@
        what carries "this one is checked". WCAG 1.4.11 exempts inactive
        components, so this is a deliberate trade, not a shortfall.
 
-       It assumes the accent is dark enough for the baked-white glyph — the same
-       assumption `--l-form-control-activated-color` already documents, and which
-       the enabled state depends on just as much (a pale accent scores 1.31:1
-       there, before anything is disabled). */
+       These ratios are for the default accent and mark colors. */
     &:disabled:is(:checked, :indeterminate) {
       opacity: 0.4;
     }

@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
+import '../../src/html/elements/tree/index.js';
+import '../../src/html/elements/tree-item/index.js';
 
 // What the checkbox skin paints, measured with the real tokens and stylesheet:
 // the docs page states these under "Built in". Component suites load no CSS, so
@@ -93,7 +95,12 @@ function token(name: string): Rgba {
 }
 
 const SCHEMES = ['light', 'dark'];
-const WHITE: Rgba = [255, 255, 255, 1];
+
+/** The image that draws the mark of a control, `none` when it shows no mark. */
+function markImage(el: Element): string {
+  const mark = getComputedStyle(el, '::before');
+  return mark.content === 'none' ? 'none' : mark.maskImage;
+}
 
 const TOGGLES: Record<string, (attrs?: string) => string> = {
   '.l-checkbox': (attrs = '') =>
@@ -113,19 +120,19 @@ for (const [name, markup] of Object.entries(TOGGLES)) {
     );
 
     it.each(SCHEMES)(
-      'draws its white mark at 3:1 or more on that fill in %s mode (WCAG 1.4.11 / RGAA 3.3)',
+      'draws its mark at 3:1 or more on that fill in %s mode (WCAG 1.4.11 / RGAA 3.3)',
       (scheme: string) => {
         const box = mount(markup('checked'), scheme).firstElementChild!;
         const style = getComputedStyle(box);
-        expect(style.backgroundImage).toContain('white');
+        const mark = parse(getComputedStyle(box, '::before').backgroundColor);
         const fill = over(parse(style.backgroundColor), surface());
-        expect(contrast(WHITE, fill)).toBeGreaterThanOrEqual(3);
+        expect(contrast(mark, fill)).toBeGreaterThanOrEqual(3);
       },
     );
 
     it('is a mark in the box, not a color change alone (WCAG 1.4.1 / RGAA 3.1)', () => {
       mount(markup() + markup('checked'));
-      const [off, on] = Array.from(host.children, (el) => getComputedStyle(el).backgroundImage);
+      const [off, on] = Array.from(host.children, markImage);
       expect(off).toBe('none');
       expect(on).not.toBe('none');
     });
@@ -173,13 +180,108 @@ for (const [name, markup] of Object.entries(TOGGLES)) {
   );
 }
 
+const checkbox = TOGGLES['.l-checkbox'];
+
+/** Mounts one checkbox with its transitions off, so a style reads at its end value. */
+function mountStill(attrs = '', scheme = 'light'): HTMLInputElement {
+  const box = mount(checkbox(attrs), scheme).querySelector('input')!;
+  box.style.transition = 'none';
+  return box;
+}
+
 describe('A partly selected .l-checkbox', () => {
   it('draws a dash, distinct from the checkmark', () => {
-    mount(TOGGLES['.l-checkbox']() + TOGGLES['.l-checkbox']('checked'));
+    mount(checkbox() + checkbox('checked'));
     const [mixed, checked] = Array.from(host.querySelectorAll('input'));
     mixed.indeterminate = true;
-    const dash = getComputedStyle(mixed).backgroundImage;
-    expect(dash).not.toBe('none');
-    expect(dash).not.toBe(getComputedStyle(checked).backgroundImage);
+    expect(markImage(mixed)).toContain('url(');
+    expect(markImage(mixed)).not.toBe(markImage(checked));
+  });
+});
+
+describe('The mark of .l-checkbox', () => {
+  it.each(['checked', 'indeterminate'] as const)(
+    'takes --l-form-control-activated-content-color when %s',
+    (state: 'checked' | 'indeterminate') => {
+      const box = mountStill('style="--l-form-control-activated-content-color: rgb(1, 2, 3)"');
+      box[state] = true;
+      expect(getComputedStyle(box, '::before').backgroundColor).toBe('rgb(1, 2, 3)');
+    },
+  );
+
+  it('takes the shape of --checkmark', () => {
+    const box = mountStill('checked style="--checkmark: url(data:,custom)"');
+    expect(markImage(box)).toContain('data:,custom');
+  });
+
+  // WebKit has no forced colors mode.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'takes the system HighlightText color in forced colors (WCAG 1.4.11 / RGAA 3.3)',
+    async () => {
+      await emulateForcedColors(true);
+      const box = mountStill('checked');
+      expect(parse(getComputedStyle(box, '::before').backgroundColor)).toEqual(
+        token('HighlightText'),
+      );
+    },
+  );
+
+  it.each(['checked', 'indeterminate'] as const)(
+    'is printed when %s',
+    (state: 'checked' | 'indeterminate') => {
+      const box = mountStill();
+      box[state] = true;
+      expect(getComputedStyle(box).printColorAdjust).toBe('exact');
+      expect(getComputedStyle(box, '::before').printColorAdjust).toBe('exact');
+    },
+  );
+});
+
+describe('A hovered .l-checkbox', () => {
+  it('keeps the accent border when checked', async () => {
+    const box = mountStill('checked');
+    await userEvent.hover(box);
+    expect(getComputedStyle(box).boxShadow).not.toBe('none');
+    expect(parse(getComputedStyle(box).borderTopColor)).toEqual(
+      token('--l-form-control-activated-color'),
+    );
+  });
+
+  it.each(['', 'checked'])('keeps the error border when invalid %s', async (attrs: string) => {
+    const box = mountStill(`aria-invalid="true" ${attrs}`);
+    await userEvent.hover(box);
+    expect(getComputedStyle(box).boxShadow).not.toBe('none');
+    expect(parse(getComputedStyle(box).borderTopColor)).toEqual(
+      token('--l-form-control-border-color-invalid'),
+    );
+  });
+
+  it('darkens the border at rest', async () => {
+    const box = mountStill();
+    await userEvent.hover(box);
+    expect(parse(getComputedStyle(box).borderTopColor)).toEqual(
+      token('--l-form-control-border-color-hover'),
+    );
+  });
+});
+
+describe('The size of .l-checkbox', () => {
+  it('follows the text around it, without a CSS reset', () => {
+    mount(`<label style="font-size: 24px">${checkbox()} Newsletter</label>`);
+    expect(host.querySelector('input')!.getBoundingClientRect().width).toBe(30);
+  });
+
+  it('follows the 14px text of an l-tree', async () => {
+    mount(
+      '<l-tree aria-label="Files" selection="multiple"><l-tree-item>Photos</l-tree-item></l-tree>',
+    );
+    const item = host.querySelector('l-tree-item')!;
+    await expect
+      .poll(() => item.shadowRoot?.querySelector('input')?.getBoundingClientRect().width)
+      .toBe(17.5);
+  });
+
+  it('leaves a hidden checkbox hidden', () => {
+    expect(getComputedStyle(mountStill('hidden')).display).toBe('none');
   });
 });
