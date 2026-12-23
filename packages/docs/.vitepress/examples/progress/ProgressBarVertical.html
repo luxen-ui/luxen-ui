@@ -1,44 +1,28 @@
-<style>
-  @scope (#demo-vertical) {
-    .l-progress {
-      --track-color: var(--color-blue-100);
-      --indicator-color: var(--color-blue-700);
-    }
-  }
-</style>
-
-<ul
-  id="demo-vertical"
-  class="grid w-full"
->
-  <li class="flex px-3 py-2 h-16 bg-white">
+<ol class="grid w-full gap-4 text-sm font-semibold">
+  <li class="flex h-12 items-center gap-4">
     <progress
+      id="step-payment"
       class="l-progress"
-      aria-label="Loading content…"
       data-orientation="vertical"
       value="1"
     ></progress>
-    <div class="flex-1 px-4 content-center text-sm font-semibold">Paiement acceptée</div>
+    <label for="step-payment">Payment accepted</label>
   </li>
-
-  <li class="flex px-3 py-2 h-16 bg-blue-50">
+  <li class="flex h-12 items-center gap-4">
     <progress
+      id="step-preparation"
       class="l-progress"
-      aria-label="Loading content…"
       data-orientation="vertical"
     ></progress>
-    <div class="flex-1 px-4 content-center text-sm font-semibold">
-      Première récurrence en cours de traitement
-    </div>
+    <label for="step-preparation">Preparing the order</label>
   </li>
-
-  <li class="flex px-3 py-2 h-16 bg-white">
+  <li class="flex h-12 items-center gap-4">
     <progress
+      id="step-shipping"
       class="l-progress"
-      aria-label="Loading content…"
       data-orientation="vertical"
       value="0"
     ></progress>
-    <div class="flex-1 px-4 content-center text-sm font-semibold">Transaction Terminée</div>
+    <label for="step-shipping">Shipping</label>
   </li>
-</ul>
+</ol>
