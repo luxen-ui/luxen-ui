@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACCESSIBILITY_TABLE, readAccessibilityTable, unescapeEntities } from './a11y-table.mjs';
 import { absolutizeDocsUrls } from './absolutize-docs-urls.mjs';
+import { componentTag } from './component-tag.mjs';
 import { dropEmptySections } from './drop-empty-sections.mjs';
 
 // eslint-disable-next-line no-underscore-dangle -- ESM idiom for resolving the script's directory
@@ -388,8 +389,7 @@ function renderLegacyApiTable(dataStr) {
 // (the single source of truth). Falls back to renderLegacyApiTable for docs
 // still using the inline `:data` form, until they are all migrated.
 function convertApiTable(content, scriptVars) {
-  const regex = /<ApiTable\s+([^>]*?)\/>/g;
-  return content.replace(regex, (_, attrs) => {
+  return content.replace(componentTag('ApiTable'), (_, attrs) => {
     const element = attrs.match(/element="([^"]*)"/)?.[1];
     const section = attrs.match(/section="([^"]*)"/)?.[1];
     if (element && section) {
@@ -417,8 +417,7 @@ function convertElementSpec(content) {
     custom: 'Custom Element (no Shadow DOM)',
     shadow: 'Custom Element · Shadow DOM',
   };
-  const regex = /<ElementSpec\s+([^>]*?)\/>/g;
-  return content.replace(regex, (_, attrs) => {
+  return content.replace(componentTag('ElementSpec'), (_, attrs) => {
     const element = attrs.match(/element="([^"]*)"/)?.[1];
     if (element) {
       const el = META_BY_NAME.get(element);
@@ -439,8 +438,7 @@ function convertElementSpec(content) {
 // in the order the docs page shows them: name, default value, description.
 // A `form` group is ordered by the docs' FORM_TOKEN_GROUPS, like the page.
 function convertDesignTokens(content) {
-  const regex = /<DesignTokens\s+([^>]*?)\/>/g;
-  return content.replace(regex, (_, attrs) => {
+  return content.replace(componentTag('DesignTokens'), (_, attrs) => {
     const category = attrs.match(/category="([^"]*)"/)?.[1];
     const group = attrs.match(/group="([^"]*)"/)?.[1];
     if (!category) return '';

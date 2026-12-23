@@ -4,7 +4,7 @@ import metadata from 'luxen-ui/metadata' with { type: 'json' };
 
 // Two modes:
 //   <ApiTable element="dialog" section="cssProperties" />   ← reads luxen-ui metadata (preferred)
-//   <ApiTable :data="[{ Name, Description }]" />            ← legacy inline rows (being migrated out)
+//   <ApiTable :data="[{ Name, Type, Default, Description }]" />  ← inline rows, for data no source declares
 const props = defineProps({
   element: { type: String, default: null },
   section: { type: String, default: null },
@@ -39,8 +39,9 @@ const parseInlineMarkdown = (text) => {
 //   badges  flags next to the name: `JS only` on a property with no
 //           attribute, `reflects`, `cancelable` on an event.
 //   facts   labelled line under the description: { label, value, muted? },
-//           or { label, values, default } for the members of a union. A
-//           default value, a type or a return type always sits there.
+//           { label, values, default } for the members of a union, or
+//           { label, text, muted? } for inline Markdown. A default value, a
+//           type or a return type always sits there.
 // Visual order: the name with what names it (alias, badges), then the
 // description, then the default (or the values), then the type, muted.
 const JS_ONLY = 'No HTML attribute: set it from JavaScript.';
@@ -116,26 +117,30 @@ function sectionToRows(section, items) {
   });
 }
 
+// --- Inline mode: the cells are Markdown, written by hand --------------------
+// A cell that is a single code span is a value, like one from the metadata.
+// Any other (`Element's `variant``) is prose around its values.
+function cellFact(label, cell, muted = false) {
+  if (cell == null || cell === '' || cell === '—') return [];
+  const value = cell.match(/^`([^`]+)`$/)?.[1];
+  return [value == null ? { label, text: cell, muted } : { label, value, muted }];
+}
+
 const rows = computed(() => {
   if (props.element && props.section) {
     const el = metadata.elements.find((e) => e.name === props.element);
     const items = el?.[props.section] ?? [];
     return sectionToRows(props.section, items);
   }
-  // Legacy inline data: first column is the name, a `Description` column the prose.
+  // Inline data: the first column is the name, whatever its key.
   if (Array.isArray(props.data)) {
     return props.data
-      .map((row) => {
-        const keys = Object.keys(row);
-        const nameKey = keys[0];
-        const descKey = keys.find((c) => c === 'Description') ?? keys[1];
-        return {
-          name: row[nameKey],
-          badges: [],
-          facts: [],
-          description: row[descKey],
-        };
-      })
+      .map((row) => ({
+        name: Object.values(row)[0],
+        badges: [],
+        facts: [...cellFact('Default', row.Default), ...cellFact('Type', row.Type, true)],
+        description: row.Description,
+      }))
       .filter((r) => r.name != null && r.name !== '');
   }
   return [];
@@ -203,6 +208,12 @@ const rows = computed(() => {
               >· default {{ f.default }}</span
             >
           </span>
+          <span
+            v-else-if="f.text"
+            :class="f.muted ? 'text-(--vp-c-text-3)' : 'text-(--vp-c-text-2)'"
+            class="min-w-0 text-xs [overflow-wrap:anywhere]"
+            v-html="parseInlineMarkdown(f.text)"
+          />
           <code
             v-else
             :class="{ 'api-list-muted': f.muted }"
