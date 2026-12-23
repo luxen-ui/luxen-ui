@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// The CSS minifier rewrites `light-dark()` in a `.css` file into variables the
-// shadow root never gets: the source works, the bundle always draws the sun.
+// For an older build target, the CSS minifier rewrites `light-dark()` in a `.css`
+// file into variables the shadow root never gets: the source works, the bundle
+// always draws the sun.
 test('l-color-scheme-icon from cdn/ draws the scheme of the page and of a section', async ({
   page,
 }) => {

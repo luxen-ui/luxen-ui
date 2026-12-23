@@ -209,6 +209,19 @@ export interface ColorSchemeOptions {
   apply?: 'root' | false;
 }
 
+/**
+ * The first releases with `light-dark()`, which the tokens need anyway. Below
+ * them, the minifier of a production build rewrites `light-dark()` into variables
+ * resolved where they are declared, so a dark section keeps the light colors, and
+ * `:dir(rtl)` into a list of `:lang()`, which a page with only `dir="rtl"` does
+ * not match.
+ */
+const CSS_TARGET = ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'];
+
+/** `cssTarget` follows `target`: a project that sets either has chosen its browsers. */
+const choosesBrowsers = (build: UserConfig['build']) =>
+  build?.cssTarget !== undefined || build?.target !== undefined;
+
 export default function luxen(options: LuxenOptions = {}): Plugin {
   let elementPrefix = 'l';
   let cssPrefix = 'l';
@@ -244,81 +257,100 @@ export default function luxen(options: LuxenOptions = {}): Plugin {
   return {
     name: 'luxen',
 
-    async config() {
-      // Plugin options take precedence; missing fields fall back to luxen.config.mjs
-      // (same file consumed by `luxen-ui generate-skill`). Keeps prefixes in sync
-      // between dev-time builds and skill generation without duplicating config.
-      const fileCfg = await loadLuxenConfig();
-      elementPrefix = options.elementPrefix ?? fileCfg?.elementPrefix ?? 'l';
-      cssPrefix = options.cssPrefix ?? fileCfg?.cssPrefix ?? 'l';
-      colorSchemeCfg = { ...fileCfg?.colorScheme, ...options.colorScheme };
-      soundCfg = { ...fileCfg?.sound, ...options.sound };
-      checkSoundPresets(soundCfg.presets);
-      const emitTypes = options.emitTypes ?? fileCfg?.emitTypes;
+    // Last, so that a target set by any other plugin counts as the project's.
+    config: {
+      order: 'post',
+      async handler(userConfig) {
+        // Plugin options take precedence; missing fields fall back to luxen.config.mjs
+        // (same file consumed by `luxen-ui generate-skill`). Keeps prefixes in sync
+        // between dev-time builds and skill generation without duplicating config.
+        const fileCfg = await loadLuxenConfig();
+        elementPrefix = options.elementPrefix ?? fileCfg?.elementPrefix ?? 'l';
+        cssPrefix = options.cssPrefix ?? fileCfg?.cssPrefix ?? 'l';
+        colorSchemeCfg = { ...fileCfg?.colorScheme, ...options.colorScheme };
+        soundCfg = { ...fileCfg?.sound, ...options.sound };
+        checkSoundPresets(soundCfg.presets);
+        const emitTypes = options.emitTypes ?? fileCfg?.emitTypes;
 
-      if (emitTypes) {
-        const cfg: EmitTypesOptions =
-          typeof emitTypes === 'string' ? { path: emitTypes } : emitTypes;
-        syncTypesFile(elementPrefix, cfg);
-      }
+        if (emitTypes) {
+          const cfg: EmitTypesOptions =
+            typeof emitTypes === 'string' ? { path: emitTypes } : emitTypes;
+          syncTypesFile(elementPrefix, cfg);
+        }
 
-      const config: UserConfig = {};
+        const config: UserConfig = {};
 
-      if (elementPrefix !== 'l' || cssPrefix !== 'l') {
-        config.css = {
-          postcss: {
-            plugins: [postcssPrefix({ elementPrefix, cssPrefix })],
-          },
-        };
-      }
+        // Vite merges a top-level target into every environment. When one of them
+        // has its own, `configEnvironment` below sets the others.
+        const builds = [
+          userConfig.build,
+          ...Object.values(userConfig.environments ?? {}).map(({ build }) => build),
+        ];
+        if (!builds.some(choosesBrowsers)) config.build = { cssTarget: CSS_TARGET };
 
-      // Every value the plugin bakes, and the one place a new one is added:
-      // `bake`, the optimizer's filter and its cache key all read this list.
-      // `undefined` leaves an initialiser as shipped.
-      modules = [
-        bakedModule('registry', [
-          ['_elementPrefix', "'l'", elementPrefix === 'l' ? undefined : elementPrefix],
-          ['_cssPrefix', "'l'", cssPrefix === 'l' ? undefined : cssPrefix],
-        ]),
-        bakedModule('color-scheme', [
-          ['_storageKey', "'luxen-color-scheme'", colorSchemeCfg.storageKey],
-          ['_apply', 'false', colorSchemeCfg.apply],
-        ]),
-        // No field turns sound on, by design. `_presets` holds only the
-        // project's recipes; the store falls back to the defaults for the rest.
-        bakedModule('sound/index', [
-          ['_storageKey', "'luxen-sound'", soundCfg.storageKey],
-          ['_volume', '0.7', soundCfg.volume],
-          ['_events', 'true', soundCfg.events],
-          ['_clicks', 'false', soundCfg.clicks],
-          [
-            '_presets',
-            '{}',
-            Object.keys(soundCfg.presets ?? {}).length > 0 ? soundCfg.presets : undefined,
-          ],
-        ]),
-      ];
+        if (elementPrefix !== 'l' || cssPrefix !== 'l') {
+          config.css = {
+            postcss: {
+              plugins: [postcssPrefix({ elementPrefix, cssPrefix })],
+            },
+          };
+        }
 
-      const baked = modules.flatMap(({ file, initialisers }) =>
-        initialisers
-          .filter(([, , value]) => value !== undefined)
-          .map(([name, , value]) => [file, name, value]),
-      );
+        // Every value the plugin bakes, and the one place a new one is added:
+        // `bake`, the optimizer's filter and its cache key all read this list.
+        // `undefined` leaves an initialiser as shipped.
+        modules = [
+          bakedModule('registry', [
+            ['_elementPrefix', "'l'", elementPrefix === 'l' ? undefined : elementPrefix],
+            ['_cssPrefix', "'l'", cssPrefix === 'l' ? undefined : cssPrefix],
+          ]),
+          bakedModule('color-scheme', [
+            ['_storageKey', "'luxen-color-scheme'", colorSchemeCfg.storageKey],
+            ['_apply', 'false', colorSchemeCfg.apply],
+          ]),
+          // No field turns sound on, by design. `_presets` holds only the
+          // project's recipes; the store falls back to the defaults for the rest.
+          bakedModule('sound/index', [
+            ['_storageKey', "'luxen-sound'", soundCfg.storageKey],
+            ['_volume', '0.7', soundCfg.volume],
+            ['_events', 'true', soundCfg.events],
+            ['_clicks', 'false', soundCfg.clicks],
+            [
+              '_presets',
+              '{}',
+              Object.keys(soundCfg.presets ?? {}).length > 0 ? soundCfg.presets : undefined,
+            ],
+          ]),
+        ];
 
-      // In `vite dev`, a `luxen-ui` installed from npm is pre-bundled into
-      // `.vite/deps`, and Vite never runs `transform` over a pre-bundled
-      // dependency: without this, dev would serve the defaults while the build
-      // bakes the configuration in.
-      if (baked.length > 0) {
-        config.optimizeDeps = bakeInOptimizer(
-          bake,
-          modulePath(modules.map(({ file }) => file)),
-          usesRolldown(this),
-          hashOf(baked),
+        const baked = modules.flatMap(({ file, initialisers }) =>
+          initialisers
+            .filter(([, , value]) => value !== undefined)
+            .map(([name, , value]) => [file, name, value]),
         );
-      }
 
-      return config;
+        // In `vite dev`, a `luxen-ui` installed from npm is pre-bundled into
+        // `.vite/deps`, and Vite never runs `transform` over a pre-bundled
+        // dependency: without this, dev would serve the defaults while the build
+        // bakes the configuration in.
+        if (baked.length > 0) {
+          config.optimizeDeps = bakeInOptimizer(
+            bake,
+            modulePath(modules.map(({ file }) => file)),
+            usesRolldown(this),
+            hashOf(baked),
+          );
+        }
+
+        return config;
+      },
+    },
+
+    configEnvironment: {
+      order: 'post',
+      handler(_name, { build }) {
+        return choosesBrowsers(build) ? null : { build: { cssTarget: CSS_TARGET } };
+      },
     },
 
     /**

@@ -40,6 +40,7 @@ import {
 } from './period.js';
 import { PeriodChangeEvent, type PeriodPick } from './events.js';
 import '../calendar/index.js';
+import '../icon/index.js';
 import '../popover/index.js';
 import type { Popover } from '../popover/popover.js';
 import type { CalendarMonthChangeEvent, CalendarSelectEvent } from '../calendar/events.js';

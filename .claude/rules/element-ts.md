@@ -109,6 +109,9 @@ src/html/elements/
   its own that one drops its glyph and its size off screen, so it does not print,
   runs the markup of a name written as JSON, and keeps its old glyph when the
   new name is unknown. `icon.ts` handles the three.
+- **Import the `index.js` of every element you render** (`import '../icon/index.js'`):
+  nothing fails without it, the tag just stays empty on a page that does not load
+  that element itself.
 - Remove in `disconnectedCallback()` every listener added outside the element's
   own subtree.
 - **A `popover="auto"` shown during a press is dismissed by its release.**

@@ -48,7 +48,7 @@
 }
 
 /* A star fills in the reading direction. */
-.icon:dir(rtl) {
+:host(:dir(rtl)) .icon {
   background-image: linear-gradient(
     to left,
     var(--active-color) var(--_fill),

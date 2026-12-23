@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { optimizeDeps, resolveConfig, type UserConfig } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import luxen, { type LuxenOptions } from '../vite-plugin.js';
+import { configHook } from './helpers/vite-plugin.js';
 
 // In `vite dev`, Vite pre-bundles a dependency installed from npm into
 // `.vite/deps`, and never runs a plugin's `transform` over it. So the plugin
@@ -157,8 +158,7 @@ describe('Vite pre-bundling luxen-ui for dev', () => {
 /** The `optimizeDeps` the plugin's `config` hook returns, called with Vite's `this`. */
 async function optimizerOptions(options: LuxenOptions, context?: unknown) {
   const plugin = luxen(options);
-  const configHook = plugin.config as unknown as (this: unknown) => Promise<UserConfig | undefined>;
-  const config = await configHook.call(context);
+  const config = await configHook(plugin).call(context, {});
   return config?.optimizeDeps;
 }
 

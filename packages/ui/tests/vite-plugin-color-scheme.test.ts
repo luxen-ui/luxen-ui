@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { transformWithOxc } from 'vite';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import luxen from '../vite-plugin.js';
+import { configHook } from './helpers/vite-plugin.js';
 
 // The plugin bakes `luxen.config.mjs` values into the shipped module by
 // rewriting its literal initialisers — there is no runtime config call in a
@@ -30,8 +31,7 @@ type TransformFn = (code: string, id: string) => { code: string } | null;
 /** Run the plugin's `config` then `transform` hooks, as Vite would. */
 async function transformWith(options: Parameters<typeof luxen>[0], code = COMPILED, id = DIST_ID) {
   const plugin = luxen(options);
-  const configHook = plugin.config as unknown as () => Promise<unknown>;
-  await configHook.call(plugin);
+  await configHook(plugin).call(plugin, {});
   const transform = plugin.transform as unknown as TransformFn;
   return transform.call(plugin, code, id);
 }

@@ -17,6 +17,12 @@ export default defineConfig({
   build: {
     sourcemap: true,
     outDir: 'cdn',
+    // Ship the shadow stylesheets as written, like `dist/`. For Vite's default
+    // target the minifier rewrites `.icon:dir(rtl)` into a list of `:lang()`,
+    // which a page with only `dir="rtl"` does not match, and `light-dark()` into
+    // variables that no shadow root sets. Every browser we support has both.
+    // `tests/cdn-entry-exports.test.ts` guards it.
+    cssTarget: 'esnext',
     rolldownOptions: {
       input: Object.fromEntries(
         globSync('src/html/**/*.ts', {

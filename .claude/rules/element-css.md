@@ -266,11 +266,23 @@ may be light on a dark OS, or hold a dark section. Set a private property to
 `light-dark(white, black)`, register it as a `<color>` from the script, and
 compare it in `@container style()` (`color-scheme-icon.css`).
 
-**`light-dark()` in a shadow stylesheet does not survive every build**: for older
-targets the CSS minifier rewrites it into variables that only a `color-scheme`
-rule of the same bundle sets. The source works, the CDN files and a consumer's
-production build do not. Read a token instead, or write the declaration in a Lit
-`css` template, which no minifier touches (`color-scheme-icon.ts`).
+**Never write `light-dark()` or `.part:dir(rtl)` in a shadow stylesheet.** The npm
+package ships these `.css` files as they are, and the production build of an app
+minifies them: for Vite's default target, the first becomes variables that only a
+`color-scheme` rule of the same bundle sets, and the second a list of `:lang()`,
+which a page with only `dir="rtl"` does not match. The sources and the CDN files
+work, so only `tests/shadow-css-minifier.test.ts` sees it.
+
+- For `light-dark()`, read a token instead, or write the declaration in a Lit
+  `css` template, which no minifier touches (`color-scheme-icon.ts`, `avatar.ts`).
+- For the direction, write `:host(:dir(rtl)) .part`, which the minifier leaves
+  alone (`calendar.css`). With another condition on the host:
+  `:host([placement='end']:dir(rtl)) dialog` (`drawer.css`).
+
+In `src/css`, both are fine to write: a light DOM rule has no host to carry the
+direction, so the Vite plugin raises `build.cssTarget` instead (`CSS_TARGET` in
+`vite-plugin.ts`). An app without the plugin, or with its own target, still
+rewrites them.
 
 ### Don't switch on a mode signal when contrast depends on a public CSS variable
 

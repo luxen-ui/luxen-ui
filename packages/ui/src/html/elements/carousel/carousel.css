@@ -225,11 +225,11 @@
 }
 
 .button-previous .arrow,
-.button-next:dir(rtl) .arrow {
+:host(:dir(rtl)) .button-next .arrow {
   rotate: 180deg;
 }
 
-.button-previous:dir(rtl) .arrow {
+:host(:dir(rtl)) .button-previous .arrow {
   rotate: none;
 }
 

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { presets, type SoundName } from '../src/html/sound/presets.js';
 import type { SoundRecipe } from '../src/html/sound/synth.js';
 import luxen, { type SoundOptions } from '../vite-plugin.js';
+import { configHook } from './helpers/vite-plugin.js';
 
 // The plugin bakes `luxen.config.mjs` values into the shipped sound store by
 // rewriting its literal initialisers. These tests run the transform over the
@@ -38,8 +39,7 @@ type TransformFn = (code: string, id: string) => { code: string } | null;
 /** Run the plugin's `config` then `transform` hooks, as Vite would. */
 async function transformWith(options: Parameters<typeof luxen>[0], code = SOURCE, id = DIST_ID) {
   const plugin = luxen(options);
-  const configHook = plugin.config as unknown as () => Promise<unknown>;
-  await configHook.call(plugin);
+  await configHook(plugin).call(plugin, {});
   const transform = plugin.transform as unknown as TransformFn;
   return transform.call(plugin, code, id);
 }
