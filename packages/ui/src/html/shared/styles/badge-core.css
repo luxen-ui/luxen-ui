@@ -44,6 +44,8 @@ l-badge {
      it follows the ink whoever set it — the hook, a variant, or a consumer's
      own `color` declaration. */
   --_text-color: var(--l-color-text-neutral);
+  /* The success ink is 4.496:1 on its own subtle fill: a hair darker passes. */
+  --_text-color-success-on-fill: color-mix(in oklab, var(--l-color-text-success), black 3%);
   --_background-color: transparent;
   --_border-color: color-mix(in oklab, currentColor 30%, transparent);
   --_border-radius: var(--l-radius-md);
@@ -55,10 +57,16 @@ l-badge {
   --_gap: 0.25rem;
 
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
+  /* `safe`: a label too long for the badge loses its end, never its start. */
+  justify-content: safe center;
   gap: var(--_gap);
+  /* At least as wide as tall: a one-digit `pill` is a circle up to `md`. */
+  min-inline-size: var(--_height);
   min-height: var(--_height);
-  padding-block: 0.25rem;
+  /* Small enough for `--_height` to decide at every size. */
+  padding-block: 0.125rem;
   padding-inline: var(--_padding-inline);
   border: 1px solid var(--border-color, var(--_border-color));
   border-radius: var(--border-radius, var(--_border-radius));
@@ -69,6 +77,15 @@ l-badge {
   font-size: var(--_font-size);
   font-weight: var(--l-font-weight-medium);
   line-height: 1;
+  /* A printed badge keeps its fill: browsers drop backgrounds by default, which
+     left `accent` as pale text with no edge. */
+  print-color-adjust: exact;
+
+  /* `display` above beats the browser's own `[hidden]` rule. Same exception as
+     the browser: `until-found` keeps its box, so find-in-page can reveal it. */
+  &[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
@@ -121,6 +138,7 @@ l-badge {
     }
     &[variant='success'] {
       --_background-color: var(--l-color-bg-fill-success-subtle);
+      --_text-color: var(--_text-color-success-on-fill);
     }
     &[variant='warning'] {
       --_background-color: var(--l-color-bg-fill-warning-subtle);
@@ -138,6 +156,7 @@ l-badge {
     }
     &[variant='success'] {
       --_background-color: var(--l-color-bg-fill-success-subtle);
+      --_text-color: var(--_text-color-success-on-fill);
     }
     &[variant='warning'] {
       --_background-color: var(--l-color-bg-fill-warning-subtle);
@@ -188,8 +207,19 @@ l-badge {
   */
 
   iconify-icon {
-    color: currentColor;
     height: 1em;
+  }
+
+  /* A long label must not squeeze its icon. */
+  :is(iconify-icon, l-icon, svg) {
+    flex: none;
+  }
+
+  /* An `<svg>` with no size of its own stretches or collapses in a flex box.
+     `:where()` keeps it a default: a class on the icon wins. */
+  :where(svg:not([width], [height])) {
+    inline-size: 1em;
+    block-size: 1em;
   }
 }
 
@@ -217,4 +247,12 @@ l-badge:has(:is(iconify-icon, l-icon, svg):first-child) {
    the icon is unambiguously at the end. */
 l-badge:has(:is(iconify-icon, l-icon, svg):last-child:not(:first-child)) {
   padding-inline-end: 0.25rem;
+}
+
+/* In a select or combobox popover only (`:host` matches nothing in the page,
+   where badge.css resets the four hooks). The popover sets `--border-radius` for
+   its own box, which would square a `pill`. Colors still inherit from the field:
+   the page's selectors can't reach this copy, so it is their only way in. */
+:host l-badge {
+  --border-radius: initial;
 }

@@ -537,7 +537,7 @@ const PLATFORM_FEATURES = [
     id: 'text-box',
     replaces: 'padding nudged to center text optically',
     reference: 'Web/CSS/Reference/Properties/text-box',
-    elements: ['badge', 'combobox', 'kbd', 'select'],
+    elements: ['combobox', 'kbd', 'select'],
   },
   {
     id: 'content-visibility',

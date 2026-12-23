@@ -20,9 +20,10 @@ export default defineA11yFixture({
     'filled-neutral': `<l-badge appearance="filled">Draft</l-badge>`,
     'filled-outlined-success': `<l-badge variant="success" appearance="filled-outlined">Active</l-badge>`,
     'filled-outlined-warning': `<l-badge variant="warning" appearance="filled-outlined">Pending</l-badge>`,
-    // `accent` is not covered yet: success and warning are under 4.5:1 in light
-    // mode (see badge-contrast-style.browser.test.ts).
     'accent-neutral': `<l-badge appearance="accent">Draft</l-badge>`,
+    'accent-info': `<l-badge variant="info" appearance="accent">Info</l-badge>`,
+    'accent-success': `<l-badge variant="success" appearance="accent">Active</l-badge>`,
+    'accent-warning': `<l-badge variant="warning" appearance="accent">Pending</l-badge>`,
     'accent-danger': `<l-badge variant="danger" appearance="accent">Error</l-badge>`,
     pill: `<l-badge variant="info" pill>3</l-badge>`,
   },

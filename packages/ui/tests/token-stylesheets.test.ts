@@ -37,4 +37,13 @@ describe('luxen-ui/css/tokens splits into primitives, aliases and components', (
       ).toBe(true);
     }
   });
+
+  // Apps use these steps, and the Tailwind utilities made from them, whether or
+  // not a semantic token still reads them.
+  it('keeps shipping the palette steps no semantic token reads', () => {
+    const primitives = tokensOf('tokens/primitives.css');
+    for (const step of ['green-600', 'blue-500']) {
+      expect(primitives.has(`--l-color-${step}`), step).toBe(true);
+    }
+  });
 });

@@ -28,7 +28,7 @@ export type BadgeAppearance = 'outlined' | 'filled' | 'filled-outlined' | 'accen
  * or padding, and none is wanted: three steps are the design, not a default to
  * dial past.
  *
- * @summary A badge component for displaying small status indicators.
+ * @summary Labels an item with its status, a count or a category.
  * @customElement l-badge
  *
  * @example
@@ -46,8 +46,10 @@ export type BadgeAppearance = 'outlined' | 'filled' | 'filled-outlined' | 'accen
  * @cssproperty [--border-radius] - Corner radius. The corner stays a squircle; `pill` is what trades it for a true arc. Defaults to `--l-radius-md`.
  */
 export class Badge extends LuxenElement {
+  // Nothing to render: Lit's comment goes to a detached fragment, not among the
+  // children, which belong to the page or its framework.
   override createRenderRoot() {
-    return this;
+    return document.createDocumentFragment();
   }
 
   /** Style variant. Default `neutral`. */
