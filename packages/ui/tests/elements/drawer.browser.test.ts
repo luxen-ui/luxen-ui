@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
+import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/drawer/index.js';
 import type { Drawer } from '../../src/html/elements/drawer/drawer.js';
 import { userEvent } from './support/user-event.js';
@@ -170,7 +170,9 @@ describe('Drawer inset', () => {
     expect(window.innerWidth - rect.right).toBeCloseTo(24, 0);
   });
 
-  it('only the floating inset panel carries --shadow, never the edge-flush one', async () => {
+  // Its default, none on an edge and a token once inset, needs the tokens:
+  // dialog-shadow-style.browser.test.ts.
+  it('casts the --shadow a page sets, flush against an edge as well as inset', async () => {
     await mount(
       `<l-drawer title="Edge" style="--shadow: 0 4px 8px rgb(0 0 0 / 0.25); --show-duration: 0ms; --hide-duration: 0ms">
         <p>Flush</p>
@@ -178,7 +180,7 @@ describe('Drawer inset', () => {
     );
     drawer().open = true;
     await settle();
-    expect(getComputedStyle(nativeDialog()).boxShadow).toBe('none');
+    expect(getComputedStyle(nativeDialog()).boxShadow).toContain('0px 4px 8px');
 
     drawer().inset = true;
     await settle();
@@ -189,6 +191,138 @@ describe('Drawer inset', () => {
 // ---------------------------------------------------------------------------
 // Motion
 // ---------------------------------------------------------------------------
+
+// Firefox and Safari hide a native dialog as soon as it closes, transition or not.
+const animatesClosing = server.browser === 'chromium';
+
+/** Freezes the running slide, panel and backdrop, `time` ms after its start. */
+function freezeSlideAt(time: number) {
+  for (const animation of nativeDialog().getAnimations({ subtree: true })) {
+    animation.pause();
+    animation.currentTime = time;
+  }
+}
+
+describe('The drawer enters and leaves by its own edge', () => {
+  const PLACEMENTS = ['start', 'end', 'top', 'bottom'];
+  const CASES = ['ltr', 'rtl'].flatMap((dir) =>
+    PLACEMENTS.flatMap((placement) =>
+      ['', 'inset'].map((inset) => ({ dir, placement, inset, edge: edgeOf(dir, placement) })),
+    ),
+  );
+
+  /** The physical edge of the screen a placement stands for. */
+  function edgeOf(dir: string, placement: string) {
+    if (placement === 'top' || placement === 'bottom') return placement;
+    return (placement === 'start') === (dir === 'ltr') ? 'left' : 'right';
+  }
+
+  /** The edge of the screen the whole panel is past, if any. */
+  function offScreen() {
+    const { left, right, top, bottom } = nativeDialog().getBoundingClientRect();
+    if (right <= 0.5) return 'left';
+    if (left >= window.innerWidth - 0.5) return 'right';
+    if (bottom <= 0.5) return 'top';
+    if (top >= window.innerHeight - 0.5) return 'bottom';
+    return 'none';
+  }
+
+  it.each(CASES)(
+    '$dir page, placement="$placement" $inset: by the $edge edge',
+    async ({ dir, placement, inset, edge }: (typeof CASES)[number]) => {
+      await mount(
+        `<div dir="${dir}"><l-drawer title="Navigation" placement="${placement}" ${inset}
+          style="--show-duration: 1000ms; --hide-duration: 1000ms"><p>Drawer content</p></l-drawer></div>`,
+      );
+      drawer().open = true;
+      await settle();
+      freezeSlideAt(0);
+      expect(offScreen()).toBe(edge);
+
+      const afterShowP = waitForEvent(drawer(), 'after-show');
+      for (const a of nativeDialog().getAnimations({ subtree: true })) a.finish();
+      await afterShowP;
+      expect(offScreen()).toBe('none');
+
+      if (!animatesClosing) return;
+      drawer().open = false;
+      await settle();
+      freezeSlideAt(999.9);
+      expect(offScreen()).toBe(edge);
+    },
+  );
+
+  it.each([
+    { dir: 'ltr', placement: 'start', radius: '0px 6px 6px 0px' },
+    { dir: 'ltr', placement: 'end', radius: '6px 0px 0px 6px' },
+    { dir: 'rtl', placement: 'start', radius: '6px 0px 0px 6px' },
+    { dir: 'rtl', placement: 'end', radius: '0px 6px 6px 0px' },
+  ])(
+    '$dir page, placement="$placement": rounds the corners on the page side',
+    async ({ dir, placement, radius }: Record<string, string>) => {
+      await mount(
+        `<div dir="${dir}"><l-drawer title="Navigation" placement="${placement}"><p>Content</p></l-drawer></div>`,
+      );
+      expect(getComputedStyle(nativeDialog()).borderRadius).toBe(radius);
+    },
+  );
+});
+
+describe.runIf(animatesClosing)('Nothing moves inside the drawer while it slides out', () => {
+  it('keeps the title and the content where they were', async () => {
+    await mount(
+      `<l-drawer title="Navigation" style="--show-duration: 0ms; --hide-duration: 1000ms"><p>Drawer content</p></l-drawer>`,
+    );
+    const afterShowP = waitForEvent(drawer(), 'after-show');
+    drawer().open = true;
+    await afterShowP;
+    const tops = () => [
+      drawer().shadowRoot!.querySelector('h2')!.getBoundingClientRect().top,
+      host.querySelector('p')!.getBoundingClientRect().top,
+    ];
+    const before = tops();
+    drawer().open = false;
+    await settle();
+    freezeSlideAt(500);
+    expect(tops()).toEqual(before);
+  });
+
+  it('gives the page its scroll back only at the end, so no scrollbar shifts the panel', async () => {
+    await mount(
+      `<l-drawer title="Navigation" placement="end" style="--show-duration: 0ms; --hide-duration: 1000ms"><p>Drawer content</p></l-drawer>`,
+    );
+    const pageOverflow = () => getComputedStyle(document.documentElement).overflow;
+    const afterShowP = waitForEvent(drawer(), 'after-show');
+    drawer().open = true;
+    await afterShowP;
+    const closed = waitForEvent(nativeDialog(), 'close');
+    drawer().open = false;
+    await closed;
+    await settle();
+    freezeSlideAt(500);
+    expect(pageOverflow()).toBe('hidden');
+
+    const afterHideP = waitForEvent(drawer(), 'after-hide');
+    for (const a of nativeDialog().getAnimations({ subtree: true })) a.finish();
+    await afterHideP;
+    expect(pageOverflow()).not.toBe('hidden');
+  });
+});
+
+describe('The open drawer leaves its content alone', () => {
+  it('leaves fixed-position content tied to the viewport', async () => {
+    await mount(
+      `<l-drawer title="Navigation" placement="end" style="--show-duration: 0ms; --hide-duration: 0ms">
+        <p style="position: fixed; left: 10px; top: 10px; margin: 0">Saving</p>
+      </l-drawer>`,
+    );
+    const afterShowP = waitForEvent(drawer(), 'after-show');
+    drawer().open = true;
+    await afterShowP;
+    const { left, top } = host.querySelector('p')!.getBoundingClientRect();
+    expect([left, top]).toEqual([10, 10]);
+  });
+});
 
 describe('The drawer only slides, without the dialog zoom', () => {
   it('keeps the closing panel at full size while it slides out', async () => {
@@ -301,6 +435,42 @@ describe('A long drawer stays readable on a small screen, from every edge', () =
   );
 });
 
+describe('The drawer fits what the reader chose', () => {
+  afterEach(async () => {
+    document.documentElement.style.fontSize = '';
+    await page.viewport(414, 896);
+  });
+
+  it('widens with a larger default font size (WCAG 1.4.4 / RGAA 10.4)', async () => {
+    await page.viewport(1280, 800);
+    await mount(FIXTURE);
+    drawer().open = true;
+    await settle();
+    expect(nativeDialog().offsetWidth).toBe(320);
+    document.documentElement.style.fontSize = '200%';
+    expect(nativeDialog().offsetWidth).toBe(640);
+  });
+
+  // 320px: a 1280px wide window zoomed to 400 %.
+  it.each(
+    ['start', 'end', 'top', 'bottom'].flatMap((placement) =>
+      ['20rem', '600px'].map((size) => ({ placement, size })),
+    ),
+  )(
+    'inset, placement="$placement", --size: $size: keeps its gap on every side of a 320px screen (WCAG 1.4.10 / RGAA 10.11)',
+    async ({ placement, size }: Record<string, string>) => {
+      await mount(
+        `<l-drawer title="Filters" placement="${placement}" inset style="--size: ${size}; --inset-gap: 16px; --show-duration: 0ms; --hide-duration: 0ms"><p>Color</p></l-drawer>`,
+      );
+      await page.viewport(320, 256);
+      drawer().open = true;
+      await settle();
+      const { left, top, right, bottom } = nativeDialog().getBoundingClientRect();
+      expect([left, top, right, bottom]).toEqual([16, 16, 304, 240]);
+    },
+  );
+});
+
 describe('Positioned content far down a long navigation stays inside the scrolling body', () => {
   // A long nav whose toggles each carry a visually hidden label
   // (`.l-visually-hidden`, `.sr-only`): absolutely positioned. Inlined here:
@@ -342,10 +512,8 @@ describe('Positioned content far down a long navigation stays inside the scrolli
     expect(nativeDialog().scrollHeight).toBe(nativeDialog().clientHeight);
   });
 
-  // Where the browser puts focus differs (Chromium picks the scrolling body,
-  // Firefox and WebKit the panel): the labels must not change it. Firefox and
-  // WebKit focus the panel either way, so only Chromium can catch a regression
-  // here; the scroll test above covers every engine.
+  // A panel that scrolls as a whole takes the focus itself: the labels must not
+  // bring that about.
   it('opens with focus where it would without the labels (WCAG 2.4.3 / RGAA 12.8)', async () => {
     await mount(nav(''));
     await page.viewport(375, 812);

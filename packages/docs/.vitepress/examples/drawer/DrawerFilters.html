@@ -11,7 +11,7 @@
   id="drawer-filters"
   title="Filters"
   placement="end"
-  style="--size: 380px"
+  class="[--size:24rem]"
 >
   <button
     slot="close"
@@ -22,77 +22,104 @@
     command="--hide"
     commandfor="drawer-filters"
   ></button>
-  <div class="flex flex-col gap-6">
-    <fieldset>
-      <legend class="text-sm font-medium mb-2">Category</legend>
-      <div class="flex flex-col gap-2">
-        <label class="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked
-          />
-          Electronics
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" />
-          Clothing
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" />
-          Books
-        </label>
-      </div>
+  <form
+    id="filters-form"
+    class="grid gap-6"
+    onsubmit="
+      event.preventDefault();
+      document.getElementById('drawer-filters').open = false;
+    "
+  >
+    <fieldset class="grid gap-2">
+      <legend class="mb-2 text-sm font-medium">Category</legend>
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="l-checkbox"
+          name="category"
+          value="bags"
+          checked
+        />
+        Bags
+      </label>
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="l-checkbox"
+          name="category"
+          value="shirts"
+        />
+        Shirts
+      </label>
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="l-checkbox"
+          name="category"
+          value="scarves"
+        />
+        Scarves
+      </label>
     </fieldset>
-    <fieldset>
-      <legend class="text-sm font-medium mb-2">Price range</legend>
-      <div class="flex flex-col gap-2">
-        <label class="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="price"
-            checked
-          />
-          All prices
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="price"
-          />
-          Under $50
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="price"
-          />
-          $50 – $100
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="price"
-          />
-          Over $100
-        </label>
-      </div>
+    <fieldset
+      class="l-radio-group text-sm"
+      data-orientation="vertical"
+    >
+      <legend>Price</legend>
+      <label>
+        <input
+          type="radio"
+          class="l-radio"
+          name="price"
+          value="any"
+          checked
+        />
+        Any price
+      </label>
+      <label>
+        <input
+          type="radio"
+          class="l-radio"
+          name="price"
+          value="0-50"
+        />
+        Under $50
+      </label>
+      <label>
+        <input
+          type="radio"
+          class="l-radio"
+          name="price"
+          value="50-100"
+        />
+        $50 to $100
+      </label>
+      <label>
+        <input
+          type="radio"
+          class="l-radio"
+          name="price"
+          value="100-"
+        />
+        Over $100
+      </label>
     </fieldset>
-  </div>
+  </form>
   <button
     slot="footer"
-    type="button"
+    type="reset"
     class="l-button"
-    command="--hide"
-    commandfor="drawer-filters"
+    form="filters-form"
   >
-    Cancel
+    Reset
   </button>
   <button
     slot="footer"
-    type="button"
+    type="submit"
     class="l-button"
     data-variant="primary"
+    form="filters-form"
   >
-    Apply
+    Show results
   </button>
 </l-drawer>

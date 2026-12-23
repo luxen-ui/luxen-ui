@@ -4,12 +4,13 @@
   command="--show"
   commandfor="drawer-light-dismiss"
 >
-  Open drawer
+  Order details
 </button>
 
 <l-drawer
   id="drawer-light-dismiss"
-  title="Drawer"
+  title="Order 1042"
+  placement="end"
   light-dismiss
 >
   <button
@@ -21,5 +22,12 @@
     command="--hide"
     commandfor="drawer-light-dismiss"
   ></button>
-  <p>Click the backdrop or press Escape to close.</p>
+  <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+    <dt class="text-secondary">Customer</dt>
+    <dd>Jane Cooper</dd>
+    <dt class="text-secondary">Item</dt>
+    <dd>Leather tote</dd>
+    <dt class="text-secondary">Total</dt>
+    <dd>$240.00</dd>
+  </dl>
 </l-drawer>

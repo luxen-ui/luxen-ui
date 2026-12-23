@@ -1,8 +1,11 @@
 :host {
-  --size: 320px;
+  /* In rem: the panel widens with the reader's default font size. */
+  --size: 20rem;
   --border-radius: 0.375rem;
   --inset-gap: 1rem;
-  --shadow: var(--l-shadow-lg);
+  /* Unset, so each panel below falls back to its own default. Declared all the
+     same: it stops the `--shadow` of an enclosing dialog or popover. */
+  --shadow: initial;
   /* A slide travels much further than the dialog's fade. */
   --show-duration: 300ms;
   /* Still shorter than the opening, but a slide needs more than the
@@ -10,187 +13,92 @@
   --hide-duration: 200ms;
 }
 
-/* Override dialog's opacity fade with a slide from the inline-start edge. */
+/* The panel fills the viewport minus `--_gap` on each side, and an auto margin
+   pushes it to its edge. Each placement only says how it is sized, which corners
+   it rounds, and where it waits off screen (`--_closed`). */
 dialog {
-  inset: 0;
+  --_gap: 0px;
+  /* Past the edge by the gap too, so an inset panel clears the viewport. */
+  --_closed: calc(-100% - var(--_gap)) 0;
+
+  inset: var(--_gap);
+  /* Pushed to the start edge by hand: left alone, the panel goes where the text
+     of the page starts, not where the text of the drawer does. */
   margin: 0;
-  width: min(var(--size), 100dvw);
-  max-inline-size: 100dvw;
-  height: 100dvh;
-  max-block-size: 100dvh;
-  border-radius: 0 var(--border-radius) var(--border-radius) 0;
+  margin-inline-end: auto;
+  width: min(var(--size), 100dvw - 2 * var(--_gap));
+  max-inline-size: none;
+  height: calc(100dvh - 2 * var(--_gap));
+  max-block-size: none;
+  border-radius: 0;
+  border-start-end-radius: var(--border-radius);
+  border-end-end-radius: var(--border-radius);
+  /* An edge drawer casts no shadow by default: it sits flush against the
+     viewport and its backdrop already separates it. */
+  box-shadow: var(--shadow, none);
   opacity: 1;
   /* No zoom: the panel only slides, and the closed state would otherwise
      shrink it at once under the slide. */
   scale: none;
-  translate: -100% 0;
+  translate: var(--_closed);
   transition-property: translate, display, overlay;
 }
 
-dialog[open] {
-  translate: 0 0;
-}
-
-@starting-style {
-  dialog[open] {
-    translate: -100% 0;
-  }
+/* `translate` is physical: the inline edges swap sides in right-to-left. */
+dialog:dir(rtl) {
+  --_closed: calc(100% + var(--_gap)) 0;
 }
 
 /* Inline-end edge */
 :host([placement='end']) dialog {
-  border-radius: var(--border-radius) 0 0 var(--border-radius);
-  margin-inline-start: auto;
-  translate: 100% 0;
+  --_closed: calc(100% + var(--_gap)) 0;
+
+  margin-inline: auto 0;
+  border-radius: 0;
+  border-start-start-radius: var(--border-radius);
+  border-end-start-radius: var(--border-radius);
 }
 
-:host([placement='end']) dialog[open] {
-  translate: 0 0;
+:host([placement='end']) dialog:dir(rtl) {
+  --_closed: calc(-100% - var(--_gap)) 0;
 }
 
-@starting-style {
-  :host([placement='end']) dialog[open] {
-    translate: 100% 0;
-  }
-}
-
-/* Block-end (bottom) edge */
+/* Block edges */
+:host([placement='top']) dialog,
 :host([placement='bottom']) dialog {
-  width: 100dvw;
-  max-inline-size: 100dvw;
-  height: min(var(--size), 100dvh);
-  max-block-size: 100dvh;
+  width: calc(100dvw - 2 * var(--_gap));
+  height: min(var(--size), 100dvh - 2 * var(--_gap));
+}
+
+:host([placement='top']) dialog {
+  --_closed: 0 calc(-100% - var(--_gap));
+
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+}
+
+:host([placement='bottom']) dialog {
+  --_closed: 0 calc(100% + var(--_gap));
+
   margin-block-start: auto;
   border-radius: var(--border-radius) var(--border-radius) 0 0;
-  translate: 0 100%;
 }
 
-:host([placement='bottom']) dialog[open] {
-  translate: 0 0;
-}
-
-@starting-style {
-  :host([placement='bottom']) dialog[open] {
-    translate: 0 100%;
-  }
-}
-
-/* Block-start (top) edge */
-:host([placement='top']) dialog {
-  width: 100dvw;
-  max-inline-size: 100dvw;
-  height: min(var(--size), 100dvh);
-  max-block-size: 100dvh;
-  border-radius: 0 0 var(--border-radius) var(--border-radius);
-  translate: 0 -100%;
-}
-
-:host([placement='top']) dialog[open] {
-  translate: 0 0;
-}
-
-@starting-style {
-  :host([placement='top']) dialog[open] {
-    translate: 0 -100%;
-  }
-}
-
-/* Inset: float the drawer away from the viewport edges with a uniform gap and
-   round every corner. The off-screen translate grows by the gap so the panel
-   still clears the viewport edge during the slide (it no longer sits flush). */
+/* Inset: float the panel away from every edge and round all its corners. */
 :host([inset]) dialog {
+  --_gap: var(--inset-gap);
+
   border-radius: var(--border-radius);
+  box-shadow: var(--shadow, var(--l-shadow-lg));
 }
 
-/* dialog.css casts --shadow on every panel. An edge drawer sits flush against
-   the viewport and its backdrop already separates it, so it keeps no shadow:
-   --shadow only applies once the panel floats ([inset]).
-   The property is reset here, not the variable: `:host(:not([inset])) {
-   --shadow: none }` would lose to any `l-drawer { --shadow: … }` in the page
-   (outer styles beat :host rules), so a consumer tuning the shadow of their
-   inset drawers would put it on every edge drawer too. */
-:host(:not([inset])) dialog {
-  box-shadow: none;
-}
-
-/* Inline-edge drawers (start/end): inset the block edges, shrink height to fit. */
-:host([inset]:not([placement])) dialog,
-:host([inset][placement='start']) dialog,
-:host([inset][placement='end']) dialog {
-  height: calc(100dvh - 2 * var(--inset-gap));
-  inset-block: var(--inset-gap);
-}
-
-/* Block-edge drawers (top/bottom): inset the inline edges, shrink width to fit. */
-:host([inset][placement='top']) dialog,
-:host([inset][placement='bottom']) dialog {
-  width: calc(100dvw - 2 * var(--inset-gap));
-  inset-inline: var(--inset-gap);
-}
-
-/* Inline-start edge: gap on the start side. */
-:host([inset]:not([placement])) dialog,
-:host([inset][placement='start']) dialog {
-  inset-inline-start: var(--inset-gap);
-}
-
-:host([inset]:not([placement])) dialog:not([open]),
-:host([inset][placement='start']) dialog:not([open]) {
-  translate: calc(-100% - var(--inset-gap)) 0;
+dialog[open] {
+  /* `none`, not `0 0`: any other value makes the open panel the containing
+     block of fixed-position content inside it, after the slide is over. */
+  translate: none;
 }
 
 @starting-style {
-  :host([inset]:not([placement])) dialog[open],
-  :host([inset][placement='start']) dialog[open] {
-    translate: calc(-100% - var(--inset-gap)) 0;
-  }
-}
-
-/* Inline-end edge: gap on the end side (override the base auto margin). */
-:host([inset][placement='end']) dialog {
-  inset-inline-start: auto;
-  inset-inline-end: var(--inset-gap);
-  margin-inline-start: 0;
-}
-
-:host([inset][placement='end']) dialog:not([open]) {
-  translate: calc(100% + var(--inset-gap)) 0;
-}
-
-@starting-style {
-  :host([inset][placement='end']) dialog[open] {
-    translate: calc(100% + var(--inset-gap)) 0;
-  }
-}
-
-/* Block-start (top) edge: gap on the top side. */
-:host([inset][placement='top']) dialog {
-  inset-block-start: var(--inset-gap);
-}
-
-:host([inset][placement='top']) dialog:not([open]) {
-  translate: 0 calc(-100% - var(--inset-gap));
-}
-
-@starting-style {
-  :host([inset][placement='top']) dialog[open] {
-    translate: 0 calc(-100% - var(--inset-gap));
-  }
-}
-
-/* Block-end (bottom) edge: gap on the bottom side (override the base auto margin). */
-:host([inset][placement='bottom']) dialog {
-  inset-block-start: auto;
-  inset-block-end: var(--inset-gap);
-  margin-block-start: 0;
-}
-
-:host([inset][placement='bottom']) dialog:not([open]) {
-  translate: 0 calc(100% + var(--inset-gap));
-}
-
-@starting-style {
-  :host([inset][placement='bottom']) dialog[open] {
-    translate: 0 calc(100% + var(--inset-gap));
+  dialog[open] {
+    translate: var(--_closed);
   }
 }

@@ -9,7 +9,7 @@
 
 <l-drawer
   id="drawer-nav"
-  title="Navigation"
+  title="Menu"
 >
   <button
     slot="close"
@@ -20,12 +20,12 @@
     command="--hide"
     commandfor="drawer-nav"
   ></button>
-  <nav>
+  <nav aria-label="Main">
     <ul class="flex flex-col gap-1">
       <li>
         <a
           href="#"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100"
+          class="flex rounded-lg px-3 py-2 text-sm font-medium hover:bg-state-hover aria-[current=page]:bg-state-selected"
         >
           Home
         </a>
@@ -33,7 +33,7 @@
       <li>
         <a
           href="#"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100"
+          class="flex rounded-lg px-3 py-2 text-sm font-medium hover:bg-state-hover aria-[current=page]:bg-state-selected"
         >
           Products
         </a>
@@ -41,7 +41,8 @@
       <li>
         <a
           href="#"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100"
+          aria-current="page"
+          class="flex rounded-lg px-3 py-2 text-sm font-medium hover:bg-state-hover aria-[current=page]:bg-state-selected"
         >
           Orders
         </a>
@@ -49,7 +50,7 @@
       <li>
         <a
           href="#"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100"
+          class="flex rounded-lg px-3 py-2 text-sm font-medium hover:bg-state-hover aria-[current=page]:bg-state-selected"
         >
           Customers
         </a>
@@ -57,7 +58,7 @@
       <li>
         <a
           href="#"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100"
+          class="flex rounded-lg px-3 py-2 text-sm font-medium hover:bg-state-hover aria-[current=page]:bg-state-selected"
         >
           Settings
         </a>

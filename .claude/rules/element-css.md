@@ -119,7 +119,16 @@ are not layered: the shadow root already scopes them.
 - **Exit**: the element's default values are the exit state (`opacity: 0`), so
   closing transitions back to them.
 - **Discrete properties** (`display`, `overlay`) need
-  `transition-behavior: allow-discrete`.
+  `transition-behavior: allow-discrete`. Only Chromium then animates the closing
+  of a native `<dialog>`: Firefox and Safari hide it at once.
+- **Layout goes on the base rule**, never under `[open]` alone: that attribute is
+  gone from the first frame of the exit while the element is still drawn, so the
+  content would jump (`grid-template-rows` in `dialog.css`).
+- **An open panel ends on `translate: none` and `scale: none`**, not `0 0` or
+  `1`: any other value makes it the containing block of the `position: fixed`
+  content inside it.
+- **`translate` is physical**: a slide from an inline edge needs its own value
+  under `:dir(rtl)` (`drawer.css`).
 - Durations are public custom properties (`--show-duration`, `--hide-duration`).
 - **No space before the pseudo-element of the element itself**:
   `& ::details-content` matches its descendants only, and fails silently.

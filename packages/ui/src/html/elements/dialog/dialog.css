@@ -86,12 +86,15 @@ dialog {
     transition-behavior: allow-discrete;
   }
 
-  /* OPEN STATE */
   /* grid layout pins header/footer; the middle row (body) scrolls via
-     overflow on [part='body'] and minmax(0, 1fr) allowing it to shrink. */
+     overflow on [part='body'] and minmax(0, 1fr) allowing it to shrink.
+     Not under `[open]`: `display: grid` outlives that attribute for the time of
+     the hide animation, and the content would jump to other rows meanwhile. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+
+  /* OPEN STATE */
   &[open] {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
     opacity: 1;
     /* `none`, not `1`: any other value makes the open panel the containing
        block of fixed-position content inside it, after the zoom is over. */
@@ -198,10 +201,7 @@ dialog {
   dialog {
     max-block-size: calc(100dvb - 1rem);
     overflow-y: auto;
-  }
-
-  /* `1fr` is `minmax(auto, 1fr)`: the row no longer shrinks below the body. */
-  dialog[open] {
+    /* `1fr` is `minmax(auto, 1fr)`: the row no longer shrinks below the body. */
     grid-template-rows: auto 1fr auto;
   }
 

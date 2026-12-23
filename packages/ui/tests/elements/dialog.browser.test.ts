@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
+import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/dialog/index.js';
 import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
 import { userEvent } from './support/user-event.js';
@@ -68,12 +68,12 @@ const dialog = () => host.querySelector<Dialog>('l-dialog')!;
 const nativeDialog = () => dialog().shadowRoot!.querySelector('dialog')!;
 
 /**
- * Freezes an opening that lasts 1000ms at its halfway point. Sampling it after
+ * Freezes an animation that lasts 1000ms at its halfway point. Sampling it after
  * a few frames is a race: on a busy runner it has not advanced yet, or is
  * already over. Every transition is frozen, the backdrop's included: WebKit
  * leaves its `pseudoElement` empty, so it cannot be picked out.
  */
-function freezeOpeningHalfway() {
+function freezeHalfway() {
   for (const animation of nativeDialog().getAnimations({ subtree: true })) {
     animation.pause();
     animation.currentTime = 500;
@@ -146,7 +146,7 @@ describe('Opening and closing the dialog', () => {
     await mount(`<l-dialog title="Fade" style="--show-duration: 1000ms"><p>Body</p></l-dialog>`);
     dialog().open = true;
     await settle();
-    freezeOpeningHalfway();
+    freezeHalfway();
     const opacity = Number(getComputedStyle(nativeDialog(), '::backdrop').opacity);
     expect(opacity).toBeGreaterThan(0);
     expect(opacity).toBeLessThan(1);
@@ -156,7 +156,7 @@ describe('Opening and closing the dialog', () => {
     await mount(`<l-dialog title="Zoom" style="--show-duration: 1000ms"><p>Body</p></l-dialog>`);
     dialog().open = true;
     await settle();
-    freezeOpeningHalfway();
+    freezeHalfway();
     const scale = Number(getComputedStyle(nativeDialog()).scale);
     expect(scale).toBeGreaterThan(0.96);
     expect(scale).toBeLessThan(1);
@@ -289,6 +289,222 @@ describe('A consumer can veto opening', () => {
     await afterShowP;
     expect(dialog().open).toBe(true);
     expect(nativeDialog().open).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// What happens around an open dialog
+// ---------------------------------------------------------------------------
+
+const pageOverflow = () => getComputedStyle(document.documentElement).overflow;
+
+/** Records the lifecycle events of `el` as they fire. */
+function record(el: Element): string[] {
+  const fired: string[] = [];
+  for (const name of ['show', 'after-show', 'hide', 'after-hide']) {
+    el.addEventListener(name, () => fired.push(name));
+  }
+  return fired;
+}
+
+describe('Events of the content are not taken for the dialog’s own', () => {
+  // Dispatched by hand: no test browser can dismiss the file picker, whose
+  // `cancel` bubbles from the input, and `close` comes from other libraries.
+  it.each(['cancel', 'close'])(
+    'a "%s" bubbling from a control leaves it open',
+    async (name: string) => {
+      await mount(FIXTURE);
+      await openDialog();
+      const fired = record(dialog());
+      dialog()
+        .querySelector('button')!
+        .dispatchEvent(new Event(name, { bubbles: true }));
+      await settle();
+      expect(dialog().open).toBe(true);
+      expect(fired).toEqual([]);
+    },
+  );
+});
+
+describe('An open dialog moved in the page', () => {
+  it('is modal again once back, with no new show event', async () => {
+    await mount(FIXTURE);
+    await openDialog();
+    const fired = record(dialog());
+    const el = dialog();
+    el.remove();
+    expect(pageOverflow()).not.toBe('hidden');
+    host.append(el);
+    await settle();
+    expect(nativeDialog().matches(':modal')).toBe(true);
+    expect(el.contains(document.activeElement)).toBe(true);
+    expect(fired).toEqual([]);
+
+    const afterHideP = waitForEvent(el, 'after-hide');
+    await userEvent.keyboard('{Escape}');
+    await afterHideP;
+    expect(el.open).toBe(false);
+    expect(pageOverflow()).not.toBe('hidden');
+  });
+});
+
+describe('An open dialog moved under the ones opened after it', () => {
+  const NONE = 'style="--show-duration: 0ms; --hide-duration: 0ms"';
+  const byId = (id: string) => host.querySelector<Dialog>(`#${id}`)!;
+
+  // By a real key press: Chromium closes at the same Escape all the dialogs opened
+  // with no gesture of the user in between.
+  async function open(id: string) {
+    const shown = waitForEvent(byId(id), 'after-show');
+    host.querySelector<HTMLElement>(`[commandfor="${id}"]`)!.focus();
+    await userEvent.keyboard('{Enter}');
+    await shown;
+  }
+
+  /** Opens an order, a refund from it, then a reason from the refund. */
+  async function openThree() {
+    // Not in their opening order in the page.
+    await mount(`
+      <button commandfor="order" command="--show">Order</button>
+      <div id="list">
+        <l-dialog id="reason" title="Reason" ${NONE}><input id="note" /><input id="other" /></l-dialog>
+        <l-dialog id="order" title="Order" ${NONE}><button id="to-refund" commandfor="refund" command="--show">Refund</button></l-dialog>
+        <l-dialog id="refund" title="Refund" ${NONE}><button id="to-reason" commandfor="reason" command="--show">Reason</button></l-dialog>
+      </div>`);
+    await open('order');
+    await open('refund');
+    await open('reason');
+    host.querySelector<HTMLElement>('#other')!.focus();
+  }
+
+  it('stays under them, and they keep the focus, with no event', async () => {
+    await openThree();
+    const fired = ['order', 'refund', 'reason'].map((id) => record(byId(id)));
+    host.querySelector('#list')!.append(byId('order'));
+    await settle();
+    expect(document.activeElement?.id).toBe('other');
+    // The top one alone takes the pointer.
+    await userEvent.click(host.querySelector('#note'));
+    expect(document.activeElement?.id).toBe('note');
+    expect(fired.flat()).toEqual([]);
+  });
+
+  it.each(['one of them', 'their container'])(
+    'closes last, focus going back through each trigger, after moving %s',
+    async (moved: string) => {
+      await openThree();
+      const list = host.querySelector('#list')!;
+      if (moved === 'their container') host.prepend(list);
+      else list.append(byId('order'));
+      await settle();
+      for (const [id, focused] of [
+        ['reason', moved === 'one of them' ? 'to-reason' : null],
+        ['refund', moved === 'one of them' ? 'to-refund' : null],
+        ['order', null],
+      ] as const) {
+        const hidden = waitForEvent(byId(id), 'after-hide');
+        // oxlint-disable-next-line no-await-in-loop -- one Escape per dialog.
+        await userEvent.keyboard('{Escape}');
+        // oxlint-disable-next-line no-await-in-loop
+        await hidden;
+        if (focused) expect(document.activeElement?.id).toBe(focused);
+      }
+      expect(pageOverflow()).not.toBe('hidden');
+    },
+  );
+
+  it('does not replay their opening', async () => {
+    await mount(`
+      <button commandfor="order" command="--show">Order</button>
+      <l-dialog id="order" title="Order" ${NONE}><button>Refund</button></l-dialog>
+      <l-dialog id="refund" title="Refund" style="--show-duration: 1000ms; --hide-duration: 1000ms"><button>Confirm</button></l-dialog>`);
+    await open('order');
+    byId('refund').open = true;
+    await byId('refund').updateComplete;
+    const panel = byId('refund').shadowRoot!.querySelector('dialog')!;
+    const shown = waitForEvent(byId('refund'), 'after-show');
+    for (const animation of panel.getAnimations({ subtree: true })) animation.finish();
+    await shown;
+    byId('refund').querySelector('button')!.focus();
+    host.append(byId('order'));
+    expect(getComputedStyle(panel).opacity).toBe('1');
+    expect(getComputedStyle(panel, '::backdrop').opacity).toBe('1');
+  });
+});
+
+describe('A dialog that closes with another one open inside it', () => {
+  const NESTED = `
+    <button id="invoker" commandfor="dlg" command="--show">Open dialog</button>
+    <l-dialog id="dlg" title="Order" style="--show-duration: 0ms; --hide-duration: 0ms">
+      <button id="inner-invoker" commandfor="inner" command="--show">Refund</button>
+      <l-dialog id="inner" title="Refund" style="--show-duration: 0ms; --hide-duration: 0ms">
+        <button>Confirm</button>
+      </l-dialog>
+    </l-dialog>`;
+  const inner = () => host.querySelector<Dialog>('#inner')!;
+
+  it.each([false, true])(
+    'closes it too and gives the page back (inner hide vetoed: %s)',
+    async (veto: boolean) => {
+      await mount(NESTED);
+      await userEvent.click(page.getByRole('button', { name: 'Open dialog' }));
+      await waitUntil(() => dialog().open);
+      await settle();
+      const innerShown = waitForEvent(inner(), 'after-show');
+      await userEvent.click(page.getByRole('button', { name: 'Refund' }));
+      await innerShown;
+      const fired = record(inner());
+      if (veto) inner().addEventListener('hide', (e) => e.preventDefault());
+
+      const afterHideP = [
+        waitForEvent(dialog(), 'after-hide'),
+        waitForEvent(inner(), 'after-hide'),
+      ];
+      dialog().open = false;
+      await Promise.all(afterHideP);
+      expect(inner().open).toBe(false);
+      expect(fired).toEqual(['hide', 'after-hide']);
+      expect(pageOverflow()).not.toBe('hidden');
+      // Nothing is left inert: the page can be used again.
+      await userEvent.click(page.getByRole('button', { name: 'Open dialog' }));
+      await waitUntil(() => dialog().open);
+      expect(dialog().open).toBe(true);
+    },
+  );
+});
+
+// Firefox and Safari hide a native dialog as soon as it closes, transition or not.
+describe.runIf(server.browser === 'chromium')(
+  'Nothing moves inside the dialog while it fades out',
+  () => {
+    it('keeps the footer of a long dialog in the panel', async () => {
+      await mount(
+        `<l-dialog title="Terms" style="--show-duration: 0ms; --hide-duration: 1000ms">${LONG_TEXT}<button slot="footer">Accept</button></l-dialog>`,
+      );
+      await openDialog();
+      dialog().open = false;
+      await settle();
+      freezeHalfway();
+      const button = host.querySelector('button')!.getBoundingClientRect();
+      expect(button.bottom).toBeLessThan(nativeDialog().getBoundingClientRect().bottom);
+    });
+  },
+);
+
+describe('A dialog reopened while it closes', () => {
+  it('keeps the page locked, and tells the end of the last opening only', async () => {
+    await mount(
+      `<l-dialog title="Terms" style="--show-duration: 100ms; --hide-duration: 100ms"><p>Text</p></l-dialog>`,
+    );
+    await openDialog();
+    const fired = record(dialog());
+    dialog().open = false;
+    await settle();
+    const afterShowP = waitForEvent(dialog(), 'after-show');
+    dialog().open = true;
+    await afterShowP;
+    expect(fired).toEqual(['hide', 'show', 'after-show']);
+    expect(pageOverflow()).toBe('hidden');
   });
 });
 

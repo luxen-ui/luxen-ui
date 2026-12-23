@@ -38,6 +38,18 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
   Object.defineProperty(document, SCROLL_LOCK_SHEET, { value: sheet });
 }
 
+// The dialogs shown as modal, so that one put back in the page returns to its
+// place among them: the browser only knows how to show a dialog on top.
+const shown = new Set<Dialog>();
+let openings = 0;
+
+/** The focused element, inside shadow roots too. */
+function focusedElement(): HTMLElement | null {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el as HTMLElement | null;
+}
+
 /**
  * @summary Shows content in a modal window that blocks the rest of the page.
  *
@@ -69,7 +81,7 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
  *
  * @event show - Fired when the dialog is about to open. Cancelable — call `event.preventDefault()` to keep it closed.
  * @event after-show - Fired after the open animation completes. Not cancelable.
- * @event hide - Fired when the dialog is about to close. Cancelable — call `event.preventDefault()` to keep it open.
+ * @event hide - Fired when the dialog is about to close. Cancelable — call `event.preventDefault()` to keep it open. The browser still closes it when Escape is pressed several times in a row, and so does the closing of an enclosing dialog or drawer.
  * @event after-hide - Fired after the close animation completes. Not cancelable.
  *
  * @command --show - Sets `open = true`.
@@ -80,11 +92,11 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
 export class Dialog extends LuxenElement {
   static styles = [hostStyles, styles];
 
-  /** Dialog title rendered in the header and used as the dialog's accessible name. */
+  /** Title rendered in the header and used as the accessible name. */
   @property()
   title = '';
 
-  /** Whether the dialog is open. */
+  /** Whether the element is open. */
   @property({ type: Boolean, reflect: true })
   open = false;
 
@@ -173,7 +185,10 @@ export class Dialog extends LuxenElement {
     document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
     // Reconnected after a move in the DOM: the observer was dropped on
     // disconnect, and `firstUpdated()` does not run again.
-    if (this.hasUpdated) this._observeBody();
+    if (this.hasUpdated) {
+      this._observeBody();
+      this._restoreModal();
+    }
   }
 
   disconnectedCallback() {
@@ -183,11 +198,20 @@ export class Dialog extends LuxenElement {
     document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
     this._bodyObserver?.disconnect();
     this._bodyObserver = undefined;
+    shown.delete(this);
   }
 
   firstUpdated() {
-    this.dialog.addEventListener('cancel', (e) => this._onCancel(e));
-    this.dialog.addEventListener('close', () => this._onNativeClose());
+    // Only the panel's own events. The content may fire some under the same
+    // names: a file input fires a bubbling `cancel` when its picker is dismissed.
+    this.dialog.addEventListener('cancel', (e) => {
+      if (e.target === this.dialog) this._onCancel(e);
+    });
+    // `close` comes up to a frame after the closing: reopened by then, the
+    // dialog must not follow it.
+    this.dialog.addEventListener('close', (e) => {
+      if (e.target === this.dialog && !this.dialog.open) this._onNativeClose();
+    });
     this.dialog.addEventListener('mousedown', (e) => {
       this._mouseDownTarget = e.target;
     });
@@ -211,6 +235,8 @@ export class Dialog extends LuxenElement {
       this.setAttribute('data-modal', this._modalKind);
       this.dialog.toggleAttribute('data-pointer-opened', this._lastInput === 'pointer');
       this.dialog.showModal();
+      this._opening = ++openings;
+      shown.add(this);
       this._focusInitial();
       void this._emitAfter('after-show');
     } else if (!this.open && this.dialog.open) {
@@ -223,6 +249,7 @@ export class Dialog extends LuxenElement {
         });
         return;
       }
+      this._closeInner();
       this.dialog.close();
       // `after-hide` is emitted from `_onNativeClose` (runs for every close path).
     }
@@ -255,8 +282,63 @@ export class Dialog extends LuxenElement {
 
   private _onNativeClose() {
     this.open = false;
-    this.removeAttribute('data-modal');
+    shown.delete(this);
     void this._emitAfter('after-hide');
+  }
+
+  // Rank of the last opening among all the dialogs of the page.
+  private _opening = 0;
+
+  // The browser takes a dialog removed from the page out of the modal state but
+  // leaves it open: put back (a list reordered by a framework), it would be
+  // drawn under the page, with the scroll locked and nothing inert. Not a new
+  // opening, so no `show` event.
+  //
+  // `showModal()` puts it on top, so the dialogs opened after it are shown again
+  // above it. Each one is closed first, from the top down, while its trigger can
+  // still take the focus back: that is the element the browser will return to
+  // when it closes for good. Their late `close` events find them open and are
+  // ignored (`firstUpdated()`).
+  private _restoreModal() {
+    if (!this.open || !this.dialog.open || this.dialog.matches(':modal')) return;
+    const above = [...shown]
+      .filter((el) => el._opening > this._opening && el.dialog.matches(':modal'))
+      .sort((a, b) => a._opening - b._opening);
+    const focused = focusedElement();
+    const triggers = new Map<Dialog, HTMLElement | null>();
+    for (const el of [...above].reverse()) {
+      el.dialog.close();
+      triggers.set(el, focusedElement());
+    }
+
+    this.dialog.removeAttribute('open');
+    this.dialog.showModal();
+    shown.add(this);
+    for (const el of above) {
+      triggers.get(el)?.focus({ preventScroll: true });
+      el.dialog.showModal();
+      // Already on screen: neither fades nor slides in again.
+      for (const animation of el.dialog.getAnimations({ subtree: true })) {
+        if (animation instanceof CSSTransition) animation.finish();
+      }
+    }
+
+    const top = above[above.length - 1] ?? this;
+    if (top !== this) focused?.focus({ preventScroll: true });
+    const { activeElement } = top.getRootNode() as Document | ShadowRoot;
+    if (!top.contains(activeElement)) top._focusInitial();
+  }
+
+  // An open dialog inside this one disappears with it but would stay modal: the
+  // page would keep its scroll lock and take no focus. Innermost first, so that
+  // focus goes back through each trigger. `hide` tells the page, but cannot be
+  // vetoed here: this dialog is already closing.
+  private _closeInner() {
+    for (const el of [...this.querySelectorAll('[data-modal]')].reverse()) {
+      if (!(el instanceof Dialog) || !el.dialog.open) continue;
+      el.dispatchEvent(new HideEvent());
+      el.dialog.close();
+    }
   }
 
   private _onDialogClick(e: MouseEvent) {
@@ -290,11 +372,18 @@ export class Dialog extends LuxenElement {
   // which covers `prefers-reduced-motion` and consumers that zero the
   // duration custom properties — cases where `transitionend` never fires.
   // Waits one frame first so @starting-style transitions have registered.
+  // Opening or closing again meanwhile takes over: the earlier call stops there.
+  private _afterRun = 0;
+
   private async _emitAfter(name: 'after-show' | 'after-hide') {
+    const run = ++this._afterRun;
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     const anims = this.dialog.getAnimations({ subtree: false });
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
-    if ((name === 'after-show') !== this.open) return;
+    if (run !== this._afterRun || (name === 'after-show') !== this.dialog.open) return;
+    // Released only now: the page's scrollbar coming back during the animation
+    // would shift a drawer that sits on that side.
+    if (name === 'after-hide') this.removeAttribute('data-modal');
     this.dispatchEvent(name === 'after-show' ? new AfterShowEvent() : new AfterHideEvent());
   }
 

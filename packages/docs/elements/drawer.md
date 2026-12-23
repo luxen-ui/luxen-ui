@@ -4,9 +4,10 @@ outline: deep
 ---
 
 <script setup>
-import drawerPlacement from '../.vitepress/examples/drawer/DrawerPlacement.html?raw'
-import drawerInset from '../.vitepress/examples/drawer/DrawerInset.html?raw'
+import drawerBasic from '../.vitepress/examples/drawer/DrawerBasic.html?raw'
 import drawerLightDismiss from '../.vitepress/examples/drawer/DrawerLightDismiss.html?raw'
+import drawerSize from '../.vitepress/examples/drawer/DrawerSize.html?raw'
+import drawerWithoutHeader from '../.vitepress/examples/drawer/DrawerWithoutHeader.html?raw'
 import drawerNavigation from '../.vitepress/examples/drawer/DrawerNavigation.html?raw'
 import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
 </script>
@@ -19,94 +20,52 @@ Shows content, such as navigation or filters, at the edge of the screen, over th
 
 ## Options
 
-### Placement
+### Basic
 
-Set `placement` to the edge the drawer slides from:
+Open with `command="--show"` on a trigger button. Any descendant with `command="--hide"` closes the drawer.
 
-| `placement`       | Edge         |
-| ----------------- | ------------ |
-| `start` (default) | inline-start |
-| `end`             | inline-end   |
-| `top`             | block-start  |
-| `bottom`          | block-end    |
-
-Open with `command="--show"` on a trigger button; the buttons below open one drawer per edge.
-
-<ComponentWrapper :html="drawerPlacement" />
+<ComponentWrapper :html="drawerBasic" />
 
 ::: details Code
 ::: code-group
-
-```html [HTML]
-<button
-  type="button"
-  class="l-button"
-  command="--show"
-  commandfor="drawer-end"
->
-  <l-icon name="lucide:panel-right"></l-icon>
-  End
-</button>
-
-<l-drawer
-  id="drawer-end"
-  title="Drawer"
-  placement="end"
->
-  <button
-    slot="close"
-    type="button"
-    class="l-close"
-    data-appearance="ring"
-    aria-label="Close"
-    command="--hide"
-    commandfor="drawer-end"
-  ></button>
-  <p>This drawer slides in from the end.</p>
-</l-drawer>
-```
-
+<<< @/.vitepress/examples/drawer/DrawerBasic.html [HTML]
 :::
+
+### Placement
+
+Set `placement` to `start`, `end`, `top` or `bottom`, the edge of the screen the drawer slides from. Default is `start`.
+
+<DrawerPlacementDemo />
 
 ### Inset
 
-Add `inset` to float the drawer away from the viewport edges with a uniform gap and rounded corners. Tune the gap with the `--inset-gap` CSS custom property. Works with every `placement` — the buttons below open one drawer per edge.
+Add `inset` to float the drawer away from the edges of the screen, with rounded corners. Set the gap with `--inset-gap`, a length with its unit.
 
-<ComponentWrapper :html="drawerInset" />
+<DrawerPlacementDemo inset />
+
+### Size
+
+Set `--size` to a length: the width of a `start` or `end` drawer, the height of a `top` or `bottom` one. A drawer never grows larger than the screen.
+
+<ComponentWrapper :html="drawerSize" />
 
 ::: details Code
 ::: code-group
+<<< @/.vitepress/examples/drawer/DrawerSize.html [HTML]
+:::
 
-```html [HTML]
-<button
-  type="button"
-  class="l-button"
-  command="--show"
-  commandfor="drawer-inset"
->
-  <l-icon name="lucide:panel-right"></l-icon>
-  End
-</button>
+### Without header
 
-<l-drawer
-  id="drawer-inset"
-  title="Drawer"
-  placement="end"
-  inset
->
-  <button
-    slot="close"
-    type="button"
-    class="l-close"
-    data-appearance="ring"
-    aria-label="Close"
-    command="--hide"
-    commandfor="drawer-inset"
-  ></button>
-  <p>This drawer floats away from the edges with rounded corners.</p>
-</l-drawer>
-```
+Add `without-header` to drop the header row (title and close slot), for content that carries its own heading.
 
+- **Keep `title`**: it is no longer displayed, but it still names the drawer for assistive technology.
+- **Closing**: rely on `Escape` or a footer action.
+
+<ComponentWrapper :html="drawerWithoutHeader" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/drawer/DrawerWithoutHeader.html [HTML]
 :::
 
 ### Light dismiss
@@ -124,7 +83,7 @@ Add `light-dismiss` to close when the backdrop is clicked.
 
 ### Navigation
 
-Mobile navigation menu with link items.
+A menu of links, with the current page marked.
 
 <ComponentWrapper :html="drawerNavigation" />
 
@@ -135,7 +94,7 @@ Mobile navigation menu with link items.
 
 ### Filters
 
-End-side filter panel with a footer for actions.
+A form in the body, submitted and reset from the footer: `form` links each button to it.
 
 <ComponentWrapper :html="drawerFilters" />
 
@@ -214,7 +173,7 @@ A plain `Close` is enough in a modal drawer: the page behind is inert, so it is 
   class="l-close"
   aria-label="Close"
   command="--hide"
-  commandfor="drawer-end"
+  commandfor="drawer-basic"
 ></button>
 ```
 

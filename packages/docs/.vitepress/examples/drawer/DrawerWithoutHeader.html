@@ -1,0 +1,34 @@
+<button
+  type="button"
+  class="l-button"
+  command="--show"
+  commandfor="drawer-without-header"
+>
+  View product
+</button>
+
+<l-drawer
+  id="drawer-without-header"
+  title="Leather tote"
+  placement="end"
+  without-header
+>
+  <div class="grid gap-3">
+    <div class="grid aspect-video place-items-center rounded-lg bg-fill-neutral-subtle text-4xl">
+      <l-icon name="lucide:shopping-bag"></l-icon>
+    </div>
+    <h2 class="text-lg font-semibold">Leather tote</h2>
+    <p class="text-sm">
+      Full-grain leather, with an inside zip pocket and room for a 14-inch laptop.
+    </p>
+  </div>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    command="--hide"
+    commandfor="drawer-without-header"
+  >
+    Close
+  </button>
+</l-drawer>
