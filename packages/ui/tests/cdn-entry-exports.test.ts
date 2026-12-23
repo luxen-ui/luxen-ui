@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseAst } from 'vite-plus';
 import { describe, expect, it } from 'vite-plus/test';
@@ -125,6 +125,8 @@ describe.skipIf(!BUILT)('A CDN module exports what its source exports', () => {
   });
 });
 
+const builtFile = (entry: string) => resolve(CDN, `${entry}.js`);
+
 /** Every file `file` loads, itself included, through its static imports. */
 function loadedFiles(file: string, seen = new Set<string>()) {
   if (seen.has(file)) return seen;
@@ -152,7 +154,7 @@ describe.skipIf(!BUILT)('A CDN module registers the elements it renders', () => 
   const entries = Object.keys(input).filter((entry) => registeredBy(entry).length > 0);
 
   it.each(entries)('%s', (entry: string) => {
-    const loaded = loadedFiles(resolve(CDN, `${entry}.js`));
+    const loaded = loadedFiles(builtFile(entry));
     const missing = registeredBy(entry).filter(
       (name) => !loaded.has(resolve(CDN, `elements/${name}/index.js`)),
     );
@@ -161,5 +163,25 @@ describe.skipIf(!BUILT)('A CDN module registers the elements it renders', () => 
 
   it('covers the alert and its icon', () => {
     expect(registeredBy('elements/alert/alert')).toContain('icon');
+  });
+});
+
+// The minifier rewrites what the build target (`cssTarget`) may lack:
+// `.icon:dir(rtl)` becomes a list of `:lang()`, `light-dark()` a pair of
+// `--lightningcss-*` variables. Neither works in a shadow root of ours.
+describe.skipIf(!BUILT)('A CDN module keeps the CSS its source wrote', () => {
+  it('has no :dir() or light-dark() rewritten for older browsers', () => {
+    const files = new Set(
+      Object.keys(input).flatMap((entry) => [...loadedFiles(builtFile(entry))]),
+    );
+    const rewritten = [...files].filter((file) =>
+      /:lang\(ae\)|--lightningcss-/.test(readFileSync(file, 'utf-8')),
+    );
+    expect(rewritten.map((file) => relative(CDN, file))).toEqual([]);
+  });
+
+  it('covers a stylesheet that has them', () => {
+    const files = [...loadedFiles(builtFile('elements/rating/index'))];
+    expect(files.some((file) => readFileSync(file, 'utf-8').includes('.icon:dir(rtl)'))).toBe(true);
   });
 });

@@ -1,0 +1,31 @@
+<!doctype html>
+<html
+  lang="en"
+  dir="rtl"
+  style="color-scheme: dark"
+>
+  <head>
+    <meta charset="utf-8" />
+    <title>Shadow stylesheets from the CDN bundle</title>
+    <link
+      rel="stylesheet"
+      href="/cdn/styles/preset.css"
+    />
+  </head>
+  <body>
+    <l-rating value="2"></l-rating>
+    <l-carousel with-fullscreen>
+      <l-carousel-item>1</l-carousel-item>
+      <l-carousel-item>2</l-carousel-item>
+    </l-carousel>
+    <l-avatar
+      name="Ada Lovelace"
+      style="--color: teal"
+    ></l-avatar>
+    <script type="module">
+      import '/cdn/elements/rating/index.js';
+      import '/cdn/elements/carousel/index.js';
+      import '/cdn/elements/avatar/index.js';
+    </script>
+  </body>
+</html>
