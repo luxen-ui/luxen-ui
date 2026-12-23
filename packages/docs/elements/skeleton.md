@@ -44,7 +44,10 @@ Put a `text` skeleton where the text will go. It has the height of that text by 
 
 ### Width and height
 
-Set `--width` and `--height` to a length (`12rem`); a circle needs only one. By default, a skeleton fills the width of its container: set `--width` where the container sizes to its content, such as an `auto` grid column.
+Set `--width` and `--height` to a length (`12rem`).
+
+- **Block and text**: as wide as their container by default. Set `--width` in a container that sizes to its content, such as an `auto` grid column.
+- **Circle**: the size of a default avatar. For another size, `--width` is enough.
 
 <ComponentWrapper :html="skeletonSize" />
 
