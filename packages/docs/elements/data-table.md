@@ -9,16 +9,6 @@ Shows records in a table that users can sort, filter and select.
 
 <ElementSpec element="data-table" />
 
-Built with [TanStack Table Core v9](https://tanstack.com/table/v9): `columns` take TanStack column definitions, with Luxen options on `meta`. For a table you write in HTML, use [`.l-table`](./table).
-
-::: details How it works
-
-<DataTableArchitectureFigure>
-Your app talks to the element only: it sets properties, fills cell slots and listens to events. The element keeps TanStack's state in step with its properties and draws the rows TanStack computes.
-</DataTableArchitectureFigure>
-
-:::
-
 ## Options
 
 ### Sorting
@@ -317,6 +307,14 @@ table.columns = [
   }),
 ];
 ```
+
+### How it works
+
+Built with [TanStack Table Core v9](https://tanstack.com/table/v9): `columns` take TanStack column definitions, with Luxen options on `meta`.
+
+<DataTableArchitectureFigure>
+Your app talks to the element only: it sets properties, fills cell slots and listens to events. The element keeps TanStack's state in step with its properties and draws the rows TanStack computes.
+</DataTableArchitectureFigure>
 
 ## Examples
 

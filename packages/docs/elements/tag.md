@@ -35,19 +35,7 @@ onMounted(() => {
 
 Shows a short value, such as a keyword or a filter, that the user can remove or select.
 
-::: code-group
-
-```html [HTML]
-<l-tag removable>Design</l-tag>
-```
-
-:::
-
 <ElementSpec element="tag" />
-
-::: info Tag or badge?
-A tag is a chip the user **operates** — selects, removes. For a chip the user only **reads**, including a categorizing one, use [`<l-badge>`](/elements/badge): it is lighter (light DOM, so it renders without its script), shorter by 2px, and it takes the same `--text-color` / `--background-color` / `--border-color` trio.
-:::
 
 ## Options
 

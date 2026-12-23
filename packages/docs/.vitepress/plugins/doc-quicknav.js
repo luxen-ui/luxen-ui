@@ -6,7 +6,7 @@
  * templates.mjs), so it must not change. This markdown-it rule only adds two
  * wrappers around the rendered tokens:
  *
- *   <div class="doc-intro">…title, description, hero snippet…</div>
+ *   <div class="doc-intro">…title, description, tag card…</div>
  *   <l-tab-nav class="doc-quicknav vp-raw">
  *     <nav aria-label="Page sections">
  *       <ul>

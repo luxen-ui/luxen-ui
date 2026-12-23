@@ -64,20 +64,6 @@ Picks one or more options from a list.
   type="native"
 />
 
-::: code-group
-
-```html [HTML]
-<l-form-field>
-  <label>Country</label>
-  <select class="l-select">
-    <option>France</option>
-    <option>Germany</option>
-  </select>
-</l-form-field>
-```
-
-:::
-
 ## Options
 
 ### Basic

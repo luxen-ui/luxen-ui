@@ -19,11 +19,6 @@ Lets readers look up and compare values across records.
 
 <ElementSpec element="table" />
 
-| You need                                                  | Use                              |
-| --------------------------------------------------------- | -------------------------------- |
-| Rows you write in HTML or render on the server            | `.l-table`, CSS only             |
-| Filters, selection, pages, or columns users can rearrange | [`<l-data-table>`](./data-table) |
-
 ## Options
 
 ### Basic

@@ -42,22 +42,6 @@ Selects one or more options, or toggles a single setting.
 
 <ElementSpec element="checkbox" />
 
-::: code-group
-
-```html [HTML]
-<l-form-field>
-  <label>Subscribe to the newsletter</label>
-  <input type="checkbox" />
-  <p class="l-hint">One email a month, unsubscribe anytime.</p>
-</l-form-field>
-```
-
-:::
-
-[`l-form-field`](/elements/form-field) auto-styles a bare `<input type="checkbox">` and wires the accessibility (label, hint, error, `aria-*`). Without a field, apply `.l-checkbox` to the input yourself: see [Without a field](#without-a-field).
-
-For a single setting that takes effect **immediately** (no Save button), use a [switch](/elements/switch) instead.
-
 ## Options
 
 ### Checked

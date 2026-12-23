@@ -19,10 +19,6 @@ Renders an icon from any Iconify icon set.
 
 <ElementSpec element="icon" />
 
-::: info
-`l-icon` uses [Iconify](https://iconify.design/) under the hood. Browse all available icons at [icon-sets.iconify.design](https://icon-sets.iconify.design/).
-:::
-
 ## Options
 
 <ComponentWrapper :html="iconDefault" />
@@ -59,7 +55,7 @@ An icon takes the color of its text: use Tailwind `text-*` classes. A multicolor
 
 ### Icon sets
 
-Use any icon from the Iconify library with the `prefix:name` format. Icons load on demand from the Iconify servers.
+Use any icon from the [Iconify library](https://icon-sets.iconify.design/) with the `prefix:name` format. Icons load on demand from the Iconify servers.
 
 <ComponentWrapper :html="iconSets" />
 

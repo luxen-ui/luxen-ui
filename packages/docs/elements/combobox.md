@@ -56,26 +56,6 @@ Picks an option by typing to narrow its list.
 
 <ElementSpec element="combobox" />
 
-::: code-group
-
-```html [HTML]
-<l-form-field>
-  <label>Country</label>
-  <l-combobox
-    name="country"
-    placeholder="Search a country…"
-  >
-    <datalist>
-      <option value="us">United States</option>
-      <option value="fr">France</option>
-      <option value="de">Germany</option>
-    </datalist>
-  </l-combobox>
-</l-form-field>
-```
-
-:::
-
 ## Options
 
 ### Basic

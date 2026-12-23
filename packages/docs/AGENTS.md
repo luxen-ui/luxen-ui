@@ -162,7 +162,7 @@ Pick one term per concept, use it everywhere:
 
 Every element doc follows this standardized structure:
 
-````
+```
 ---
 description: '…'             ← required: the page's search and AI-answer summary
 outline: deep                ← always include this frontmatter
@@ -172,11 +172,7 @@ outline: deep                ← always include this frontmatter
 
 One-line description.
 
-::: code-group               ← hero snippet (optional, see below)
-```html [HTML]
-<element class="l-example">Label</element>
-```
-:::
+<ElementSpec element="name" /> ← tag card, the last thing before the first `##`
 
 ## Options                   ← each feature in isolation
 ### Appearance               ← only for elements with appearances (see below)
@@ -205,11 +201,11 @@ One-line description.
 ### CSS classes              ← <ApiTable element section="cssClasses" />
 ### CSS custom properties    ← <ApiTable element section="cssProperties" />
 ### `sub-element` Slots      ← sub-elements (input-group…) after the main element, same order
-````
+```
 
 - **`description` frontmatter** is what search results and AI answers show: one or two sentences, 120 to 160 characters — what the element does, its main options (only ones the page documents), and its kind ("A native `<table>` styled with CSS", "A custom element for any framework"). The docs build fails on a page without one. The page `<title>` is generated from the sidebar entry (`Badge web component <l-badge>`), so don't add a `title`.
 - **Description** is one short sentence that says what the element is for, as the person using the app sees it: "A command menu: type to narrow its list, then pick an item.", not a picture of its parts ("A search input above a list of commands, filtered as you type"). The same goes for the `description` frontmatter, the `@summary` of the element's JSDoc and the first line of its changeset. No usage advice ("Commonly used for…"), no visual or implementation detail, no cross-reference to another element. A fact the reader needs goes to its Options subsection or API reference subsection, not to the description.
-- **Hero snippet** (optional) shows the most common usage (1-3 lines of HTML). Leave it out when the first Options example already shows that usage, or when a figure (an anatomy diagram) follows the description: it would only repeat what comes next.
+- **Only the description and the tag card (`<ElementSpec>`) before the first `##`**: no code snippet, explanation, info box or comparison table. They push the quick nav and the first example down the page. The first Options example shows the basic usage; a fact the reader needs goes to its Options subsection, the Accessibility section or the API reference.
 - **Options** subsections each have a one-line description explaining the "how" (e.g., "Add `data-variant=\"primary\"`.", "Native `disabled` attribute."), followed by `<ComponentWrapper>` + `::: details Code`. An element with a faint line or edge gets `<ComponentWrapper surface>`: a plain background, where the checkerboard would hide it
 - **Examples** shows realistic compositions (icon+text, button group, form actions...)
 - **Appearance** (optional) — for elements with multiple visual themes via `data-appearance`. List each appearance as an `####` subheading with a `<ComponentWrapper>` preview and a `::: code-group` CSS import block. See `close-button.md` for reference.
@@ -302,7 +298,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 ## Checklist Before Merging Element Docs
 
 - [ ] Description is one short sentence: what the element is for, not a picture of its parts
-- [ ] Hero code snippet below description, unless the first example already shows the basic usage
+- [ ] Only the description and the tag card (`<ElementSpec>`) before the first `##`; the first Options example shows the basic usage
 - [ ] Follows standardized structure: Options → Examples → Accessibility → API reference
 - [ ] Each Options subsection has a one-line "how" description
 - [ ] Each Options line says what the feature does and the value it takes, with its format; nothing the API reference already gives

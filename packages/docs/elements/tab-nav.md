@@ -49,11 +49,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onClick))
 
 Links to the sections of a page, or between related pages, styled as tabs.
 
-| The reader…                              | Use                        |
-| ---------------------------------------- | -------------------------- |
-| goes to a section, or to another address | `l-tab-nav`                |
-| swaps a panel in place, on the same page | [`l-tabs`](/elements/tabs) |
-
 <ElementSpec element="tab-nav" />
 
 ## Options

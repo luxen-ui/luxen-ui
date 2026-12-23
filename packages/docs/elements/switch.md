@@ -36,31 +36,6 @@ Toggles a setting on or off, with immediate effect.
 
 <ElementSpec element="switch" />
 
-::: code-group
-
-```html [HTML]
-<l-form-field>
-  <label>Email notifications</label>
-  <input
-    type="checkbox"
-    role="switch"
-    checked
-  />
-  <p class="l-hint">We'll only email you about account activity.</p>
-</l-form-field>
-```
-
-:::
-
-A switch is a native `<input type="checkbox">` with `role="switch"`. Keep the role: assistive tech then announces "on/off" instead of "checked".
-
-[`l-form-field`](/elements/form-field) auto-styles a bare switch and wires the accessibility (label, hint, error, `aria-*`). Standalone, apply `.l-switch` to the input yourself.
-
-Switch or [checkbox](/elements/checkbox)?
-
-- **Switch**: the change applies at once, with no Save button.
-- **Checkbox**: the choice is sent later with a form, must be accepted (terms of use), or is one of several to pick from.
-
 ## Options
 
 ### On

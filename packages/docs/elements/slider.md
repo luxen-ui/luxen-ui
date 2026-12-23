@@ -30,20 +30,6 @@ Picks a value, or a range, between a minimum and a maximum.
 
 <ElementSpec element="slider" />
 
-::: code-group
-
-```html [HTML]
-<l-slider
-  label="Volume"
-  min="0"
-  max="100"
-  value="40"
-  name="volume"
-></l-slider>
-```
-
-:::
-
 ## Options
 
 ### Basic

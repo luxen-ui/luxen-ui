@@ -17,45 +17,6 @@ Picks one option from a set of mutually exclusive choices.
 
 <ElementSpec element="radio" />
 
-::: code-group
-
-```html [HTML]
-<fieldset
-  class="l-radio-group"
-  data-orientation="vertical"
->
-  <legend>Plan</legend>
-  <label>
-    <input
-      type="radio"
-      class="l-radio"
-      name="plan"
-      value="free"
-      checked
-    />
-    Free
-  </label>
-  <label>
-    <input
-      type="radio"
-      class="l-radio"
-      name="plan"
-      value="pro"
-    />
-    Pro
-  </label>
-</fieldset>
-```
-
-:::
-
-Radios that share a `name` form a group: selecting one deselects the others, and arrow keys move between them. The [radio group](./radio-group.md) names the group and lays it out. Inside an [`l-form-field`](./form-field.md), a bare `<input type="radio">` is styled without the class.
-
-Prefer another control for:
-
-- **Two opposite options** where neither is a sensible default: a single [checkbox](./checkbox.md) or a [switch](./switch.md).
-- **More than ~5 options**: a [select](./select.md).
-
 ## Options
 
 ### Selected

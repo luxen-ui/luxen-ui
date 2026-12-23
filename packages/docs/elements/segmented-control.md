@@ -19,44 +19,6 @@ Picks one of a few options and applies it immediately.
 
 <ElementSpec element="segmented-control" />
 
-::: code-group
-
-```html [HTML]
-<l-segmented-control
-  label="View"
-  value="list"
->
-  <button value="list">List</button>
-  <button value="board">Board</button>
-  <button value="calendar">Calendar</button>
-</l-segmented-control>
-```
-
-:::
-
-Each segment is a native `<button>`. Set `value` on the control to the `value` of the selected segment, and add `aria-checked="true"` to that segment so it is marked before the script loads.
-
-Act on `change` right away, to switch the view or run the query again:
-
-```js
-const view = document.querySelector('l-segmented-control');
-
-view.addEventListener('change', (event) => {
-  showView(event.value); // 'list', 'board' or 'calendar'
-});
-```
-
-Several elements look alike. Choose by what the choice does:
-
-| The user…                                          | Use                               |
-| -------------------------------------------------- | --------------------------------- |
-| picks one option that applies immediately          | Segmented control                 |
-| picks one option, then submits a form              | [Radio group](./radio-group.md)   |
-| switches between panels that are all on the page   | [Tabs](./tabs.md)                 |
-| runs actions, or toggles several options at a time | [Button group](./button-group.md) |
-
-The control also submits its `value` in a form under its `name`. One segment is always selected, so `required` has no effect.
-
 ## Options
 
 ### Label
@@ -69,6 +31,12 @@ Add `label` to give the control an accessible name announced by screen readers.
 ::: code-group
 <<< @/.vitepress/examples/segmented-control/Basic.html [HTML]
 :::
+
+### Selected segment
+
+Set `value` to the `value` of the selected segment. Add `aria-checked="true"` to that segment too, so it is marked before the script loads.
+
+One segment is always selected, so `required` has no effect in a form.
 
 ### Sizes
 
