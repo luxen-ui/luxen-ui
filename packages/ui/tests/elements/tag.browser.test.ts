@@ -635,6 +635,36 @@ describe('Accessibility', () => {
       );
     });
 
+    // A page that waits for its server cancels `remove`, puts the tag on hold,
+    // then takes it out: the browser drops the focus as soon as it is on hold.
+    it.each(['disabled', 'hidden', 'inert'] as const)(
+      'reaches the next tag when the page made the tag %s before taking it out (WCAG 2.4.3 / RGAA 12.8)',
+      async (state: 'disabled' | 'hidden' | 'inert') => {
+        const el = await mountAndFocusRemove(threeTags);
+        el.addEventListener('remove', (e) => {
+          e.preventDefault();
+          el[state] = true;
+        });
+        await userEvent.keyboard('{Delete}');
+        await new Promise((r) => setTimeout(r, 100));
+        el.remove();
+        expect(deepActiveElement()).toBe(removeNamed('Research').element());
+      },
+    );
+
+    it('stays away when the user left a tag on hold before the page took it out', async () => {
+      const el = await mountAndFocusRemove(threeTags);
+      el.addEventListener('remove', (e) => {
+        e.preventDefault();
+        el.disabled = true;
+      });
+      await userEvent.keyboard('{Delete}');
+      await new Promise((r) => setTimeout(r, 100));
+      await userEvent.click(document.body, { position: { x: 5, y: 300 } });
+      el.remove();
+      expect(deepActiveElement()).toBe(document.body);
+    });
+
     it('stays away when a tag whose removal was refused goes later', async () => {
       const el = await mountAndFocusRemove(threeTags);
       el.addEventListener('remove', (e) => e.preventDefault());

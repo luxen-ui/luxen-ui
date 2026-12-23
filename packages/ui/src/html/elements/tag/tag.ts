@@ -118,8 +118,11 @@ export class Tag extends LuxenElement {
   /** Which control of that tag: its remove button, or its toggle or checkbox. */
   private _heirControl: 'remove' | 'main' = 'remove';
 
-  /** Whether the focus is in this tag, or was when the page took it out. */
+  /** Whether this tag is the last place the user put the focus in. */
   private _holdsFocus = false;
+
+  /** Stops watching where the user goes while a removal is pending. */
+  private _watch?: AbortController;
 
   constructor() {
     super();
@@ -166,6 +169,8 @@ export class Tag extends LuxenElement {
     const focused = this.shadowRoot?.activeElement;
     this._heir = focused ? this._nearestRemovable() : undefined;
     this._heirControl = focused?.matches('.remove') ? 'remove' : 'main';
+    this._holdsFocus = !!focused;
+    if (this._heir) this._watchUser();
     if (!this.dispatchEvent(new TagRemoveEvent())) return;
     // Hidden, not removed: the node belongs to whoever wrote it, and React and
     // Vue throw when they reach one that is already gone.
@@ -191,6 +196,7 @@ export class Tag extends LuxenElement {
   private _handOffFocus() {
     const heir = this._heir;
     this._heir = undefined;
+    this._watch?.abort();
     if (!heir?.isConnected || !this._holdsFocus) return;
     const active = document.activeElement;
     const lost = !active || active === document.body || !!this.shadowRoot?.activeElement;
@@ -204,15 +210,29 @@ export class Tag extends LuxenElement {
   };
 
   /**
-   * Chromium also fires `focusout` while it takes a focused node out of the
-   * page, before `disconnectedCallback()`: let the removal end first, to tell it
-   * from a user who moved on.
+   * Only a focus that goes to another element is a user who moved on. Without
+   * one, the browser may have dropped it: the page disabled or hid the tag while
+   * it waits for its server, or is taking it out.
    */
-  private _onFocusOut = () => {
-    queueMicrotask(() => {
-      if (this.isConnected && !this.shadowRoot?.activeElement) this._holdsFocus = false;
-    });
+  private _onFocusOut = (e: Event) => {
+    if ((e as FocusEvent).relatedTarget) this._holdsFocus = false;
   };
+
+  /**
+   * Once the browser dropped the focus, the tag hears nothing more: the page
+   * tells whether the user went elsewhere before the tag is taken out.
+   */
+  private _watchUser() {
+    this._watch?.abort();
+    this._watch = new AbortController();
+    const options = { capture: true, signal: this._watch.signal };
+    const onMove = (e: Event) => {
+      if (!e.composedPath().includes(this)) this._holdsFocus = false;
+    };
+    for (const type of ['pointerdown', 'focusin']) {
+      this.ownerDocument.addEventListener(type, onMove, options);
+    }
+  }
 
   private _onKeyDown = (e: KeyboardEvent) => {
     if (!this.removable || this.disabled) return;
