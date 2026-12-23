@@ -111,8 +111,10 @@ describe('l-file-input keeps the input in place', () => {
     const src = new URL('../../src/html/elements/file-input/index.ts', import.meta.url).href;
     const doc = frame.contentDocument!;
     // Written in pieces, the page is parsed the way it comes off the network.
+    // `import()`, not `<script type="module" async>`: WebKit holds an async script
+    // until the frame first paints or its parsing ends, which waits for this test.
     doc.open();
-    doc.write(`<!doctype html><script type="module" async src="${src}"></script><form>`);
+    doc.write(`<!doctype html><script>import(${JSON.stringify(src)})</script><form>`);
     await expect
       .poll(() => !!frame.contentWindow!.customElements.get('l-file-input'), { timeout: 10_000 })
       .toBe(true);

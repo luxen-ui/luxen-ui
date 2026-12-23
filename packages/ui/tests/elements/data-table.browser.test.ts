@@ -2,7 +2,7 @@
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitUntil } from './support/timing.js';
 import { waitForEvent } from './support/events.js';
@@ -1989,7 +1989,7 @@ describe('Accessibility', () => {
       el.style.setProperty('--max-height', '12rem');
       await waitUntil(() => shadow().querySelector('[role="region"]') !== null);
 
-      await userEvent.tab();
+      await tabInto(document.body);
       const scroller = (await page
         .getByRole('region', { name: 'Products' })
         .element()) as HTMLElement;

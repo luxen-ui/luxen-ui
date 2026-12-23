@@ -48,6 +48,20 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   `pressWithFinger` (`support/touch.ts`, Chromium only), and Chromium's touch
   emulation fires no `contextmenu` of its own but does fire a `click` on
   release. Guard such tests by `server.browser`.
+- **Start a test's first Tab with `tabInto()`** (`support/user-event.ts`), never
+  a bare `userEvent.tab()`. When the previous test hid or removed the focused
+  control, WebKit sends the next bare Tab out of the test frame, and so on until
+  a click. It depends on a frame being painted in between, so it shows only now
+  and then. On macOS, WebKit's Tab skips buttons: `{Alt>}{Tab}{/Alt}` reaches
+  them, to reproduce a CI failure locally.
+- **Never wait for a `<script type="module" async>` in a document still open**
+  (`document.write()` before `close()`): WebKit may hold it until the parsing
+  ends. Load the module with `import()` (`file-input.browser.test.ts`).
+- **A box measured during a transition is rounded** (20.0000019 for 20): compare
+  it with `toBeCloseTo`.
+- **No timer in a test for what the page does "later"**: on CI a key press can
+  outlast it, and the assertion meant to come before comes after. Let the test do
+  the step itself, once it has asserted the state before.
 - **`vp check` does not run the tests.** Before pushing: `pnpm test:components`,
   which includes the axe suite (`pnpm test:components a11y` alone). That suite
   runs with the real CSS and fails on contrast and on interactive targets under
