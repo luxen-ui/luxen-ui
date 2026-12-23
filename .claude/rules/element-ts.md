@@ -34,6 +34,9 @@ src/html/elements/
   `src/html/define.ts`. No `@customElement()` decorator — the class carries a
   `@customElement l-<name>` JSDoc tag for the manifest instead.
 - **Light DOM** (`custom` / `progressive`): `createRenderRoot() { return this; }`.
+  An element that renders nothing returns `document.createDocumentFragment()`:
+  Lit writes a comment in its root, and throws on the next update once the page
+  replaced the text around it (`divider.ts`).
 - **Set up light-DOM markup synchronously**, with a `MutationObserver` that waits
   for children arriving late. Never wait on `requestAnimationFrame`: it does not
   fire in a hidden tab.

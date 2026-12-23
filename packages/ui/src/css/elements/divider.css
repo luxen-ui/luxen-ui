@@ -2,37 +2,40 @@
 @import '../_layers.css';
 
 @layer components {
+  /* The line is a border, not a background: a background is dropped in print and
+     in forced colors. With text, it is cut in two, one half on each side, so
+     nothing has to be painted behind the text. */
   l-divider {
     --color: var(--l-color-divider);
     --thickness: 1px;
-    --spacing: var(--l-spacing-4, 1rem);
+    --spacing: var(--l-spacing-4);
 
-    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
-  }
-
-  /* Line */
-  l-divider::before {
-    position: absolute;
-    display: block;
-    content: '';
-    background-color: var(--color);
-    z-index: 1;
-  }
-
-  /* Label text */
-  l-divider[label]::after {
-    content: attr(label);
-    position: relative;
-    display: block;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    gap: var(--l-spacing-2);
+    font-size: var(--l-text-sm);
+    line-height: var(--l-text-sm--line-height);
     font-weight: var(--l-font-weight-semibold);
-    background-color: var(--l-color-surface);
     color: var(--l-color-text-tertiary);
-    z-index: 2;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  l-divider[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
+  l-divider::before,
+  l-divider::after {
+    flex: 1;
+    content: '';
+    border: 0 solid var(--color);
+  }
+
+  /* No text: a single line. */
+  l-divider:empty::after {
+    content: none;
   }
 
   /*
@@ -46,13 +49,18 @@
     width: 100%;
   }
 
-  l-divider:not([orientation='vertical'])::before {
-    height: var(--thickness);
-    inset: calc(50% - var(--thickness) / 2) 0 0;
+  /* Unlike `100%`, leaves room for a margin set on the sides. */
+  @supports (width: stretch) {
+    l-divider:not([orientation='vertical']) {
+      width: stretch;
+    }
   }
 
-  l-divider:not([orientation='vertical'])[label]::after {
-    padding-inline: var(--l-spacing-2, 0.5rem);
+  /* The minimum keeps a piece of line beside a text that wraps. */
+  l-divider:not([orientation='vertical'])::before,
+  l-divider:not([orientation='vertical'])::after {
+    min-width: var(--l-spacing-4);
+    border-block-start-width: var(--thickness);
   }
 
   /* Compact form when slotted into <l-dropdown>: bleed to panel edges, tighten
@@ -60,8 +68,8 @@
   l-dropdown l-divider:not([orientation='vertical']) {
     --color: var(--l-popover-divider-color);
 
-    margin-block: var(--padding, 0.25rem);
-    margin-inline: calc(var(--padding, 0.25rem) * -1);
+    margin-block: var(--padding, var(--l-popover-padding));
+    margin-inline: calc(var(--padding, var(--l-popover-padding)) * -1);
     width: auto;
   }
 
@@ -71,18 +79,24 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
+  /* Stretched, not `height: 100%`, which is 0 in a row with no height of its
+     own. Outside a row it sits in the text, one letter tall. */
   l-divider[orientation='vertical'] {
-    padding: 0 4px;
+    display: inline-flex;
+    flex-direction: column;
+    align-self: stretch;
     margin-inline: var(--spacing);
-    height: 100%;
+    min-height: 1em;
+    vertical-align: middle;
   }
 
-  l-divider[orientation='vertical']::before {
-    width: var(--thickness);
-    inset: 0 0 0 calc(50% - var(--thickness) / 2);
+  l-divider[orientation='vertical']::before,
+  l-divider[orientation='vertical']::after {
+    border-inline-start-width: var(--thickness);
   }
 
-  l-divider[orientation='vertical'][label]::after {
-    padding-block: var(--l-spacing-2, 0.5rem);
+  l-divider[orientation='vertical']:not(:empty)::before,
+  l-divider[orientation='vertical']:not(:empty)::after {
+    min-height: var(--l-spacing-2);
   }
 }
