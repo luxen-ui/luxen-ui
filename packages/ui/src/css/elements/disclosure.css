@@ -4,18 +4,25 @@
 @layer components {
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   Base
+   🅱🅰🆂🅴
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
   .l-disclosure {
-    --marker-size: 20px;
+    --marker-size: 1.25rem;
     --marker-color: var(--l-color-text-tertiary);
+    --marker-icon: var(--l-icon-chevron-down);
+    --show-duration: 200ms;
+    --hide-duration: 200ms;
 
-    --_duration: 200ms;
+    --_duration: var(--hide-duration);
     --_easing: cubic-bezier(0.44, 0.36, 0.04, 1);
+    --_label-max: calc(100% - var(--marker-size) - var(--l-spacing-2));
+    --_label-column: minmax(auto, var(--_label-max));
 
-    interpolate-size: allow-keywords;
+    &[open] {
+      --_duration: var(--show-duration);
+    }
 
     /* Hide default marker */
     & > summary::-webkit-details-marker {
@@ -25,21 +32,20 @@
     & > summary {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: var(--l-spacing-2);
       padding: var(--l-spacing-3) var(--l-spacing-4);
       font-weight: var(--l-font-weight-semibold);
       font-size: var(--l-text-base);
-      line-height: 1;
+      line-height: var(--l-leading-tight);
+      overflow-wrap: break-word;
       color: var(--l-color-text-primary);
       list-style: none;
       cursor: pointer;
 
-      &:hover {
-        background-color: color-mix(
-          in oklab,
-          var(--l-color-surface) 95%,
-          var(--l-color-text-primary)
-        );
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--l-color-bg-state-hover);
+        }
       }
 
       &:focus-visible {
@@ -48,49 +54,85 @@
       }
     }
 
-    & > :last-child:not(summary) {
-      padding: var(--l-spacing-4);
-      color: var(--l-color-text-secondary);
+    /* A word longer than the row breaks instead of pushing the marker out.
+       Not with `overflow-wrap: anywhere`: it lets a badge, or a disclosure in a
+       flex row, shrink to one letter per line. The fixed maximum of the column
+       does it for a text alone, max-inline-size for a label in a tag. */
+    & > summary:not(:has(> *)) {
+      display: grid;
+      grid-template-columns: var(--_label-column) auto;
     }
 
-    /* Animate with ::details-content */
-    & ::details-content {
-      transition:
-        content-visibility var(--_duration) var(--_easing) allow-discrete,
-        block-size var(--_duration) var(--_easing);
-      block-size: 0;
-    }
-
-    &[open] ::details-content {
-      block-size: auto;
+    &[data-marker-placement='start'] > summary:not(:has(> *)) {
+      grid-template-columns: auto var(--_label-column);
     }
   }
 
-  /* The panel height and the marker rotation both read this duration. */
-  @media (prefers-reduced-motion: reduce) {
-    .l-disclosure {
-      --_duration: 0ms;
-    }
+  :where(.l-disclosure > summary > *) {
+    max-inline-size: var(--_label-max);
   }
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   State: disabled
+   🅿🅰🅽🅴🅻
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
-  .l-disclosure:has(> summary[disabled]),
-  .l-disclosure[disabled] {
-    & > summary {
-      cursor: not-allowed;
-      pointer-events: none;
-      opacity: 0.4;
+  /* No specificity: a class on a child (`.l-button`) keeps its own padding.
+     A nested disclosure brings its padding with its summary. */
+  :where(.l-disclosure > :not(summary, .l-disclosure)) {
+    padding-inline: var(--l-spacing-4);
+    color: var(--l-color-text-secondary);
+  }
+
+  :where(.l-disclosure > summary + :not(.l-disclosure)) {
+    padding-block-start: var(--l-spacing-4);
+  }
+
+  :where(.l-disclosure > :last-child:not(summary, .l-disclosure)) {
+    padding-block-end: var(--l-spacing-4);
+  }
+
+  /* Keeps the margins of the content inside: the animated height would leave
+     them out, then add them at once at the end. */
+  .l-disclosure::details-content {
+    display: flow-root;
+  }
+
+  /* Without interpolate-size, the height cannot animate to `auto`: the panel
+     then opens and closes at once, as a plain <details> does. */
+  @supports (interpolate-size: allow-keywords) {
+    .l-disclosure::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition:
+        content-visibility var(--_duration) var(--_easing) allow-discrete,
+        block-size var(--_duration) var(--_easing),
+        overflow var(--_duration) step-start allow-discrete;
+    }
+
+    .l-disclosure[open]::details-content {
+      block-size: auto;
+      /* Clipped until the panel is open, then free: a clip would cut the
+         focus rings and the menus of the content. */
+      overflow: visible;
+      transition-timing-function: var(--_easing), var(--_easing), step-end;
+    }
+
+    /* Opened by a link to an #id inside, by a search in the page or by a
+       script: no animation. The browser scrolls to its target right away,
+       while an animated panel would still have no height. `:target` is for a
+       link followed while the pointer rests on the summary. */
+    .l-disclosure[open]:not(:has(> summary:is(:hover, :focus)))::details-content,
+    .l-disclosure[open]:has(:target)::details-content {
+      transition-duration: 0s;
     }
   }
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   Variant: bordered
+   🆅🅰🆁🅸🅰🅽🆃: bordered
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
@@ -102,11 +144,21 @@
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     overflow: clip;
+
+    /* The focus ring follows the corners of the frame. */
+    & > summary {
+      border-radius: max(0px, var(--border-radius) - 1px);
+    }
+
+    &[open] > summary {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
   }
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   Marker
+   🅼🅰🆁🅺🅴🆁
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
@@ -120,13 +172,15 @@
     height: var(--marker-size);
     width: var(--marker-size);
     flex-shrink: 0;
-    background-color: var(--marker-color);
-    /* System icon token — re-skin it on :root, for every element at once. */
-    mask: var(--l-icon-chevron-down) center / contain no-repeat;
+    margin-inline-start: auto;
+    color: var(--marker-color);
+    background: linear-gradient(currentColor, currentColor) center / 100% 100% no-repeat;
+    print-color-adjust: exact;
+    /* System icon token by default — re-skin it on :root, for every element at once. */
+    mask: var(--marker-icon) center / contain no-repeat;
     rotate: 0deg;
     transition: rotate var(--_duration) var(--_easing);
-    /* Forced colors would repaint the fill with Canvas, hiding the icon: opt
-       out, and paint it in the system text color instead (after the glyphs). */
+    /* Keep the fill in forced colors, in the system text color (below). */
     forced-color-adjust: none;
   }
 
@@ -150,27 +204,48 @@
     rotate: 45deg;
   }
 
-  /* After the base marker rule, at the same specificity: source order decides.
-     The plus rule sets no color, so it cannot win over this one. */
+  /* Printed, a fill as wide as its mask leaves a thin line around it. */
+  @media print {
+    .l-disclosure > summary::after {
+      background-size: calc(100% - 2px) calc(100% - 2px);
+    }
+  }
+
+  /* After the base marker rule, at the same specificity: source order decides. */
   @media (forced-colors: active) {
     .l-disclosure > summary::after {
-      background-color: CanvasText;
+      color: CanvasText;
     }
   }
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   Marker: placement
+   🅼🅰🆁🅺🅴🆁: placement
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
-  .l-disclosure[data-marker-placement='start'] > summary {
-    justify-content: flex-start;
-    /* Match the summary's inline padding so the space around the marker is symmetric */
-    gap: var(--l-spacing-4);
+  .l-disclosure[data-marker-placement='start'] {
+    --_label-max: calc(100% - var(--marker-size) - var(--l-spacing-4));
   }
 
   .l-disclosure[data-marker-placement='start'] > summary::after {
     order: -1;
+    /* With the gap, as much space as the inline padding on its other side. */
+    margin-inline: 0 calc(var(--l-spacing-4) - var(--l-spacing-2));
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🆁🅴🅳🆄🅲🅴🅳 🅼🅾🆃🅸🅾🅽
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+
+  On the animated parts, not on the durations: a page can set those.
+  */
+
+  @media (prefers-reduced-motion: reduce) {
+    .l-disclosure::details-content,
+    .l-disclosure > summary::after {
+      transition-duration: 0s;
+    }
   }
 }
