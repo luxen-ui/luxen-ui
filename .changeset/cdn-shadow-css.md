@@ -6,7 +6,7 @@ CDN: right-to-left pages and dark mode work in every element
 
 In the modules under `cdn/elements/`:
 
-- **`dir="rtl"` without an Arabic or Hebrew `lang`**: the stars of `<l-rating>` fill from the right, and the arrows of `<l-carousel>` point the right way.
+- **`dir="rtl"` without an Arabic or Hebrew `lang`**: a partly filled star of `<l-rating>` fills from the right, and the arrows of `<l-carousel>` point the right way.
 - **`<l-avatar>`** has its thin ring again, and its initials contrast with a translucent `--color`.
 - **`<l-tag>`**: a selected tag has its colors again.
 
