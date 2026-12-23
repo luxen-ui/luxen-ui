@@ -1,5 +1,5 @@
 ---
-description: 'Plays short videos as stories, such as product demos, in a fullscreen player, with rounded, squared or portrait thumbnails, chapters and shoppable overlays.'
+description: 'Plays short videos as stories, such as product demos: a row of thumbnails opens a player with chapters and shoppable links. A custom element for any framework.'
 outline: deep
 ---
 
@@ -7,6 +7,10 @@ outline: deep
 import storiesRounded from '../.vitepress/examples/stories/StoriesRounded.html?raw'
 import storiesSquared from '../.vitepress/examples/stories/StoriesSquared.html?raw'
 import storiesPortrait from '../.vitepress/examples/stories/StoriesPortrait.html?raw'
+import storiesLandscape from '../.vitepress/examples/stories/StoriesLandscape.html?raw'
+import storiesPreview from '../.vitepress/examples/stories/StoriesPreview.html?raw'
+import storiesSeen from '../.vitepress/examples/stories/StoriesSeen.html?raw'
+import storiesAutoViewer from '../.vitepress/examples/stories/StoriesAutoViewer.html?raw'
 import storiesGradientRing from '../.vitepress/examples/stories/StoriesGradientRing.html?raw'
 import storiesChapters from '../.vitepress/examples/stories/StoriesChapters.html?raw'
 import storiesShoppable from '../.vitepress/examples/stories/StoriesShoppable.html?raw'
@@ -22,7 +26,7 @@ Plays short videos as stories, such as product demos or customer reviews.
 
 ### Rounded stories
 
-The default appearance — circular thumbnails with a label below. Videos open in full screen.
+The default appearance: round thumbnails, with a ring and a label.
 
 <ComponentWrapper vertical :html="storiesRounded" />
 
@@ -31,12 +35,7 @@ The default appearance — circular thumbnails with a label below. Videos open i
 <<< @/.vitepress/examples/stories/StoriesRounded.html [HTML]
 :::
 
-The thumbnail ring:
-
-- `--ring-color`: any `background` value (solid, `linear-gradient`, `conic-gradient`, image).
-- `--ring-offset`: the gap, filled with `--ring-offset-color`.
-
-Pair a thicker `--ring-width` with the gap to make fresh stories stand out:
+`--ring-color` takes any `background` value, a gradient included:
 
 <ComponentWrapper vertical :html="storiesGradientRing" />
 
@@ -47,7 +46,7 @@ Pair a thicker `--ring-width` with the gap to make fresh stories stand out:
 
 ### Squared stories
 
-Set `appearance="squared"` for square thumbnails with rounded corners. Videos open in full screen.
+`appearance="squared"` for square thumbnails with rounded corners.
 
 <ComponentWrapper vertical :html="storiesSquared" />
 
@@ -58,7 +57,7 @@ Set `appearance="squared"` for square thumbnails with rounded corners. Videos op
 
 ### Portrait stories
 
-Set `appearance="portrait"` for tall video cards (9:16). Videos open in full screen.
+`appearance="portrait"` for tall video cards (9:16).
 
 <ComponentWrapper vertical :html="storiesPortrait" />
 
@@ -67,9 +66,53 @@ Set `appearance="portrait"` for tall video cards (9:16). Videos open in full scr
 <<< @/.vitepress/examples/stories/StoriesPortrait.html [HTML]
 :::
 
+### Landscape stories
+
+`appearance="landscape"` for wide video cards (16:9).
+
+<ComponentWrapper vertical :html="storiesLandscape" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/stories/StoriesLandscape.html [HTML]
+:::
+
+### Preview
+
+`preview` on a story, the URL of a short silent video, plays it in the thumbnail while it is on screen.
+
+<ComponentWrapper vertical :html="storiesPreview" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/stories/StoriesPreview.html [HTML]
+:::
+
+### Seen stories
+
+`seen` on a story turns its ring gray. The viewer sets it on each story it shows.
+
+<ComponentWrapper vertical :html="storiesSeen" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/stories/StoriesSeen.html [HTML]
+:::
+
+### Automatic viewer
+
+Without `for`, the row adds its own `<l-stories-viewer>` to the page on the first click.
+
+<ComponentWrapper vertical :html="storiesAutoViewer" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/stories/StoriesAutoViewer.html [HTML]
+:::
+
 ### Chapters
 
-Split a single video into chapters with `chapters="0,5,12,20"` (start times in seconds, comma-separated; `0` is implicit). The progress bar renders one segment per chapter; tap or `→` advances to the next chapter, then auto-advances to the next story at the last chapter.
+`chapters` on a story, its start times in seconds (`"0,5,10"`), splits the video into parts to skip through.
 
 <ComponentWrapper vertical :html="storiesChapters" />
 
@@ -80,7 +123,7 @@ Split a single video into chapters with `chapters="0,5,12,20"` (start times in s
 
 ### Shoppable overlay
 
-Slot a CTA into `<l-story slot="cta">`. The viewer surfaces it only on the active story.
+An element with `slot="cta"` in a story shows over its video, only while that story plays.
 
 <ComponentWrapper vertical :html="storiesShoppable" />
 
@@ -88,6 +131,8 @@ Slot a CTA into `<l-story slot="cta">`. The viewer surfaces it only on the activ
 ::: code-group
 <<< @/.vitepress/examples/stories/StoriesShoppable.html [HTML]
 :::
+
+The viewer shows a copy of it. A click on the copy reaches the `click` listeners of your element, but no other event does. Put a form, or content that changes while the viewer is open, in the `cta` slot of [`<l-stories-viewer>`](/elements/stories-viewer#slots) instead.
 
 ## Accessibility
 
@@ -97,26 +142,32 @@ This section covers the three elements that work together: the row (`<l-stories>
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Thumbnails exposed as a list of buttons', Description: 'The row takes `role=&quot;list&quot;`, each story `role=&quot;listitem&quot;`, and each thumbnail is a native `<button>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 9.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#9.3)' },
-  { Category: 'Roles and names', Check: 'Thumbnails named from `label`', Description: 'Each thumbnail button takes `label` as its `aria-label`, and shows it as its caption', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Category: 'Roles and names', Check: 'Thumbnails named from `label`', Description: 'Each thumbnail button takes `label` as its `aria-label`, shows it as its caption, and says that it opens a dialog (`aria-haspopup=&quot;dialog&quot;`)', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Category: 'Roles and names', Check: 'Viewer exposed as a named dialog', Description: 'A native modal `<dialog>` in the shadow root, labelled “Stories”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Viewer buttons named', Description: 'Close, Pause, Unmute, Previous story and Next story are native buttons with an `aria-label` in the page’s language', Note: 'Pause becomes Play and Unmute becomes Mute: the name alone tells the state, with no `aria-pressed` beside it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Details: 'toggle' },
-  { Category: 'Roles and names', Check: 'Chapters exposed as a progress bar', Description: 'A `role=&quot;progressbar&quot;` named “Story progress”, whose value is the chapter on screen out of the number of chapters', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Focus and keyboard', Check: 'Focus moves into the viewer on open', Description: 'To its Close button, the first control of the dialog', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus kept out of the page behind', Description: 'The native modal `<dialog>` makes the rest of the page inert', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus returns to a thumbnail on close', Description: 'To the thumbnail of the story that was on screen, which may not be the one that opened the viewer', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Category: 'Focus and keyboard', Check: 'Focus kept when a story changes', Description: 'When the focused button or `cta` goes away with its story, the focus moves to the Pause button', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'A 2px outline via `:focus-visible`: around the picture of a thumbnail, and in the viewer a light ring edged with a dark band, readable on any video frame', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Category: 'Focus and keyboard', Check: 'Every viewer action has a key', Description: 'The arrow keys change chapter or story, Space pauses, `M` mutes and Escape closes', Note: 'On a focused button or link, Space activates it, as it does everywhere else', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Category: 'Motion', Check: 'Story changes announced', Description: 'A polite live region (`aria-live=&quot;polite&quot;`) holds “Story 2 of 5”, the label, and the chapter when the story has several', Note: 'A screen reader reads it when the story changes, without focus moving', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
-  { Category: 'Motion', Check: 'Playback can be paused', Description: 'The Pause button and Space stop the video, its progress bar and the move to the next story', Note: 'Holding a press on the video pauses it for as long as it is held', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+  { Category: 'Focus and keyboard', Check: 'Every viewer action has a key', Description: 'The arrow keys change chapter or story, Space pauses, `M` mutes and Escape closes', Note: 'On a small screen, the Previous and Next buttons stay available to screen readers and show when the keyboard reaches them', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Category: 'Motion', Check: 'Story changes announced', Description: 'A polite live region (`aria-live=&quot;polite&quot;`) holds “Story 2 of 5”, the label, and the chapter when the story has several, in the page’s language', Note: 'A screen reader reads it when the story changes, without focus moving', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Motion', Check: 'A video that fails is announced', Description: '“This video can’t be played” shows over the poster, in a `role=&quot;status&quot;` region', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Motion', Check: 'A story waits for the person using it', Description: 'It does not move on while the focus is in its `cta` or `header`, nor while the browser tab is hidden', WCAG: '[WCAG 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable), [RGAA 13.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.1)' },
+  { Category: 'Motion', Check: 'Playback can be paused', Description: 'The Pause button and Space stop the video, its progress bar and the move to the next story, until Play', Note: 'Holding a press on the video pauses it for as long as it is held', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
   { Category: 'Motion', Check: 'Video opens muted', Description: 'Sound starts only when the person asks for it, with `M` or the Unmute button', WCAG: '[WCAG 1.4.2](https://www.w3.org/WAI/WCAG22/Understanding/audio-control), [RGAA 4.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#4.10)' },
-  { Category: 'Motion', Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce` the viewer opens and closes without a transition, whatever durations the page sets, the progress fill is not smoothed, and thumbnails neither grow on hover nor `pulse`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
-  { Category: 'Pointer', Check: 'Swipes have a tap alternative', Description: 'Swiping sideways changes story and swiping down closes; a tap on the left or the right of the video, and the Close button, do the same without a swipe', WCAG: '[WCAG 2.5.1](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures), [RGAA 13.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.10)' },
+  { Category: 'Motion', Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce` the viewer opens and closes without a transition, whatever durations the page sets, the progress fill is not smoothed, and thumbnails show their poster instead of their `preview`, and neither grow on hover nor `pulse`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Category: 'Motion', Check: '`pulse` stops by itself', Description: 'After less than 5 seconds, or once the story is seen', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+  { Category: 'Pointer', Check: 'Swipes have a tap alternative', Description: 'Swiping sideways changes story and swiping down closes; a tap on either side of the video, and the Close button, do the same without a swipe', WCAG: '[WCAG 2.5.1](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures), [RGAA 13.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.10)' },
   { Category: 'Pointer', Check: '24px minimum target', Description: 'Viewer buttons are 32px discs with a 44px hit area', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
+  { Category: 'Display', Check: 'Seen stories named as such', Description: '“seen” is added to the name of its thumbnail: the gray ring is not the only sign', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
+  { Category: 'Display', Check: 'Title and buttons readable on any video', Description: 'A dark veil under the title and dark discs under the icons: white on them reaches 4.5:1 even on a white video', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Category: 'Display', Check: 'No horizontal page scroll at 320px', Description: 'The row scrolls on its own, and brings the focused thumbnail into view', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
 ]" :rules="[
   { Check: 'Label every story', Description: 'Set `label` on every `<l-story>`: it names the thumbnail button and is announced when the story starts', Note: 'Without it, every thumbnail is announced as “Open story”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Check: 'Burn captions into videos with speech', Description: 'The viewer shows no caption track: draw the captions in the video itself', Note: 'Stories open muted, so most people read them before they listen', WCAG: '[WCAG 1.2.2](https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded), [RGAA 4.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#4.3)', Details: 'captions' },
   { Check: 'Say in text what a video shows', Description: 'When the pictures carry information that the sound does not give, write it in the `cta` slot or on the page', Note: 'A person who cannot see the video gets only its sound and the story label', WCAG: '[WCAG 1.2.3](https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded), [RGAA 4.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#4.1)' },
-  { Check: 'Offer a way to stop looping previews', Description: 'A `preview` video loops for as long as its thumbnail is on screen and has no pause control: leave it out, or add a button that removes the `preview` attributes', Note: 'Content that moves by itself for more than 5 seconds needs a way to stop it', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+  { Check: 'Offer a way to stop looping previews', Description: 'Unless the person asked for reduced motion, a `preview` video loops for as long as its thumbnail is on screen, and has no pause control: leave it out, or add a button that removes the `preview` attributes', Note: 'Content that moves by itself for more than 5 seconds needs a way to stop it', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
 ]">
 
 <template #toggle>
@@ -135,11 +186,13 @@ Captions drawn in the picture are called open captions, and [WCAG accepts them](
 
 ### Keyboard interactions
 
+The arrow keys, Space and `M` keep their usual effect in a field of the `cta`.
+
 <KeyboardTable :data="[
   { Key: 'Enter, Space', Description: 'On a thumbnail: opens the viewer at that story' },
   { Key: 'Tab, Shift + Tab', Description: 'In the viewer: moves between its buttons and the controls of the `cta` slot, never to the page behind' },
-  { Key: 'Arrow Right', Description: 'Next chapter, then the next story after the last chapter; closes the viewer after the last story' },
-  { Key: 'Arrow Left', Description: 'Restarts the chapter; within its first second, goes to the previous chapter, then to the previous story' },
+  { Key: 'Arrow Right', Description: 'Next chapter, then the next story after the last chapter; closes the viewer after the last story. Arrow Left in a right-to-left page' },
+  { Key: 'Arrow Left', Description: 'Restarts the chapter; within its first second, goes to the previous chapter, then to the previous story. Arrow Right in a right-to-left page' },
   { Key: 'Space', Description: 'Plays or pauses; on a focused button or link, activates it instead' },
   { Key: 'M', Description: 'Mutes or unmutes' },
   { Key: 'Escape', Description: 'Closes the viewer' },
@@ -168,8 +221,6 @@ import 'luxen-ui/stories-viewer';
 
 <ApiTable element="stories" section="properties" />
 
-To customize size, radius, gap, or hide labels, set the [CSS custom properties](#css-custom-properties) directly via inline `style` or external CSS — no extra attributes needed.
-
 ### Methods
 
 <ApiTable element="stories" section="methods" />
@@ -191,9 +242,9 @@ These tokens are set on `<l-stories>` and cascade to every `<l-story>` child.
   { property: '--ring-color', target: 'l-story:last-child .l-story-thumb', side: 'end', at: 'end' },
   { property: '--label-color', target: 'l-story:last-child .l-story-label', side: 'end', at: 'text-end' },
 ]">
-<l-stories class="[--size:56px] [--ring-color-seen:var(--l-color-border)]"><l-story :seen="true" src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/dog.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/dog.jpg" label="New"></l-story><l-story src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/sea_turtle.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/sea_turtle.jpg" label="Sale"></l-story><l-story src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/elephants.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/elephants.jpg" label="Gifts"></l-story></l-stories>
+<l-stories class="[--size:56px]"><l-story :seen="true" src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/samples/cld-sample-video.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/samples/cld-sample-video.jpg" label="New"></l-story><l-story src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/docs/walking_talking.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/docs/walking_talking.jpg" label="Sale"></l-story><l-story src="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_1280,q_auto/finish_line.mp4" poster="https://res.cloudinary.com/demo/video/upload/c_fill,ar_9:16,h_240,q_auto/finish_line.jpg" label="Gifts"></l-story></l-stories>
 </CssPropertiesFigure>
 
 <ApiTable element="stories" section="cssProperties" />
 
-The play-icon disc inside `.l-story-play l-icon` is styled inline (white icon, 35 % black background). Override it directly via standard CSS: `l-story .l-story-play l-icon { background: …; color: … }`.
+To restyle the play icon, target it in your CSS: `l-story .l-story-play l-icon { background: …; color: … }`.

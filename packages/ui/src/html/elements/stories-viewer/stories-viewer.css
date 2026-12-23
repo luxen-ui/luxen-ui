@@ -1,11 +1,15 @@
 :host {
-  --width: min(420px, 100vw);
+  --width: 420px;
   --aspect-ratio: 9 / 16;
   --progress-color: white;
   --progress-bg: rgb(255 255 255 / 35%);
   --progress-gap: 4px;
   --show-duration: 200ms;
   --hide-duration: 200ms;
+  /* The frame keeps its aspect ratio, so the video is not cropped: on a low
+     window its height decides, not its width. Percentages, not `100vw`, which
+     counts the gutter kept for the scrollbar of the page. */
+  --_width: min(var(--width), 100%, (100dvh - 2rem) * (var(--aspect-ratio)));
   /* Semi-transparent backdrop so the underlying page (e.g. a product page) stays visible behind the player, but with enough darkness to focus attention on the frame. Override with `--backdrop: …` or set to `oklch(0% 0 0 / 90%)` for an opaque blackout. */
   --backdrop: var(--l-backdrop-strong);
 
@@ -15,7 +19,7 @@
 dialog {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
   height: 100dvh;
   max-width: none;
   max-height: none;
@@ -36,8 +40,14 @@ dialog {
   transition-duration: var(--hide-duration);
   transition-behavior: allow-discrete;
 
+  /* The backdrop does not inherit the dialog's opacity: without its own
+     transition it pops in and out at full strength. */
   &::backdrop {
     background: var(--backdrop);
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: var(--hide-duration);
+    transition-behavior: allow-discrete;
   }
 
   /* OPEN STATE */
@@ -47,9 +57,15 @@ dialog {
     transition-duration: var(--show-duration);
   }
 
+  &[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--show-duration);
+  }
+
   /* BEFORE-OPEN STATE */
   @starting-style {
-    &[open] {
+    &[open],
+    &[open]::backdrop {
       opacity: 0;
     }
   }
@@ -57,9 +73,7 @@ dialog {
 
 .frame {
   position: relative;
-  width: var(--width);
-  max-width: 100vw;
-  max-height: 100dvh;
+  width: var(--_width);
   aspect-ratio: var(--aspect-ratio);
   background: black;
   border-radius: 0.75rem;
@@ -67,12 +81,26 @@ dialog {
   isolation: isolate;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: pan-y;
+  /* The viewer reads the swipes itself, vertical ones included: left to the
+     browser, they end in a `pointercancel`. Pinching still zooms. */
+  touch-action: pinch-zoom;
+
+  /* A dark veil behind the progress bar and the title: the video under them may
+     be white. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 9rem;
+    background: linear-gradient(rgb(0 0 0 / 65%), rgb(0 0 0 / 55%) 5rem, transparent);
+    pointer-events: none;
+  }
 }
 
 @media (max-width: 480px) {
   .frame {
-    width: 100vw;
+    width: 100%;
     height: 100dvh;
     aspect-ratio: auto;
     border-radius: 0;
@@ -99,11 +127,17 @@ dialog {
   color: white;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 150ms ease;
+  /* Out of the accessibility tree too: a screen reader would find "Loading" at
+     any time. */
+  visibility: hidden;
+  transition:
+    opacity 150ms ease,
+    visibility 150ms;
 }
 
 .spinner[data-state='loading'] {
   opacity: 1;
+  visibility: visible;
   /* Only paint the spinner if loading actually exceeds 200ms. */
   transition-delay: 200ms;
 }
@@ -111,6 +145,27 @@ dialog {
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     transition: none;
+  }
+}
+
+/* Shown over the poster when the video cannot be played. */
+.message {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  pointer-events: none;
+
+  & p {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: rgb(0 0 0 / 75%);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-align: center;
   }
 }
 
@@ -143,29 +198,40 @@ dialog {
   transition: transform 80ms linear;
 }
 
+/* `:dir()` inside `:host()`: anywhere else, the build turns it into a list of
+   languages, which a page with only `dir="rtl"` does not match. */
+:host(:dir(rtl)) .progress-fill {
+  transform-origin: right;
+}
+
 .progress-segment[data-state='past'] .progress-fill {
   transform: scaleX(1);
+}
+
+.progress-segment[data-state='future'] .progress-fill {
+  transform: scaleX(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .progress-fill {
     transition: none;
   }
-  /* Set on the panel, not through the duration variables: a page that sets
+  /* Set on the panel and its backdrop, not through the duration variables: a page that sets
      `--show-duration` on the element beats any `:host` rule, and the animation
      would come back. */
   dialog,
-  dialog[open] {
+  dialog[open],
+  dialog::backdrop,
+  dialog[open]::backdrop {
     transition-duration: 0s;
   }
 }
 
-/* Top-left header — story thumbnail + label (slot fallback) or consumer-supplied content. */
+/* Top header — story thumbnail + label (slot fallback) or consumer-supplied content. */
 .header {
   position: absolute;
   top: 1.25rem;
-  left: 0.75rem;
-  right: 4rem; /* leave room for the right-side action stack */
+  inset-inline: 0.75rem 4rem; /* leave room for the action stack */
   z-index: 2;
   display: flex;
   align-items: center;
@@ -174,7 +240,7 @@ dialog {
   pointer-events: none;
 }
 
-.header > ::slotted(*) {
+.header ::slotted(*) {
   pointer-events: auto;
 }
 
@@ -204,11 +270,11 @@ dialog {
   white-space: nowrap;
 }
 
-/* Top-right vertical action stack — close, play/pause, mute. */
+/* Top vertical action stack — close, play/pause, mute. */
 .actions {
   position: absolute;
   top: 1.25rem;
-  right: 0.75rem;
+  inset-inline-end: 0.75rem;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -232,14 +298,18 @@ dialog {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgb(0 0 0 / 25%);
+  /* Dark enough for the white icon to reach 3:1 on a white video. */
+  background: rgb(0 0 0 / 55%);
   color: white;
   font-size: 1rem;
   cursor: pointer;
   transition: background 150ms ease;
 
-  &:hover {
-    background: rgb(0 0 0 / 45%);
+  /* A finger leaves the hover behind it. */
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(0 0 0 / 70%);
+    }
   }
 
   /* Two-color ring (WCAG technique C40): these buttons float over the story
@@ -282,27 +352,31 @@ dialog {
   transform: translateY(-50%);
 }
 
-/* Desktop ≥ 768px: chevrons sit outside the frame, on the dim backdrop. */
-@media (min-width: 768px) {
-  .btn-previous {
-    left: calc(50% - var(--width) / 2 - 3rem);
-  }
-  .btn-next {
-    right: calc(50% - var(--width) / 2 - 3rem);
-  }
+/* The chevrons point the way the page is read. */
+:host(:dir(rtl)) .btn-nav > * {
+  scale: -1 1;
 }
 
-/* Mobile < 768px: hide chevrons entirely — tap zones drive nav. */
+/* The chevrons sit outside the frame, on the dim backdrop, or over its edges when
+   there is no room left. */
+.btn-previous {
+  inset-inline-start: max(0.5rem, 50% - var(--_width) / 2 - 3rem);
+}
+.btn-next {
+  inset-inline-end: max(0.5rem, 50% - var(--_width) / 2 - 3rem);
+}
+
+/* On a small screen the tap zones and swipes drive the navigation. The buttons
+   stay for a screen reader, and show when the keyboard reaches them. */
 @media (max-width: 767px) {
-  .btn-previous,
-  .btn-next {
-    display: none;
+  .btn-nav:not(:focus-visible) {
+    clip-path: inset(50%);
   }
 }
 
 /*
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
- 🆃🅰🅿  zones (invisible click/tap targets — left = previous, rest = next)
+ 🆃🅰🅿  zones (invisible click/tap targets — start = previous, rest = next)
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
 */
 
@@ -314,13 +388,12 @@ dialog {
 }
 
 .tap-previous {
-  left: 0;
+  inset-inline-start: 0;
   width: 30%;
 }
 
 .tap-next {
-  left: 30%;
-  right: 0;
+  inset-inline: 30% 0;
 }
 
 .overlay {
@@ -331,6 +404,6 @@ dialog {
   pointer-events: none;
 }
 
-.overlay > ::slotted(*) {
+.overlay ::slotted(*) {
   pointer-events: auto;
 }

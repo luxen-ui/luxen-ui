@@ -102,6 +102,21 @@ src/html/elements/
   and the focus is lost (`alert-dialog.ts`, `_onCancel`).
 - **A file input fires `cancel` when its picker is dismissed, and it bubbles**: a
   listener on a `<dialog>` that holds one checks `event.target`.
+- **Content shown a second time elsewhere is a copy without listeners**: pass the
+  clicks on to the original, run the default action once, and rename the ids
+  (`stories-viewer.ts`, `_onCopyClick`).
+- **A default-on boolean cannot be turned off in HTML**: `light-dismiss="false"` is
+  true. Name the option by what it takes away (`without-light-dismiss`).
+- **A pointer gesture ends in `pointercancel` when the browser takes it over** (a
+  vertical swipe under `touch-action: pan-y`): drop it, it is neither a tap nor a
+  swipe. `touch-action: pinch-zoom` hands over the swipes and keeps the zoom
+  (`stories-viewer.ts`).
+- **`play()` also rejects when a pause or a new `src` cuts it short**: only
+  `NotAllowedError` means that the browser refuses to play with sound.
+- **`:focus-within` does not match a host whose modal dialog holds the focus**:
+  compare `getRootNode().activeElement` (`stories-viewer.ts`, `_focused`).
+- **The native `close` event of a `<dialog>` comes in a later task**: check that the
+  dialog did not open again meanwhile.
 - **Safari empties `beforeinput`'s `data` once `maxlength` is reached**: to
   replace a character in a full field, select it on `keydown` (`otp-input.ts`).
 - **An icon is `<l-icon>`, never a bare `<iconify-icon>`**, in a template

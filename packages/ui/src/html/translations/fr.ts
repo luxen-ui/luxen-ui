@@ -130,7 +130,11 @@ const fr: LuxenTranslation = {
   retry: 'Réessayer',
 
   stories: 'Stories',
-  storyProgress: 'Progression de la story',
+  storyPosition: (n, total) => `Story ${n} sur ${total}`,
+  chapterPosition: (n, total) => `chapitre ${n} sur ${total}`,
+  openStory: 'Ouvrir la story',
+  storySeen: (name) => `${name} (vue)`,
+  videoError: 'Impossible de lire cette vidéo',
   previousStory: 'Story précédente',
   nextStory: 'Story suivante',
   mute: 'Couper le son',
