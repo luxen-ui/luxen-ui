@@ -222,9 +222,11 @@
 
       > .l-toast-icon {
         flex-shrink: 0;
-        width: 20px;
-        height: 20px;
+        /* A fixed box: a wide icon does not push the text of its toast. */
+        width: 1em;
+        height: 1em;
         margin-top: 1px;
+        font-size: 1.25rem;
         color: var(--_accent-color);
       }
 

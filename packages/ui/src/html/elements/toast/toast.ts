@@ -1,4 +1,4 @@
-import 'iconify-icon';
+import '../icon/index.js';
 /* eslint-disable no-shadow -- the local `toast` HTMLElement intentionally
    shadows the module-level `toast()` export; renaming would touch ~50 lines
    without behavioral benefit. */
@@ -108,7 +108,7 @@ interface ToastEventMap {
  * @cssproperty [--hide-duration=200ms] - Duration of the hide animation.
  *
  * @cssClass .l-toast-accent - The accent bar at the start of the toast, colored by variant.
- * @cssClass .l-toast-icon - The leading icon, colored by variant (replaces the accent bar).
+ * @cssClass .l-toast-icon - The leading icon, an `<l-icon>` colored by variant (replaces the accent bar).
  * @cssClass .l-toast-content - The content column wrapping the heading and message.
  * @cssClass .l-toast-heading - The heading.
  * @cssClass .l-toast-message - The message.
@@ -212,10 +212,8 @@ export class Toast extends LuxenElement {
     toast.setAttribute('aria-atomic', 'true');
 
     if (options.icon) {
-      const icon = document.createElement('iconify-icon');
-      icon.setAttribute('icon', options.icon);
-      icon.setAttribute('width', '20');
-      icon.setAttribute('height', '20');
+      const icon = document.createElement(tagName('icon'));
+      icon.setAttribute('name', options.icon);
       icon.setAttribute('aria-hidden', 'true');
       icon.className = cls('toast-icon');
       toast.appendChild(icon);

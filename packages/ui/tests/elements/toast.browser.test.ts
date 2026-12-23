@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
+import { addCollection } from 'iconify-icon';
 import '../../src/html/elements/dialog/index.js';
 import '../../src/html/elements/dropdown/index.js';
 import '../../src/html/elements/dropdown-item/index.js';
@@ -19,6 +20,19 @@ import { waitUntil } from './support/timing.js';
 // The suite loads no CSS, so a toast leaves at once when it is dismissed.
 
 let host: HTMLElement;
+
+const PREFIX = 'luxen-toast-set';
+
+// A glyph of our own, so that nothing is fetched from the Iconify servers. Not
+// through `luxen-ui/icon`: the toast has to register `<l-icon>` by itself.
+beforeAll(() => {
+  addCollection({
+    prefix: PREFIX,
+    icons: { bell: { body: '<path fill="currentColor" d="M4 4h16v16H4z"/>' } },
+    width: 24,
+    height: 24,
+  });
+});
 
 afterEach(async () => {
   host?.remove();
@@ -48,6 +62,12 @@ async function settle() {
 const stack = () => host.querySelector<Toast>('l-toast')!;
 const items = () => [...stack().querySelectorAll<HTMLElement>('l-toast-item')];
 const messages = () => items().map((item) => item.querySelector('.l-toast-message')!.textContent);
+/** The glyph of a toast, or `null` when its icon draws nothing. */
+const glyph = (item: Element) =>
+  item
+    .querySelector('.l-toast-icon')
+    ?.shadowRoot?.querySelector('iconify-icon')
+    ?.shadowRoot?.querySelector('svg') ?? null;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe('Showing toasts', () => {
@@ -94,9 +114,27 @@ describe('What a toast says', () => {
 
   it('draws its icon with no other element on the page', async () => {
     const el = await mount();
-    el.toast({ text: 'Saved', icon: 'lucide:check' });
-    await settle();
-    expect(customElements.get('iconify-icon')).toBeDefined();
+    const item = el.toast({ text: 'Saved', icon: `${PREFIX}:bell`, duration: 0 });
+    await vi.waitFor(() => expect(glyph(item)).not.toBeNull());
+  });
+
+  it('never runs the markup of an icon name that comes from user data', async () => {
+    const ran = vi.fn();
+    Object.assign(window, { luxenToastProbe: ran });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount();
+    const icon = JSON.stringify({
+      body: '<image href="luxen-none:" onerror="window.luxenToastProbe()"/>',
+      width: 24,
+      height: 24,
+    });
+    const item = el.toast({ text: 'Saved', icon, duration: 0 });
+    await sleep(100);
+    warn.mockRestore();
+    Reflect.deleteProperty(window, 'luxenToastProbe');
+
+    expect(ran).not.toHaveBeenCalled();
+    expect(glyph(item)).toBeNull();
   });
 });
 
