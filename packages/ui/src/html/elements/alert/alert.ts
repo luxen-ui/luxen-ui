@@ -1,8 +1,8 @@
-import 'iconify-icon';
 import { property } from 'lit/decorators.js';
+import '../icon/index.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
-import { cls } from '../../registry.js';
+import { cls, tagName } from '../../registry.js';
 import { HideEvent } from '../../events/hide.js';
 import { AfterHideEvent } from '../../events/after-hide.js';
 
@@ -28,7 +28,7 @@ const DEFAULT_ICONS: Record<AlertVariant, string> = {
  * @cssproperty [--padding=1rem] - Inner padding, on every side: one length with its unit (`0px`, not `0`).
  * @cssproperty [--border-radius=8px] - Corner radius.
  *
- * @cssClass .l-alert-icon - The leading icon, colored by variant (auto-injected).
+ * @cssClass .l-alert-icon - The leading icon, an `<l-icon>` colored by variant (auto-injected).
  * @cssClass .l-alert-title - Optional bold heading placed above the body content. Use a real heading element (e.g. `<h3 class="l-alert-title">`) when the alert is a section callout so it is reachable by heading navigation.
  *
  * @example
@@ -117,14 +117,14 @@ export class Alert extends LuxenElement {
     }
 
     if (!iconEl) {
-      iconEl = document.createElement('iconify-icon');
+      iconEl = document.createElement(tagName('icon'));
       iconEl.className = iconClass;
       iconEl.setAttribute('aria-hidden', 'true');
       // Last: Vue hydrates server-rendered nodes by position.
       this.append(iconEl);
     }
 
-    if (iconEl.getAttribute('icon') !== name) iconEl.setAttribute('icon', name);
+    if (iconEl.getAttribute('name') !== name) iconEl.setAttribute('name', name);
   }
 
   private _syncClose() {
