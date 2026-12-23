@@ -102,6 +102,13 @@ describe('A key is shown as written', () => {
     expect(shown(el)).toBe('⌘K');
     expect(el.shadowRoot!.querySelector('slot')).toBeNull();
   });
+
+  it('shows that text again when the shortcut is removed', async () => {
+    const el = await mount(`<l-kbd shortcut="Mod+K" platform="apple">Search key</l-kbd>`);
+    el.removeAttribute('shortcut');
+    await settle(el);
+    expect(shown(el)).toBe('Search key');
+  });
 });
 
 describe('Accessibility', () => {
@@ -131,6 +138,15 @@ describe('Accessibility', () => {
       );
       expect(
         page.getByRole('button', { name: 'Enregistrer Maj+Commande+S', exact: true }).elements(),
+      ).toHaveLength(1);
+    });
+
+    it('spells out keys other than modifiers in that language too (WCAG 1.1.1 / RGAA 13.5)', async () => {
+      await mount(
+        `<div lang="fr"><button>Envoyer <l-kbd shortcut="Mod+Enter" platform="apple"></l-kbd></button></div>`,
+      );
+      expect(
+        page.getByRole('button', { name: 'Envoyer Commande+Entrée', exact: true }).elements(),
       ).toHaveLength(1);
     });
 

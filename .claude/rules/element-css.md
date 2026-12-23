@@ -81,7 +81,11 @@ are not layered: the shadow root already scopes them.
   The form-control halo (`--l-form-control-focus-halo-width`) is a `box-shadow`
   added **on top of** the indicator, never in place of it.
 - Off-screen text for screen readers uses `.l-visually-hidden`
-  (`src/html/shared/styles/visually-hidden.css`).
+  (`src/html/shared/styles/visually-hidden.css`). It is `position: absolute`:
+  in a shadow root with no positioned box around it, it leaves a list that
+  scrolls and stretches the page. Wrap it in a `position: relative` span, not
+  selectable when the text doubles what is drawn, or it is copied too
+  (`.spoken` in `kbd.css`).
 
 ## Forced colors
 

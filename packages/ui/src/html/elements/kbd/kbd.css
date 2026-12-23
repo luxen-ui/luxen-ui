@@ -5,6 +5,15 @@
   display: inline-block;
 }
 
+/* Holds the visually hidden text, which is `position: absolute`: positioned, it
+   keeps that text in a box that scrolls, where it would otherwise stretch the
+   page. Not selectable, so copying the line does not take the keys twice. */
+.spoken {
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Modifier and arrow glyphs: most monospace fonts lack them, and their
    fallback draws them tiny. The system font has them (SF Pro on Apple
    platforms, as in the menus), drawn to the height of the capitals at the

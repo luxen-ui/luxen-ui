@@ -172,8 +172,8 @@ export class CommandItem extends LuxenElement {
     if (changed.has('shortcut')) {
       // The keys reach assistive tech here; the glyphs drawn in the row are
       // hidden from it, so the row's name stays its label.
-      if (this._combos.length)
-        this.setAttribute('aria-keyshortcuts', ariaKeyShortcuts(this._combos));
+      const keys = ariaKeyShortcuts(this._combos);
+      if (keys) this.setAttribute('aria-keyshortcuts', keys);
       else this.removeAttribute('aria-keyshortcuts');
     }
     if (changed.has('disabled')) {

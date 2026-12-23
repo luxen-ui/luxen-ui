@@ -106,6 +106,15 @@ export interface LuxenTranslation {
   keyArrowLeft?: string;
   keyArrowRight?: string;
   keyEscape?: string;
+  keyEnter?: string;
+  keyBackspace?: string;
+  keyDelete?: string;
+  keyTab?: string;
+  keySpace?: string;
+  keyHome?: string;
+  keyEnd?: string;
+  keyPageUp?: string;
+  keyPageDown?: string;
 
   // prose-editor
   richTextEditor: string;
