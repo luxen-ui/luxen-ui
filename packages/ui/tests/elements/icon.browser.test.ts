@@ -1,22 +1,28 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/icon/index.js';
-import { addCollection } from '../../src/html/elements/icon/index.js';
+import { addCollection, setCustomIconLoader } from '../../src/html/elements/icon/index.js';
 import type { Icon } from '../../src/html/elements/icon/icon.js';
 
-// What a screen reader gets from l-icon: nothing while it is decoration, one
-// named image once the page gives it a label. The glyph comes from a set
-// registered here, so nothing is fetched from the Iconify CDN.
+// What l-icon draws when its name changes, cannot be found or is not a name at
+// all, and what a screen reader gets from it: nothing while it is decoration,
+// one named image once the page gives it a label. The glyphs come from a set
+// registered here, so nothing is fetched from the Iconify servers.
 // Shadow DOM, wrapping <iconify-icon>.
 
 const PREFIX = 'luxen-a11y-set';
 
 beforeAll(() => {
+  // Any other name of the set is missing, without asking the network.
+  setCustomIconLoader(() => null, PREFIX);
   addCollection({
     prefix: PREFIX,
     icons: {
       check: {
         body: '<path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/>',
+      },
+      cross: {
+        body: '<path stroke="currentColor" stroke-width="2" d="M5 5l14 14M19 5 5 19"/>',
       },
     },
     width: 24,
@@ -52,6 +58,96 @@ function paintedSvg(icon: Icon): Promise<SVGElement> {
     return svg as SVGElement;
   });
 }
+
+/** The glyph on the page, or `null` when the icon draws nothing. */
+const glyphOf = (icon: Icon) =>
+  icon.renderRoot.querySelector('iconify-icon')?.shadowRoot?.querySelector('svg') ?? null;
+
+/** Runs a scenario that ends in a warning, and gives back what it said. */
+async function warningsOf(run: () => Promise<void>): Promise<string[]> {
+  const messages: string[] = [];
+  const warn = vi.spyOn(console, 'warn').mockImplementation((message: unknown) => {
+    messages.push(String(message));
+  });
+  try {
+    await run();
+    return messages;
+  } finally {
+    warn.mockRestore();
+  }
+}
+
+/** Longer than the queued check `iconify-icon` paints on. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+describe('An icon whose name changes', () => {
+  it('draws the icon of its new name', async () => {
+    const el = await mount(`<l-icon name="${PREFIX}:check"></l-icon>`);
+    await paintedSvg(el);
+    el.name = `${PREFIX}:cross`;
+    await vi.waitFor(() =>
+      expect(glyphOf(el)!.querySelector('path')!.getAttribute('d')).toContain('M5 5l14 14'),
+    );
+  });
+
+  for (const [title, name] of [
+    ['is unknown', `${PREFIX}:unknown`],
+    ['is emptied', ''],
+    ['becomes undefined', undefined],
+  ] as const) {
+    it(`leaves no trace of the old icon when its name ${title}`, async () => {
+      const el = await mount(`<l-icon name="${PREFIX}:check"></l-icon>`);
+      await paintedSvg(el);
+      await warningsOf(async () => {
+        el.name = name as string;
+        await pause();
+      });
+      expect(glyphOf(el)).toBeNull();
+      expect(el.getBoundingClientRect().width).toBe(0);
+    });
+  }
+
+  it('draws again once it gets a known name back', async () => {
+    const el = await mount(`<l-icon name=""></l-icon>`);
+    el.name = `${PREFIX}:check`;
+    await settle(el);
+    await paintedSvg(el);
+  });
+});
+
+describe('A name that comes from user data', () => {
+  it('never runs the markup it holds', async () => {
+    const ran = vi.fn();
+    Object.assign(window, { luxenIconProbe: ran });
+    const body = '<image href="luxen-none:" onerror="window.luxenIconProbe()"/>';
+    let el!: Icon;
+    const warnings = await warningsOf(async () => {
+      el = await mount('<l-icon></l-icon>');
+      el.name = JSON.stringify({ body, width: 24, height: 24 });
+      await pause();
+    });
+    Reflect.deleteProperty(window, 'luxenIconProbe');
+
+    expect(ran).not.toHaveBeenCalled();
+    expect(glyphOf(el)).toBeNull();
+    expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('An icon scrolled out of view', () => {
+  it('keeps its glyph and its room, so the page keeps its height and prints whole', async () => {
+    const el = await mount(
+      `<div style="height: 300vh"></div><l-icon name="${PREFIX}:check" style="font-size: 48px"></l-icon>`,
+    );
+    await paintedSvg(el);
+    // An intersection observer reports within a frame or two.
+    await pause();
+
+    expect(el.getBoundingClientRect().top).toBeGreaterThan(window.innerHeight);
+    expect(glyphOf(el)).not.toBeNull();
+    expect(el.getBoundingClientRect().height).toBe(48);
+  });
+});
 
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {

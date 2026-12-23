@@ -127,14 +127,14 @@ describe('An icon whose data has not arrived yet', () => {
   });
 
   it('gives the room back when the name cannot be resolved', async () => {
-    let inner!: HTMLElement;
+    let icon!: Icon;
     await untilWarned(async () => {
       const answer = deferredLoader('luxen-slow-c');
-      ({ inner } = await mount('<l-icon name="luxen-slow-c:missing"></l-icon>'));
+      ({ icon } = await mount('<l-icon name="luxen-slow-c:missing"></l-icon>'));
       await answer(null);
     });
 
-    expect(size(inner).width).toBe(0);
+    expect(size(icon).width).toBe(0);
   });
 });
 
@@ -149,9 +149,9 @@ describe('An icon whose name is already known to be missing', () => {
     host.remove();
 
     // The next one with that name must not flash a placeholder before collapsing.
-    const { inner } = await mount('<l-icon name="luxen-missing:nope"></l-icon>');
+    const { icon } = await mount('<l-icon name="luxen-missing:nope"></l-icon>');
 
-    expect(size(inner).width).toBe(0);
+    expect(size(icon).width).toBe(0);
   });
 });
 

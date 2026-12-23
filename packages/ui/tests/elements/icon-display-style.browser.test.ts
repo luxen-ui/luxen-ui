@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import '../../src/html/elements/icon/index.js';
 import { addIcon } from '../../src/html/elements/icon/index.js';
+import { emulateForcedColors } from './support/media.js';
 import type { Icon } from '../../src/html/elements/icon/icon.js';
 
 // Where the glyph lands when a consumer sets `display` on the icon itself — a
@@ -116,7 +117,7 @@ describe('An icon in running text', () => {
       expect(svgOf(root.querySelector('l-icon')!).height).toBe(14);
     });
 
-    it(`sits on the text baseline with ${showing(display)}`, async () => {
+    it(`goes an eighth of an em under the baseline, level with the letters, with ${showing(display)}`, async () => {
       const root = await mount(
         `<p style="margin: 0">Before
           <l-icon name="luxen-display:dot" style="${display ? `display: ${display}` : ''}"></l-icon>
@@ -126,7 +127,52 @@ describe('An icon in running text', () => {
       // A zero-size inline-block sits with its bottom edge on the baseline.
       const baseline = root.querySelector('span')!.getBoundingClientRect().bottom;
 
-      expect(svgOf(root.querySelector('l-icon')!).bottom).toBeCloseTo(baseline, 1);
+      expect(svgOf(root.querySelector('l-icon')!).bottom).toBeCloseTo(baseline + 14 / 8, 0);
     });
   }
+});
+
+// Iconify draws an animated icon as a mask over a `currentColor` background.
+describe('An animated icon', () => {
+  addIcon('luxen-display:spinner', {
+    body: '<path fill="currentColor" d="M12 4V1a11 11 0 1 0 11 11h-3a8 8 0 1 1-8-8z"><animate attributeName="opacity" dur="1s" values="1;.5;1" repeatCount="indefinite"/></path>',
+    width: 24,
+    height: 24,
+  });
+
+  async function mountSpinner(): Promise<{ icon: Element; glyph: Element }> {
+    host = document.createElement('div');
+    host.innerHTML = '<button>Saving <l-icon name="luxen-display:spinner"></l-icon></button>';
+    document.body.append(host);
+    const icon = host.querySelector<Icon>('l-icon')!;
+    await icon.updateComplete;
+    const glyph = await vi.waitFor(() => {
+      const found = icon.renderRoot
+        .querySelector('iconify-icon')
+        ?.shadowRoot?.querySelector('span, svg');
+      if (!found) throw new Error('nothing painted yet');
+      return found;
+    });
+    return { icon, glyph };
+  }
+
+  // WebKit draws animated icons as an `svg`, which has neither problem.
+  const drawnAsMask = (glyph: Element) => glyph.localName === 'span';
+
+  it('takes the color of the text in forced colors, instead of the page color', async () => {
+    const { icon, glyph } = await mountSpinner();
+    await emulateForcedColors(true);
+    try {
+      const { color } = getComputedStyle(icon.parentElement!);
+      if (drawnAsMask(glyph)) expect(getComputedStyle(glyph).backgroundColor).toBe(color);
+      else expect(getComputedStyle(glyph).color).toBe(color);
+    } finally {
+      await emulateForcedColors(false);
+    }
+  });
+
+  it('is printed, though printers leave backgrounds out', async () => {
+    const { glyph } = await mountSpinner();
+    expect(getComputedStyle(glyph).getPropertyValue('print-color-adjust')).toBe('exact');
+  });
 });

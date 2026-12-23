@@ -1,5 +1,36 @@
-<l-icon
-  name="lucide:alert-triangle"
-  label="Warning"
-  class="text-2xl text-warning"
-></l-icon>
+<table class="l-table">
+  <caption>
+    Orders
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Order</th>
+      <th scope="col">Product</th>
+      <th scope="col">Paid</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1042</th>
+      <td>Desk lamp</td>
+      <td>
+        <l-icon
+          name="lucide:circle-check"
+          label="Paid"
+          class="text-success"
+        ></l-icon>
+      </td>
+    </tr>
+    <tr>
+      <th scope="row">1043</th>
+      <td>Floor lamp</td>
+      <td>
+        <l-icon
+          name="lucide:clock"
+          label="Payment pending"
+          class="text-warning"
+        ></l-icon>
+      </td>
+    </tr>
+  </tbody>
+</table>

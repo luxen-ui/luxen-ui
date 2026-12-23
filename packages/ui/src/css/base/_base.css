@@ -39,6 +39,7 @@
      with no name takes no room once upgraded, so none here either. */
   l-icon[name]:not(:defined, [name='']) {
     display: inline-block;
+    vertical-align: -0.125em;
     min-inline-size: 1em;
     min-block-size: 1em;
   }
