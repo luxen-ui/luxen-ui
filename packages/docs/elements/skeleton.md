@@ -5,6 +5,7 @@ outline: deep
 
 <script setup>
 import skeletonShapes from '../.vitepress/examples/skeleton/SkeletonShapes.html?raw'
+import skeletonTextSize from '../.vitepress/examples/skeleton/SkeletonTextSize.html?raw'
 import skeletonSize from '../.vitepress/examples/skeleton/SkeletonSize.html?raw'
 import skeletonAnimations from '../.vitepress/examples/skeleton/SkeletonAnimations.html?raw'
 import skeletonColors from '../.vitepress/examples/skeleton/SkeletonColors.html?raw'
@@ -30,9 +31,20 @@ Set `shape` to `text` for a line of text, or to `circle` for an avatar. Without 
 <<< @/.vitepress/examples/skeleton/SkeletonShapes.html [HTML]
 :::
 
-### Size
+### Text size
 
-Set `--width` and `--height` to a length (`12rem`): one is enough for a circle, and a line of text follows the `font-size`. A skeleton fills its container by default, so give it a width where the container sizes to its content, such as an `auto` grid column.
+With `shape="text"`, give the skeleton the `font-size` and `line-height` of the text: it takes the height of one line, so nothing moves when the text arrives.
+
+<ComponentWrapper :html="skeletonTextSize" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/skeleton/SkeletonTextSize.html [HTML]
+:::
+
+### Width and height
+
+Set `--width` and `--height` to a length (`12rem`); a circle needs only one. By default, a skeleton fills the width of its container: set `--width` where the container sizes to its content, such as an `auto` grid column.
 
 <ComponentWrapper :html="skeletonSize" />
 

@@ -1,9 +1,28 @@
-<l-skeleton class="[--height:2rem] [--width:8rem]"></l-skeleton>
-<l-skeleton
-  shape="text"
-  class="text-2xl [--width:10rem]"
-></l-skeleton>
-<l-skeleton
-  shape="circle"
-  class="[--width:3.5rem]"
-></l-skeleton>
+<div class="flex flex-wrap items-end gap-10">
+  <figure class="m-0 flex flex-col items-center gap-3">
+    <div class="flex items-center gap-4">
+      <img
+        src="/images/carousel/mountain-lake.webp"
+        alt="Mountain lake"
+        class="h-24 w-36 rounded-sm object-cover"
+      />
+      <l-skeleton class="[--height:6rem] [--width:9rem]"></l-skeleton>
+    </div>
+    <figcaption class="font-mono text-sm">--width: 9rem, --height: 6rem</figcaption>
+  </figure>
+  <figure class="m-0 flex flex-col items-center gap-3">
+    <div class="flex items-center gap-4">
+      <l-avatar
+        size="xl"
+        class="[--appearance:circle]"
+        src="https://i.pravatar.cc/150?img=12"
+        name="Alex Chen"
+      ></l-avatar>
+      <l-skeleton
+        shape="circle"
+        class="[--width:3.5rem]"
+      ></l-skeleton>
+    </div>
+    <figcaption class="font-mono text-sm">--width: 3.5rem</figcaption>
+  </figure>
+</div>
