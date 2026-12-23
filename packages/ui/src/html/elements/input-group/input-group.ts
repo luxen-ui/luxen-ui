@@ -1,7 +1,7 @@
 import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
-import { cls, tagName } from '../../registry.js';
+import { cls } from '../../registry.js';
 
 /**
  * The platform's own `value` accessor, below any instance-level wrapper. Read
@@ -11,6 +11,13 @@ import { cls, tagName } from '../../registry.js';
 let nativeValueAccessor: PropertyDescriptor | undefined;
 const nativeValue = () =>
   (nativeValueAccessor ??= Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!);
+
+/** Attributes that keep the browser from correcting a password shown as text. */
+const REVEALED_ATTRIBUTES = { spellcheck: 'false', autocapitalize: 'none', autocorrect: 'off' };
+
+/** What a click in the group must leave alone: it has its own use for the click. */
+const INTERACTIVE =
+  'button, a, input, select, textarea, summary, label, [tabindex], [contenteditable], [popover], dialog';
 
 export type InputGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -24,7 +31,8 @@ export type InputGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
  * trailing one. JavaScript only layers behavior on top: a `type="search"`
  * input gets a clear button and `password-toggle` a show/hide button, both
  * injected at upgrade time (without JS the field stays a plain input — no dead
- * button), and clicking the group's empty area focuses the input.
+ * button), and clicking the group's empty area, an icon or a unit focuses the
+ * input. The input is a direct child of the group.
  *
  * @example
  * ```html
@@ -39,6 +47,8 @@ export type InputGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
  * @cssproperty [--height=var(--l-form-control-height)] - Control height.
  * @cssproperty [--border-radius=var(--l-form-control-border-radius)] - Corner radius.
  * @cssproperty [--clear-icon=var(--l-icon-clear)] - Glyph of the clear button (and of the native search clear), as a `url()`.
+ * @cssproperty --show-icon - Glyph of the password toggle while the password is masked, as a `url()`. Masked, so color is taken from the button, not the image.
+ * @cssproperty --hide-icon - Glyph of the password toggle while the password is shown, as a `url()`.
  *
  * @customElement l-input-group
  */
@@ -49,7 +59,10 @@ export class InputGroup extends LuxenElement {
     return this;
   }
 
-  /** Inject a show/hide toggle button after the inner `input[type="password"]`. */
+  /**
+   * Add a button that shows or hides the password after the inner
+   * `input[type="password"]`. The password is masked again when its form is submitted.
+   */
   @property({ type: Boolean, reflect: true, attribute: 'password-toggle' })
   passwordToggle = false;
 
@@ -66,40 +79,39 @@ export class InputGroup extends LuxenElement {
 
   private _input: HTMLInputElement | null = null;
   private _toggleBtn: HTMLButtonElement | null = null;
-  private _toggleIcon: HTMLElement | null = null;
-  private _revealed = false;
+  /** The form to watch while the password is shown. */
+  private _revealedForm: HTMLFormElement | null = null;
+  /** The input's own values of `REVEALED_ATTRIBUTES`, or null while it is masked. */
+  private _maskedAttributes: Map<string, string | null> | null = null;
   private _clearBtn: HTMLButtonElement | null = null;
   /** The `value` accessor installed on the input to see changes made by code. */
   private _valueWatch: PropertyDescriptor | null = null;
   /** The input's own `value` accessor before ours (a framework's), restored on teardown. */
   private _valueBefore: PropertyDescriptor | undefined;
   private _form: HTMLFormElement | null = null;
-  private _setupTimer = 0;
+  /** The field was just cleared: its `change` is out, the browser's would repeat it. */
+  private _clearCommitted = false;
   private _observer: MutationObserver | null = null;
   /** Watches the group's children, so an input a framework swaps in gets set up. */
   private _childObserver: MutationObserver | null = null;
 
   override connectedCallback() {
     super.connectedCallback();
+    this.addEventListener('mousedown', this._onMouseDown);
     this.addEventListener('click', this._onGroupClick);
-    // A framework may replace the input rather than update it (`v-if` /
-    // `v-else`, a changed `:key`): the buttons would stay wired to the
-    // detached one. Our own button insertions fire this too; they leave the
-    // input unchanged, so they cost one query.
-    this._childObserver ??= new MutationObserver(() => this._onChildrenChange());
-    this._childObserver.observe(this, { childList: true, subtree: true });
-    // Children may not be parsed yet when the element upgrades mid-parse: try
-    // synchronously, then retry once on a macrotask. setTimeout, not rAF — rAF
-    // is suspended in hidden documents, so the element would stay inert there.
-    if (!this._trySetup()) {
-      this._setupTimer = window.setTimeout(() => this._trySetup(), 0);
-    }
+    // Sees the input arrive when the element upgrades mid-parse, a framework
+    // replacing it rather than updating it (`v-if` / `v-else`, a changed
+    // `:key`), and one removing our buttons. Our own insertions fire this too;
+    // they change nothing, so they cost one query.
+    this._childObserver ??= new MutationObserver(this._onChildrenChange);
+    this._childObserver.observe(this, { childList: true });
+    this._setup();
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    this.removeEventListener('mousedown', this._onMouseDown);
     this.removeEventListener('click', this._onGroupClick);
-    clearTimeout(this._setupTimer);
     this._childObserver?.disconnect();
     this._teardownInput();
   }
@@ -112,23 +124,32 @@ export class InputGroup extends LuxenElement {
     this._input = null;
   }
 
-  private _onChildrenChange() {
-    if (this.querySelector('input') === this._input) return;
-    clearTimeout(this._setupTimer);
-    this._teardownInput();
-    this._trySetup();
+  /** The group's own input: one nested in an adornment (a popover) is not it. */
+  private _findInput() {
+    return this.querySelector<HTMLInputElement>(":scope > input:not([type='hidden'])");
   }
 
-  /** @returns true when setup ran or was already done; false to schedule a retry. */
-  private _trySetup(): boolean {
-    if (!this.isConnected) return true;
-    this._input = this.querySelector('input');
-    if (!this._input) return false;
+  private _onChildrenChange = () => {
+    if (this._findInput() !== this._input) {
+      this._teardownInput();
+      this._setup();
+      return;
+    }
+    // Hydration drops the nodes missing from the server markup (Vue does), our
+    // button included when the element upgraded first: put it back.
+    for (const btn of [this._clearBtn, this._toggleBtn]) {
+      if (btn && btn.parentNode !== this) this._input?.after(btn);
+    }
+  };
+
+  private _setup() {
+    this._input = this._findInput();
+    if (!this._input) return;
     // One observer for both injected buttons: the toggle mirrors `disabled`,
     // the clear button hides on `disabled` / `readonly`, and a `value` or
     // `type` attribute change can show, hide or drop it.
     this._observer ??= new MutationObserver(() => {
-      this._syncDisabled();
+      this._syncToggle();
       this._syncClear();
     });
     this._observer.observe(this._input, {
@@ -137,7 +158,6 @@ export class InputGroup extends LuxenElement {
     });
     this._syncToggle();
     this._syncClear();
-    return true;
   }
 
   override updated(changed: Map<string, unknown>) {
@@ -152,18 +172,25 @@ export class InputGroup extends LuxenElement {
 
   // --- Password toggle ---
 
-  /** Create or remove the toggle button to match `password-toggle` + the input type. */
+  /**
+   * Create or remove the toggle button to match `password-toggle` and the input
+   * type, then have it follow the input: the type can also change by script.
+   */
   private _syncToggle() {
-    const wantsToggle =
-      this.passwordToggle && this._input?.matches('input[type="password"], input[type="text"]');
-
-    if (wantsToggle && !this._toggleBtn && this._input) {
-      this._toggleBtn = this._createToggleButton();
-      this._input.after(this._toggleBtn);
-      this._syncDisabled();
-    } else if (!wantsToggle) {
+    const input = this._input;
+    if (!this.passwordToggle || !input?.matches('[type="password"], [type="text"]')) {
       this._teardownToggle();
+      return;
     }
+    if (!this._toggleBtn) {
+      this._toggleBtn = this._createToggleButton();
+      input.after(this._toggleBtn);
+    }
+    const revealed = input.type === 'text';
+    this._toggleBtn.disabled = input.disabled;
+    this._toggleBtn.setAttribute('aria-pressed', String(revealed));
+    if (revealed) this._guardRevealed(input);
+    else this._releaseRevealed();
   }
 
   private _createToggleButton(): HTMLButtonElement {
@@ -172,36 +199,53 @@ export class InputGroup extends LuxenElement {
     btn.className = cls('input-group-toggle');
     // APG toggle-button pattern: a fixed label, state conveyed by aria-pressed.
     btn.setAttribute('aria-label', this._localize.term('showPassword'));
-    btn.setAttribute('aria-pressed', 'false');
-    this._toggleIcon = document.createElement(tagName('icon'));
-    this._toggleIcon.setAttribute('name', 'lucide:eye');
-    btn.append(this._toggleIcon);
     btn.addEventListener('click', this._onToggle);
     return btn;
   }
 
   private _teardownToggle() {
-    if (this._toggleBtn) {
-      this._toggleBtn.removeEventListener('click', this._onToggle);
-      this._toggleBtn.remove();
-      this._toggleBtn = null;
-      this._toggleIcon = null;
-    }
+    if (!this._toggleBtn) return;
+    this._toggleBtn.removeEventListener('click', this._onToggle);
+    this._toggleBtn.remove();
+    this._toggleBtn = null;
     // Never leave a revealed password behind the toggle's removal.
-    if (this._revealed && this._input) this._input.type = 'password';
-    this._revealed = false;
+    if (this._input?.type === 'text') this._input.type = 'password';
+    this._releaseRevealed();
   }
 
-  private _syncDisabled() {
-    if (this._toggleBtn && this._input) this._toggleBtn.disabled = this._input.disabled;
+  /** While the password is plain text: no correction, and masked again on submit. */
+  private _guardRevealed(input: HTMLInputElement) {
+    if (this._maskedAttributes) return;
+    this._maskedAttributes = new Map();
+    for (const [name, value] of Object.entries(REVEALED_ATTRIBUTES)) {
+      this._maskedAttributes.set(name, input.getAttribute(name));
+      input.setAttribute(name, value);
+    }
+    this._revealedForm = input.form;
+    // Capture: before the page's own submit listeners, which may navigate.
+    this._revealedForm?.addEventListener('submit', this._mask, { capture: true });
   }
+
+  private _releaseRevealed() {
+    this._maskedAttributes?.forEach((value, name) => {
+      if (value === null) this._input?.removeAttribute(name);
+      else this._input?.setAttribute(name, value);
+    });
+    this._maskedAttributes = null;
+    this._revealedForm?.removeEventListener('submit', this._mask, { capture: true });
+    this._revealedForm = null;
+  }
+
+  /** Browsers save a submitted text field for autocompletion, never a password. */
+  private _mask = () => {
+    if (this._input) this._input.type = 'password';
+    this._syncToggle();
+  };
 
   private _onToggle = () => {
-    if (!this._input || !this._toggleBtn) return;
-    this._revealed = !this._revealed;
-    this._input.type = this._revealed ? 'text' : 'password';
-    this._toggleBtn.setAttribute('aria-pressed', String(this._revealed));
-    this._toggleIcon?.setAttribute('name', this._revealed ? 'lucide:eye-off' : 'lucide:eye');
+    if (!this._input) return;
+    this._input.type = this._input.type === 'password' ? 'text' : 'password';
+    this._syncToggle();
   };
 
   // --- Clear button ---
@@ -215,6 +259,8 @@ export class InputGroup extends LuxenElement {
       this._clearBtn = this._createClearButton();
       input.after(this._clearBtn);
       input.addEventListener('input', this._onInputValue);
+      input.addEventListener('blur', this._onBlur);
+      this.addEventListener('change', this._onChange, { capture: true });
       // On the group, not the input: every listener on the input itself runs
       // first, whenever it was added, so its `preventDefault()` is seen.
       this.addEventListener('keydown', this._onKeyDown);
@@ -236,9 +282,10 @@ export class InputGroup extends LuxenElement {
     }
   }
 
-  /** A value the user is allowed to remove. */
+  /** A value the user is allowed to remove. A disabled fieldset changes nothing
+      on the input, so only the stylesheet can follow it. */
   private _canClear(input: HTMLInputElement): boolean {
-    return input.value !== '' && !input.readOnly && !input.matches(':disabled');
+    return input.value !== '' && !input.readOnly && !input.disabled;
   }
 
   private _createClearButton(): HTMLButtonElement {
@@ -256,8 +303,11 @@ export class InputGroup extends LuxenElement {
     this._clearBtn.remove();
     this._clearBtn = null;
     this.removeEventListener('keydown', this._onKeyDown);
+    this.removeEventListener('change', this._onChange, { capture: true });
+    this._clearCommitted = false;
     if (this._input) {
       this._input.removeEventListener('input', this._onInputValue);
+      this._input.removeEventListener('blur', this._onBlur);
       this._unwatchValue(this._input);
     }
     this._form?.removeEventListener('reset', this._onFormReset);
@@ -316,13 +366,31 @@ export class InputGroup extends LuxenElement {
     input.dispatchEvent(
       new InputEvent('input', { bubbles: true, composed: true, inputType: 'deleteContent' }),
     );
+    this._clearCommitted = true;
     input.dispatchEvent(new Event('change', { bubbles: true }));
     this._syncClear();
   }
 
   private _onClearClick = () => this._clear();
 
-  private _onInputValue = () => this._syncClear();
+  private _onInputValue = () => {
+    this._clearCommitted = false;
+    this._syncClear();
+  };
+
+  /**
+   * After typing then clearing, the browser still fires its own `change` for
+   * the typing, on blur or Enter: the clearing already fired it.
+   */
+  private _onChange = (event: Event) => {
+    if (!event.isTrusted || !this._clearCommitted || event.target !== this._input) return;
+    this._clearCommitted = false;
+    if (this._input?.value === '') event.stopImmediatePropagation();
+  };
+
+  private _onBlur = () => {
+    this._clearCommitted = false;
+  };
 
   /** The form's reset restores the default value after the `reset` event. */
   private _onFormReset = () => {
@@ -347,9 +415,29 @@ export class InputGroup extends LuxenElement {
 
   // --- Click-to-focus ---
 
-  /** The border + padding belong to the group, so clicks there should focus
-      the input, like clicking a native input's own padding. */
+  /** The composed path sees into an adornment's shadow root (an `l-select`). */
+  private _hitsControl(event: MouseEvent, except: (Element | null)[] = []) {
+    const path = event.composedPath();
+    return path
+      .slice(0, path.indexOf(this))
+      .some(
+        (node) => node instanceof Element && !except.includes(node) && node.matches(INTERACTIVE),
+      );
+  }
+
+  /**
+   * Pressing an injected button, an icon or the padding keeps the focus of a
+   * field being typed in. Losing it would fire `change` and validate a value
+   * the user has not finished.
+   */
+  private _onMouseDown = (event: MouseEvent) => {
+    if (!this._input?.matches(':focus')) return;
+    if (!this._hitsControl(event, [this._toggleBtn, this._clearBtn])) event.preventDefault();
+  };
+
+  /** The group draws the field: a click on its padding, an icon or a unit
+      focuses the input, like clicking a native input's own padding. */
   private _onGroupClick = (event: MouseEvent) => {
-    if (event.target === this) this._input?.focus();
+    if (!this._hitsControl(event)) this._input?.focus();
   };
 }

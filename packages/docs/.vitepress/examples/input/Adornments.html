@@ -6,6 +6,7 @@
       <input
         type="url"
         placeholder="https://luxen-ui.dev"
+        autocomplete="url"
       />
     </l-input-group>
   </l-form-field>
@@ -14,9 +15,10 @@
     <l-input-group>
       <input
         type="number"
-        placeholder="Placeholder text"
+        value="180"
+        aria-describedby="height-unit"
       />
-      <span>cm</span>
+      <span id="height-unit">cm</span>
     </l-input-group>
   </l-form-field>
   <l-form-field>
@@ -25,7 +27,8 @@
       <l-icon name="lucide:mail"></l-icon>
       <input
         type="email"
-        placeholder="jane@acme.com"
+        placeholder="jane@example.com"
+        autocomplete="email"
       />
     </l-input-group>
   </l-form-field>

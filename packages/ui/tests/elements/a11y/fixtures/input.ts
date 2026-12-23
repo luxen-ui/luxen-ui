@@ -9,7 +9,7 @@ export default defineA11yFixture({
   covers: ['input-group'],
   states: {
     text: `<label>Full name <input type="text" class="l-input" placeholder="Jane Cooper"></label>`,
-    search: `<label>Search <input type="search" class="l-input" value="This a value"></label>`,
+    search: `<label>Search <input type="search" class="l-input" value="Lathe"></label>`,
     date: `<label>Date <input type="date" class="l-input"></label>`,
     time: `<label>Time <input type="time" class="l-input"></label>`,
     disabled: `<label>Full name <input type="text" class="l-input" value="Jane Cooper" disabled></label>`,
@@ -27,6 +27,10 @@ export default defineA11yFixture({
     'group-password-toggle': `
       <l-input-group password-toggle>
         <input type="password" value="hunter2" aria-label="Password" autocomplete="current-password">
+      </l-input-group>`,
+    'group-password-shown': `
+      <l-input-group password-toggle>
+        <input type="text" value="hunter2" aria-label="Password" autocomplete="current-password">
       </l-input-group>`,
     'group-search-clear': `
       <search>
