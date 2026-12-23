@@ -25,6 +25,7 @@ import '../../src/html/elements/tree-item/index.js';
 import '../../src/html/elements/number-input/index.js';
 import '../../src/html/elements/input-group/index.js';
 import '../../src/html/elements/file-input/index.js';
+import '../../src/html/elements/tag/index.js';
 import type { LitElement } from 'lit';
 
 const SENTINEL = {
@@ -220,6 +221,13 @@ describe('A brand re-skins a system icon once, on :root', () => {
       );
       await el.updateComplete;
       expect(maskOf(el.querySelector('.l-file-input-remove')!, '::before')).toContain(
+        SENTINEL.close,
+      );
+    });
+
+    it('paints the remove button of an l-tag, inside its shadow root', async () => {
+      const tag = await mount<LitElement>('<l-tag removable>Design</l-tag>', 'l-tag');
+      expect(maskOf(tag.shadowRoot!.querySelector('.remove')!, '::after')).toContain(
         SENTINEL.close,
       );
     });

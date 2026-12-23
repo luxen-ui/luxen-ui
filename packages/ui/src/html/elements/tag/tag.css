@@ -1,5 +1,9 @@
 @layer components {
   :host {
+    /* Not inherited: a dialog, a popover or an alert around the tag sets its
+       own corner, and the tag would lose its pill. Set it on the tag itself. */
+    --border-radius: initial;
+
     /* Size defaults (md). A removable tag is always ≥24px tall (target-size).
        The three public knobs are folded into the private vars here rather than
        at each use site, so an override also carries to what derives from them —
@@ -54,12 +58,17 @@
     --_remove-glyph: 0.875rem;
   }
 
-  /* Disabled is conveyed by the greyed × button + cursor, NOT by washing out
-   * the label — dimming the whole chip with opacity composites the text below
-   * the WCAG AA contrast floor (axe flags it; a disabled <button> is exempt but
-   * the label span is not). */
+  /* A chip that is only removable says it by the greyed × button and the cursor:
+     its label is plain text, which owes its contrast even when the × is off. A
+     selectable chip is a control as a whole, and fades as one (see below). */
   :host([disabled]) .base {
     cursor: not-allowed;
+  }
+
+  /* A removed tag is `hidden`, and a `display` the page sets on its tags beats
+     the `[hidden]` rule of the host: hide the chip itself too. */
+  :host([hidden]:not([hidden='until-found' i])) .base {
+    display: none;
   }
 
   /*
@@ -109,8 +118,8 @@
   }
 
   .content {
-    display: inline-flex;
-    align-items: center;
+    /* A block, not a flex container: `text-overflow` draws no ellipsis on one. */
+    display: block;
     min-inline-size: 0;
     /* `.base` sets `line-height: 1` so the chip's height comes from its own size
        tokens rather than the document's leading. That makes the line box exactly
@@ -163,35 +172,29 @@
        switch use, so a chip with a checkbox inside reads as a single control. */
     --_accent: var(--l-form-control-activated-color);
     /* The label is 12px, so it owes 4.5:1 over its own tint — and the raw accent
-       misses it on the light one (4.35:1 measured). Darken it there, lighten it
-       on the dark tint, and both modes clear 6:1. `color-mix()` resolves
-       reliably inside `light-dark()` — `oklch(from …)` does not. */
-    --_selected-color: var(
-      --selected-text-color,
-      light-dark(
-        color-mix(in oklab, var(--_accent), black 14%),
-        color-mix(in oklab, var(--_accent), white 45%)
-      )
-    );
+       misses it on the light one. Darken it there, lighten it on the dark tint,
+       and both modes clear 6:1. `--_accent-text` picks one of the two with
+       `light-dark()`, in `tag.ts`: the minifier breaks it here. */
+    --_accent-on-light: color-mix(in oklab, var(--_accent), black 14%);
+    --_accent-on-dark: color-mix(in oklab, var(--_accent), white 45%);
+    --_selected-color: var(--selected-text-color, var(--_accent-text));
     /* Derived from the text color, so overriding `--selected-text-color` alone
-       repaints the whole chip coherently. Kept at 10%: a consumer accent skips
+       repaints the whole chip coherently. Kept at 6%: a consumer accent skips
        the mode correction above, so the tint has to stay pale enough for a
        semantic token (`--l-color-text-success` and friends) to clear 4.5:1 on
-       it unaided. The border carries the rest of the emphasis. */
+       it unaided (4.31:1 at 10%). The border carries the emphasis. */
     --_selected-background: var(
       --selected-background-color,
-      color-mix(in oklab, var(--_selected-color) 10%, var(--l-color-surface))
+      color-mix(in oklab, var(--_selected-color) 6%, var(--l-color-surface))
     );
     /* The third member of the trio, beside `--selected-text-color` and
        `--selected-background-color`. Selection already replaces the fill and the ink
        outright, so the line has to be replaceable the same way — without this,
        a chip that sets `--border-color` keeps that exact line when picked and
-       the emphasis step that says "selected" never happens. 45% by default, the
-       strength the derived line has always used here. */
-    --_selected-border-color: var(
-      --selected-border-color,
-      color-mix(in oklab, var(--_selected-color) 45%, transparent)
-    );
+       the emphasis step that says "selected" never happens. The full ink by
+       default: without a checkbox, the line is what tells a selected chip from
+       the next one by more than its hue, at 3:1 (WCAG 1.4.1, 1.4.11). */
+    --_selected-border-color: var(--selected-border-color, var(--_selected-color));
   }
 
   :host([selectable][size='lg']) {
@@ -202,12 +205,8 @@
     --_background: var(--_selected-background);
     --_color: var(--_selected-color);
     --_border-color: var(--_selected-border-color);
-    /* Same +12 step the resting line takes on hover, and pinned in the same way
-       when the consumer supplies the value. */
-    --_border-color-hover: var(
-      --selected-border-color,
-      color-mix(in oklab, var(--_selected-color) 57%, transparent)
-    );
+    /* Already at full strength: on hover, the fill alone answers. */
+    --_border-color-hover: var(--_selected-border-color);
   }
 
   :host([selectable]) .base {
@@ -217,13 +216,21 @@
     user-select: none;
   }
 
+  /* Faded once, on the chip: its × and its checkbox fade on their own elsewhere,
+     and would nearly vanish inside a chip that is already faded. */
   :host([selectable][disabled]) .base {
     cursor: not-allowed;
+    opacity: 0.4;
   }
 
-  /* The chip *is* the button. Negative inline margins let it cover `.base`'s
-     padding so the whole pill is the target, while `.base` keeps owning the
-     border, background, and the × button's spacing math. */
+  :host([selectable][disabled]) .base :is(.checkbox, .remove) {
+    opacity: 1;
+  }
+
+  /* The chip *is* the button, or the checkbox's `<label>`. Negative inline
+     margins let it cover `.base`'s padding so the whole pill is the target,
+     while `.base` keeps owning the border, background, and the × button's
+     spacing math. */
   .toggle {
     flex: 1 1 auto;
     display: inline-flex;
@@ -241,10 +248,10 @@
     cursor: inherit;
   }
 
-  /* Stop before the × instead of running under it. */
+  /* Reach the × without running under it: the air before the rule belongs to
+     the toggle, or a click there would do nothing. */
   :host([removable]) .toggle {
-    margin-inline-end: 0;
-    padding-inline-end: 0;
+    margin-inline-end: calc(var(--_gap) * -1);
   }
 
   /* One ring for the whole chip: the inner control is a detail of how the chip
@@ -305,17 +312,37 @@
     }
   }
 
-  /* Forced colors drop the tint (backgrounds are forced to Canvas), so pin the
-     border to the system highlight — otherwise selection becomes invisible. */
+  /* Forced colors drop the tint (backgrounds are forced to Canvas). A checkbox
+     still says it is checked; a toggle has nothing left but its fill, so paint
+     it with a pair of system colors. */
   @media (forced-colors: active) {
     :host([selectable][selected]) .base {
       border-color: Highlight;
+    }
+
+    :host([selectable][selected]:not([control='checkbox'])) .base {
+      forced-color-adjust: none;
+      outline-color: CanvasText;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    /* The user's palette already has a color for a disabled control. */
+    :host([selectable][disabled]) .base {
+      opacity: 1;
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    :host([selectable][selected][disabled]:not([control='checkbox'])) .base {
+      background-color: GrayText;
+      color: Canvas;
     }
   }
 
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   🆁🅴🅼🅾🆅🅴  (≥24px target-size, mdi:close mask — mirrors l-close)
+   🆁🅴🅼🅾🆅🅴  (≥24px target-size, masked close icon — mirrors l-close)
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
@@ -372,9 +399,7 @@
       block-size: var(--_remove-glyph);
       background-color: currentColor;
       transition: scale 120ms ease;
-      /* https://pictogrammers.com/library/mdi/icon/close */
-      mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" /></svg>')
-        center / contain no-repeat;
+      mask: var(--l-icon-close) center / contain no-repeat;
     }
 
     /* The whole segment fills. The chip already tints under the pointer (7%),
@@ -409,12 +434,33 @@
       opacity: 0.4;
     }
 
+    /* The toggle covers this air itself (see `.toggle`). */
+    :host([selectable]) & {
+      margin-inline-start: 0;
+    }
+
     /* `background-color` is forced to Canvas in high contrast, which would erase
        a masked glyph entirely — repaint it in the system button color. */
     @media (forced-colors: active) {
       &::after {
         background-color: ButtonText;
       }
+
+      /* On the filled chip, in the ink of its label. */
+      :host([selectable][selected]:not([control='checkbox'])) & {
+        outline-color: currentColor;
+        border-inline-start-color: currentColor;
+
+        &::after {
+          background-color: currentColor;
+        }
+      }
+    }
+
+    /* Paper has nothing to click, and browsers do not print the glyph, which is
+       a background: only its empty box would show. */
+    @media print {
+      display: none;
     }
   }
 
