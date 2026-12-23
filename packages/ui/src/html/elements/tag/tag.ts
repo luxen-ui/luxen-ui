@@ -115,11 +115,19 @@ export class Tag extends LuxenElement {
   /** The tag that takes the focus once this one is gone. */
   private _heir?: Tag;
 
+  /** Which control of that tag: its remove button, or its toggle or checkbox. */
+  private _heirControl: 'remove' | 'main' = 'remove';
+
+  /** Whether the focus is in this tag, or was when the page took it out. */
+  private _holdsFocus = false;
+
   constructor() {
     super();
     // The chip is operated from inside the shadow root, which a click
     // dispatched on the host never reaches — see `_onHostClick`.
     this.addEventListener('click', this._onHostClick);
+    this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('focusout', this._onFocusOut);
   }
 
   override disconnectedCallback() {
@@ -155,7 +163,9 @@ export class Tag extends LuxenElement {
 
   private _requestRemove = () => {
     if (this.disabled) return;
-    this._heir = this.shadowRoot?.activeElement ? this._nearestRemovable() : undefined;
+    const focused = this.shadowRoot?.activeElement;
+    this._heir = focused ? this._nearestRemovable() : undefined;
+    this._heirControl = focused?.matches('.remove') ? 'remove' : 'main';
     if (!this.dispatchEvent(new TagRemoveEvent())) return;
     // Hidden, not removed: the node belongs to whoever wrote it, and React and
     // Vue throw when they reach one that is already gone.
@@ -174,17 +184,35 @@ export class Tag extends LuxenElement {
   }
 
   /**
-   * Gives the focus of a removed tag to its neighbor, so a keyboard user can go
-   * on removing. Only when it would be lost: a listener may have moved it.
+   * Gives the focus of a removed tag to the same control of its neighbor, so a
+   * keyboard user can go on. Only when it would be lost: a listener may have
+   * moved it, or the user may have left a tag whose removal was refused.
    */
   private _handOffFocus() {
     const heir = this._heir;
     this._heir = undefined;
-    if (!heir?.isConnected) return;
+    if (!heir?.isConnected || !this._holdsFocus) return;
     const active = document.activeElement;
     const lost = !active || active === document.body || !!this.shadowRoot?.activeElement;
-    if (lost) heir.shadowRoot?.querySelector<HTMLElement>('.remove')?.focus();
+    if (!lost) return;
+    if (this._heirControl === 'main') heir.focus();
+    else heir.shadowRoot?.querySelector<HTMLElement>('.remove')?.focus();
   }
+
+  private _onFocusIn = () => {
+    this._holdsFocus = true;
+  };
+
+  /**
+   * Chromium also fires `focusout` while it takes a focused node out of the
+   * page, before `disconnectedCallback()`: let the removal end first, to tell it
+   * from a user who moved on.
+   */
+  private _onFocusOut = () => {
+    queueMicrotask(() => {
+      if (this.isConnected && !this.shadowRoot?.activeElement) this._holdsFocus = false;
+    });
+  };
 
   private _onKeyDown = (e: KeyboardEvent) => {
     if (!this.removable || this.disabled) return;

@@ -65,6 +65,12 @@
     cursor: not-allowed;
   }
 
+  /* A removed tag is `hidden`, and a `display` the page sets on its tags beats
+     the `[hidden]` rule of the host: hide the chip itself too. */
+  :host([hidden]:not([hidden='until-found' i])) .base {
+    display: none;
+  }
+
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    🅲🅷🅸🅿

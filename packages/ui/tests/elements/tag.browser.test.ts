@@ -231,6 +231,14 @@ describe('A user can remove the tag', () => {
     expect(el.isConnected).toBe(true);
   });
 
+  it('disappears even when the page sets a `display` on its tags', async () => {
+    // A page rule on the host outranks the `[hidden]` rule of its shadow root.
+    const el = await mount(`<l-tag removable style="display: inline-flex">Design</l-tag>`);
+    await userEvent.click(removeButton());
+    expect(el.getBoundingClientRect().width).toBe(0);
+    expect(removeButton().elements()).toHaveLength(0);
+  });
+
   it('can be shown again after a removal', async () => {
     const el = await mount(`<l-tag removable>Design</l-tag>`);
     await userEvent.click(removeButton());
@@ -614,6 +622,29 @@ describe('Accessibility', () => {
       expect(deepActiveElement()).toBe(removeNamed('Design').element());
       await new Promise((r) => setTimeout(r, 60));
       expect(deepActiveElement()).toBe(removeNamed('Research').element());
+    });
+
+    it('goes from a toggle to the next toggle, not to a remove button (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(
+        `<l-tag selectable removable>Design</l-tag><l-tag selectable removable>Research</l-tag>`,
+      );
+      await userEvent.tab();
+      await userEvent.keyboard('{Delete}');
+      expect(deepActiveElement()).toBe(
+        page.getByRole('button', { name: 'Research', exact: true }).element(),
+      );
+    });
+
+    it('stays away when a tag whose removal was refused goes later', async () => {
+      const el = await mountAndFocusRemove(threeTags);
+      el.addEventListener('remove', (e) => e.preventDefault());
+      await userEvent.keyboard('{Delete}');
+      expect(deepActiveElement()).toBe(removeNamed('Design').element());
+      // The user is done with the tags: a click on the page takes the focus away.
+      await userEvent.click(document.body, { position: { x: 5, y: 300 } });
+      expect(deepActiveElement()).toBe(document.body);
+      el.remove();
+      expect(deepActiveElement()).toBe(document.body);
     });
 
     it('leaves the focus where a `remove` listener put it', async () => {
