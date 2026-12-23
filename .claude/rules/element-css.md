@@ -99,6 +99,10 @@ are not layered: the shadow root already scopes them.
   `color: HighlightText`. Otherwise the browser paints a `Canvas` box behind the
   text and the label disappears. The computed `color` looks right either way:
   check a screenshot, not only the style.
+- **A mask printed with `print-color-adjust: exact`** shows a thin line around its
+  box when the fill is as wide as the mask: in `@media print`, paint a gradient
+  1px short of each edge (the marker of `disclosure.css`). Print only: on screen
+  it would crop a glyph drawn up to its edges.
 - **A line is a border, never a `background-color`**: a background is not printed
   by default, and disappears in forced colors (`divider.css`).
 - `box-shadow` is removed, and an `aria-disabled` control is not greyed for you
@@ -113,6 +117,13 @@ are not layered: the shadow root already scopes them.
 - **Discrete properties** (`display`, `overlay`) need
   `transition-behavior: allow-discrete`.
 - Durations are public custom properties (`--show-duration`, `--hide-duration`).
+- **No space before the pseudo-element of the element itself**:
+  `& ::details-content` matches its descendants only, and fails silently.
+- **A panel that opens from a height of 0 breaks links to an `#id` inside it and
+  the browser's find**: the page scrolls while the panel is still flat. Animate
+  only an opening that starts from the control (`disclosure.css`).
+- **An animated height leaves out the margins of the content**, then adds them at
+  once at the end: give the panel `display: flow-root`.
 - **Reduced motion**: always a `@media (prefers-reduced-motion: reduce)` block
   setting `transition-duration: 0s` on the animated part itself, in each of its
   states (closed and open). Not the duration variables: a page that sets
@@ -464,4 +475,4 @@ Never write inline `<svg>` / `<path>` markup in an element template. Pick the te
 
 **On a native checkbox or radio**, the mark is a mask on the input's own `::before`: every engine paints it once the input has `appearance: none`. Its color is `--l-form-control-activated-content-color`, and `HighlightText` in forced colors. References: `shared/styles/checkbox-appearance.css`, `radio.css`.
 
-Not migrated yet: the native `.l-select` `::picker-icon` and the `l-disclosure` marker (masks painted through `--caret-color` / `--marker-color` instead of `currentColor`).
+Not migrated yet: the native `.l-select` `::picker-icon` (a mask painted through `--caret-color` instead of `currentColor`).
