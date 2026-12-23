@@ -2,13 +2,19 @@
 'luxen-ui': patch
 ---
 
-CDN: right-to-left pages and dark mode work in every element
+Right-to-left pages and dark mode work in every element, on the CDN and in a Vite build
 
-In the modules under `cdn/elements/`:
+The CDN modules, and the production build of an app with Vite's default target, rewrote part of the elements' styles for older browsers. It showed in two cases.
 
-- **`dir="rtl"` without an Arabic or Hebrew `lang`**: a partly filled star of `<l-rating>` fills from the right, and the arrows of `<l-carousel>` point the right way.
-- **`<l-avatar>`** has its thin ring again, and its initials contrast with a translucent `--color`.
-- **`<l-tag>`**: a selected tag has its colors again.
+**`dir="rtl"` without an Arabic or Hebrew `lang`**
+
+- `<l-rating>`: a partly filled star fills from the right.
+- `<l-carousel>`: the arrows point the right way.
+- `<l-drawer>`: the panel slides from the edge it is docked to.
+
+**A color scheme set outside the app's own stylesheet, and the CDN modules**
+
+- `<l-avatar>`: the thin ring and the initials over a translucent `--color` follow the color scheme.
 
 `standalone.js` was not affected.
 

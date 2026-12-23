@@ -96,7 +96,8 @@ img {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px light-dark(oklch(0 0 0 / 7%), oklch(100% 0 0 / 10%));
+  /* `--_ring-color` and `--_fill` pick their mode in `avatar.ts`. */
+  box-shadow: inset 0 0 0 1px var(--_ring-color);
   pointer-events: none;
 }
 
@@ -168,15 +169,13 @@ img {
        counts for the transparent share, so an opaque --color ignores it.
        contrast-color() alone ignores the alpha: `transparent` gave white text
        on a white page. */
-    --_fill: light-dark(
-      rgb(
-        from var(--color) calc(r * alpha + 255 * (1 - alpha)) calc(g * alpha + 255 * (1 - alpha))
-          calc(b * alpha + 255 * (1 - alpha)) / 1
-      ),
-      rgb(
-        from var(--color) calc(r * alpha + 24 * (1 - alpha)) calc(g * alpha + 24 * (1 - alpha))
-          calc(b * alpha + 24 * (1 - alpha)) / 1
-      )
+    --_fill-on-light: rgb(
+      from var(--color) calc(r * alpha + 255 * (1 - alpha)) calc(g * alpha + 255 * (1 - alpha))
+        calc(b * alpha + 255 * (1 - alpha)) / 1
+    );
+    --_fill-on-dark: rgb(
+      from var(--color) calc(r * alpha + 24 * (1 - alpha)) calc(g * alpha + 24 * (1 - alpha))
+        calc(b * alpha + 24 * (1 - alpha)) / 1
     );
     color: var(--text-color, contrast-color(var(--_fill)));
   }

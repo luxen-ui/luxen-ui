@@ -1,4 +1,4 @@
-import { html, nothing, unsafeCSS } from 'lit';
+import { css, html, nothing, unsafeCSS } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
@@ -8,6 +8,19 @@ import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './avatar.css?inline';
 
 const styles = unsafeCSS(rawStyles);
+
+/**
+ * The colors that follow the color scheme that applies where the avatar sits.
+ * Kept out of the `.css` file: for older targets, Vite's CSS minifier rewrites
+ * `light-dark()` into variables set by the page's own stylesheet, which a
+ * shadow root cannot count on.
+ */
+const schemeStyles = css`
+  .base {
+    --_ring-color: light-dark(oklch(0 0 0 / 7%), oklch(100% 0 0 / 10%));
+    --_fill: light-dark(var(--_fill-on-light), var(--_fill-on-dark));
+  }
+`;
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -74,7 +87,7 @@ export class Avatar extends LuxenElement {
     delegatesFocus: true,
   };
 
-  static styles = [hostStyles, styles];
+  static styles = [hostStyles, schemeStyles, styles];
 
   // `aria-label` is the page's own name, and may change at any time. The other
   // two are written on the host by `l-dropdown` when the avatar is its trigger.

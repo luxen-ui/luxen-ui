@@ -182,6 +182,6 @@ describe.skipIf(!BUILT)('A CDN module keeps the CSS its source wrote', () => {
 
   it('covers a stylesheet that has them', () => {
     const files = [...loadedFiles(builtFile('elements/rating/index'))];
-    expect(files.some((file) => readFileSync(file, 'utf-8').includes('.icon:dir(rtl)'))).toBe(true);
+    expect(files.some((file) => readFileSync(file, 'utf-8').includes(':dir(rtl)'))).toBe(true);
   });
 });

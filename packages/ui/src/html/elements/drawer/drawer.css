@@ -45,7 +45,7 @@ dialog {
 }
 
 /* `translate` is physical: the inline edges swap sides in right-to-left. */
-dialog:dir(rtl) {
+:host(:dir(rtl)) dialog {
   --_closed: calc(100% + var(--_gap)) 0;
 }
 
@@ -59,7 +59,7 @@ dialog:dir(rtl) {
   border-end-start-radius: var(--border-radius);
 }
 
-:host([placement='end']) dialog:dir(rtl) {
+:host([placement='end']:dir(rtl)) dialog {
   --_closed: calc(-100% - var(--_gap)) 0;
 }
 
