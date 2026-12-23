@@ -1,14 +1,14 @@
 <div class="flex w-full flex-col gap-4">
   <l-prose-editor
-    aria-label="Delivery instructions"
+    aria-label="Read-only editor"
     readonly
     toolbar-preset="minimal"
-    initial-html="<p>Leave the parcel at the <strong>front desk</strong>, open until 6 pm.</p>"
+    initial-html="<p><strong>Read-only</strong>: this text can take focus and is submitted.</p>"
   ></l-prose-editor>
   <l-prose-editor
-    aria-label="Internal note"
+    aria-label="Disabled editor"
     disabled
     toolbar-preset="minimal"
-    initial-html="<p>Order closed: this note can no longer change.</p>"
+    initial-html="<p><strong>Disabled</strong>: this text can’t take focus and is not submitted.</p>"
   ></l-prose-editor>
 </div>

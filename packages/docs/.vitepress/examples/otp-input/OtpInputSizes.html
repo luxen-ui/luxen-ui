@@ -1,11 +1,35 @@
-<div class="flex flex-col gap-4 items-start">
-  <l-otp-input size="sm">
-    <input aria-label="Small verification code" />
-  </l-otp-input>
-  <l-otp-input>
-    <input aria-label="Medium verification code" />
-  </l-otp-input>
-  <l-otp-input size="lg">
-    <input aria-label="Large verification code" />
-  </l-otp-input>
+<div class="grid gap-4">
+  <div class="flex flex-col items-start gap-2">
+    <label
+      for="otp-size-sm"
+      class="text-sm font-medium"
+    >
+      Small
+    </label>
+    <l-otp-input size="sm">
+      <input id="otp-size-sm" />
+    </l-otp-input>
+  </div>
+  <div class="flex flex-col items-start gap-2">
+    <label
+      for="otp-size-md"
+      class="text-sm font-medium"
+    >
+      Medium (default)
+    </label>
+    <l-otp-input>
+      <input id="otp-size-md" />
+    </l-otp-input>
+  </div>
+  <div class="flex flex-col items-start gap-2">
+    <label
+      for="otp-size-lg"
+      class="text-sm font-medium"
+    >
+      Large
+    </label>
+    <l-otp-input size="lg">
+      <input id="otp-size-lg" />
+    </l-otp-input>
+  </div>
 </div>
