@@ -47,7 +47,8 @@ the platform genuinely can't express the behavior (a modal, a combobox, a toast)
 
 | User intent                                          | Element                                  |
 | ---------------------------------------------------- | ---------------------------------------- |
-| 2–5 options, all visible                             | `.l-radio`                               |
+| 2–5 visible options, submitted with a form           | `.l-radio-group` (`.l-radio` or `.l-button` inside) |
+| 2–5 visible options, applied immediately             | `<l-segmented-control>`                  |
 | Many options, pick one from a styled list            | `<l-select>`                             |
 | Type to filter / autocomplete a long list            | `<l-combobox>`                           |
 | Switch between views/panels (not a form value)       | `<l-tabs>`                               |
