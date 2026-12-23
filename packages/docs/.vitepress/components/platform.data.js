@@ -420,6 +420,7 @@ const PLATFORM_FEATURES = [
       'alert-dialog',
       'badge',
       'button',
+      'button-group',
       'calendar',
       'checkbox',
       'close-button',

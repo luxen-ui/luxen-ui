@@ -8,7 +8,7 @@ export type ButtonGroupOrientation = 'horizontal' | 'vertical';
  *
  * The buttons are joined into a single unit with shared borders. The joined
  * appearance is pure CSS; this element only adds the group semantics
- * (`role="group"`, `aria-label`).
+ * (`role="group"`, unless you write another role, and `aria-label`).
  *
  * The group never manages the selection: buttons that carry state expose it
  * themselves with `aria-pressed`, and the group holds no value. For a
@@ -45,7 +45,8 @@ export class ButtonGroup extends LuxenElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    this.setAttribute('role', 'group');
+    // An author who handles the arrow keys can make it a `toolbar`.
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
   }
 
   override updated(changed: Map<string, unknown>) {
