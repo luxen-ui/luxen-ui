@@ -23,7 +23,7 @@ async function mountOpen(html: string): Promise<HTMLElement> {
   tooltip.show();
   await tooltip.updateComplete;
   const body = tooltip.shadowRoot!.querySelector<HTMLElement>('[popover]')!;
-  await waitUntil(() => body.matches(':popover-open') && body.dataset.side !== undefined);
+  await waitUntil(() => body.matches(':popover-open'));
   return body;
 }
 
@@ -51,6 +51,17 @@ describe('The text stays inside the bubble', () => {
       textAlign: 'start',
     });
   });
+
+  it.skipIf(!CSS.supports('text-wrap: pretty'))(
+    'asks for no word alone on the last line, unless the page says otherwise',
+    async () => {
+      const markup = `<button id="trigger">Quota</button><l-tooltip for="trigger" ${OPTIONS}>Deleted files count for 30 days</l-tooltip>`;
+      expect(getComputedStyle(await mountOpen(markup)).textWrap).toBe('pretty');
+      host.remove();
+      const page = `<style>l-tooltip { text-wrap: balance }</style>${markup}`;
+      expect(getComputedStyle(await mountOpen(page)).textWrap).toBe('balance');
+    },
+  );
 
   it('breaks a word longer than the bubble', async () => {
     const body = await mountOpen(`
@@ -91,8 +102,61 @@ describe('Contrast', () => {
       <button id="trigger">Save</button>
       <l-tooltip for="trigger" ${OPTIONS}>Save the draft</l-tooltip>
     `);
-    expect(getComputedStyle(body).borderTopWidth).toBe('0px');
+    expect(getComputedStyle(body).borderTopColor).toBe('rgba(0, 0, 0, 0)');
     await emulateForcedColors(true);
     expect(getComputedStyle(body).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(body).borderTopColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
+describe('The arrow', () => {
+  // An invalid shape shows the whole box of the arrow, as long as the bubble.
+  for (const placement of ['top', 'bottom', 'left', 'right']) {
+    it(`is cut to its tip on the ${placement}`, async () => {
+      await mountOpen(`
+        <button id="trigger" style="margin: 120px 160px">Go</button>
+        <l-tooltip for="trigger" placement="${placement}" ${OPTIONS}>Save</l-tooltip>
+      `);
+      const arrow = host.querySelector('l-tooltip')!.shadowRoot!.querySelector('[part=arrow]')!;
+      expect(getComputedStyle(arrow, '::before').clipPath).toMatch(/^shape\(/);
+      expect(getComputedStyle(arrow, '::after').clipPath).toMatch(/^shape\(/);
+    });
+  }
+
+  // On another fraction of a pixel, the two are painted up to a pixel apart.
+  it('sits a whole number of pixels from the edge of the bubble', async () => {
+    const body = await mountOpen(`
+      <button id="trigger" style="margin: 120.3px 160.7px; height: 30.4px">Go</button>
+      <l-tooltip for="trigger" ${OPTIONS}><span style="font-size: 1.13em">Save</span></l-tooltip>
+    `);
+    const arrow = host.querySelector('l-tooltip')!.shadowRoot!.querySelector('[part=arrow]')!;
+    await expect
+      .poll(() => arrow.getBoundingClientRect().top - body.getBoundingClientRect().top)
+      .toBeCloseTo(0, 1);
+    const tip = arrow.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+    expect(tip).toBeCloseTo(4, 1);
+  });
+
+  it('takes the --border-color of the bubble, which keeps its size', async () => {
+    const body = await mountOpen(`
+      <button id="trigger">Go</button>
+      <l-tooltip for="trigger" ${OPTIONS}>Save</l-tooltip>
+    `);
+    const tooltip = host.querySelector<HTMLElement>('l-tooltip')!;
+    const arrow = tooltip.shadowRoot!.querySelector('[part=arrow]')!;
+    const { width, height } = body.getBoundingClientRect();
+    tooltip.style.setProperty('--border-color', 'rgb(1, 2, 3)');
+    expect(getComputedStyle(body).borderTopColor).toBe('rgb(1, 2, 3)');
+    expect(getComputedStyle(arrow, '::after').backgroundColor).toBe('rgb(1, 2, 3)');
+    expect(body.getBoundingClientRect()).toMatchObject({ width, height });
+  });
+
+  it('takes the global --l-tooltip-border-color', async () => {
+    const body = await mountOpen(`
+      <button id="trigger">Go</button>
+      <l-tooltip for="trigger" ${OPTIONS}>Save</l-tooltip>
+    `);
+    host.style.setProperty('--l-tooltip-border-color', 'rgb(1, 2, 3)');
+    expect(getComputedStyle(body).borderTopColor).toBe('rgb(1, 2, 3)');
   });
 });

@@ -74,12 +74,14 @@ const iconMenuStyle = {
 
 /** Copies the l-tooltip bubble (tooltip.css). Text: white on the dark default and on the violet highlight, near-black on the light dark-mode default. */
 const bubbleStyle = computed(() => ({
-  padding: '4px 8px',
+  padding: '3px 7px',
+  border: '1px solid var(--l-tooltip-border-color)',
   borderRadius: '4px',
   background: 'var(--l-tooltip-background-color)',
-  color: props.highlight
-    ? 'var(--l-color-white)'
-    : 'light-dark(var(--l-color-white), var(--l-color-gray-900))',
+  color:
+    props.highlight && props.token.name === '--l-tooltip-background-color'
+      ? 'var(--l-color-white)'
+      : 'light-dark(var(--l-color-white), var(--l-color-gray-900))',
   fontSize: '0.8125rem',
   lineHeight: 1.4,
   filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 16%))',
@@ -264,8 +266,7 @@ const bubbleStyle = computed(() => ({
       >
         Copy link
         <i
-          class="absolute start-1/2 top-full size-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45"
-          :style="{ background: 'var(--l-tooltip-background-color)' }"
+          class="absolute start-1/2 top-full size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-solid border-(--l-tooltip-border-color) bg-(--l-tooltip-background-color) [clip-path:polygon(100%_0,100%_100%,0_100%)]"
         />
       </div>
       <button

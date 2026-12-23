@@ -231,6 +231,12 @@ function isLuxen(element: Element): boolean {
   return element.localName.startsWith(`${getPrefix().element}-`);
 }
 
+/** Whether the element is a part a Luxen element renders in its shadow root. */
+function isInLuxenShadow(element: Element): boolean {
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot && isLuxen(root.host);
+}
+
 /** Luxen elements whose `change` means "picked one of several", like a native `<select>`. */
 function isPicker(element: Element): boolean {
   return (
@@ -310,8 +316,10 @@ function soundForEvent(event: Event, target: Element): SoundName | null {
     // Native `<details>` and the popover API. `newState` is the whole payload.
     // A Luxen host that is itself a popover (`l-toast`, `l-sticky-bar`) has
     // already said what happened with `show`/`hide`; its `toggle` is plumbing.
+    // So is the one of a popover in its shadow root, which reaches the page in
+    // Chromium when it opens with a `source` (`l-tooltip`).
     case 'toggle': {
-      if (luxen) return null;
+      if (luxen || isInLuxenShadow(target)) return null;
       const state = (event as Event & { newState?: string }).newState;
       if (state === 'open') return 'open';
       if (state === 'closed') return 'close';

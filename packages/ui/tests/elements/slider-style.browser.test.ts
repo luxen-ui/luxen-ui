@@ -104,6 +104,18 @@ describe('A vertical slider', () => {
   });
 });
 
+describe('The value tooltip follows the tooltip tokens', () => {
+  it('takes --l-tooltip-border-color on the bubble and its caret, and keeps its size', async () => {
+    const el = await mount(`<l-slider label="Volume" value="40" with-tooltip></l-slider>`);
+    const tooltip = part(el, '.tooltip');
+    const size = [tooltip.offsetWidth, tooltip.offsetHeight];
+    el.style.setProperty('--l-tooltip-border-color', 'rgb(1, 2, 3)');
+    expect(getComputedStyle(tooltip).borderTopColor).toBe('rgb(1, 2, 3)');
+    expect(getComputedStyle(tooltip, '::after').borderBottomColor).toBe('rgb(1, 2, 3)');
+    expect([tooltip.offsetWidth, tooltip.offsetHeight]).toEqual(size);
+  });
+});
+
 describe('Accessibility', () => {
   describe('Display', () => {
     it('keeps the rail, the filled part and the disc visible under forced colors (WCAG 1.4.11 / RGAA 3.3)', async () => {
@@ -125,7 +137,9 @@ describe('Accessibility', () => {
       const el = await mount(`<l-slider label="Volume" value="40" with-tooltip></l-slider>`);
       await emulateForcedColors(true);
       const tooltip = part(el, '.tooltip');
-      expect(parseFloat(getComputedStyle(tooltip).borderTopWidth)).toBeGreaterThan(0);
+      // The rail is outlined in CanvasText too.
+      const { outlineColor } = getComputedStyle(part(el, '.track'));
+      expect(getComputedStyle(tooltip).borderTopColor).toBe(outlineColor);
       expect(getComputedStyle(tooltip, '::after').display).toBe('none');
     });
   });

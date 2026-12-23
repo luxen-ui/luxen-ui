@@ -144,6 +144,11 @@ export const COMPONENT_TOKEN_SPEC = {
     highlight: HL,
     touches: 'Tooltip surface',
   },
+  '--l-tooltip-border-color': {
+    preview: 'tooltip',
+    highlight: HL,
+    touches: 'Tooltip outline',
+  },
 
   '--l-rating-active-color': { preview: 'rating', highlight: HL, touches: 'Rated stars' },
   '--l-rating-inactive-color': { preview: 'rating', highlight: HL, touches: 'Empty stars' },

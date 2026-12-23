@@ -12,14 +12,23 @@ import tooltipColor from '../.vitepress/examples/tooltip/TooltipColor.html?raw'
 import tooltipButtonGroup from '../.vitepress/examples/tooltip/TooltipButtonGroup.html?raw'
 import tooltipShortcut from '../.vitepress/examples/tooltip/TooltipShortcut.html?raw'
 import tooltipUnavailable from '../.vitepress/examples/tooltip/TooltipUnavailable.html?raw'
-import tooltipTruncated from '../.vitepress/examples/tooltip/TooltipTruncated.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as waitingOn } from '../.vitepress/components/waiting-on.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => ['popover', 'anchor-positioning', 'shape-function'].includes(feature.id))
 </script>
 
 # Tooltip <Badge type="tip">&lt;l-tooltip&gt;</Badge>
 
 Shows a short text about an element, such as an icon-only button, when the user hovers or focuses it.
 
-<ElementSpec element="tooltip" />
+<ElementSpec
+  element="tooltip"
+  :built-on="builtOn"
+  :waiting-on="waitingOn.tooltip"
+/>
 
 ## Options
 
@@ -37,6 +46,8 @@ Reference a trigger element by ID using the `for` attribute.
 ### Placement
 
 Set `placement` to `top`, `right`, `bottom` or `left`, plus `-start` or `-end` if needed. Default is `top`.
+
+When there is no room on that side, the tooltip flips to the opposite one, and comes back once there is room again.
 
 <PlacementDemo element="tooltip" />
 
@@ -62,10 +73,10 @@ Except in `manual` mode, opening a tooltip hides the previous one.
 
 ### Delay
 
-Set a delay in milliseconds. It applies to `hover` only; focus always shows immediately.
+Set a delay in milliseconds, for the pointer only: keyboard focus shows the tooltip at once.
 
-- `show-delay`: the pointer must dwell before the tooltip shows. It filters out tooltips for controls the pointer merely passes over (toolbars, table action columns, dense grids).
-- `hide-delay`: how long the tooltip stays once the pointer has left, so a brief exit doesn’t make it flicker.
+- `show-delay`: the wait before the tooltip shows. Nothing shows if the pointer only passes over.
+- `hide-delay`: the wait before it hides, once the pointer has left.
 
 <ComponentWrapper :html="tooltipDelay" />
 
@@ -87,7 +98,7 @@ Add `without-arrow` to hide the directional arrow.
 
 ### Custom color
 
-Set `--background-color` to any color: the text turns black or white, whichever is easier to read.
+Set `--background-color` to any color: the text turns black or white, whichever is easier to read. On a light background, add a `--border-color`: it outlines the bubble and its arrow.
 
 <ComponentWrapper :html="tooltipColor" />
 
@@ -96,11 +107,20 @@ Set `--background-color` to any color: the text turns black or white, whichever 
 <<< @/.vitepress/examples/tooltip/TooltipColor.html [HTML]
 :::
 
+To recolor every tooltip at once, set the global tokens. The value bubble of [`<l-slider>`](/elements/slider) follows them too.
+
+```css
+:root {
+  --l-tooltip-background-color: var(--l-color-surface-overlay);
+  --l-tooltip-border-color: var(--l-popover-border-color);
+}
+```
+
 ## Examples
 
 ### Icon toolbar
 
-Give each icon button its own tooltip and a `show-delay`: sweeping across the group then opens only the tooltip of the control the pointer rests on.
+Give each icon button its own tooltip and a `show-delay`. Only the first tooltip waits: the next ones show at once as the pointer moves along the group.
 
 <ComponentWrapper :html="tooltipButtonGroup" />
 
@@ -129,17 +149,6 @@ Say why a button can’t be used. Set `aria-disabled="true"` rather than `disabl
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/tooltip/TooltipUnavailable.html [HTML]
-:::
-
-### Truncated text
-
-Give the whole text of a link that is cut short.
-
-<ComponentWrapper :html="tooltipTruncated" />
-
-::: details Code
-::: code-group
-<<< @/.vitepress/examples/tooltip/TooltipTruncated.html [HTML]
 :::
 
 ## Accessibility
@@ -243,10 +252,11 @@ import 'luxen-ui/tooltip';
   { property: '--border-radius', target: '[part=body]', side: 'start', at: 'top-start' },
   { property: '--max-width', target: '[part=body]', side: 'start', at: 'start' },
   { property: '--arrow-size', target: '[part=arrow]', side: 'start', at: 'bottom' },
+  { property: '--border-color', target: '[part=body]', side: 'end', at: 'end', y: 0.3 },
   { property: '--text-color', target: 'span:last-child', side: 'end', at: 'text-end' },
   { property: '--background-color', target: '[part=body]', side: 'end', at: 'bottom-end', x: 0.93, y: 0.72, dy: 12 },
 ]">
-<l-tooltip data-placement="top" class="[--arrow-size:10px] [&::part(arrow)]:-bottom-1 [&::part(arrow)]:left-6 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
+<l-tooltip data-placement="top" class="relative inline-block [--arrow-size:10px] [--background-color:var(--l-color-surface-overlay)] [--border-color:var(--l-color-border-control)] [&::part(arrow)]:absolute [&::part(arrow)]:block [&::part(arrow)]:-bottom-[7px] [&::part(arrow)]:left-6 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
 </CssPropertiesFigure>
 
 <ApiTable element="tooltip" section="cssProperties" />

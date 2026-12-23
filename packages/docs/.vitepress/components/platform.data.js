@@ -16,7 +16,7 @@ import { features } from 'web-features';
  * - `id`: the feature's id in web-features (its explorer page is /features/<id>/).
  * - `name`: the label shown, when the web-features name is not the one people use.
  * - `replaces`: what the feature lets an element drop, completing "instead of …".
- * - `reference`: where a chip links. A path is an MDN page
+ * - `reference`: where a chip and a "Built on" badge link. A path is an MDN page
  *   (developer.mozilla.org/en-US/docs/<path>); a full URL is used as is, for a
  *   feature MDN doesn't document yet.
  * - `elements`: element names from packages/ui/elements.json. `[name, type, label]`
@@ -85,9 +85,17 @@ const PLATFORM_FEATURES = [
   },
   {
     id: 'anchor-positioning',
+    name: 'CSS Anchor Positioning',
     replaces: 'measuring an element in script to place another on it',
     reference: 'Web/CSS/Guides/Anchor_positioning',
-    elements: ['segmented-control', 'sticky-bar', 'tabs', 'tab-nav'],
+    elements: ['segmented-control', 'sticky-bar', 'tabs', 'tab-nav', 'tooltip'],
+  },
+  {
+    id: 'shape-function',
+    name: 'shape() CSS function',
+    replaces: 'an SVG, or a rotated square, to draw an arrow',
+    reference: 'Web/CSS/Reference/Values/basic-shape/shape',
+    elements: ['tooltip'],
   },
   {
     id: 'has',
@@ -434,6 +442,7 @@ const PLATFORM_FEATURES = [
       'disclosure',
       'file-input',
       'input',
+      'kbd',
       'number-input',
       'otp-input',
       'period-picker',
@@ -533,7 +542,7 @@ const PLATFORM_FEATURES = [
     id: 'text-wrap',
     replaces: 'line breaks placed by hand',
     reference: 'Web/CSS/Reference/Properties/text-wrap',
-    elements: ['select', 'story', ['select', 'native', 'native select']],
+    elements: ['select', 'story', 'tooltip', ['select', 'native', 'native select']],
   },
   {
     id: 'text-box',

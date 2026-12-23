@@ -159,7 +159,9 @@ and the thumb is keyboard-focused or being dragged (`[data-active]`).
   inset-block-end: calc(100% + 0.25rem);
   inset-inline-start: 50%;
   translate: -50% 0;
-  padding: 0.125rem 0.4rem;
+  /* The border counts in the size: 0.125rem 0.4rem from edge to text. */
+  padding: calc(0.125rem - 1px) calc(0.4rem - 1px);
+  border: 1px solid var(--l-tooltip-border-color);
   border-radius: 4px;
   background: var(--l-tooltip-background-color);
   /* Black or white text, from the bubble's own luminance: the fallback of
@@ -194,15 +196,22 @@ and the thumb is keyboard-focused or being dragged (`[data-active]`).
   }
 }
 
-/* Little caret under the bubble. */
+/* Little caret under the bubble: half of a square on its corner, centered on the
+   inner edge of the border, which its fill covers. The border follows its two
+   outer sides. `rotate` turns it to the side it points at. */
 .tooltip::after {
   content: '';
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 50%;
-  translate: -50% -1px;
-  border: 4px solid transparent;
-  border-block-start-color: var(--l-tooltip-background-color);
+  translate: -50% -50%;
+  rotate: 45deg;
+  box-sizing: border-box;
+  inline-size: 5.66px;
+  block-size: 5.66px;
+  border: 1px solid var(--l-tooltip-border-color);
+  background: var(--l-tooltip-background-color);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
 /* Right to left: the same physical `translate` correction as the thumb. */
@@ -211,7 +220,7 @@ and the thumb is keyboard-focused or being dragged (`[data-active]`).
 }
 
 :host(:dir(rtl)) .tooltip::after {
-  translate: 50% -1px;
+  translate: 50% -50%;
 }
 
 :host([with-tooltip]) .thumb:focus-visible .tooltip,
@@ -283,9 +292,7 @@ axis instead of the inline axis; the value increases upward. Height defaults to
 :host([orientation='vertical']) .tooltip::after {
   inset-block-start: 50%;
   inset-inline-start: 100%;
-  translate: -1px -50%;
-  border-block-start-color: transparent;
-  border-inline-start-color: var(--l-tooltip-background-color);
+  rotate: -45deg;
 }
 
 :host([orientation='vertical']:dir(rtl)) .thumb {
@@ -293,7 +300,7 @@ axis instead of the inline axis; the value increases upward. Height defaults to
 }
 
 :host([orientation='vertical']:dir(rtl)) .tooltip::after {
-  translate: 1px -50%;
+  rotate: 135deg;
 }
 
 @media (hover: hover) {
@@ -326,10 +333,9 @@ axis instead of the inline axis; the value increases upward. Height defaults to
     border-color: Highlight;
   }
 
-  /* The bubble needs an edge, and its caret, drawn with transparent borders,
-     would turn into a solid square. */
+  /* The bubble needs an edge, whatever its border color. */
   .tooltip {
-    border: 1px solid CanvasText;
+    border-color: CanvasText;
   }
 
   .tooltip::after {

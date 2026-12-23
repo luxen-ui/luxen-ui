@@ -164,8 +164,8 @@ are not layered: the shadow root already scopes them.
   reverses from wherever it is when interrupted, not a keyframe animation.
   Keyframes stay for looping indicators (spinner, indeterminate progress,
   caret, skeleton) and for one-off sequences. Overlays animate show and hide
-  with the Web Animations API in the popover controller
-  (`src/html/shared/controllers/popover.ts`), not with CSS.
+  with the Web Animations API in the overlay controller
+  (`src/html/shared/controllers/overlay.ts`), not with CSS.
 
 Reference: the show/hide block in `src/css/elements/toast.css`.
 

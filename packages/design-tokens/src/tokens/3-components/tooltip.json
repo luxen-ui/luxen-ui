@@ -1,5 +1,5 @@
 {
-  "$description": "Tooltip component tokens. The tooltip surface is a neutral inverse surface (dark in light mode, light in dark mode) — intentionally decoupled from the brand fill so re-theming primary buttons leaves tooltips untouched. The text color is auto-derived from this background's luminance by the element, so only the background is exposed.",
+  "$description": "Tooltip component tokens. The tooltip surface is a neutral inverse surface (dark in light mode, light in dark mode) — intentionally decoupled from the brand fill so re-theming primary buttons leaves tooltips untouched. The text color is auto-derived from this background's luminance by the element, so only the background and the border are exposed.",
   "$extensions": {
     "com.luxen-ui": {
       "tier": "component"
@@ -15,6 +15,11 @@
       "$type": "color",
       "$value": { "light": "{color.gray.900}", "dark": "{color.gray.50}" },
       "$description": "Tooltip surface color — dark in light mode, light in dark mode. Neutral by design; not tied to --l-color-bg-fill-brand, so changing the brand color does not recolor tooltips. Override globally to re-skin every tooltip, or use the per-instance --background-color custom property on a single `<l-tooltip>`."
+    },
+    "border-color": {
+      "$type": "color",
+      "$value": "{color.transparent}",
+      "$description": "Outline of the tooltip and its arrow, and of the value bubble of l-slider. Transparent by default: the dark surface stands out on its own. Set it with a light --l-tooltip-background-color, or use the per-instance --border-color custom property on a single `<l-tooltip>`."
     }
   }
 }

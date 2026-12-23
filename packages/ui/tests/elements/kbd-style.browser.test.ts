@@ -3,6 +3,7 @@ import '../../src/css/tokens.css';
 import '../../src/css/elements/kbd.css';
 import kbdStyles from '../../src/html/shared/styles/kbd.styles.js';
 import '../../src/html/elements/kbd/index.js';
+import '../../src/html/elements/tooltip/index.js';
 import type { Kbd } from '../../src/html/elements/kbd/kbd.js';
 
 // The key of l-kbd is drawn on the element by the page stylesheet
@@ -111,6 +112,20 @@ describe('The key cap', () => {
   it('keeps a shortcut on one line', async () => {
     const el = await mount(`<l-kbd shortcut="Mod+Shift+D" platform="other"></l-kbd>`);
     expect(key(el).whiteSpace).toBe('nowrap');
+  });
+});
+
+describe('A key in a tooltip', () => {
+  it('takes the text color of the bubble, with no fill of its own (WCAG 1.4.3 / RGAA 3.2)', async () => {
+    for (const background of ['#111827', '#fde68a']) {
+      const el = await mount(
+        `<l-tooltip style="--background-color: ${background}">Search <l-kbd shortcut="Mod+K"></l-kbd></l-tooltip>`,
+      );
+      const bubble = host.querySelector('l-tooltip')!.shadowRoot!.querySelector('[part="body"]')!;
+      expect(key(el).color).toBe(getComputedStyle(bubble).color);
+      expect(key(el).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      host.remove();
+    }
   });
 });
 

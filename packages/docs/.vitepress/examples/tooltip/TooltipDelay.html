@@ -1,23 +1,35 @@
-<div class="flex gap-3">
+<div class="flex flex-wrap gap-3">
   <button
-    id="tooltip-preview"
+    id="tooltip-no-delay"
     class="l-button"
   >
-    Preview
+    No delay
   </button>
-  <l-tooltip for="tooltip-preview">Opens in a new tab</l-tooltip>
+  <l-tooltip for="tooltip-no-delay">Shows and hides at once</l-tooltip>
 
   <button
-    id="tooltip-publish"
+    id="tooltip-show-delay"
     class="l-button"
   >
-    Publish
+    Show delay
   </button>
   <l-tooltip
-    for="tooltip-publish"
-    show-delay="400"
-    hide-delay="150"
+    for="tooltip-show-delay"
+    show-delay="500"
   >
-    Sends the article to 1,240 subscribers
+    Shows after 500 ms
+  </l-tooltip>
+
+  <button
+    id="tooltip-hide-delay"
+    class="l-button"
+  >
+    Hide delay
+  </button>
+  <l-tooltip
+    for="tooltip-hide-delay"
+    hide-delay="500"
+  >
+    Hides after 500 ms
   </l-tooltip>
 </div>

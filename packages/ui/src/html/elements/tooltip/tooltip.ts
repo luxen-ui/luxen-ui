@@ -2,7 +2,7 @@ import { html, nothing, unsafeCSS, type PropertyValues } from 'lit';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
-import { PopoverController } from '../../shared/controllers/popover.js';
+import { AnchorController } from '../../shared/controllers/anchor.js';
 import { uniqueId } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './tooltip.css?inline';
@@ -28,6 +28,16 @@ const LONG_PRESS_MS = 500;
 
 /** Time left to reach a bubble that moved while the pointer was on its way, in ms. */
 const MOVED_GRACE_MS = 200;
+
+/**
+ * Once the user has waited for one tooltip, the next ones show without their
+ * `show-delay`, as along a toolbar. This is how long that lasts after the last
+ * one hides, in ms: the time to cross the space between two buttons.
+ */
+const SKIP_DELAY_MS = 300;
+
+/** When the pointer last left a tooltip that had waited, `performance.now()`. */
+let waitedUntil = Number.NEGATIVE_INFINITY;
 
 /** The controls whose own click a bubble lets through. */
 const CONTROLS = 'a[href], button, input, select, textarea, label, summary';
@@ -109,10 +119,11 @@ function stopListeningForTriggers(root: Node, tooltip: Tooltip) {
  * @slot - Tooltip content (text or rich HTML).
  *
  * @csspart body - The tooltip popover container.
- * @csspart arrow - The directional arrow element.
+ * @csspart arrow - The directional arrow, drawn next to the body. Style it with `--arrow-size`, `--background-color` and `--border-color`.
  *
  * @cssproperty --background-color - Background color for this tooltip instance. Defaults to the global `--l-tooltip-background-color` token (a neutral inverse surface, dark in light mode / light in dark mode) — override that token to re-skin every tooltip at once.
  * @cssproperty --text-color - Text color. If unset, auto-derived from `--background-color` luminance.
+ * @cssproperty --border-color - Color of a 1px border around the bubble and its arrow. Defaults to the global `--l-tooltip-border-color` token, transparent: no border shows.
  * @cssproperty --border-radius - Border radius. Default `4px`.
  * @cssproperty --max-width - Maximum width. Default `11.25rem` (180px), so it grows with the text size.
  * @cssproperty --arrow-size - Arrow size. Default `6px`.
@@ -127,14 +138,11 @@ export class Tooltip extends LuxenElement {
   // reach of the trigger: an IDREF only resolves inside its own tree.
   private _tooltipId = uniqueId('tooltip');
 
-  private _floating = new PopoverController(this, {
+  private _floating = new AnchorController(this, {
     getTriggerElement: () => this._trigger,
     getFloatingElement: () => this._popover,
     getArrowElement: () => this._arrowEl,
-    onPlacementChange: (placement) => {
-      // Tells the stylesheet which two edges of the arrow face outward.
-      this._popover.dataset.side = placement.split('-')[0];
-    },
+    getStandInElement: () => this.shadowRoot!.querySelector('.anchor'),
   });
 
   /** The HTML id of the element triggering the tooltip. */
@@ -150,9 +158,11 @@ export class Tooltip extends LuxenElement {
   accessor distance = 8;
 
   /**
-   * Milliseconds the pointer must dwell on the trigger before the tooltip
-   * shows. Applies to `hover` only — focus shows immediately, and a finger
-   * always needs a long press. A click or `Escape` cancels the wait.
+   * Milliseconds before the tooltip shows, once the pointer is on the trigger.
+   * Applies to `hover` only — focus shows immediately, and a finger always needs
+   * a long press. A click or `Escape` cancels the wait. After one tooltip has
+   * waited, the next one with a `show-delay` shows at once, up to 300 ms after
+   * the first hides.
    */
   @property({ type: Number, attribute: 'show-delay' })
   accessor showDelay = 0;
@@ -197,11 +207,16 @@ export class Tooltip extends LuxenElement {
   }
 
   private get _popover(): HTMLElement {
-    return this.shadowRoot!.querySelector('[popover]')!;
+    return this.shadowRoot!.querySelector('[role=tooltip]')!;
   }
 
   private get _arrowEl(): HTMLElement | null {
     return this.withoutArrow ? null : this.shadowRoot!.querySelector('i');
+  }
+
+  /** What shows and hides together: the bubble and its arrow. */
+  private _parts(): HTMLElement[] {
+    return this._arrowEl ? [this._popover, this._arrowEl] : [this._popover];
   }
 
   /** The document or shadow root whose events we hear, kept for the disconnect. */
@@ -268,7 +283,7 @@ export class Tooltip extends LuxenElement {
     const moved = (['for', 'placement', 'distance', 'withoutArrow'] as const).some((name) =>
       changed.has(name),
     );
-    if (moved && this.open && !changed.has('open')) void this._repositionToTrigger();
+    if (moved && this.open && !changed.has('open')) this._repositionToTrigger();
     // `open` reads as changed on the first update even when it stays false. A
     // bubble that was never opened has nothing to close, and running the close
     // path there leaves a forwards-filled hide animation on it: shown later in
@@ -302,17 +317,14 @@ export class Tooltip extends LuxenElement {
   }
 
   /**
-   * Recompute the position against the current trigger. Use it when you move
-   * the anchor yourself and the tooltip has to follow. No-op when closed;
-   * hides if the anchor is gone.
+   * Place the open tooltip on its trigger again. The browser already makes it
+   * follow a trigger that moves; call this in Firefox when a `transform` starts
+   * to move the trigger while the tooltip is open. No-op when closed; hides if
+   * the trigger is gone.
    */
-  // Worth calling even though positioning is otherwise automatic: the
-  // underlying observers detect a moved anchor a frame late, and an anchor
-  // driven at frame rate (a marker following the pointer) can starve them for
-  // as long as a second. An explicit call bypasses them.
   async reposition() {
     if (!this.open) return;
-    await this._repositionToTrigger();
+    this._repositionToTrigger();
   }
 
   /**
@@ -321,7 +333,7 @@ export class Tooltip extends LuxenElement {
    * animation. Shared by the public `reposition()` and the retarget path so
    * the two cannot drift apart.
    */
-  private async _repositionToTrigger() {
+  private _repositionToTrigger() {
     // The polygon was armed against the anchor's previous geometry. It was also
     // what would hide the bubble of a pointer that has left: a timer takes over,
     // unless the pointer is on the bubble, whose own `pointerleave` will do it.
@@ -331,26 +343,18 @@ export class Tooltip extends LuxenElement {
     if (leaving && !this._popover.matches(':hover') && !this._anchor?.matches(':hover')) {
       this._scheduleHide(Math.max(this.hideDelay, MOVED_GRACE_MS));
     }
-    const openFor = this.for;
-    const result = await this._floating.reposition(
-      this._positionOptions(),
-      () => this.open && this.for === openFor,
-    );
-    // Closed or retargeted again while `computePosition` was in flight —
-    // whatever superseded us owns the bubble and its ARIA now.
-    if (result === 'stale') return;
     // Retargeted onto an id that resolves to nothing — a virtualised row
     // recycled between `pointerenter` and here, say. A bubble left floating
     // over unrelated content while describing no element is worse than none.
-    if (result === 'no-anchor') {
+    if (!this._floating.place(this._anchorOptions())) {
       this.hide();
       return;
     }
     this._describe();
   }
 
-  private _positionOptions() {
-    return { placement: this.placement, distance: this.distance, hideWhenClipped: true };
+  private _anchorOptions() {
+    return { placement: this.placement, distance: this.distance };
   }
 
   /**
@@ -382,7 +386,7 @@ export class Tooltip extends LuxenElement {
     if (!this.open || this._anchor === this._trigger) return;
     // A trigger replaced under the pointer gets its own `pointerenter`, which
     // opens the tooltip again. A manual tooltip has only the page to move it.
-    if (this._hasTrigger('manual')) await this._repositionToTrigger();
+    if (this._hasTrigger('manual')) this._repositionToTrigger();
     else this.hide();
   }
 
@@ -416,12 +420,8 @@ export class Tooltip extends LuxenElement {
         attributes: true,
         attributeFilter: ['id'],
       });
-      popover.showPopover();
-      await this._floating.updatePosition(this._positionOptions());
-      if (!this.open) return;
-      await this._floating.animateShow(popover);
-      if (!this.open) return;
-      this._floating.startPositioning(this._positionOptions());
+      if (!this._floating.place(this._anchorOptions())) return;
+      for (const part of this._parts()) void this._floating.animateShow(part);
       this._describe();
     } else {
       this._stopListeningToDocument();
@@ -433,9 +433,9 @@ export class Tooltip extends LuxenElement {
       this._stopTracking();
       this._floating.releaseTrigger(null);
       if (!popover.matches(':popover-open')) return;
-      if (!(await this._floating.animateHide(popover))) return;
+      const done = await Promise.all(this._parts().map((p) => this._floating.animateHide(p)));
       // Shown again while the animation ended: the bubble is theirs now.
-      if (!this.open && popover.matches(':popover-open')) popover.hidePopover();
+      if (done.every(Boolean) && !this.open) this._floating.close();
     }
   }
 
@@ -517,15 +517,22 @@ export class Tooltip extends LuxenElement {
     // `show-delay` that can be much later, or never if the pointer moves on
     // before the dwell elapses (a fast sweep across a button group).
     this._stopTracking();
+    let waited = performance.now() - waitedUntil < SKIP_DELAY_MS;
     for (const tooltip of tooltipInstances) {
       if (tooltip === this || tooltip._hasTrigger('manual')) continue;
+      if (tooltip._hasWaited()) waited = true;
       tooltip._stopTracking();
       tooltip.hide();
     }
     // The pointer is back on the trigger: cancel a pending hide (exit-and-return).
     this._cancelHide();
-    if (this.showDelay > 0 && !this.open) this._scheduleShow(this.showDelay);
+    if (this.showDelay > 0 && !this.open && !waited) this._scheduleShow(this.showDelay);
     else this.show();
+  }
+
+  /** Shown to the pointer after a `show-delay`, its own or the one it skipped. */
+  private _hasWaited() {
+    return this.open && this._hovered && this.showDelay > 0;
   }
 
   private _onPointerLeave(e: PointerEvent) {
@@ -595,6 +602,7 @@ export class Tooltip extends LuxenElement {
   /** End the hover now, or after `delay` ms (cancellable by a pointer return). */
   private _scheduleHide(delay: number) {
     const end = () => {
+      if (this._hasWaited()) waitedUntil = performance.now();
       this._hovered = false;
       if (!this._focused) this.hide();
     };
@@ -676,13 +684,15 @@ export class Tooltip extends LuxenElement {
     }
     // Not drawn while its trigger is scrolled out of view: the user can't see
     // what the key would dismiss, so it is meant for something else.
-    if (this._popover.style.visibility === 'hidden') {
+    if (this._floating.referenceHidden) {
       this.hide();
       return;
     }
     e.preventDefault();
     e.stopPropagation();
     this.hide();
+    // Dismissed: the next tooltip waits again.
+    waitedUntil = Number.NEGATIVE_INFINITY;
   };
 
   /** A press elsewhere hides a tooltip that no hover or focus holds open. */
@@ -694,27 +704,40 @@ export class Tooltip extends LuxenElement {
   };
 
   override render() {
+    // The arrow is a popover of its own, not a child of the bubble: its anchor
+    // is then the trigger, which CSS can't reach from inside the bubble.
     return html`
-      <div
-        popover="manual"
-        role="tooltip"
-        part="body"
-        ?data-hoverable=${this.open && this._hasTrigger('hover') && !this._hasTrigger('manual')}
-        @pointerenter=${this._onBubbleEnter}
-        @pointerleave=${this._onBubbleLeave}
-        @click=${this._onBubbleClick}
-      >
+      <div class="positioner">
+        <div
+          popover="manual"
+          role="tooltip"
+          part="body"
+          data-placement=${this.placement}
+          ?data-hoverable=${this.open && this._hasTrigger('hover') && !this._hasTrigger('manual')}
+          @pointerenter=${this._onBubbleEnter}
+          @pointerleave=${this._onBubbleLeave}
+          @click=${this._onBubbleClick}
+        >
+          <slot></slot>
+        </div>
         ${
           this.withoutArrow
             ? nothing
             : html`
                 <i
-                  part="arrow"
+                  popover="manual"
                   role="presentation"
+                  part="arrow"
+                  data-placement=${this.placement}
+                  data-side=${this.placement.split('-')[0]}
                 ></i>
               `
         }
-        <slot></slot>
+        <div
+          popover="manual"
+          class="anchor"
+          aria-hidden="true"
+        ></div>
       </div>
     `;
   }
