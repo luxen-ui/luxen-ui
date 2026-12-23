@@ -60,6 +60,10 @@ are not layered: the shadow root already scopes them.
 - **`:first-child` and `:last-child` count what is not drawn**: a tooltip, a
   popover, a `<template>`, a `hidden` item. To style the ends of a row, name
   what is not an item (`button-group.css`).
+- **`height: 100%` is 0 in a flex row with no height of its own**: to be as tall
+  as the row, use `align-self: stretch` (`divider.css`).
+- **Never cover something with `--l-color-surface`** to hide it behind a text: the
+  patch shows on a dialog in dark mode and on any tinted background.
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
 
@@ -95,6 +99,8 @@ are not layered: the shadow root already scopes them.
   `color: HighlightText`. Otherwise the browser paints a `Canvas` box behind the
   text and the label disappears. The computed `color` looks right either way:
   check a screenshot, not only the style.
+- **A line is a border, never a `background-color`**: a background is not printed
+  by default, and disappears in forced colors (`divider.css`).
 - `box-shadow` is removed, and an `aria-disabled` control is not greyed for you
   (`color: GrayText`).
 
