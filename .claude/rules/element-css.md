@@ -62,6 +62,8 @@ are not layered: the shadow root already scopes them.
   what is not an item (`button-group.css`).
 - **`height: 100%` is 0 in a flex row with no height of its own**: to be as tall
   as the row, use `align-self: stretch` (`divider.css`).
+- **`text-overflow` draws no ellipsis on a flex container**: the text is cut
+  sharp. Put it on a block with `min-inline-size: 0` (`tag.css`, `.content`).
 - **Never cover something with `--l-color-surface`** to hide it behind a text: the
   patch shows on a dialog in dark mode and on any tinted background.
 - **Items raised with `z-index` need `isolation: isolate` on their container**,

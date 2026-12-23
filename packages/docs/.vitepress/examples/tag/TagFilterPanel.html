@@ -1,11 +1,17 @@
 <div class="flex max-w-md flex-col gap-4">
-  <div class="flex flex-col gap-2">
-    <span class="text-xs font-medium text-[var(--l-color-text-secondary)]">Category</span>
+  <div
+    role="group"
+    aria-labelledby="filter-category"
+    class="flex flex-col gap-2"
+  >
+    <h4
+      id="filter-category"
+      class="text-xs font-medium text-secondary"
+    >
+      Category
+    </h4>
     <div class="flex flex-wrap gap-2">
-      <l-tag
-        selectable
-        control="checkbox"
-      >
+      <l-tag control="checkbox">
         <l-icon
           slot="prefix"
           name="mdi:camera-outline"
@@ -14,67 +20,60 @@
         <span slot="suffix">128</span>
       </l-tag>
       <l-tag
-        selectable
         control="checkbox"
         selected
       >
         <l-icon
           slot="prefix"
-          name="mdi:circle-outline"
+          name="mdi:camera-iris"
         ></l-icon>
         Lenses
         <span slot="suffix">54</span>
       </l-tag>
-      <l-tag
-        selectable
-        control="checkbox"
-      >
+      <l-tag control="checkbox">
         <l-icon
           slot="prefix"
-          name="mdi:tripod"
+          name="mdi:flash-outline"
         ></l-icon>
-        Tripods
+        Flashes
         <span slot="suffix">12</span>
       </l-tag>
     </div>
   </div>
 
-  <div class="flex flex-col gap-2">
-    <span class="text-xs font-medium text-[var(--l-color-text-secondary)]">Brand</span>
+  <div
+    role="group"
+    aria-labelledby="filter-brand"
+    class="flex flex-col gap-2"
+  >
+    <h4
+      id="filter-brand"
+      class="text-xs font-medium text-secondary"
+    >
+      Brand
+    </h4>
     <div class="flex flex-wrap gap-2">
-      <l-tag
-        selectable
-        control="checkbox"
-      >
-        Acme
+      <l-tag control="checkbox">
+        Canon
         <span slot="suffix">86</span>
       </l-tag>
       <l-tag
-        selectable
         control="checkbox"
+        selected
       >
-        Globex
+        Nikon
         <span slot="suffix">41</span>
       </l-tag>
-      <l-tag
-        selectable
-        control="checkbox"
-      >
-        Initech
+      <l-tag control="checkbox">
+        Fujifilm
         <span slot="suffix">23</span>
       </l-tag>
-      <l-tag
-        selectable
-        control="checkbox"
-      >
-        Umbrella
+      <l-tag control="checkbox">
+        Leica
         <span slot="suffix">12</span>
       </l-tag>
-      <l-tag
-        selectable
-        control="checkbox"
-      >
-        Vandelay
+      <l-tag control="checkbox">
+        Hasselblad
         <span slot="suffix">9</span>
       </l-tag>
     </div>

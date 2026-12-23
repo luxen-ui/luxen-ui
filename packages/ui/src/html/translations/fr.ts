@@ -52,7 +52,7 @@ const fr: LuxenTranslation = {
   options: 'Options',
   resultCount: (count) => (count === 1 ? '1 résultat' : `${count} résultats`),
 
-  remove: 'Supprimer',
+  remove: 'Retirer',
 
   keyCommand: 'Commande',
   keyControl: 'Contrôle',
