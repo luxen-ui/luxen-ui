@@ -113,12 +113,21 @@
 
   /* The rule is drawn above each row but the first one shown: under the rows,
      it would double the frame when the last row is hidden, or below a cell that
-     spans down to it. */
+     spans down to it. A row or a group is hidden with `hidden`, or with the
+     inline `display: none` a framework sets (`v-show`). */
   & > :where(tbody, tfoot) > tr > :where(th, td) {
     border-block-start: 1px solid var(--_divider-color);
   }
 
-  & > tbody:first-of-type > tr:nth-child(1 of :not([hidden])) > :where(th, td) {
+  &
+    > tbody:not(
+      tbody:not([hidden], [style*='display: none']):has(
+          > tr:not([hidden], [style*='display: none'])
+        )
+        ~ tbody
+    )
+    > tr:nth-child(1 of :not([hidden], [style*='display: none']))
+    > :where(th, td) {
     border-block-start: 0;
   }
 
@@ -305,7 +314,7 @@
 
   /* ── Totals ──────────────────────────────────────────────────────────── */
 
-  & > tfoot > tr:nth-child(1 of :not([hidden])) > :where(th, td) {
+  & > tfoot > tr:nth-child(1 of :not([hidden], [style*='display: none'])) > :where(th, td) {
     border-block-start-color: var(--l-color-border);
     font-weight: var(--l-font-weight-medium);
   }

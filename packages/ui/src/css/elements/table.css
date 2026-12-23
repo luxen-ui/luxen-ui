@@ -58,8 +58,14 @@
      cell that spans rows can reach the bottom from a row above, and the last
      row's first cell is then not in the corner: such a body keeps square cells. */
   .l-table
-    > tbody:last-of-type:not(:has(+ tfoot), :has(> tr > [rowspan]))
-    > tr:nth-last-child(1 of :not([hidden]))
+    > tbody:not(
+      :has(~ tfoot),
+      :has(
+        ~ tbody:not([hidden], [style*='display: none']) > tr:not([hidden], [style*='display: none'])
+      ),
+      :has(> tr > [rowspan])
+    )
+    > tr:nth-last-child(1 of :not([hidden], [style*='display: none']))
     > :is(th, td) {
     &:first-child {
       border-end-start-radius: max(0px, calc(var(--_border-radius) - 1px));
@@ -71,8 +77,13 @@
   }
 
   .l-table:not(:has(> thead))
-    > tbody:first-of-type
-    > tr:nth-child(1 of :not([hidden]))
+    > tbody:not(
+      tbody:not([hidden], [style*='display: none']):has(
+          > tr:not([hidden], [style*='display: none'])
+        )
+        ~ tbody
+    )
+    > tr:nth-child(1 of :not([hidden], [style*='display: none']))
     > :is(th, td) {
     &:first-child {
       border-start-start-radius: max(0px, calc(var(--_border-radius) - 1px));
@@ -118,15 +129,23 @@
       outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
       outline-offset: var(--l-focus-ring-offset);
     }
+
+    /* Nothing scrolls on paper: the container goes away, with any height the
+       page set on it, and the table takes its frame back. */
+    @media print {
+      display: contents;
+    }
   }
 
-  .l-table-scroller > .l-table {
-    --_border-radius: 0px;
-    border: 0;
-  }
+  @media not print {
+    .l-table-scroller > .l-table {
+      --_border-radius: 0px;
+      border: 0;
+    }
 
-  .l-table-scroller > .l-table > caption {
-    padding-block-start: var(--l-spacing-2);
-    padding-inline: var(--_padding-inline);
+    .l-table-scroller > .l-table > caption {
+      padding-block-start: var(--l-spacing-2);
+      padding-inline: var(--_padding-inline);
+    }
   }
 }

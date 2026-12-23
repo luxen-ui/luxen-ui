@@ -2,7 +2,7 @@
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import { emulateForcedColors } from './support/media.js';
+import { emulateForcedColors, emulatePrint } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 
@@ -123,6 +123,24 @@ describe('A plain table reads as a data table', () => {
     expect(rules('#row-9f1c .item')).toEqual(['0px', '0px']);
     expect(rules('#row-1a2b .item')).toEqual(['1px', '0px']);
   });
+
+  it.each(['hidden', 'style="display: none"'])(
+    'draws no rule under the header when the first row or group is hidden — %s',
+    (attr: string) => {
+      const first = `<tr ${attr}><th scope="row">SKU-0</th><td>Hidden</td><td></td></tr>`;
+      mount(TABLE('', first + ROWS));
+      expect(rules('#row-9f1c .item')).toEqual(['0px', '0px']);
+      host.remove();
+
+      mount(TABLE('', ROWS));
+      cell('thead').insertAdjacentHTML(
+        'afterend',
+        `<tbody></tbody><tbody ${attr}><tr><td>Hidden</td></tr></tbody>`,
+      );
+      expect(rules('#row-9f1c .item')).toEqual(['0px', '0px']);
+      expect(rules('#row-1a2b .item')).toEqual(['1px', '0px']);
+    },
+  );
 
   it('draws no rule under a cell that spans down to the last row', () => {
     mount(`<table class="l-table"><tbody>
@@ -310,6 +328,20 @@ describe('A scroll container holds a table larger than its place', () => {
     );
   });
 
+  it('shows every row on paper, whatever height the page gave it', async () => {
+    // Unlayered, as strong as a page's own rule.
+    mount(`${SCROLLER('style="max-block-size: 100px"')}<p class="after">After</p>`);
+    await emulatePrint(true);
+    try {
+      expect(cell('.after').getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        cell('table').getBoundingClientRect().bottom,
+      );
+      expect(style(cell('table')).borderTopWidth).toBe('1px');
+    } finally {
+      await emulatePrint(false);
+    }
+  });
+
   it('scrolls a wide table inside its frame, not with the page (WCAG 1.4.10 / RGAA 10.11)', () => {
     mount(`<div style="inline-size: 200px">${SCROLLER()}</div>`);
 
@@ -377,6 +409,13 @@ describe('The table sits in a rounded frame', () => {
     expect(style(cell('#row-1a2b td:last-child')).borderBottomRightRadius).toBe(corner);
     expect(style(cell('#row-1a2b .item')).borderBottomLeftRadius).toBe('0px');
     expect(style(cell('#row-9f1c th')).borderBottomLeftRadius).toBe('0px');
+  });
+
+  it('rounds the tint of the last row shown when the last group is hidden', () => {
+    mount(TABLE());
+    cell('table').insertAdjacentHTML('beforeend', '<tbody hidden><tr><td>Hidden</td></tr></tbody>');
+
+    expect(style(cell('#row-1a2b th')).borderBottomLeftRadius).not.toBe('0px');
   });
 
   it('rounds the tint of the first row in a table with no header', () => {

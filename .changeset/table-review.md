@@ -19,5 +19,5 @@
 - **Header**: with several header rows, the second no longer slides over the first. An empty `<td>` in the header is filled and stays in view like the other cells, and a pressed button of an `<l-button-group>` no longer shows over it.
 - **Rules**: no second line along the bottom of the frame when the last row is hidden, or under a cell spanning down to it. Also in `<l-data-table>`.
 - **Corners**: stripes and the hover tint follow the rounded corners of the frame.
-- **Print**: a row is no longer cut between two pages.
+- **Print**: a row is no longer cut between two pages, and a table in `.l-table-scroller` prints all its rows.
 - **Stripes**: the color the docs suggest for `--row-stripe-color` keeps secondary text readable in dark mode.

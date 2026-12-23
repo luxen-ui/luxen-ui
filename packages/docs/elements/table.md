@@ -58,7 +58,7 @@ Add `data-size="sm"` or `data-size="lg"`. Rows follow the control size scale, so
 
 ### Striped rows
 
-Set `--row-stripe-color` on the table to tint every other row, which helps the eye follow a row across a wide table. Hidden rows are left out of the count.
+Set `--row-stripe-color` on the table to tint every other row, which helps the eye follow a row across a wide table. Hide a row with the `hidden` attribute, not a CSS class: it then stays out of the count, and out of the rules between rows.
 
 <ComponentWrapper :html="striped" />
 
@@ -123,7 +123,7 @@ Keep the header, and say what will show in one cell across the columns.
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'Sort buttons, sort links and `.l-table-scroller` draw a 2px outline in `--l-focus-ring-color` on `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
-  { Check: 'Focused control kept clear of the header', Description: 'In `.l-table-scroller`, `scroll-padding-block-start` is the height of a one-row header', WCAG: '[WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)' },
+  { Check: 'Focused control kept clear of the header', Description: 'In `.l-table-scroller`, `scroll-padding-block-start` is the height of a one-row header at the table’s `data-size`', WCAG: '[WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)' },
   { Check: '24px minimum target', Description: 'A sort button is 28px tall at every size', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Check: 'Wide table fits a 320px-wide page', Description: 'A table in `.l-table-scroller` scrolls inside it, not with the page', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'reflow' },
   { Check: 'Text contrast passes', Description: 'Header and cell text are at least 4.5:1 on the table background, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
@@ -138,7 +138,7 @@ Keep the header, and say what will show in one cell across the columns.
   { Check: 'Set `aria-sort` on the sorted `<th>` only', Description: '`ascending` or `descending`; the other headers take no `aria-sort`', Note: 'It is announced with the header', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Sort with a native `<button>`', Description: 'Put it inside the header, or use a link when the server sorts', Note: 'As in the [APG sortable table example](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Make the scroll container focusable', Description: 'Give `.l-table-scroller` `tabindex=&quot;0&quot;`, `role=&quot;region&quot;` and the table’s name', Note: 'A keyboard user scrolls with the arrow keys, which need focus inside the scrolling area', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'scroll', Code: 'region' },
-  { Check: 'Keep focus clear of a taller header', Description: 'With several header rows, or a scroll container of your own, set its `scroll-padding-block-start` to the height of the header', Note: 'A control reached with Shift + Tab is otherwise scrolled under the header, hidden', WCAG: '[WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)', Code: 'padding' },
+  { Check: 'Keep focus clear of a taller header', Description: 'With several header rows, a custom `--row-height`, or a scroll container of your own, set its `scroll-padding-block-start` to the height of the header', Note: 'A control reached with Shift + Tab is otherwise scrolled under the header, hidden', WCAG: '[WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)', Code: 'padding' },
 ]">
 
 <template #reflow>

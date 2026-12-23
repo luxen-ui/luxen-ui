@@ -15,6 +15,11 @@ const emulateMoreContrast = defineBrowserCommand<[more: boolean]>(async ({ page 
   await page.emulateMedia({ contrast: more ? 'more' : null });
 });
 
+// Applies the print styles (`@media print`).
+const emulatePrint = defineBrowserCommand<[print: boolean]>(async ({ page }, print) => {
+  await page.emulateMedia({ media: print ? 'print' : null });
+});
+
 // Same for `forced-colors: active`, Windows' contrast themes.
 const emulateForcedColors = defineBrowserCommand<[active: boolean]>(async ({ page }, active) => {
   await page.emulateMedia({ forcedColors: active ? 'active' : null });
@@ -185,6 +190,7 @@ export default defineConfig({
         emulateReducedMotion,
         emulateMoreContrast,
         emulateForcedColors,
+        emulatePrint,
         tapWithFinger,
         pressWithFinger,
       },
