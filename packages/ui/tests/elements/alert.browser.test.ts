@@ -8,7 +8,7 @@ import { waitForEvent } from './support/events.js';
 
 // These tests drive l-alert the way a real user (and their screen reader)
 // observes it: the variant-driven icon that gets injected, the close button's
-// accessible name, and the cancelable hide → removal flow on dismiss.
+// accessible name, and the cancelable hide → hidden flow on dismiss.
 
 let host: HTMLElement;
 
@@ -29,8 +29,7 @@ async function mount(html: string): Promise<HTMLElement> {
 async function settle() {
   const el = host?.querySelector<Alert & { updateComplete: Promise<unknown> }>('l-alert');
   if (el) await el.updateComplete;
-  // One macrotask flushes the MutationObserver content re-homing (a microtask)
-  // and the zero-duration dismiss removal.
+  // One macrotask flushes the MutationObserver (a microtask).
   await new Promise((r) => setTimeout(r, 0));
   if (el) await el.updateComplete;
 }
@@ -38,16 +37,16 @@ async function settle() {
 const alert = () => host.querySelector<Alert>('l-alert')!;
 const icon = () => host.querySelector('l-alert > .l-alert-icon');
 
-// Transitions are disabled inline so the dismiss removal is synchronous.
+// Transitions are disabled inline so the dismissal is synchronous.
 const NO_ANIM = 'transition-duration: 0s';
 
 describe('The leading icon reflects the variant', () => {
-  it('injects the variant default icon as a decorative first child', async () => {
+  it('adds the variant default icon, hidden from assistive tech, after the content', async () => {
     await mount(`<l-alert variant="success">Saved</l-alert>`);
     expect(icon()).not.toBeNull();
     expect(icon()!.getAttribute('icon')).toBe('lucide:circle-check');
     expect(icon()!.getAttribute('aria-hidden')).toBe('true');
-    expect(alert().firstElementChild).toBe(icon());
+    expect(alert().lastElementChild).toBe(icon());
   });
 
   it('lets `icon` override the variant default', async () => {
@@ -68,27 +67,39 @@ describe('The leading icon reflects the variant', () => {
   });
 });
 
+describe('An alert that is not one of the four variants is neutral', () => {
+  it.each([
+    ['no variant', '<l-alert>Hi</l-alert>'],
+    ['the neutral variant', '<l-alert variant="neutral">Hi</l-alert>'],
+    ['an unknown variant', '<l-alert variant="error">Hi</l-alert>'],
+    ['an empty variant', '<l-alert variant="">Hi</l-alert>'],
+  ])('shows the info icon with %s', async (_: string, html: string) => {
+    await mount(html);
+    expect(icon()?.getAttribute('icon')).toBe('lucide:info');
+  });
+});
+
 describe('A user can dismiss a dismissible alert', () => {
   it('shows a close button with an accessible name', async () => {
     await mount(`<l-alert variant="info" dismissible>Note</l-alert>`);
     expect(page.getByRole('button', { name: 'Close' }).elements().length).toBe(1);
   });
 
-  it('removes the alert from the DOM after clicking close', async () => {
+  it('hides the alert after clicking close, and leaves it in the page', async () => {
     await mount(`<l-alert variant="info" dismissible style="${NO_ANIM}">Note</l-alert>`);
     const closed = waitForEvent(alert(), 'after-hide');
     await userEvent.click(page.getByRole('button', { name: 'Close' }));
     await closed;
-    expect(host.querySelector('l-alert')).toBeNull();
+    expect(alert().hidden).toBe(true);
   });
 
-  it('runs the real animated dismiss path (transition → after-hide → removal)', async () => {
+  it('runs the real animated dismiss path (transition → after-hide)', async () => {
     // No NO_ANIM here: exercises the transitionend listener / fallback timer.
     await mount(`<l-alert variant="info" dismissible>Note</l-alert>`);
     const closed = waitForEvent(alert(), 'after-hide');
     await userEvent.click(page.getByRole('button', { name: 'Close' }));
     await closed;
-    expect(host.querySelector('l-alert')).toBeNull();
+    expect(alert().hidden).toBe(true);
   });
 
   it('ignores a second close activation while already dismissing', async () => {
@@ -107,7 +118,7 @@ describe('A user can dismiss a dismissible alert', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(hide).toBe(1);
     expect(afterHide).toBe(1);
-    expect(host.querySelector('l-alert')).toBeNull();
+    expect(alert().hidden).toBe(true);
   });
 
   it('keeps the alert when the cancelable hide event is prevented', async () => {
@@ -115,7 +126,63 @@ describe('A user can dismiss a dismissible alert', () => {
     alert().addEventListener('hide', (e) => e.preventDefault());
     await userEvent.click(page.getByRole('button', { name: 'Close' }));
     await settle();
-    expect(host.querySelector('l-alert')).not.toBeNull();
+    expect(alert().hidden).toBe(false);
+  });
+
+  it('is already hidden when `after-hide` fires', async () => {
+    await mount(`<l-alert variant="info" dismissible style="${NO_ANIM}">Note</l-alert>`);
+    let hidden: Alert['hidden'] | undefined;
+    alert().addEventListener('after-hide', () => (hidden = alert().hidden));
+    await userEvent.click(page.getByRole('button', { name: 'Close' }));
+    expect(hidden).toBe(true);
+  });
+
+  it('can be shown and dismissed again', async () => {
+    await mount(`<l-alert variant="info" dismissible>Note</l-alert>`);
+    for (let i = 0; i < 2; i++) {
+      const closed = waitForEvent(alert(), 'after-hide');
+      await userEvent.click(page.getByRole('button', { name: 'Close' }));
+      await closed;
+      alert().hidden = false;
+      expect(alert().hasAttribute('data-dismissing')).toBe(false);
+    }
+    expect(page.getByRole('button', { name: 'Close' }).elements()).toHaveLength(1);
+  });
+
+  it('ends the dismissal of an alert moved while it fades out', async () => {
+    await mount(
+      `<l-alert variant="info" dismissible style="transition: opacity 5s">Note</l-alert>`,
+    );
+    const el = alert();
+    let afterHide = 0;
+    el.addEventListener('after-hide', () => afterHide++);
+    await userEvent.click(page.getByRole('button', { name: 'Close' }));
+    host.append(el);
+    expect(afterHide).toBe(1);
+    expect(el.hidden).toBe(true);
+    expect(el.hasAttribute('data-dismissing')).toBe(false);
+  });
+
+  it('closes a cloned alert, and only that one', async () => {
+    await mount(`<l-alert variant="info" dismissible style="${NO_ANIM}">Note</l-alert>`);
+    const clone = alert().cloneNode(true) as Alert;
+    host.append(clone);
+    await clone.updateComplete;
+    const buttons = page.getByRole('button', { name: 'Close' });
+    expect(buttons.elements()).toHaveLength(2);
+    await userEvent.click(buttons.last());
+    expect(clone.hidden).toBe(true);
+    expect(alert().hidden).toBe(false);
+  });
+
+  it('closes a nested alert without its parent', async () => {
+    await mount(
+      `<l-alert dismissible style="${NO_ANIM}"><l-alert id="inner" dismissible style="${NO_ANIM}">Note</l-alert></l-alert>`,
+    );
+    const inner = host.querySelector<Alert>('#inner')!;
+    await userEvent.click(inner.querySelector('button')!);
+    expect(inner.hidden).toBe(true);
+    expect(alert().hidden).toBe(false);
   });
 
   it('drops the close button when `dismissible` is removed', async () => {
@@ -126,28 +193,40 @@ describe('A user can dismiss a dismissible alert', () => {
   });
 });
 
-describe('Content reconciliation', () => {
-  it('re-homes content appended after mount into the content wrapper', async () => {
-    await mount(`<l-alert variant="info">Initial</l-alert>`);
-    const el = alert();
-    const added = document.createElement('p');
-    added.textContent = 'Added later';
-    el.append(added);
+describe('The content stays the page’s own', () => {
+  it('leaves the authored nodes where they are, and in the same order', async () => {
+    host = document.createElement('div');
+    const el = document.createElement('l-alert') as Alert;
+    el.dismissible = true;
+    const text = document.createTextNode('Read the ');
+    const link = document.createElement('a');
+    const end = document.createTextNode('.');
+    el.append(text, link, end);
+    host.append(el);
+    document.body.append(host);
     await settle();
-    const content = el.querySelector(':scope > .l-alert-content');
-    expect(content?.contains(added)).toBe(true);
-    expect(el.querySelector(':scope > p')).toBeNull();
+    expect([...el.childNodes].slice(0, 3)).toEqual([text, link, end]);
   });
 
-  it('keeps the body text inside the content wrapper, not the host row', async () => {
-    await mount(`<l-alert variant="warning" without-icon>Plain string body</l-alert>`);
+  it('lets a framework insert, replace and remove its own nodes', async () => {
+    await mount(`<l-alert variant="info" dismissible><p>Body</p></l-alert>`);
     const el = alert();
-    const content = el.querySelector(':scope > .l-alert-content')!;
-    // The bare text node must live inside the wrapper (the reason it exists).
-    expect(content.textContent?.trim()).toBe('Plain string body');
-    expect(
-      [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
-    ).toBe(false);
+    const body = el.querySelector('p')!;
+    const title = document.createElement('strong');
+    el.insertBefore(title, body);
+    await settle();
+    expect(title.nextSibling).toBe(body);
+    el.removeChild(body);
+    await settle();
+    expect(el.querySelector('p')).toBeNull();
+  });
+
+  it('puts the icon and the close button back when the text is rewritten', async () => {
+    await mount(`<l-alert variant="info" dismissible>Saving</l-alert>`);
+    alert().textContent = 'Saved';
+    await settle();
+    expect(icon()).not.toBeNull();
+    expect(page.getByRole('button', { name: 'Close' }).elements()).toHaveLength(1);
   });
 });
 
@@ -176,6 +255,15 @@ describe('Accessibility', () => {
       expect(btn.type).toBe('button');
     });
 
+    it('gives each variant an icon of its own (WCAG 1.4.1 / RGAA 3.1)', async () => {
+      const variants = ['info', 'success', 'warning', 'danger'];
+      await mount(variants.map((v) => `<l-alert variant="${v}">Note</l-alert>`).join(''));
+      const icons = [...host.querySelectorAll('.l-alert-icon')].map((el) =>
+        el.getAttribute('icon'),
+      );
+      expect(new Set(icons).size).toBe(variants.length);
+    });
+
     it('hides the decorative icon from assistive tech (WCAG 1.1.1 / RGAA 1.2)', async () => {
       await mount(`<l-alert variant="info">Info</l-alert>`);
       expect(icon()!.getAttribute('aria-hidden')).toBe('true');
@@ -189,7 +277,7 @@ describe('Accessibility', () => {
       await userEvent.tab();
       await userEvent.keyboard('{Enter}');
       await closed;
-      expect(host.querySelector('l-alert')).toBeNull();
+      expect(alert().hidden).toBe(true);
     });
   });
 });

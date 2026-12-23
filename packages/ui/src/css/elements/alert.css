@@ -6,9 +6,9 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    🅰🅻🅴🆁🆃
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-  - Flex row: [icon] [content] [close]. Authored children are moved into the
-    injected `.l-alert-content` wrapper (a text-node body cannot be placed by
-    CSS), which stacks them vertically.
+  - The authored children stay where they are and flow as normal text. The icon
+    and the close button are out of the flow, over room kept by the padding,
+    from the first paint (before the script adds them).
   - Variants tint the whole callout (text + icon + border) from a single
     `--_color`, over a soft background — mirrors the toast look.
   */
@@ -24,10 +24,16 @@
     --_bg: var(--l-color-bg-fill-neutral-subtle);
     --_border: var(--l-color-border);
 
-    display: flex;
-    align-items: flex-start;
-    gap: var(--gap);
+    --_icon-size: 1.25rem;
+    --_close-size: 28px;
+    /* The close button sits closer to the edges than the text. */
+    --_close-inset: calc(var(--padding) - 0.25rem);
+
+    display: block;
+    position: relative;
+    box-sizing: border-box;
     padding: var(--padding);
+    padding-inline-start: calc(var(--padding) + var(--_icon-size) + var(--gap));
     border: 1px solid var(--_border);
     border-radius: var(--border-radius);
     background: var(--_bg);
@@ -35,10 +41,26 @@
     font-family: var(--l-font-neo-grotesque);
     font-size: var(--l-text-sm);
     line-height: 1.5;
+    /* A long URL or identifier breaks instead of overflowing. */
+    overflow-wrap: anywhere;
 
     transition:
       opacity 150ms ease,
       translate 150ms ease;
+
+    &[without-icon] {
+      padding-inline-start: var(--padding);
+    }
+
+    &[dismissible] {
+      /* One line of text stays as tall as the button and its margins. */
+      min-height: calc(var(--_close-inset) * 2 + var(--_close-size) + 0.25rem + 2px);
+      padding-inline-end: calc(var(--_close-inset) + var(--_close-size) + var(--gap));
+    }
+
+    &[hidden]:not([hidden='until-found' i]) {
+      display: none;
+    }
 
     /*
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
@@ -63,8 +85,12 @@
       --_bg: var(--l-color-bg-fill-danger-soft);
     }
 
-    &[variant] {
+    &:is([variant='info'], [variant='success'], [variant='warning'], [variant='danger']) {
       --_border: color-mix(in oklab, var(--_color) 25%, transparent);
+
+      .l-alert-title {
+        color: var(--_color);
+      }
     }
 
     /*
@@ -74,48 +100,43 @@
     */
 
     > .l-alert-icon {
-      flex-shrink: 0;
-      margin-top: 0.0625rem;
-      font-size: 1.25rem;
+      position: absolute;
+      inset-block-start: calc(var(--padding) + 0.0625rem);
+      inset-inline-start: var(--padding);
+      font-size: var(--_icon-size);
       color: var(--_color);
     }
 
     /*
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-     🆄🅸: content (authored children, stacked)
+     🆄🅸: content (authored children)
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
     */
 
-    > .l-alert-content {
-      flex: 1 1 auto;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      /* Body copy stays in the readable primary text color; only the icon,
-         title, and border carry the semantic tint, so prose contrast holds
-         and links keep a distinct affordance. */
-      color: var(--l-color-text-primary);
+    /* Body copy stays in the readable primary text color; only the icon, title,
+       links and border carry the semantic tint, so prose contrast holds. */
+    > :where(:not(.l-alert-icon, .l-close)) {
+      margin: 0;
 
-      > * {
-        margin: 0;
+      ~ :where(p, ul, ol, div) {
+        margin-block-start: 0.25rem;
       }
+    }
 
-      /* Links keep an underline (and the semantic tint on variants) so they
-         remain distinguishable from the body text. */
-      :where(a) {
-        color: var(--_color);
-        text-decoration: underline;
-      }
+    /* Links keep an underline (and the semantic tint on variants) so they
+       remain distinguishable from the body text. A link styled as a button
+       keeps the colors of the button. */
+    :where(a:not(.l-button)) {
+      color: var(--_color);
+      text-decoration: underline;
     }
 
     .l-alert-title {
+      display: block;
+      margin-block-end: 0.25rem;
+      font-size: inherit;
       font-weight: var(--l-font-weight-medium);
       line-height: 1.4;
-    }
-
-    &[variant] .l-alert-title {
-      color: var(--_color);
     }
 
     /*
@@ -125,13 +146,14 @@
     */
 
     > .l-close {
-      --size: 28px;
+      --size: var(--_close-size);
       --icon-size: 14px;
       --icon-color: var(--_color);
       --ring-color: color-mix(in oklab, var(--_color) 40%, transparent);
 
-      flex-shrink: 0;
-      margin: -0.25rem -0.25rem 0 0;
+      position: absolute;
+      inset-block-start: var(--_close-inset);
+      inset-inline-end: var(--_close-inset);
     }
 
     /*

@@ -314,6 +314,10 @@ Public local variables are the component's API — the knobs consumers tweak. Ke
 - **Good**: `--width`, `--size`, `--color`, `--icon-size`, `--border-radius`
 - **Avoid**: `--background-color`, `--padding-inline`, `--font-size` (too implementation-specific — unless the property is genuinely the main thing consumers need to control)
 
+A property read inside a `calc()` takes a single length with its unit: `0` or
+`0.5rem 1rem` makes the whole declaration invalid. Say so in its `@cssproperty`
+(`--padding` in `alert.ts`).
+
 The test: if a name reads like a CSS property, it's probably too low-level. Prefer semantic names that describe _what_ the consumer is adjusting.
 
 ### Token descriptions
