@@ -4,12 +4,11 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 
-// What the checkbox and radio skins paint, measured with the real tokens and
-// stylesheets: the docs pages state these under "Built in". Component suites
-// load no CSS, so they cannot hold them.
+// What the checkbox skin paints, measured with the real tokens and stylesheet:
+// the docs page states these under "Built in". Component suites load no CSS, so
+// they cannot hold them. The radio has its own suite, `radio-style`.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/checkbox.css';
-import '../../src/css/elements/radio.css';
 
 let host: HTMLElement;
 
@@ -99,7 +98,6 @@ const WHITE: Rgba = [255, 255, 255, 1];
 const TOGGLES: Record<string, (attrs?: string) => string> = {
   '.l-checkbox': (attrs = '') =>
     `<input type="checkbox" class="l-checkbox" aria-label="Accept" ${attrs}>`,
-  '.l-radio': (attrs = '') => `<input type="radio" class="l-radio" aria-label="Free" ${attrs}>`,
 };
 
 for (const [name, markup] of Object.entries(TOGGLES)) {

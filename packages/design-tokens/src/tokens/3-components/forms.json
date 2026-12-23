@@ -20,7 +20,7 @@
       "activated-content-color": {
         "$type": "color",
         "$value": "{color.white}",
-        "$description": "Color of the switch thumb on the activated (on) track. Pairs with the stable accent. The checkbox checkmark and the radio dot do not read it: they are baked-white SVGs (background-image cannot take a color), so on a light accent swap them through the elements' `--checkmark` / `--dot` properties."
+        "$description": "Color of the mark on the accent fill of an activated control: the dot of a selected radio, the thumb of an on switch. Pairs with --l-form-control-activated-color: set it to a dark color with a light accent. The checkbox checkmark does not read it: it is a baked-white SVG, swapped through the element's `--checkmark` property."
       },
       "background-color": {
         "$type": "color",
