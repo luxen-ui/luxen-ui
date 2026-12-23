@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/alert/index.js';
+import { addCollection, setCustomIconLoader } from '../../src/html/elements/icon/index.js';
 import '../../src/html/translations/fr.js';
 import type { Alert } from '../../src/html/elements/alert/alert.js';
 import { userEvent } from './support/user-event.js';
@@ -11,6 +12,20 @@ import { waitForEvent } from './support/events.js';
 // accessible name, and the cancelable hide → hidden flow on dismiss.
 
 let host: HTMLElement;
+
+const PREFIX = 'luxen-alert-set';
+
+// Glyphs of our own, so that nothing is fetched from the Iconify servers.
+beforeAll(() => {
+  // Any other name of the set is missing.
+  setCustomIconLoader(() => null, PREFIX);
+  addCollection({
+    prefix: PREFIX,
+    icons: { bell: { body: '<path fill="currentColor" d="M4 4h16v16H4z"/>' } },
+    width: 24,
+    height: 24,
+  });
+});
 
 afterEach(() => {
   host?.remove();
@@ -37,6 +52,19 @@ async function settle() {
 const alert = () => host.querySelector<Alert>('l-alert')!;
 const icon = () => host.querySelector('l-alert > .l-alert-icon');
 
+/** The name of the icon the alert asks for. */
+const iconName = () => icon()?.getAttribute('name');
+
+/** The glyph on the page, or `null` when the icon draws nothing. */
+const glyph = () =>
+  icon()?.shadowRoot?.querySelector('iconify-icon')?.shadowRoot?.querySelector('svg') ?? null;
+
+/** Waits for the glyph: it is painted on a timer of its own. */
+const painted = () => vi.waitFor(() => expect(glyph()).not.toBeNull());
+
+/** Longer than that timer, and than an intersection observer's report. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
+
 // Transitions are disabled inline so the dismissal is synchronous.
 const NO_ANIM = 'transition-duration: 0s';
 
@@ -44,14 +72,14 @@ describe('The leading icon reflects the variant', () => {
   it('adds the variant default icon, hidden from assistive tech, after the content', async () => {
     await mount(`<l-alert variant="success">Saved</l-alert>`);
     expect(icon()).not.toBeNull();
-    expect(icon()!.getAttribute('icon')).toBe('lucide:circle-check');
+    expect(iconName()).toBe('lucide:circle-check');
     expect(icon()!.getAttribute('aria-hidden')).toBe('true');
     expect(alert().lastElementChild).toBe(icon());
   });
 
   it('lets `icon` override the variant default', async () => {
     await mount(`<l-alert variant="info" icon="lucide:bell">Ping</l-alert>`);
-    expect(icon()!.getAttribute('icon')).toBe('lucide:bell');
+    expect(iconName()).toBe('lucide:bell');
   });
 
   it('renders no icon when `without-icon` is set', async () => {
@@ -63,7 +91,51 @@ describe('The leading icon reflects the variant', () => {
     await mount(`<l-alert variant="info">Hi</l-alert>`);
     alert().variant = 'danger';
     await settle();
-    expect(icon()!.getAttribute('icon')).toBe('lucide:octagon-alert');
+    expect(iconName()).toBe('lucide:octagon-alert');
+  });
+});
+
+describe('The icon follows its name, and stays drawn', () => {
+  it('never runs the markup of a name that comes from user data', async () => {
+    const ran = vi.fn();
+    Object.assign(window, { luxenAlertProbe: ran });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await mount(`<l-alert>Ping</l-alert>`);
+    alert().icon = JSON.stringify({
+      body: '<image href="luxen-none:" onerror="window.luxenAlertProbe()"/>',
+      width: 24,
+      height: 24,
+    });
+    await pause();
+    warn.mockRestore();
+    Reflect.deleteProperty(window, 'luxenAlertProbe');
+
+    expect(ran).not.toHaveBeenCalled();
+    expect(glyph()).toBeNull();
+  });
+
+  it('keeps its glyph and its size out of view, so the alert prints whole', async () => {
+    await mount(
+      `<div style="height: 300vh"></div><l-alert icon="${PREFIX}:bell" style="font-size: 20px">Ping</l-alert>`,
+    );
+    await painted();
+    await pause();
+
+    const { top, height } = icon()!.getBoundingClientRect();
+    expect(top).toBeGreaterThan(window.innerHeight);
+    expect(height).toBe(20);
+    expect(glyph()).not.toBeNull();
+  });
+
+  it('leaves no trace of the old icon when the new name is unknown', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await mount(`<l-alert icon="${PREFIX}:bell">Ping</l-alert>`);
+    await painted();
+    alert().icon = `${PREFIX}:unknown`;
+    await pause();
+    warn.mockRestore();
+
+    expect(glyph()).toBeNull();
   });
 });
 
@@ -75,7 +147,7 @@ describe('An alert that is not one of the four variants is neutral', () => {
     ['an empty variant', '<l-alert variant="">Hi</l-alert>'],
   ])('shows the info icon with %s', async (_: string, html: string) => {
     await mount(html);
-    expect(icon()?.getAttribute('icon')).toBe('lucide:info');
+    expect(iconName()).toBe('lucide:info');
   });
 });
 
@@ -275,7 +347,7 @@ describe('Accessibility', () => {
       const variants = ['info', 'success', 'warning', 'danger'];
       await mount(variants.map((v) => `<l-alert variant="${v}">Note</l-alert>`).join(''));
       const icons = [...host.querySelectorAll('.l-alert-icon')].map((el) =>
-        el.getAttribute('icon'),
+        el.getAttribute('name'),
       );
       expect(new Set(icons).size).toBe(variants.length);
     });

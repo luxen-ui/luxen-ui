@@ -94,8 +94,9 @@ src/html/elements/
   (`alert.ts`).
 - **Safari empties `beforeinput`'s `data` once `maxlength` is reached**: to
   replace a character in a full field, select it on `keydown` (`otp-input.ts`).
-- **An icon in a template is `<l-icon>`, never a bare `<iconify-icon>`**: on its
-  own that one drops its glyph and its size off screen, so it does not print,
+- **An icon is `<l-icon>`, never a bare `<iconify-icon>`**, in a template
+  (`staticTag('icon')`) or created by script (`tagName('icon')`, `alert.ts`): on
+  its own that one drops its glyph and its size off screen, so it does not print,
   runs the markup of a name written as JSON, and keeps its old glyph when the
   new name is unknown. `icon.ts` handles the three.
 - Remove in `disconnectedCallback()` every listener added outside the element's
