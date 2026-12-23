@@ -2,9 +2,7 @@ import { defineA11yFixture } from '../../support/a11y-fixture.js';
 
 // l-toast is a live-region container (role="log", aria-live="polite"); items are
 // created imperatively via `.toast(options)`. Scan after a toast is shown so the
-// alert/status item is in the a11y tree. (No after-show await — with duration:0
-// the show event is gated on an animationend that never fires; settling is
-// enough for the item to be in the DOM.)
+// alert/status item is in the a11y tree.
 type ToastContainer = HTMLElement & {
   toast: (opts: Record<string, unknown>) => HTMLElement;
   updateComplete?: Promise<unknown>;

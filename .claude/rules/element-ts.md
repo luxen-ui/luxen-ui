@@ -103,6 +103,11 @@ change) goes through a live region. Reference: `data-table.ts`
   `disconnectedCallback()`.
 - **Localized text**: the message comes from the `LocalizeController`, never a
   hardcoded English string.
+- **Keep an empty region rendered**: `display: none`, or a closed popover, takes
+  it out of the accessibility tree. Clip it to 1px instead (`toast.css`).
+- **Outside an open modal `<dialog>`, a region is inert**, in the top layer too:
+  neither read nor clickable. It has to be inside the dialog
+  (`toast/modal.ts`).
 - **A container of messages** carries the role itself instead of an inner
   region: `l-toast` is `role="log"` with `aria-relevant="additions"`, and
   `l-form-field` gives its error `role="alert"`.

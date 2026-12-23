@@ -1,26 +1,35 @@
 <div class="flex gap-2 flex-wrap">
   <button
     class="l-button"
-    onclick="toast({ text: 'Closes in 3 seconds', duration: 3000 })"
+    onclick="
+      toast({
+        text: 'Export ready: 340 rows',
+        duration: 10000,
+      })
+    "
   >
-    3s
+    10 seconds
   </button>
   <button
     class="l-button"
-    onclick="toast({ text: 'Closes in 10 seconds', duration: 10000 })"
+    onclick="
+      toast({
+        text: 'Your trial ends on Friday',
+        duration: 0,
+      })
+    "
   >
-    10s
+    Until dismissed
   </button>
   <button
     class="l-button"
-    onclick="toast({ text: 'Stays until dismissed', duration: 0 })"
+    onclick="
+      toast({
+        text: 'Back online, syncing 12 changes',
+        timer: true,
+      })
+    "
   >
-    Persistent
-  </button>
-  <button
-    class="l-button"
-    onclick="toast({ text: 'With countdown bar', duration: 5000, timer: true })"
-  >
-    With timer
+    With a countdown bar
   </button>
 </div>
