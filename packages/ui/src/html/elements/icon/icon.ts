@@ -9,6 +9,7 @@ import {
 import type { PropertyValues } from 'lit';
 import { html, nothing, unsafeCSS } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { toggleState } from '../../shared/custom-states.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import hostStyles from '../../shared/styles/host.styles.js';
@@ -17,7 +18,7 @@ import rawStyles from './icon.css?inline';
 const styles = unsafeCSS(rawStyles);
 
 /**
- * How to ask each icon on the page that found no data to look again: a set
+ * How to ask each icon on the page that has no data yet to look again: a set
  * registered after it mounted may hold it.
  */
 const unresolved = new Set<() => void>();
@@ -67,6 +68,15 @@ export { setCustomIconLoader } from 'iconify-icon';
 const warnedNames = new Set<string>();
 
 /**
+ * `iconify-icon` parses a name holding a `{` as JSON icon data and writes its
+ * body as HTML, so a name taken from user data could run a script. Only strings
+ * pass: a binding may hand over an array, which turns into that JSON once it is
+ * written as an attribute.
+ */
+const isIconName = (name: unknown): name is string =>
+  typeof name === 'string' && !name.includes('{');
+
+/**
  * @summary Renders an icon from any Iconify icon set.
  *
  * Decorative by default. Set `label` for meaningful icons.
@@ -91,9 +101,41 @@ export class Icon extends LuxenElement {
   @state()
   private _missing = false;
 
+  /** Changes when `iconify-icon` has to be replaced, see `_retry`. */
+  @state()
+  private _attempt = 0;
+
+  /** No data for this name yet: a set registered later may hold it. */
+  private _waiting = false;
+
   private _internals = this.attachInternals();
 
-  private _retry = () => this._load(this.name);
+  private _setWaiting(waiting: boolean) {
+    this._waiting = waiting;
+    if (waiting && this.isConnected) unresolved.add(this._retry);
+    else unresolved.delete(this._retry);
+  }
+
+  /**
+   * Draws the icon if a set registered since holds it. `iconify-icon` looks at
+   * the storage once, then only listens to its request, which may hang for many
+   * seconds: a new one takes its place and reads the data at once.
+   */
+  private _retry = () => {
+    const { name } = this;
+    if (!isIconName(name) || !getIcon(name)) return;
+    this._setWaiting(false);
+    this._missing = false;
+    this._attempt++;
+    // The new `iconify-icon` paints on a timer it sets when created. This one
+    // comes right after, so the room is held until the glyph is there.
+    toggleState(this._internals, 'loading', true);
+    void this.updateComplete.then(() => setTimeout(() => this._endLoading(name)));
+  };
+
+  private _endLoading(name: string) {
+    if (this.name === name) toggleState(this._internals, 'loading', false);
+  }
 
   /**
    * Holds the glyph's room while its data loads (`:state(loading)` in
@@ -110,17 +152,14 @@ export class Icon extends LuxenElement {
    * to the same request, and the promise resolves on a microtask after it.
    */
   private _load(name: string) {
-    // `iconify-icon` parses a name holding a `{` as JSON icon data and writes
-    // its body as HTML, so a name taken from user data could run a script.
-    const refused = !!name && name.includes('{');
     // Icon data when it is in storage, `null` when Iconify already knows the
     // name is missing, `undefined` when it has not been asked yet. Only the
     // last one is worth room: a known-missing icon would hold it for a tick
     // and collapse.
-    const data = name && !refused ? getIcon(name) : null;
+    const data = name && isIconName(name) ? getIcon(name) : null;
     toggleState(this._internals, 'loading', data === undefined);
     this._missing = false;
-    unresolved.delete(this._retry);
+    this._setWaiting(!!name && !data);
     if (!name || data) return;
     if (data === null) {
       this._giveUp(name);
@@ -128,17 +167,17 @@ export class Icon extends LuxenElement {
     }
 
     loadIcon(name)
-      .catch(() => this._giveUp(name))
-      .finally(() => {
-        if (this.name === name) toggleState(this._internals, 'loading', false);
-      });
+      .then(
+        () => {
+          if (this.name === name) this._setWaiting(false);
+        },
+        () => this._giveUp(name),
+      )
+      .finally(() => this._endLoading(name));
   }
 
   private _giveUp(name: string) {
-    if (this.name === name) {
-      this._missing = true;
-      if (this.isConnected) unresolved.add(this._retry);
-    }
+    if (this.name === name) this._missing = true;
     if (warnedNames.has(name)) return;
     warnedNames.add(name);
     // eslint-disable-next-line no-console
@@ -152,8 +191,10 @@ export class Icon extends LuxenElement {
 
   override connectedCallback() {
     super.connectedCallback();
+    if (!this._waiting) return;
+    unresolved.add(this._retry);
     // A set registered while the icon was out of the page may hold it.
-    if (this._missing) this._retry();
+    this._retry();
   }
 
   override disconnectedCallback() {
@@ -178,7 +219,7 @@ export class Icon extends LuxenElement {
     }
   }
 
-  override render() {
+  override render(): unknown {
     // `iconify-icon` keeps its last glyph when its new name is empty or unknown:
     // take it out, or the icon would show something its name no longer says.
     if (!this.name || this._missing) return nothing;
@@ -186,12 +227,15 @@ export class Icon extends LuxenElement {
     // `noobserver`: by default `iconify-icon` drops its glyph while it is off
     // screen. Its box falls to 0px, so the page grows as it scrolls, and only
     // the icons on screen are printed.
-    return html`
-      <iconify-icon
-        icon=${this.name}
-        noobserver
-        aria-hidden="true"
-      ></iconify-icon>
-    `;
+    return keyed(
+      this._attempt,
+      html`
+        <iconify-icon
+          icon=${this.name}
+          noobserver
+          aria-hidden="true"
+        ></iconify-icon>
+      `,
+    );
   }
 }

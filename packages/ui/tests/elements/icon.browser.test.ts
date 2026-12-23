@@ -116,21 +116,45 @@ describe('An icon whose name changes', () => {
 });
 
 describe('A name that comes from user data', () => {
-  it('never runs the markup it holds', async () => {
-    const ran = vi.fn();
-    Object.assign(window, { luxenIconProbe: ran });
-    const body = '<image href="luxen-none:" onerror="window.luxenIconProbe()"/>';
-    let el!: Icon;
-    const warnings = await warningsOf(async () => {
-      el = await mount('<l-icon></l-icon>');
-      el.name = JSON.stringify({ body, width: 24, height: 24 });
-      await pause();
-    });
-    Reflect.deleteProperty(window, 'luxenIconProbe');
+  const markup = JSON.stringify({
+    body: '<image href="luxen-none:" onerror="window.luxenIconProbe()"/>',
+    width: 24,
+    height: 24,
+  });
 
-    expect(ran).not.toHaveBeenCalled();
+  // A framework binding passes a field of a JSON document as it is, whatever its type.
+  for (const [title, name] of [
+    ['a string', markup],
+    ['an array', [markup]],
+  ] as const) {
+    it(`never runs the markup it holds, as ${title}`, async () => {
+      const ran = vi.fn();
+      Object.assign(window, { luxenIconProbe: ran });
+      let el!: Icon;
+      const warnings = await warningsOf(async () => {
+        el = await mount('<l-icon></l-icon>');
+        el.name = name as string;
+        await pause();
+      });
+      Reflect.deleteProperty(window, 'luxenIconProbe');
+
+      expect(ran).not.toHaveBeenCalled();
+      expect(glyphOf(el)).toBeNull();
+      expect(warnings).toHaveLength(1);
+    });
+  }
+
+  it('draws nothing for a number, and still takes the next name', async () => {
+    const el = await mount('<l-icon></l-icon>');
+    await warningsOf(async () => {
+      el.name = 42 as unknown as string;
+      await el.updateComplete;
+    });
     expect(glyphOf(el)).toBeNull();
-    expect(warnings).toHaveLength(1);
+
+    el.name = `${PREFIX}:check`;
+    await settle(el);
+    await paintedSvg(el);
   });
 });
 

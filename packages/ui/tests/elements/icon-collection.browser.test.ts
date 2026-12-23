@@ -94,4 +94,35 @@ describe('A consumer registers icons after the page has drawn', () => {
     await icon.updateComplete;
     await paintedSvg(icon);
   });
+
+  // Behind a firewall, a request hangs for many seconds before it fails.
+  describe('while the request for them hangs', () => {
+    async function mountLoading(prefix: string): Promise<Icon> {
+      setCustomIconLoader(() => new Promise<null>(() => {}), prefix);
+      const icon = await mount(`${prefix}:dot`);
+      // `iconify-icon` asks for its data on a queued check.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(icon.matches(':state(loading)')).toBe(true);
+      return icon;
+    }
+
+    it('draws the icon without waiting for the answer, and keeps its room', async () => {
+      const icon = await mountLoading('luxen-hung-set');
+      addCollection({ prefix: 'luxen-hung-set', icons: { dot: DOT } });
+      await icon.updateComplete;
+      expect(icon.getBoundingClientRect().width).toBeGreaterThan(0);
+
+      await paintedSvg(icon);
+      await vi.waitFor(() => expect(icon.matches(':state(loading)')).toBe(false));
+      expect(icon.renderRoot.querySelectorAll('iconify-icon')).toHaveLength(1);
+    });
+
+    it('draws an icon that was out of the page meanwhile, once it is back', async () => {
+      const icon = await mountLoading('luxen-hung-away');
+      icon.remove();
+      addCollection({ prefix: 'luxen-hung-away', icons: { dot: DOT } });
+      host.append(icon);
+      await paintedSvg(icon);
+    });
+  });
 });
