@@ -1,7 +1,7 @@
 <div class="flex flex-wrap items-end gap-6">
   <figure class="flex flex-col items-center gap-2">
     <l-qr-code
-      value="https://example.com/pricing?plan=team"
+      value="https://example.com/pricing?plan=team&amp;billing=yearly&amp;seats=25&amp;ref=desk"
       label="Acme pricing QR code, low error correction"
       error-correction="L"
     ></l-qr-code>
@@ -9,7 +9,23 @@
   </figure>
   <figure class="flex flex-col items-center gap-2">
     <l-qr-code
-      value="https://example.com/pricing?plan=team"
+      value="https://example.com/pricing?plan=team&amp;billing=yearly&amp;seats=25&amp;ref=desk"
+      label="Acme pricing QR code, medium error correction"
+      error-correction="M"
+    ></l-qr-code>
+    <figcaption class="text-sm">M</figcaption>
+  </figure>
+  <figure class="flex flex-col items-center gap-2">
+    <l-qr-code
+      value="https://example.com/pricing?plan=team&amp;billing=yearly&amp;seats=25&amp;ref=desk"
+      label="Acme pricing QR code, quartile error correction"
+      error-correction="Q"
+    ></l-qr-code>
+    <figcaption class="text-sm">Q</figcaption>
+  </figure>
+  <figure class="flex flex-col items-center gap-2">
+    <l-qr-code
+      value="https://example.com/pricing?plan=team&amp;billing=yearly&amp;seats=25&amp;ref=desk"
       label="Acme pricing QR code, high error correction"
       error-correction="H"
     ></l-qr-code>

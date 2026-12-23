@@ -69,6 +69,12 @@ src/html/elements/
 - **A scroll parent must have something to scroll**: `overflow-x: hidden` alone
   computes to `overflow-y: auto`. Check `scrollHeight > clientHeight` too
   (`tab-nav.ts`, `scrollParent`).
+- **The host's `style` attribute belongs to the page**: a string binding rewrites
+  it whole and wipes a private custom property set with `this.style`. Set it on
+  an inner node (`qr-code.ts`, `--_modules` on the `<svg>`).
+- **A string property can hold `null` or `undefined`**: removing its attribute
+  writes the first, a framework binding the second. Guard it before calling a
+  method on it (`qr-code.ts`, `errorCorrection`).
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - **Never move the consumer's `<input>`** into a wrapper: moving it drops the
