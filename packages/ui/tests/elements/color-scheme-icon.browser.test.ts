@@ -228,6 +228,15 @@ describe('Accessibility', () => {
         expect(await page.getByRole('img', { name: 'Dark theme' }).elements()).toHaveLength(1);
       });
     }
+
+    for (const attribute of ['aria-label', 'aria-labelledby']) {
+      it(`stays decorative when \`${attribute}\` is empty (WCAG 1.1.1 / RGAA 1.2)`, async () => {
+        await mount(`<l-color-scheme-icon ${attribute}=" "></l-color-scheme-icon>`);
+
+        expect(icon().getAttribute('aria-hidden')).toBe('true');
+        expect(icon().hasAttribute('role')).toBe(false);
+      });
+    }
   });
 
   // A picture takes no keyboard input: there is no APG pattern to follow, so no

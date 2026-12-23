@@ -20,8 +20,9 @@
  *    an explicit override exists, the override survives: the user asked for it,
  *    and nothing they did says otherwise.
  *
- * SSR-safe: nothing here touches `window`, `document` or `localStorage` at
- * module scope, and listeners are attached lazily on the first subscription.
+ * SSR-safe: at module scope, only `apply: 'root'` baked in at build time touches
+ * the page, and only where there is a document. Listeners are attached lazily on
+ * the first subscription.
  */
 
 export type ColorScheme = 'light' | 'dark';
@@ -86,6 +87,11 @@ class ColorSchemeStore {
   #last: ColorScheme | null = null;
   #lastOverridden = false;
 
+  /** A page configured at build time calls nothing: its stored choice is applied here. */
+  constructor() {
+    this.#applyToRoot();
+  }
+
   #onOsChange = () => this.#notify();
 
   #onStorageChange = (event: StorageEvent) => {
@@ -94,6 +100,7 @@ class ColorSchemeStore {
     // Another tab is the authority now: drop this page's session copy so a
     // release made over there is not undone by a stale local value.
     if (_storageKey) this.#session = null;
+    this.#applyToRoot();
     this.#notify();
   };
 
