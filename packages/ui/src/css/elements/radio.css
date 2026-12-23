@@ -68,7 +68,11 @@
         display: block;
         block-size: 100%;
         background-color: var(--l-form-control-activated-content-color);
-        mask: var(--dot) center / 100% no-repeat;
+        /* The transparent layer keeps `--dot: none` a radio without a dot:
+           `mask: none` alone would show the whole box. */
+        mask:
+          var(--dot) center / 100% no-repeat,
+          linear-gradient(transparent, transparent);
       }
     }
 
@@ -79,12 +83,18 @@
 
     /* Invalid: only after interaction (`:user-invalid`), or forced via
        `aria-invalid`, on the radio or on the `<fieldset>` of its group (set by
-       `l-form-field` / server-side validation). Never on a disabled radio, which
-       the user cannot fix. Overriding `--accent` makes a checked invalid radio
-       fill with the error color too (not just the border). */
-    &:is(:user-invalid, [aria-invalid='true'], :where(fieldset[aria-invalid='true'] *)):where(
-        :not(:disabled)
-      ) {
+       `l-form-field` / server-side validation), but not of a valid group nested
+       in that one. Never on a disabled radio, which the user cannot fix.
+       Overriding `--accent` makes a checked invalid radio fill with the error
+       color too (not just the border). */
+    &:is(
+        :user-invalid,
+        [aria-invalid='true'],
+        :where(
+          fieldset[aria-invalid='true']
+            :not(fieldset[aria-invalid='true'] fieldset:not([aria-invalid='true']) *)
+        )
+      ):where(:not(:disabled)) {
       --accent: var(--l-form-control-border-color-invalid);
       border-color: var(--l-form-control-border-color-invalid);
     }

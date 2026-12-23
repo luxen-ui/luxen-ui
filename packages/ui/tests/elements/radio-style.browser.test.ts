@@ -120,6 +120,13 @@ describe('A selected radio stands out', () => {
     expect(dot(el).backgroundColor).toBe('rgb(1, 2, 3)');
   });
 
+  it('draws no dot, and no white square, with `--dot: none`', () => {
+    const el = mount(radio('checked'));
+    el.style.setProperty('--dot', 'none');
+    // `mask: none` alone would show the whole box: a transparent layer hides it.
+    expect(dot(el).maskImage).toMatch(/^none, linear-gradient/);
+  });
+
   it('does not move its label', () => {
     mount(
       ['', 'checked'].map((attrs) => `<div>${radio(attrs)}<span>Free</span></div>`).join('') +
@@ -175,6 +182,22 @@ describe('An invalid group', () => {
   it('leaves them alone once it is valid again', () => {
     const el = mount(group('aria-invalid="false"', ''));
     expect(border(el)).toBe(resolve('--l-form-control-border-color'));
+  });
+
+  it('leaves the radios of a valid group nested in it alone', () => {
+    mount(group('aria-invalid="true"', ''));
+    const outer = host.querySelector('fieldset')!;
+    outer.insertAdjacentHTML('beforeend', group('', '').replace('name="plan"', 'name="slot"'));
+    const [own, nested] = host.querySelectorAll('input');
+    expect(border(own)).toBe(resolve('--l-form-control-border-color-invalid'));
+    expect(border(nested)).toBe(resolve('--l-form-control-border-color'));
+  });
+
+  it('turns red inside a valid group', () => {
+    mount(`<fieldset>${group('aria-invalid="true"', '')}</fieldset>`);
+    expect(border(host.querySelector('input')!)).toBe(
+      resolve('--l-form-control-border-color-invalid'),
+    );
   });
 
   it('shows no error on a disabled radio, whichever of the two carries it', () => {
