@@ -41,6 +41,7 @@ To update:
 | `story-change` to know which story the viewer opens on | `story-open` on `l-stories`: it now fires after `show` |
 | `l-stories-viewer::part(frame) { aspect-ratio: 1; }`   | `l-stories-viewer { --aspect-ratio: 1; }`              |
 | gray ring you do not want                              | `--ring-color-seen: var(--ring-color)`                 |
+| `--radius` on `l-stories`                              | `--border-radius`                                      |
 | `storyProgress` in a translation of your own           | remove it                                              |
 
 In a translation of your own, five terms are new and optional: `storyPosition`, `chapterPosition`, `openStory`, `storySeen` and `videoError`.

@@ -45,7 +45,7 @@ The story renders the clickable thumbnail; the [viewer](/elements/stories-viewer
 
 ### CSS custom properties
 
-The thumbnail layout tokens (`--size`, `--radius`, `--ring-color`, `--ring-color-seen`, `--ring-width`, `--ring-offset`, `--ring-offset-color`, `--label-color`) are declared on `<l-stories>` and cascade to every story. See [Stories › CSS custom properties](/elements/stories#css-custom-properties).
+The thumbnail layout tokens (`--size`, `--border-radius`, `--ring-color`, `--ring-color-seen`, `--ring-width`, `--ring-offset`, `--ring-offset-color`, `--label-color`) are declared on `<l-stories>` and cascade to every story. See [Stories › CSS custom properties](/elements/stories#css-custom-properties).
 
 The pulse animation has its own knobs:
 

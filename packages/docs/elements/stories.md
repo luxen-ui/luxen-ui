@@ -235,7 +235,7 @@ These tokens are set on `<l-stories>` and cascade to every `<l-story>` child.
 
 <CssPropertiesFigure :parts="[
   { property: '--ring-color-seen', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'top', dy: -14 },
-  { property: '--radius', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'top-start', x: 0.146, y: 0.146 },
+  { property: '--border-radius', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'top-start', x: 0.146, y: 0.146 },
   { property: '--size', target: 'l-story:first-child .l-story-thumb', side: 'start', at: 'start' },
   { property: '--gap', target: 'l-story:first-child', side: 'start', at: 'bottom-end', dy: 16 },
   { property: '--ring-width', target: 'l-story:last-child .l-story-thumb', side: 'end', at: 'top-end', x: 0.854, y: 0.146 },

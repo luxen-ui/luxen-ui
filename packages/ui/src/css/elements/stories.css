@@ -12,7 +12,7 @@
     /* Per-appearance defaults — each appearance overrides these below. */
     --size: 80px;
     --aspect-ratio: 1;
-    --radius: var(--l-radius-full);
+    --border-radius: var(--l-radius-full);
     --gap: 1rem;
 
     --ring-color: var(--l-color-bg-fill-brand);
@@ -51,7 +51,7 @@
     /* Squared appearance — no ring, no offset, image edge-to-edge. */
     &[appearance='squared'] {
       --size: 100px;
-      --radius: 0.75rem;
+      --border-radius: 0.75rem;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
@@ -61,7 +61,7 @@
     &[appearance='portrait'] {
       --size: 160px;
       --aspect-ratio: 9 / 16;
-      --radius: 1rem;
+      --border-radius: 1rem;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
@@ -71,7 +71,7 @@
     &[appearance='landscape'] {
       --size: 200px;
       --aspect-ratio: 16 / 9;
-      --radius: 0.75rem;
+      --border-radius: 0.75rem;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;

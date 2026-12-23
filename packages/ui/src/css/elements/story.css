@@ -36,7 +36,7 @@
       /* Inherit row tokens; these can also be set directly per-story. */
       --size: inherit;
       --aspect-ratio: inherit;
-      --radius: inherit;
+      --border-radius: inherit;
     }
 
     /* Slot-marked children of l-story are data (cta, header) carried by the story for the viewer to pick up. They must not render in the row. */
@@ -67,7 +67,7 @@
       display: block;
       width: 100%;
       aspect-ratio: var(--aspect-ratio);
-      border-radius: var(--radius);
+      border-radius: var(--border-radius);
       /* Multi-layer background composition (no pseudo-element):
          - border-box layer: ring color (solid, linear-gradient, conic-gradient, image…)
          - padding-box layer: gap color (a `linear-gradient` wrapper on the offset color so it's a valid background-image and works in non-final layers)
@@ -162,7 +162,7 @@
       left: 0;
       width: 100%;
       aspect-ratio: var(--aspect-ratio);
-      border-radius: var(--radius);
+      border-radius: var(--border-radius);
       background: var(--pulse-color);
       pointer-events: none;
       animation: l-story-pulse-halo var(--pulse-duration) cubic-bezier(0.4, 0, 0.6, 1) 3 both;
