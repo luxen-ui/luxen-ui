@@ -241,6 +241,16 @@ describe('An l-qr-code never draws modules too small to scan', () => {
     expect(widthOf(el)).toBeCloseTo(modulesOf(el) * MODULE_FLOOR, 1);
   });
 
+  it('keeps its minimum when the page rewrites its style attribute', async () => {
+    const el = await mount(
+      `<l-qr-code value="https://example.com" style="--size: 2rem"></l-qr-code>`,
+    );
+
+    el.setAttribute('style', '--size: 1rem');
+
+    expect(widthOf(el)).toBeCloseTo(modulesOf(el) * MODULE_FLOOR, 1);
+  });
+
   it('overflows a container too narrow for a dense code, rather than shrink', async () => {
     const el = await mount(`<l-qr-code></l-qr-code>`, 'width: 100px');
     el.value = DENSE;

@@ -17,6 +17,14 @@ export const LOGO_SIZE_DEFAULT = 0.2;
  */
 const LOGO_ZONE_MAX = 0.35;
 
+/**
+ * Modules kept between the cleared square and each edge of the symbol: a finder
+ * pattern (7) and its light separator (1). On the smallest symbol, 21 modules,
+ * a wider square would erase the format information along the finder patterns
+ * and more data than error correction `H` recovers.
+ */
+const LOGO_ZONE_CLEARANCE = 8;
+
 /** Narrowest band of light between a logo and the modules around it, in modules. */
 const LOGO_MARGIN = 0.5;
 
@@ -45,7 +53,8 @@ const toParity = (size: number, count: number) => size + ((count - size) % 2);
  * The logo is `fraction` of the symbol. The square is the logo plus at least
  * half a module on each side, rounded up to whole modules with the parity of
  * `count`, so it sits on the module grid with equal margins. It never exceeds
- * `LOGO_ZONE_MAX` of the symbol: on a small code the logo shrinks instead.
+ * `LOGO_ZONE_MAX` of the symbol, nor comes level with the finder patterns: on a
+ * small code the logo shrinks instead.
  *
  * @param count - Modules per side of the symbol, quiet zone excluded.
  * @param fraction - Logo width as a fraction of the symbol; clamped to
@@ -59,7 +68,7 @@ export function logoZone(count: number, fraction: number): LogoLayout {
   let logo = count * clamped;
   let size = toParity(Math.ceil(logo + LOGO_MARGIN * 2), count);
   // Rounded down to the parity: the largest square the cap allows.
-  const cap = Math.floor(count * LOGO_ZONE_MAX);
+  const cap = Math.min(Math.floor(count * LOGO_ZONE_MAX), count - LOGO_ZONE_CLEARANCE * 2);
   const largest = cap - ((count - cap) % 2);
   if (size > largest) {
     size = largest;

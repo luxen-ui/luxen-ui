@@ -31,7 +31,7 @@ The code drawn here is version 2: 25 modules per side. QR codes come in 40 sizes
 
 ### Value and label
 
-- `value`: the text to encode.
+- `value`: the text to encode, up to about 2,300 characters, or 1,200 with a logo. An accented letter counts as two, an emoji as four or more.
 - `label`: the accessible name. Say it is a QR code and where it leads.
 
 Show the same destination next to the code.
@@ -99,7 +99,7 @@ Set `--size` (default `10rem`). A longer `value` or a logo needs more modules, s
 Slot an `<img alt="">` or an `<l-icon>`.
 
 - The modules behind the logo are cleared, and error correction rises to `H`.
-- `logo-size` sets the logo’s width, from `0.1` to `0.25` of the code (default `0.2`).
+- `logo-size` sets the logo’s width, from `0.1` to `0.25` of the code without its [quiet zone](#anatomy) (default `0.2`). On a very short `value`, the logo is drawn smaller to keep the code readable.
 
 Scan the result before shipping it.
 
@@ -112,7 +112,7 @@ Scan the result before shipping it.
 
 ### Error correction
 
-`error-correction` sets how much of the code can be dirty, torn or covered and still scan ([DENSO WAVE](https://www.qrcode.com/en/about/error_correction.html)):
+`error-correction` sets how much of the code, at least, can be dirty, torn or covered and still scan ([DENSO WAVE](https://www.qrcode.com/en/about/error_correction.html)):
 
 | Level         | Can lose | Use for                                |
 | ------------- | -------- | -------------------------------------- |
@@ -121,7 +121,7 @@ Scan the result before shipping it.
 | `Q`           | 25%      | Print that may get worn                |
 | `H`           | 30%      | Heavier wear; a logo forces it         |
 
-A higher level adds modules, so the code gets denser.
+A higher level can add modules, so the code gets denser. The element raises the level by itself when that adds none.
 
 <ComponentWrapper :html="qrCodeErrorCorrection" />
 
@@ -134,7 +134,7 @@ A higher level adds modules, so the code gets denser.
 
 ### Wi-Fi credentials
 
-The network and password are written beside the code, so it needs no `label`.
+The `value` is `WIFI:T:WPA;S:<network>;P:<password>;;`, with a `\` before each `\`, `;`, `,`, `:` or `"` of the network name and password ([format](https://github.com/zxing/zxing/wiki/Barcode-Contents#wi-fi-network-config-android-ios-11)). Both are written beside the code, so it needs no `label`.
 
 <ComponentWrapper :html="qrCodeWifi" />
 
@@ -161,11 +161,12 @@ A printed code that opens an incident form, in brand colors: `--color`, `--corne
 A QR code only works with a second device and a camera, so it is never the only way to its content.
 
 <AccessibilityTable :data="[
-  { Check: 'Code named from `label`', Description: 'With `label`, the code is a `role=&quot;img&quot;` whose `aria-label` is the label; the encoded value is never read out', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
+  { Check: 'Code named from `label`', Description: 'With `label`, the code is a `role=&quot;img&quot;` whose `aria-label` is the label; the encoded value is never read out', Note: 'An `aria-label` or `aria-labelledby` on the element replaces it', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
   { Check: 'Unlabelled code hidden', Description: 'Without `label`, the drawing is `aria-hidden=&quot;true&quot;`: the code is skipped, not announced as an unnamed image', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
+  { Check: 'Missing code not announced', Description: 'With no `value`, or one too long to encode, the element has no role and no name, even with a `label`', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content)' },
   { Check: 'Decorative logo hidden', Description: 'The logo slot sits in an `aria-hidden=&quot;true&quot;` wrapper, so `label` stays the only name', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
   { Check: 'Code stays dark on light in dark mode', Description: 'The default colors are single values, not light and dark pairs', Note: 'Many scanners can’t read a light code on a dark background', Details: 'polarity' },
-  { Check: 'Black on white when more contrast is asked', Description: '`@media (prefers-contrast: more)` overrides `--color` and `--background-color`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Black on white when more contrast is asked', Description: '`@media (prefers-contrast: more)` overrides `--color`, `--corner-color` and `--background-color`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Code colors kept in forced-colors mode', Description: '`forced-color-adjust: none` stops a light-on-dark system palette from inverting the code' },
 ]" :rules="[
   { Check: 'Show the destination next to the code', Description: 'Add a visible link to the same URL, or the encoded text itself', Note: 'The code can’t be followed on the device that shows it, nor by someone who can’t aim a camera', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)', Code: 'link' },

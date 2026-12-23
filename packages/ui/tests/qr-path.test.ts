@@ -88,6 +88,13 @@ describe('logoZone sizes a logo and the square cleared around it', () => {
     expect(logoZone(25, 0.25)).toEqual({ start: 9, size: 7, logo: 6 });
   });
 
+  it('keeps the square of the smallest code clear of its finder patterns', () => {
+    // 35% of 21 would allow 7 modules, level with the finder patterns and the
+    // format information along them.
+    expect(logoZone(21, 0.2)).toEqual({ start: 8, size: 5, logo: 4 });
+    expect(logoZone(21, 0.25)).toEqual({ start: 8, size: 5, logo: 4 });
+  });
+
   it('keeps the logo between 10% and 25% of the code', () => {
     expect(logoZone(57, 0.9)).toEqual(logoZone(57, 0.25));
     expect(logoZone(57, 0)).toEqual(logoZone(57, 0.1));
