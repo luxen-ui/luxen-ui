@@ -20,6 +20,11 @@
 export const ACCESSIBILITY_TABLE =
   /<AccessibilityTable\s+:data="(\[[\s\S]*?\])"\s*(?::rules="(\[[\s\S]*?\])"\s*)?(?::references="\[[\s\S]*?\]"\s*)?(?:\/>|>([\s\S]*?)<\/AccessibilityTable>)/g;
 
+// The panel naming the APG patterns an element follows, before its table:
+//   <ApgPattern :data="[{ Pattern: '[Tooltip](url)', Description: '…', Difference: '…' }]" />
+// Group: 1 `:data`, to read with `evaluateArray`.
+export const APG_PATTERN = /<ApgPattern\s+:data="(\[[\s\S]*?\])"\s*\/>/g;
+
 // A fenced block is consumed whole, so a `</template>` inside a snippet (a
 // declarative shadow root, a Vue example) does not end the slot.
 const SLOT = /<template #([\w-]+)>((?:```[\s\S]*?```|[\s\S])*?)<\/template>/g;

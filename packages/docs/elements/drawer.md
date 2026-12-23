@@ -107,6 +107,10 @@ A form in the body, submitted and reset from the footer: `form` links each butto
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)', Description: 'A native modal `<dialog>`: focus moves in on open, `Escape` closes it, and focus returns to the trigger', Difference: 'From the last control, `Tab` can go on to the browser’s own controls instead of looping back to the first' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Dialog role and name exposed', Description: 'A native modal `<dialog>`, named from `title`: an `<h2>` in the header, or an `aria-label` with `without-header`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'role' },
   { Check: 'Focus moves into the drawer on open', Description: 'To the `[autofocus]` element, else to the first focusable one, the same in every browser', Note: 'The panel itself takes focus when it holds no control, and on a short viewport where it scrolls as a whole, so reading starts at the top', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },

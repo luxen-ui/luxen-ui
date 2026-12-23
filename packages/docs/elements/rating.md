@@ -170,7 +170,11 @@ With `required`, the form is not sent until a star is picked. In an [`<l-form-fi
 
 ### Criteria
 
-In edit mode the stars are a native radio group, as in the APG [rating radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/examples/radio-rating/). A read-only rating is an image.
+<ApgPattern :data="[
+  { Pattern: '[Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)', Description: 'In edit mode, the stars are a native radio group, as in the [APG rating radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/examples/radio-rating/)' },
+]" />
+
+A read-only rating is an image.
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Read-only score exposed', Description: 'The stars are one image named “3.5 out of 5 stars”, after the text of `label` or of the associated `<label>`', Note: 'The sentence follows the page’s language', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },

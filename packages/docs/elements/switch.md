@@ -135,6 +135,10 @@ In a `dir="rtl"` context the thumb rests at the inline-start (right) and slides 
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Switch](https://www.w3.org/WAI/ARIA/apg/patterns/switch/)', Description: 'A native checkbox with `role=&quot;switch&quot;`, turned on or off with Space' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline, 2px off the track, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: 'State not conveyed by color alone', Description: 'The thumb rests on one side when off and on the other when on, mirrored in a right-to-left page', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },

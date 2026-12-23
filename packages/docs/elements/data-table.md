@@ -340,6 +340,11 @@ Every cell is a slot filled with Luxen elements: an `l-avatar` and two lines for
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Table](https://www.w3.org/WAI/ARIA/apg/patterns/table/)', Description: 'A native `<table>` with sort buttons in its headers and `aria-sort` on the sorted one, as in the [APG sortable table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)' },
+  { Pattern: '[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)', Description: 'A `select` filter is a button that opens a menu of values' },
+]" />
+
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Table roles exposed', Description: 'A native `<table>`: `<th scope=&quot;col&quot;>` heads each column, and the `meta.rowHeader` column gives each row its `<th scope=&quot;row&quot;>`. A header over several columns is a `<th scope=&quot;colgroup&quot;>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 5.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.6), [RGAA 5.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.7)' },
   { Category: 'Roles and names', Check: 'Sort state exposed', Description: 'Sortable headers hold a native `<button>`; `aria-sort` marks the sorted `<th>` only', Note: 'As in the [APG sortable table example](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

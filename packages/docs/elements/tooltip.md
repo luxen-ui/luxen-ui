@@ -146,7 +146,9 @@ Give the whole text of a link that is cut short.
 
 ### Criteria
 
-Follows the [APG tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/).
+<ApgPattern :data="[
+  { Pattern: '[Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/)', Description: 'Focus stays on the trigger, which the tooltip describes, and `Escape` hides it' },
+]" />
 
 <AccessibilityTable :data="[
   { Check: 'Tooltip role exposed', Description: 'The bubble has `role=&quot;tooltip&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

@@ -344,9 +344,14 @@ The error shows once the field is left empty or the form is submitted, and goes 
 
 ## Accessibility
 
-The native tier is a `<select>`: the browser provides its role, its states and its keyboard. The **Built in** rows below describe the `<l-select>` custom element, which takes its roles from the APG [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/). One difference: focus moves into the open list, which then works like the APG [listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), or into the search box with `searchable`.
-
 ### Criteria
+
+<ApgPattern :data="[
+  { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: '`<l-select>` takes its roles from the [APG select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)', Difference: 'Focus moves into the open list, or into the search box with `searchable`' },
+  { Pattern: '[Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)', Description: 'The open list of `<l-select>`' },
+]" />
+
+The native tier is a `<select>`: the browser provides its role, its states and its keyboard. The **Built in** rows below describe the `<l-select>` custom element.
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Combobox and listbox roles exposed', Description: 'The trigger has `role=&quot;combobox&quot;`; each option has `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`, which carries `aria-multiselectable` with `multiple`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },

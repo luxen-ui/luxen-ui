@@ -116,7 +116,9 @@ Put the group in an [`<l-form-field>`](./form-field.md#radio-group) with a `.l-e
 
 ### Criteria
 
-The keys below are the ones the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction) lists. The browser provides them: the stylesheet only has to leave the inputs focusable.
+<ApgPattern :data="[
+  { Pattern: '[Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)', Description: 'The inputs stay native and focusable, and the browser provides the keys of the group' },
+]" />
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'In the button appearance the 2px outline is drawn on the label of the focused input, and raised above the joined borders of its neighbors', Note: 'The input there is transparent, and still the element that takes focus', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
