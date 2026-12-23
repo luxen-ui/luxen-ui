@@ -77,9 +77,9 @@ On a tinted background, set the design tokens `--l-color-bg-loading` and, for th
 
 ## Examples
 
-### Profile
+### Profile card
 
-The same profile while it loads, then once it is there.
+The same card while it loads, then once the profile is there.
 
 <ComponentWrapper :html="skeletonCard" />
 

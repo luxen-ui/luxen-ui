@@ -1,5 +1,5 @@
 <!-- While it loads -->
-<div class="w-64">
+<div class="w-72">
   <p
     class="l-visually-hidden"
     role="status"
@@ -7,21 +7,33 @@
     Loading profile…
   </p>
   <div
-    class="flex items-center gap-3"
+    class="overflow-hidden rounded-lg border border-default bg-surface"
     aria-busy="true"
   >
-    <l-skeleton shape="circle"></l-skeleton>
-    <div class="flex-1">
+    <l-skeleton class="rounded-none [--height:6rem]"></l-skeleton>
+    <div class="grid gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <l-skeleton shape="circle"></l-skeleton>
+        <div class="flex-1">
+          <p class="text-sm">
+            <l-skeleton
+              shape="text"
+              class="[--width:5rem]"
+            ></l-skeleton>
+          </p>
+          <p class="text-xs">
+            <l-skeleton
+              shape="text"
+              class="[--width:8rem]"
+            ></l-skeleton>
+          </p>
+        </div>
+      </div>
       <p class="text-sm">
+        <l-skeleton shape="text"></l-skeleton>
         <l-skeleton
           shape="text"
-          class="[--width:5rem]"
-        ></l-skeleton>
-      </p>
-      <p class="text-xs">
-        <l-skeleton
-          shape="text"
-          class="[--width:10rem]"
+          class="[--width:60%]"
         ></l-skeleton>
       </p>
     </div>
@@ -29,23 +41,35 @@
 </div>
 
 <!-- Once it is there -->
-<div class="w-64">
+<div class="w-72">
   <p
     class="l-visually-hidden"
     role="status"
   >
     Profile loaded
   </p>
-  <div class="flex items-center gap-3">
-    <l-avatar
-      aria-hidden="true"
-      class="[--appearance:circle]"
-      src="https://i.pravatar.cc/150?img=12"
-      name="Alex Chen"
-    ></l-avatar>
-    <div class="flex-1">
-      <p class="text-sm font-medium text-primary">Alex Chen</p>
-      <p class="text-xs text-secondary">Lease manager, Bergen office</p>
+  <div class="overflow-hidden rounded-lg border border-default bg-surface">
+    <img
+      src="/images/carousel/mountain-lake.webp"
+      alt=""
+      class="h-24 w-full object-cover"
+    />
+    <div class="grid gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <l-avatar
+          aria-hidden="true"
+          class="[--appearance:circle]"
+          src="https://i.pravatar.cc/150?img=12"
+          name="Alex Chen"
+        ></l-avatar>
+        <div class="flex-1">
+          <p class="text-sm font-medium text-primary">Alex Chen</p>
+          <p class="text-xs text-secondary">Lease manager, Bergen</p>
+        </div>
+      </div>
+      <p class="text-sm text-secondary">
+        Looks after 48 flats by the harbour, from first visit to handover.
+      </p>
     </div>
   </div>
 </div>
