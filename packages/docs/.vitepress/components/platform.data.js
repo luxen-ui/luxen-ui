@@ -113,7 +113,6 @@ const PLATFORM_FEATURES = [
       'radio-group',
       'rating',
       'select',
-      'skeleton',
       'table',
       'tag',
       'toast',

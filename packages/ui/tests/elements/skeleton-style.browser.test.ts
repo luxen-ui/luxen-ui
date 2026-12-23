@@ -39,21 +39,14 @@ describe('A skeleton takes the size it is given', () => {
     expect(size(mount(`<l-skeleton style="--height: 40px">\n</l-skeleton>`))).toBe('300x40');
   });
 
-  it.each(['', 'shape="text"', 'shape="circle"'])(
-    'takes the size of the element placed inside it (%s)',
-    (shape: string) => {
-      const box = `<i style="display: block; width: 50px; height: 30px"></i>`;
-      expect(size(mount(`<l-skeleton ${shape}>${box}</l-skeleton>`))).toBe('50x30');
-    },
-  );
-
-  it.each(['', 'shape="text"', 'shape="circle"'])(
-    'puts --width and --height before the size of its content (%s)',
-    (shape: string) => {
-      const style = `style="--width: 200px; --height: 80px"`;
-      expect(size(mount(`<l-skeleton ${shape} ${style}><b>Hi</b></l-skeleton>`))).toBe('200x80');
-    },
-  );
+  it.each([
+    ['', '300x19'],
+    ['shape="text"', '300x24'],
+    ['shape="circle"', '40x40'],
+  ])('keeps its size whatever is placed inside it (%s)', (shape: string, expected: string) => {
+    const box = `<i style="display: block; width: 60px; height: 90px"></i>`;
+    expect(size(mount(`<l-skeleton ${shape}>${box}</l-skeleton>`))).toBe(expected);
+  });
 
   it.each([
     ['', '40x40'],

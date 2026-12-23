@@ -6,9 +6,9 @@
 
 **What to change**
 
-- Text put straight in a skeleton is hidden, like the elements in it. It no longer sets the width: put it in a `<span>` for that, or set `--width`.
+- A skeleton no longer takes the size of what is placed inside it: set `--width` and `--height`, which now always apply. Its content stays hidden, bare text included.
 - A `border`, an `outline` or a `box-shadow` set on `<l-skeleton>` is no longer drawn. Its background color and `border-radius` still are.
-- `--width` and `--height` win over the size of the content, and `--height` works with `shape="text"`. Remove those you had set without effect.
+- `--height` works with `shape="text"`. Remove it where you had set it without effect.
 - A circle without a size is `2.5rem` wide, no longer a bar across its container.
 
 **New**

@@ -6,7 +6,6 @@ outline: deep
 <script setup>
 import skeletonShapes from '../.vitepress/examples/skeleton/SkeletonShapes.html?raw'
 import skeletonSize from '../.vitepress/examples/skeleton/SkeletonSize.html?raw'
-import skeletonContent from '../.vitepress/examples/skeleton/SkeletonContent.html?raw'
 import skeletonAnimations from '../.vitepress/examples/skeleton/SkeletonAnimations.html?raw'
 import skeletonColors from '../.vitepress/examples/skeleton/SkeletonColors.html?raw'
 import skeletonCard from '../.vitepress/examples/skeleton/SkeletonCardExample.html?raw'
@@ -40,17 +39,6 @@ Set `--width` and `--height` to a length (`12rem`): one is enough for a circle, 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/skeleton/SkeletonSize.html [HTML]
-:::
-
-### Size of its content
-
-Put an element in the skeleton to give it that element's size. The element is hidden.
-
-<ComponentWrapper :html="skeletonContent" />
-
-::: details Code
-::: code-group
-<<< @/.vitepress/examples/skeleton/SkeletonContent.html [HTML]
 :::
 
 ### Animations
@@ -137,10 +125,6 @@ import 'luxen-ui/skeleton';
 ### Attributes & Properties
 
 <ApiTable element="skeleton" section="attributes" />
-
-### Slots
-
-<ApiTable element="skeleton" section="slots" />
 
 ### CSS custom properties
 

@@ -60,8 +60,6 @@ are not layered: the shadow root already scopes them.
 - **`:first-child` and `:last-child` count what is not drawn**: a tooltip, a
   popover, a `<template>`, a `hidden` item. To style the ends of a row, name
   what is not an item (`button-group.css`).
-- **`:empty` counts a line break between the tags as content**: to tell whether
-  an element holds something, test `:has(> *)` (`skeleton.css`).
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
 

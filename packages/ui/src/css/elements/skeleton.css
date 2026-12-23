@@ -28,35 +28,22 @@
       border-radius: inherit;
     }
 
-    /* Takes the size of the content. `:has()` rather than `:not(:empty)`: a line
-       break between the tags is not content. */
-    &:has(> *) {
-      width: var(--width, fit-content);
-      height: var(--height, auto);
-    }
-
     /* Shapes */
 
     &[shape='circle'] {
-      flex-shrink: 0;
-      border-radius: var(--l-radius-full);
-
       /* One dimension is enough. `fit-content` rather than `auto`: a flex row
          would stretch the circle. */
-      &:not(:has(> *)) {
-        width: var(--width, var(--height, 2.5rem));
-        height: var(--height, fit-content);
-        aspect-ratio: 1;
-      }
+      flex-shrink: 0;
+      width: var(--width, var(--height, 2.5rem));
+      height: var(--height, fit-content);
+      aspect-ratio: 1;
+      border-radius: var(--l-radius-full);
     }
 
     &[shape='text'] {
+      height: var(--height, 1lh);
       transform: scale(1, 0.6);
       transform-origin: 0 60%;
-
-      &:not(:has(> *)) {
-        height: var(--height, 1lh);
-      }
     }
 
     /* Animations — pulse is default, any other value is still */
