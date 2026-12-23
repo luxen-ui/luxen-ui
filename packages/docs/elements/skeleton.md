@@ -44,10 +44,7 @@ Put a `text` skeleton where the text will go. It has the height of that text by 
 
 ### Width and height
 
-Set `--width` and `--height` to a length (`12rem`).
-
-- **Block and text**: as wide as their container by default. Set `--width` in a container that sizes to its content, such as an `auto` grid column.
-- **Circle**: the size of a default avatar. For another size, `--width` is enough.
+Set `--width` and `--height` to a length, such as `9rem`.
 
 <ComponentWrapper :html="skeletonSize" />
 
