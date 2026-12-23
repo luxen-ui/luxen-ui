@@ -1,0 +1,88 @@
+<fieldset class="m-0 mx-auto w-full max-w-lg border-0 p-0">
+  <legend class="mb-3 p-0 font-semibold">Notifications</legend>
+  <div class="divide-y divide-divider rounded-xl border border-divider bg-surface shadow-sm">
+    <div class="flex items-center gap-4 px-4 py-3.5">
+      <l-icon
+        name="lucide:shield-check"
+        class="text-xl text-secondary"
+      ></l-icon>
+      <div class="grow">
+        <label
+          for="notify-activity"
+          class="cursor-pointer text-sm font-medium"
+        >
+          Account activity
+        </label>
+        <p
+          id="notify-activity-hint"
+          class="l-hint"
+        >
+          Sign-ins and password changes.
+        </p>
+      </div>
+      <input
+        id="notify-activity"
+        type="checkbox"
+        role="switch"
+        class="l-switch"
+        aria-describedby="notify-activity-hint"
+        checked
+      />
+    </div>
+    <div class="flex items-center gap-4 px-4 py-3.5">
+      <l-icon
+        name="lucide:chart-line"
+        class="text-xl text-secondary"
+      ></l-icon>
+      <div class="grow">
+        <label
+          for="notify-report"
+          class="cursor-pointer text-sm font-medium"
+        >
+          Weekly report
+        </label>
+        <p
+          id="notify-report-hint"
+          class="l-hint"
+        >
+          Every Monday morning.
+        </p>
+      </div>
+      <input
+        id="notify-report"
+        type="checkbox"
+        role="switch"
+        class="l-switch"
+        aria-describedby="notify-report-hint"
+      />
+    </div>
+    <div class="flex items-center gap-4 px-4 py-3.5">
+      <l-icon
+        name="lucide:message-circle"
+        class="text-xl text-secondary"
+      ></l-icon>
+      <div class="grow">
+        <label
+          for="notify-comments"
+          class="cursor-pointer text-sm font-medium"
+        >
+          Comments
+        </label>
+        <p
+          id="notify-comments-hint"
+          class="l-hint"
+        >
+          When someone replies to you.
+        </p>
+      </div>
+      <input
+        id="notify-comments"
+        type="checkbox"
+        role="switch"
+        class="l-switch"
+        aria-describedby="notify-comments-hint"
+        checked
+      />
+    </div>
+  </div>
+</fieldset>

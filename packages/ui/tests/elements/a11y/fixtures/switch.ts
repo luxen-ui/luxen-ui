@@ -9,6 +9,8 @@ export default defineA11yFixture({
     off: `<label><input type="checkbox" role="switch" class="l-switch"> Email notifications</label>`,
     on: `<label><input type="checkbox" role="switch" class="l-switch" checked> Email notifications</label>`,
     disabled: `<label><input type="checkbox" role="switch" class="l-switch" disabled> Email notifications</label>`,
-    required: `<label><input type="checkbox" role="switch" class="l-switch" required> Accept the terms</label>`,
+    disabledOn: `<label><input type="checkbox" role="switch" class="l-switch" checked disabled> Email notifications</label>`,
+    invalid: `<label><input type="checkbox" role="switch" class="l-switch" aria-invalid="true" aria-describedby="switch-error"> Email notifications</label><p id="switch-error">The setting was not saved.</p>`,
+    field: `<l-form-field><label>Email notifications</label><input type="checkbox" role="switch"><p class="l-hint">Account activity only.</p></l-form-field>`,
   },
 });
