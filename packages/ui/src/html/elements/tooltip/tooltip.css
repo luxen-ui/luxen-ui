@@ -1,5 +1,6 @@
 :host {
   --background-color: var(--l-tooltip-background-color);
+  --border-color: var(--l-tooltip-border-color);
   --border-radius: 4px;
   --max-width: 11.25rem;
   --arrow-size: 6px;
@@ -19,16 +20,35 @@
   text-transform: none;
   white-space: normal;
   word-spacing: normal;
+  /* No word alone on the last line. Not `balance`: the bubble keeps its full
+     width, which would leave a gap beside the text. */
+  text-wrap: pretty;
 }
 
+/* Around the three popovers, for Firefox: it misplaces a popover whose parent
+   has not the direction of the page. AnchorController then gives this one a box
+   with that direction; the rest of the time it has none. */
+.positioner {
+  display: contents;
+}
+
+/* The browser places every part against the trigger, the `source` it was opened
+   with (AnchorController). */
 [popover] {
-  inset: unset;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  position-anchor: auto;
+}
+
+[role='tooltip'] {
   overflow: visible;
   box-sizing: border-box;
   width: max-content;
   max-width: var(--max-width);
-  padding: 4px 8px;
-  border: 0;
+  padding: 3px 7px;
+  /* Always there, so that a color does not resize the bubble. */
+  border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   background: var(--background-color);
   /*
@@ -76,39 +96,297 @@
   }
 }
 
-i {
-  position: absolute;
-  display: block;
-  width: var(--arrow-size);
-  height: var(--arrow-size);
-  background: var(--background-color);
-  transform: rotate(45deg);
+/* --- Placement --- */
+
+/* The preferred side first, then the opposite one, then the other alignment. */
+[data-placement^='top'],
+[data-placement^='bottom'] {
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
 }
 
-/* Forced colors paint the bubble like the page behind it: draw its outline. The
-   arrow is a square turned by 45°, so only its two outer edges get one. */
+[data-placement^='left'],
+[data-placement^='right'] {
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+}
+
+/* The gap is an inset, which a flip moves to the other side. */
+[data-placement^='top'] {
+  position-area: top;
+  bottom: var(--_gap);
+}
+
+[data-placement^='bottom'] {
+  position-area: bottom;
+  top: var(--_gap);
+}
+
+[data-placement^='left'] {
+  position-area: left;
+  right: var(--_gap);
+}
+
+[data-placement^='right'] {
+  position-area: right;
+  left: var(--_gap);
+}
+
+[role='tooltip'] {
+  --_gap: var(--_distance);
+
+  &[data-placement='top-start'] {
+    position-area: top span-self-x-end;
+  }
+
+  &[data-placement='top-end'] {
+    position-area: top span-self-x-start;
+  }
+
+  &[data-placement='bottom-start'] {
+    position-area: bottom span-self-x-end;
+  }
+
+  &[data-placement='bottom-end'] {
+    position-area: bottom span-self-x-start;
+  }
+
+  &[data-placement='left-start'] {
+    position-area: left span-bottom;
+  }
+
+  &[data-placement='left-end'] {
+    position-area: left span-top;
+  }
+
+  &[data-placement='right-start'] {
+    position-area: right span-bottom;
+  }
+
+  &[data-placement='right-end'] {
+    position-area: right span-top;
+  }
+}
+
+/* Laid over the trigger, to check where the browser sees it. */
+.anchor {
+  top: anchor(top);
+  left: anchor(left);
+  box-sizing: border-box;
+  width: anchor-size(width);
+  height: anchor-size(height);
+  padding: 0;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* --- Arrow --- */
+
+/* As long as the bubble plus the tip, and closer to the trigger by one tip: it
+   overflows the viewport exactly when the bubble does, so both flip together.
+   Only the tip is drawn, at the end `data-side` names. The side changes nothing
+   but `clip-path` and `scale`: Firefox 162 loses the flip when the layout of a
+   positioned child changes with it. */
+i {
+  /* In whole pixels, so that the browser rounds the bubble and its arrow alike. */
+  --_tip: round(var(--arrow-size) * 0.7071, 1px);
+  --_gap: calc(var(--_distance) - var(--_tip));
+  /* The tip goes 2px into the bubble: over its border, even when the browser
+     rounds the two a pixel apart. */
+  --_drawn: calc(var(--_tip) + 2px);
+  --_base: calc(100% - var(--_drawn));
+  /* What the tip takes on each side of its straight slopes, to meet the bubble in
+     a curve. A large tip takes less, down to nothing, to stay between the rounded
+     corners at the end of a bubble of one line: half its line-height (1.4em). */
+  --_flare: min(var(--_tip) * 0.9, max(0px, 0.56875rem - var(--_tip)));
+  /* The shape, along the axis of the tip: where the curve starts, half a pixel
+     inside the bubble so that no gap shows when the trigger sits between two
+     pixels, a line further inside, and the point the slopes aim at. */
+  --_edge: calc(100% - var(--_tip) - 1.5px);
+  --_inside: calc(var(--_edge) - 1.5px);
+  --_apex: calc(100% - 1px);
+  /* The same two on the inner side of the border. At the edge, the outline ends
+     inside the border of the bubble, 1px thick. At the tip, 1px across a slope at
+     45° is 1.414px along the axis. */
+  --_inner-edge: calc(var(--_edge) - 0.5px);
+  --_inner-apex: calc(var(--_apex) - 1.414px);
+  /* How far from that point each slope turns round, and the handles of the curve. */
+  --_turn: calc(var(--_tip) * 0.36);
+  --_bend: calc(var(--_tip) * 0.7);
+  --_lead: max(0px, var(--_flare) - var(--_tip) * 0.2);
+
+  box-sizing: border-box;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 16%));
+  pointer-events: none;
+
+  &[data-placement^='top'],
+  &[data-placement^='bottom'] {
+    width: calc(var(--_tip) * 2);
+    height: calc(var(--_length, 0px) + var(--_tip));
+  }
+
+  &[data-placement^='left'],
+  &[data-placement^='right'] {
+    width: calc(var(--_length, 0px) + var(--_tip));
+    height: calc(var(--_tip) * 2);
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+  }
+
+  &::before {
+    background: var(--background-color);
+    clip-path: var(--_shape);
+  }
+
+  /* The border: a band of its own, over the fill. */
+  &::after {
+    background: var(--border-color);
+    clip-path: var(--_outline);
+  }
+
+  /* 1px longer at each end: the shape goes on inside the bubble, which can sit up
+     to a pixel away once the browser rounds both. Narrower there, so that a gap
+     shows no straight edge. */
+  &[data-placement^='top']::before,
+  &[data-placement^='top']::after,
+  &[data-placement^='bottom']::before,
+  &[data-placement^='bottom']::after {
+    inset: -1px calc(var(--_flare) * -1);
+  }
+
+  &[data-placement^='left']::before,
+  &[data-placement^='left']::after,
+  &[data-placement^='right']::before,
+  &[data-placement^='right']::after {
+    inset: calc(var(--_flare) * -1) -1px;
+  }
+
+  /* Down one slope, round the tip, and up the other. The outline then comes back
+     the same way, on the inner side of the border. */
+  &[data-side='top'],
+  &[data-side='bottom'] {
+    --_shape: shape(
+      from var(--_flare) var(--_inside),
+      line to 0 var(--_edge),
+      curve to calc(50% - var(--_turn)) calc(var(--_apex) - var(--_turn)) with var(--_lead)
+        var(--_edge) / calc(50% - var(--_bend)) calc(var(--_apex) - var(--_bend)),
+      curve to calc(50% + var(--_turn)) calc(var(--_apex) - var(--_turn)) with 50% var(--_apex),
+      curve to 100% var(--_edge) with calc(50% + var(--_bend)) calc(var(--_apex) - var(--_bend)) /
+        calc(100% - var(--_lead)) var(--_edge),
+      line to calc(100% - var(--_flare)) var(--_inside),
+      close
+    );
+    --_outline: shape(
+      from 0 var(--_edge),
+      curve to calc(50% - var(--_turn)) calc(var(--_apex) - var(--_turn)) with var(--_lead)
+        var(--_edge) / calc(50% - var(--_bend)) calc(var(--_apex) - var(--_bend)),
+      curve to calc(50% + var(--_turn)) calc(var(--_apex) - var(--_turn)) with 50% var(--_apex),
+      curve to 100% var(--_edge) with calc(50% + var(--_bend)) calc(var(--_apex) - var(--_bend)) /
+        calc(100% - var(--_lead)) var(--_edge),
+      line to 100% var(--_inner-edge),
+      curve to calc(50% + var(--_turn)) calc(var(--_inner-apex) - var(--_turn)) with
+        calc(100% - var(--_lead)) var(--_inner-edge) / calc(50% + var(--_bend))
+        calc(var(--_inner-apex) - var(--_bend)),
+      curve to calc(50% - var(--_turn)) calc(var(--_inner-apex) - var(--_turn)) with 50%
+        var(--_inner-apex),
+      curve to 0 var(--_inner-edge) with calc(50% - var(--_bend))
+        calc(var(--_inner-apex) - var(--_bend)) / var(--_lead) var(--_inner-edge),
+      close
+    );
+  }
+
+  &[data-side='left'],
+  &[data-side='right'] {
+    --_shape: shape(
+      from var(--_inside) var(--_flare),
+      line to var(--_edge) 0,
+      curve to calc(var(--_apex) - var(--_turn)) calc(50% - var(--_turn)) with var(--_edge)
+        var(--_lead) / calc(var(--_apex) - var(--_bend)) calc(50% - var(--_bend)),
+      curve to calc(var(--_apex) - var(--_turn)) calc(50% + var(--_turn)) with var(--_apex) 50%,
+      curve to var(--_edge) 100% with calc(var(--_apex) - var(--_bend)) calc(50% + var(--_bend)) /
+        var(--_edge) calc(100% - var(--_lead)),
+      line to var(--_inside) calc(100% - var(--_flare)),
+      close
+    );
+    --_outline: shape(
+      from var(--_edge) 0,
+      curve to calc(var(--_apex) - var(--_turn)) calc(50% - var(--_turn)) with var(--_edge)
+        var(--_lead) / calc(var(--_apex) - var(--_bend)) calc(50% - var(--_bend)),
+      curve to calc(var(--_apex) - var(--_turn)) calc(50% + var(--_turn)) with var(--_apex) 50%,
+      curve to var(--_edge) 100% with calc(var(--_apex) - var(--_bend)) calc(50% + var(--_bend)) /
+        var(--_edge) calc(100% - var(--_lead)),
+      line to var(--_inner-edge) 100%,
+      curve to calc(var(--_inner-apex) - var(--_turn)) calc(50% + var(--_turn)) with
+        var(--_inner-edge) calc(100% - var(--_lead)) / calc(var(--_inner-apex) - var(--_bend))
+        calc(50% + var(--_bend)),
+      curve to calc(var(--_inner-apex) - var(--_turn)) calc(50% - var(--_turn)) with
+        var(--_inner-apex) 50%,
+      curve to var(--_inner-edge) 0 with calc(var(--_inner-apex) - var(--_bend))
+        calc(50% - var(--_bend)) / var(--_inner-edge) var(--_lead),
+      close
+    );
+  }
+
+  &[data-side='bottom']::before,
+  &[data-side='bottom']::after {
+    scale: 1 -1;
+  }
+
+  &[data-side='right']::before,
+  &[data-side='right']::after {
+    scale: -1 1;
+  }
+
+  /* A cut that keeps the shadow of the tip off the bubble. */
+  --_around: calc(var(--_flare) * -1 - 4px);
+
+  &[data-side='top'] {
+    clip-path: inset(var(--_base) var(--_around) -4px);
+  }
+
+  &[data-side='bottom'] {
+    clip-path: inset(-4px var(--_around) var(--_base));
+  }
+
+  &[data-side='left'] {
+    clip-path: inset(var(--_around) -4px var(--_around) var(--_base));
+  }
+
+  &[data-side='right'] {
+    clip-path: inset(var(--_around) var(--_base) var(--_around) -4px);
+  }
+}
+
+/* Forced colors replace every background with the color of the page: give the
+   bubble and its arrow an outline. */
 @media (forced-colors: active) {
-  [popover] {
-    border: 1px solid CanvasText;
+  [role='tooltip'] {
+    border-color: CanvasText;
   }
 
-  i {
-    border: 0 solid CanvasText;
+  i::before,
+  i::after {
+    forced-color-adjust: none;
   }
 
-  [data-side='top'] i {
-    border-width: 0 1px 1px 0;
+  i::before {
+    background: Canvas;
   }
 
-  [data-side='bottom'] i {
-    border-width: 1px 0 0 1px;
-  }
-
-  [data-side='left'] i {
-    border-width: 1px 1px 0 0;
-  }
-
-  [data-side='right'] i {
-    border-width: 0 0 1px 1px;
+  i::after {
+    background: CanvasText;
   }
 }

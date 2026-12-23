@@ -34,12 +34,35 @@ const SYNTAX = {
 
 const TITLE = 'm-0 text-xs font-semibold tracking-wide text-(--vp-c-text-2) uppercase';
 
+// A tooltip flips at the edge of the window, never at the edge of a box that
+// scrolls. Its stage is a frame, a window of its own, so that scrolling the demo
+// shows the flip. A popover opens on a click, in the page.
+const framed = props.element === 'tooltip';
+// The content is just large enough to bring the trigger to each edge of the
+// frame, never out of it. `fillFrame` adds the styles of the page and the element.
+const FRAME = `<!doctype html>
+<html lang="en">
+  <body style="margin: 0; min-width: 0; min-height: 0">
+    <div
+      class="vp-raw bg-surface-sunken"
+      style="display: grid; place-items: center; width: calc(200vw - 90px); height: calc(200vh - 48px)"
+    >
+      <button id="trigger" type="button" class="l-button">Trigger</button>
+      <l-tooltip for="trigger" trigger="manual" placement="top"><span class="font-mono">top</span></l-tooltip>
+    </div>
+  </body>
+</html>`;
+
 const triggerId = `placement-trigger-${useId()}`;
 const groupName = `placement-${useId()}`;
 const tag = computed(() => `l-${props.element}`);
 
-const root = ref(null);
 const host = ref(null);
+const frame = ref(null);
+/** Added once mounted, so that its `load` is never missed. */
+const showFrame = ref(false);
+/** The scroll hint goes once the reader has scrolled the frame. */
+const scrolled = ref(false);
 const placement = ref(DEFAULT_PLACEMENT[props.element]);
 /** The side the panel sits on now, `null` while it is closed. */
 const side = ref(null);
@@ -57,7 +80,9 @@ function panel() {
 /** Read the side from the rendered boxes: the element reports none for a tooltip. */
 function measure() {
   const body = panel();
-  const trigger = document.getElementById(triggerId);
+  const trigger = framed
+    ? frame.value?.contentDocument.getElementById('trigger')
+    : document.getElementById(triggerId);
   if (!body?.matches(':popover-open') || !trigger) {
     side.value = null;
     return;
@@ -87,6 +112,13 @@ async function select(value) {
   placement.value = value;
   const el = host.value;
   if (!el) return;
+  if (framed) {
+    el.placement = value;
+    el.firstElementChild.textContent = value;
+    await el.updateComplete;
+    scheduleMeasure();
+    return;
+  }
   await nextTick();
   await el.updateComplete;
   if (el.open && panel()?.matches(':popover-open')) {
@@ -104,19 +136,78 @@ async function select(value) {
   scheduleMeasure();
 }
 
-let observer;
 let cleanup = [];
 // Set up after two awaits: the page may have been left meanwhile (the element
 // is still loading on a first visit), and `onUnmounted` has then already run.
 let unmounted = false;
 
+/** Dress the frame like the page, follow its color scheme and theme, and open the tooltip. */
+async function fillFrame() {
+  const win = frame.value.contentWindow;
+  const doc = win.document;
+  for (const sheet of document.querySelectorAll('style, link[rel="stylesheet"]')) {
+    doc.head.append(sheet.cloneNode(true));
+  }
+  const script = doc.createElement('script');
+  script.type = 'module';
+  script.src = '/luxen-cdn/elements/tooltip/index.js';
+  doc.head.append(script);
+  const paint = () => {
+    const { className, dataset } = document.documentElement;
+    doc.documentElement.className = className;
+    if (dataset.theme) doc.documentElement.dataset.theme = dataset.theme;
+    else delete doc.documentElement.dataset.theme;
+  };
+  paint();
+  const observer = new MutationObserver(paint);
+  observer.observe(document.documentElement, { attributeFilter: ['class', 'data-theme'] });
+  cleanup.push(() => observer.disconnect());
+
+  const { documentElement: page } = doc;
+  const middle = () => [
+    (page.scrollWidth - page.clientWidth) / 2,
+    (page.scrollHeight - page.clientHeight) / 2,
+  ];
+  const center = () => {
+    const [left, top] = middle();
+    if (!scrolled.value) win.scrollTo({ left, top, behavior: 'instant' });
+  };
+  center();
+  win.addEventListener('resize', () => {
+    center();
+    scheduleMeasure();
+  });
+  win.addEventListener(
+    'scroll',
+    () => {
+      const [left, top] = middle();
+      if (Math.hypot(win.scrollX - left, win.scrollY - top) > 8) scrolled.value = true;
+      scheduleMeasure();
+    },
+    { passive: true },
+  );
+
+  await win.customElements.whenDefined('l-tooltip');
+  if (unmounted) return;
+  host.value = doc.querySelector('l-tooltip');
+  host.value.open = true;
+  // The reader may have picked a side while the element was loading.
+  await select(placement.value);
+}
+
 onMounted(async () => {
+  if (framed) {
+    showFrame.value = true;
+    return;
+  }
   await customElements.whenDefined(tag.value);
   const el = host.value;
   if (unmounted || !el) return;
   await el.updateComplete;
   if (unmounted) return;
 
+  // An `l-popover` waits for a click, like everywhere else: opening it here
+  // would only have it closed again by the next popover opened on the page.
   const body = panel();
   body?.addEventListener('toggle', onToggle);
   window.addEventListener('scroll', scheduleMeasure, { passive: true, capture: true });
@@ -126,26 +217,10 @@ onMounted(async () => {
     window.removeEventListener('scroll', scheduleMeasure, { capture: true });
     window.removeEventListener('resize', scheduleMeasure);
   });
-
-  // An `l-popover` waits for a click, like everywhere else: opening it here
-  // would only have it closed again by the next popover opened on the page.
-  // A manual tooltip stays open until the page closes it, so it shows once
-  // the demo is in view.
-  if (props.element !== 'tooltip') return;
-  observer = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      void select(placement.value);
-    },
-    { threshold: 0.6 },
-  );
-  observer.observe(root.value);
 });
 
 onUnmounted(() => {
   unmounted = true;
-  observer?.disconnect();
   clearTimeout(measureTimer);
   cleanup.forEach((fn) => fn());
   if (host.value) host.value.open = false;
@@ -153,42 +228,47 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="vp-raw my-4 overflow-hidden rounded-lg border border-(--vp-c-divider)"
-  >
+  <div class="vp-raw my-4 overflow-hidden rounded-lg border border-(--vp-c-divider)">
     <div class="grid sm:grid-cols-[minmax(0,1fr)_13rem]">
       <div class="bg-surface-sunken relative flex min-h-64 items-center justify-center">
-        <button
-          :id="triggerId"
-          type="button"
-          class="l-button"
-        >
-          Trigger
-        </button>
-        <l-popover
-          v-if="element === 'popover'"
-          ref="host"
-          :for="triggerId"
-          :placement="placement"
-        >
-          <span class="block px-3 py-2 font-mono text-[13px]">{{ placement }}</span>
-        </l-popover>
-        <l-tooltip
-          v-else
-          ref="host"
-          :for="triggerId"
-          :placement="placement"
-          trigger="manual"
-        >
-          <span class="font-mono">{{ placement }}</span>
-        </l-tooltip>
-        <span
-          v-if="element === 'popover' && !isOpen"
-          class="absolute inset-x-0 bottom-3 text-center text-xs text-(--vp-c-text-3)"
-        >
-          Click Trigger or pick a placement
-        </span>
+        <template v-if="framed">
+          <iframe
+            v-if="showFrame"
+            ref="frame"
+            class="absolute inset-0 size-full border-0"
+            :srcdoc="FRAME"
+            title="A trigger and its tooltip, to scroll"
+            @load="fillFrame"
+          ></iframe>
+          <span
+            v-if="!scrolled"
+            class="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-(--vp-c-text-3)"
+          >
+            Scroll here to see the tooltip flip
+          </span>
+        </template>
+        <template v-else>
+          <button
+            :id="triggerId"
+            type="button"
+            class="l-button"
+          >
+            Trigger
+          </button>
+          <l-popover
+            ref="host"
+            :for="triggerId"
+            :placement="placement"
+          >
+            <span class="block px-3 py-2 font-mono text-[13px]">{{ placement }}</span>
+          </l-popover>
+          <span
+            v-if="!isOpen"
+            class="absolute inset-x-0 bottom-3 text-center text-xs text-(--vp-c-text-3)"
+          >
+            Click Trigger or pick a placement
+          </span>
+        </template>
       </div>
 
       <fieldset

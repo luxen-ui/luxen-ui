@@ -138,7 +138,8 @@ describe('Only one hover tooltip is visible at a time', () => {
   it('closes an open tooltip when the pointer reaches another trigger, even before the newcomer opens (show-delay sweep)', async () => {
     await mount(GRID_DELAY);
 
-    await userEvent.hover(cell('cell-a'));
+    // Shown by the page, not by the pointer: B still waits for its delay.
+    tip('tip-a').show();
     await waitUntil(() => tip('tip-a').open);
 
     // Sweep onto B's trigger. B won't open until its 400ms dwell elapses, so
@@ -307,6 +308,69 @@ describe('A dwell delay filters out pass-through hovers', () => {
     await sleep(50);
     await settle();
     expect(tip('tip').open).toBe(true);
+  });
+});
+
+// A toolbar: "a" waits a little, "b" long enough that it only opens in a test
+// when its delay is skipped. `gap` stands for the space between two buttons.
+const toolbar = (first = 'show-delay="50"') => `
+  <div style="padding: 120px 40px 240px">
+    <button id="a">Bold</button>
+    <button id="b">Italic</button>
+    <l-tooltip id="tip-a" for="a" ${first} style="--show-duration: 0ms; --hide-duration: 0ms">Bold</l-tooltip>
+    <l-tooltip id="tip-b" for="b" show-delay="5000" style="--show-duration: 0ms; --hide-duration: 0ms">Italic</l-tooltip>
+    <div id="gap" style="margin-top: 160px">Gap</div>
+  </div>
+`;
+
+describe('Only the first tooltip of a toolbar waits', () => {
+  async function openFirst(html = toolbar()) {
+    await mount(html);
+    await userEvent.hover(cell('a'));
+    await waitUntil(() => tip('tip-a').open);
+    expect(tip('tip-a').open).toBe(true);
+  }
+
+  it('shows the next one at once, in place of the first', async () => {
+    await openFirst();
+    await userEvent.hover(cell('b'));
+    await settle();
+    expect(openTips().map((t) => t.id)).toEqual(['tip-b']);
+  });
+
+  it('shows the next one at once across the space between two buttons', async () => {
+    await openFirst();
+    await userEvent.hover(cell('gap'));
+    await waitUntil(() => !tip('tip-a').open);
+    await userEvent.hover(cell('b'));
+    await settle();
+    expect(tip('tip-b').open).toBe(true);
+  });
+
+  it('waits again once the pointer has been away for a moment', async () => {
+    await openFirst();
+    await userEvent.hover(cell('gap'));
+    await waitUntil(() => !tip('tip-a').open);
+    await sleep(350);
+    await userEvent.hover(cell('b'));
+    await settle();
+    expect(tip('tip-b').open).toBe(false);
+  });
+
+  it('waits again after Escape', async () => {
+    await openFirst();
+    await userEvent.keyboard('{Escape}');
+    await waitUntil(() => !tip('tip-a').open);
+    await userEvent.hover(cell('b'));
+    await settle();
+    expect(tip('tip-b').open).toBe(false);
+  });
+
+  it('waits after a tooltip that has no delay of its own', async () => {
+    await openFirst(toolbar(''));
+    await userEvent.hover(cell('b'));
+    await settle();
+    expect(openTips()).toEqual([]);
   });
 });
 
@@ -1251,15 +1315,13 @@ describe('Retargeting a shared instance', () => {
 });
 
 describe('reposition()', () => {
-  it('follows an anchor moved by CSS, which Floating UI misses at frame rate', async () => {
+  it('follows an anchor moved on every frame', async () => {
     await mount(RETARGET);
     const t = tip('tip');
 
     t.open = true;
     await settle();
 
-    // Move once per frame, the cadence that starves floating-ui's IntersectionObserver
-    // move detector and leaves the bubble a full second behind.
     const a = cell('anchor-a');
     /* oxlint-disable eslint/no-await-in-loop -- the per-frame cadence is the
        point: each reposition must land before the next move. */
@@ -1334,29 +1396,323 @@ describe('Repositioning that races a close', () => {
   });
 });
 
-describe('The arrow of a tooltip in a right-to-left page', () => {
-  it('points at the trigger once moved from left to right', async () => {
+// The browser places the bubble with CSS anchor positioning. What it does not do
+// in every engine is ours: an anchor under a `transform` (Firefox), an SVG
+// anchor, and an arrow that stays on the bubble and points at the trigger.
+describe('The bubble and its arrow sit on the trigger', () => {
+  const part = (id: string, name: string) =>
+    tip(id).shadowRoot!.querySelector(`[part=${name}]`)!.getBoundingClientRect();
+  const OPTIONS = `trigger="manual" style="--show-duration: 0ms; --hide-duration: 0ms"`;
+
+  /** Where the bubble is, its distance to the trigger, and how far its arrow points out and is off center. */
+  const measure = (id: string, trigger: Element) => {
+    const box = part(id, 'body');
+    const arrow = part(id, 'arrow');
+    const ref = trigger.getBoundingClientRect();
+    const gaps = {
+      top: ref.top - box.bottom,
+      bottom: box.top - ref.bottom,
+      left: ref.left - box.right,
+      right: box.left - ref.right,
+    };
+    const side = (Object.keys(gaps) as (keyof typeof gaps)[]).find((key) => gaps[key] > 0);
+    if (!side) return { side: 'over the trigger', gap: 0, tip: 0, off: 0 };
+    const out = {
+      top: arrow.bottom - box.bottom,
+      bottom: box.top - arrow.top,
+      left: arrow.right - box.right,
+      right: box.left - arrow.left,
+    };
+    const vertical = side === 'top' || side === 'bottom';
+    // The tip is drawn at one end only: the one by the trigger.
+    const drawn = tip(id).shadowRoot!.querySelector<HTMLElement>('[part=arrow]')!.dataset.side;
+    if (drawn !== side)
+      return { side: `${side}, arrow drawn for ${drawn}`, gap: 0, tip: 0, off: 0 };
+    const off = vertical
+      ? (arrow.left + arrow.right - ref.left - ref.right) / 2
+      : (arrow.top + arrow.bottom - ref.top - ref.bottom) / 2;
+    return { side, gap: gaps[side], tip: out[side], off };
+  };
+  const expectOn = (side: string, id: string, trigger: Element) => {
+    const now = measure(id, trigger);
+    expect(now.side).toBe(side);
+    expect(Math.abs(now.gap - 8)).toBeLessThan(1);
+    // Half the diagonal of the 6px `--arrow-size`.
+    expect(Math.abs(now.tip - 4.24)).toBeLessThan(0.6);
+    expect(Math.abs(now.off)).toBeLessThan(0.6);
+  };
+
+  for (const [at, placement, side] of [
+    ['left: 180px; top: 150px', 'top', 'top'],
+    ['left: 180px; top: 150px', 'right', 'right'],
+    ['left: 180px; top: 150px', 'bottom-end', 'bottom'],
+    ['left: 180px; top: 150px', 'left', 'left'],
+    ['left: 180px; top: 2px', 'top', 'bottom'],
+    ['left: 180px; bottom: 2px', 'bottom', 'top'],
+    ['left: 2px; top: 150px', 'left', 'right'],
+    ['right: 2px; top: 150px', 'right', 'left'],
+    ['left: 2px; top: 150px', 'top', 'top'],
+  ]) {
+    it(`shows on the ${side} of a trigger at ${at} with placement ${placement}`, async () => {
+      await mount(`
+        <button id="go" style="position: fixed; ${at}; width: 40px; height: 24px; padding: 0">Go</button>
+        <l-tooltip id="tip" for="go" placement="${placement}" ${OPTIONS}>Save the draft</l-tooltip>
+      `);
+      tip('tip').show();
+      await settle();
+      expectOn(side, 'tip', cell('go'));
+    });
+  }
+
+  // The browser keeps the side it flipped to for as long as the bubble fits there.
+  for (const [placement, edge, room, flipped] of [
+    ['bottom', 'left: 180px; bottom: 2px', 'left: 180px; bottom: 150px', 'top'],
+    ['top', 'left: 180px; top: 2px', 'left: 180px; top: 150px', 'bottom'],
+    ['left', 'left: 2px; top: 150px', 'left: 180px; top: 150px', 'right'],
+    ['right', 'right: 2px; top: 150px', 'right: 180px; top: 150px', 'left'],
+  ]) {
+    it(`goes back to the ${placement} of its trigger once there is room again`, async () => {
+      const SIZE = 'position: fixed; width: 40px; height: 24px; padding: 0';
+      await mount(`
+        <button id="go" style="${SIZE}; ${edge}">Go</button>
+        <l-tooltip id="tip" for="go" placement="${placement}" ${OPTIONS}>Save</l-tooltip>
+      `);
+      tip('tip').show();
+      await settle();
+      expectOn(flipped, 'tip', cell('go'));
+      for (let round = 0; round < 2; round++) {
+        cell('go').style.cssText = `${SIZE}; ${room}`;
+        await waitUntil(() => measure('tip', cell('go')).side === placement);
+        await sleep(100);
+        expectOn(placement, 'tip', cell('go'));
+        cell('go').style.cssText = `${SIZE}; ${edge}`;
+        await waitUntil(() => measure('tip', cell('go')).side === flipped);
+        await sleep(100);
+        expectOn(flipped, 'tip', cell('go'));
+      }
+    });
+  }
+
+  it('stays where it flipped while the room is too short', async () => {
+    const SIZE = 'position: fixed; left: 180px; width: 40px; height: 24px; padding: 0';
+    await mount(`
+      <button id="go" style="${SIZE}; bottom: 2px">Go</button>
+      <l-tooltip id="tip" for="go" placement="bottom" ${OPTIONS}>Save</l-tooltip>
+    `);
+    tip('tip').show();
+    await settle();
+    // The bubble and its distance take about 34px.
+    cell('go').style.cssText = `${SIZE}; bottom: 30px`;
+    await sleep(150);
+    expectOn('top', 'tip', cell('go'));
+  });
+
+  // In small steps, as a scroll does: a jump makes the browser forget the flip.
+  for (const [placement, at, edge, wanted, flipped] of [
+    ['bottom', 'left: 180px', 'bottom', 'top', 'bottom'],
+    ['bottom-start', 'top: 150px', 'right', 'left', 'right'],
+    ['top-end', 'top: 150px', 'left', 'right', 'left'],
+    ['right-start', 'left: 100px', 'bottom', 'top', 'bottom'],
+  ] as const) {
+    it(`goes back to ${placement} once, while its trigger moves away from the edge`, async () => {
+      await mount(`
+        <button id="go" style="position: fixed; ${at}; ${edge}: 2px; width: 20px; height: 12px; padding: 0"></button>
+        <l-tooltip id="tip" for="go" placement="${placement}" ${OPTIONS}>Save the draft</l-tooltip>
+      `);
+      const go = cell('go');
+      const where = () => {
+        const box = part('tip', 'body');
+        const ref = go.getBoundingClientRect();
+        if (placement === 'bottom') return box.top > ref.bottom ? 'wanted' : 'flipped';
+        if (Math.abs(box[wanted] - ref[wanted]) < 1) return 'wanted';
+        return Math.abs(box[flipped] - ref[flipped]) < 1 ? 'flipped' : 'elsewhere';
+      };
+      tip('tip').show();
+      await settle();
+      const seen = [where()];
+      // 2px from the edge, to 122px, and back.
+      for (let i = 0; i <= 24; i++) {
+        const step = 122 - Math.abs(12 - i) * 10;
+        go.style[edge] = `${step}px`;
+        await sleep(50);
+        if (where() !== seen[seen.length - 1]) seen.push(where());
+      }
+      expect(seen).toEqual(['flipped', 'wanted', 'flipped']);
+    });
+  }
+
+  // Chromium 159 crashes the tab there when the list of fallbacks gets shorter.
+  it('goes back to right-start where it fits to the pixel', async () => {
+    const SIZE = 'position: fixed; left: 100px; width: 20px; height: 12px; padding: 0';
+    await mount(`
+      <button id="go" style="${SIZE}; bottom: 2px"></button>
+      <l-tooltip id="tip" for="go" placement="right-start" ${OPTIONS}>Save the draft</l-tooltip>
+    `);
+    const go = cell('go');
+    tip('tip').show();
+    await settle();
+    const offset = () => Math.round(part('tip', 'body').top - go.getBoundingClientRect().top);
+    expect(offset()).toBeLessThan(0);
+    // In small steps: a jump makes the browser forget the flip.
+    const fit = part('tip', 'body').height - 12;
+    for (let missing = 8; missing >= 0; missing--) {
+      go.style.bottom = `${fit - missing}px`;
+      await sleep(34);
+    }
+    await waitUntil(() => offset() === 0);
+  });
+
+  it('shows above or below when there is room on neither side', async () => {
+    await mount(`
+      <button id="go" style="position: fixed; left: 187px; top: 150px; width: 40px; height: 24px; padding: 0">Go</button>
+      <l-tooltip id="tip" for="go" placement="right" trigger="manual" style="--show-duration: 0ms; --hide-duration: 0ms; --max-width: 300px">The draft is saved on this device and sent once online</l-tooltip>
+    `);
+    tip('tip').show();
+    await settle();
+    expectOn('top', 'tip', cell('go'));
+  });
+
+  it('finds a trigger whose container is moved by a transform', async () => {
+    await mount(`
+      <div style="transform: translate(90px, 110px)">
+        <button id="go">Go</button>
+        <l-tooltip id="tip" for="go" ${OPTIONS}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await settle();
+    expectOn('top', 'tip', cell('go'));
+  });
+
+  it('follows a trigger that a transform moves in steps', async () => {
+    await mount(`
+      <div id="moved" style="transform: translate(90px, 110px)">
+        <button id="go">Go</button>
+        <l-tooltip id="tip" for="go" ${OPTIONS}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await settle();
+    cell('moved').style.transform = 'translate(130px, 160px)';
+    await waitUntil(() => Math.abs(measure('tip', cell('go')).off) < 0.6);
+    expectOn('top', 'tip', cell('go'));
+  });
+
+  it('sits on a shape of an SVG chart', async () => {
+    await mount(`
+      <svg width="300" height="200"><rect id="bar" x="120" y="100" width="40" height="60" /></svg>
+      <l-tooltip id="tip" for="bar" ${OPTIONS}>12 632 pages</l-tooltip>
+    `);
+    tip('tip').show();
+    await settle();
+    expectOn('top', 'tip', cell('bar'));
+  });
+
+  it('keeps the arrow with the bubble while a container scrolls', async () => {
+    await mount(`
+      <div id="list" style="margin: 100px 60px; height: 120px; overflow: auto">
+        <button id="go" style="margin-top: 60px">Go</button>
+        <div style="height: 600px"></div>
+        <l-tooltip id="tip" for="go" ${OPTIONS}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await settle();
+    const before = part('tip', 'body').top;
+    cell('list').scrollTop = 30;
+    await waitUntil(() => Math.abs(part('tip', 'body').top - before + 30) < 1);
+    await sleep(50);
+    expectOn('top', 'tip', cell('go'));
+  });
+
+  it('turns the arrow over when scrolling flips the bubble', async () => {
+    await mount(`
+      <div id="list" style="position: fixed; inset: 0; overflow: auto">
+        <button id="go" style="margin: 120px 180px 0">Go</button>
+        <div style="height: 2000px"></div>
+        <l-tooltip id="tip" for="go" ${OPTIONS}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await settle();
+    expectOn('top', 'tip', cell('go'));
+    await sleep(100);
+    cell('list').scrollTop = 105;
+    await waitUntil(() => measure('tip', cell('go')).side === 'bottom');
+    expectOn('bottom', 'tip', cell('go'));
+  });
+
+  it('turns the arrow over when content removed above flips the bubble', async () => {
+    await mount(`
+      <div id="above" style="height: 120px"></div>
+      <button id="go" style="margin-left: 180px">Go</button>
+      <l-tooltip id="tip" for="go" ${OPTIONS}>Save the draft</l-tooltip>
+    `);
+    tip('tip').show();
+    await settle();
+    expectOn('top', 'tip', cell('go'));
+    await sleep(100);
+    cell('above').style.height = '0';
+    await waitUntil(() => measure('tip', cell('go')).side === 'bottom');
+    expectOn('bottom', 'tip', cell('go'));
+  });
+
+  it('keeps the arrow on a bubble shorter than half its trigger', async () => {
+    await mount(`
+      <div style="padding: 120px 20px">
+        <button id="go" style="width: 340px">Go</button>
+        <l-tooltip id="tip" for="go" placement="top-start" ${OPTIONS}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await settle();
+    const box = part('tip', 'body');
+    const arrow = part('tip', 'arrow');
+    expect(box.right).toBeLessThan(cell('go').getBoundingClientRect().left + 170);
+    expect(arrow.right).toBeLessThan(box.right);
+    expect(box.right - arrow.right).toBeLessThan(12);
+  });
+
+  it('flips the arrow with a bubble whose text outgrows the room above', async () => {
+    await mount(`
+      <button id="go" style="position: fixed; left: 180px; top: 40px; width: 40px; height: 24px; padding: 0">Go</button>
+      <l-tooltip id="tip" for="go" ${OPTIONS}>Saved</l-tooltip>
+    `);
+    tip('tip').show();
+    await settle();
+    expectOn('top', 'tip', cell('go'));
+    await sleep(100);
+    tip('tip').textContent = 'The draft is saved on this device and sent again once you are online';
+    await waitUntil(() => Math.abs(measure('tip', cell('go')).tip - 4.24) < 0.6);
+    expectOn('bottom', 'tip', cell('go'));
+  });
+
+  it('points at the trigger once moved from left to right in a right-to-left page', async () => {
     await mount(`
       <div dir="rtl" style="padding: 150px; width: 60px">
         <button id="go" style="width: 60px">Go</button>
-        <l-tooltip id="tip" for="go" placement="left" style="--show-duration: 0ms; --hide-duration: 0ms">Detail</l-tooltip>
+        <l-tooltip id="tip" for="go" placement="left" ${OPTIONS}>Detail</l-tooltip>
       </div>
     `);
     const t = tip('tip');
-    const box = () => t.shadowRoot!.querySelector('[popover]')!.getBoundingClientRect();
-    const arrowX = () => {
-      const { left, right } = t.shadowRoot!.querySelector('i')!.getBoundingClientRect();
-      return (left + right) / 2;
-    };
-    const target = cell('go').getBoundingClientRect();
     t.open = true;
-    // Placed on the left, arrow included, before the move.
-    await waitUntil(() => box().right <= target.left && Math.abs(arrowX() - box().right) < 2);
-    t.placement = 'right';
-    await waitUntil(() => box().left >= target.right);
     await settle();
+    expectOn('left', 'tip', cell('go'));
+    t.placement = 'right';
+    await settle();
+    expectOn('right', 'tip', cell('go'));
+  });
 
-    expect(box().left).toBeGreaterThanOrEqual(target.right);
-    expect(Math.abs(arrowX() - box().left)).toBeLessThan(2);
+  it('aligns top-start with the right edge of the trigger in a right-to-left page', async () => {
+    await mount(`
+      <div dir="rtl" style="padding: 120px 100px">
+        <button id="go" style="width: 60px">Go</button>
+        <l-tooltip id="tip" for="go" placement="top-start" ${OPTIONS}>Save the draft</l-tooltip>
+      </div>
+    `);
+    tip('tip').show();
+    await settle();
+    const right = cell('go').getBoundingClientRect().right;
+    expect(Math.abs(part('tip', 'body').right - right)).toBeLessThan(1);
   });
 });

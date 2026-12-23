@@ -96,6 +96,10 @@ Add `range`. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, picked with two clicks:
 
 Describe the feature as the reader sees it, not the markup: the example's code already shows the tags, slots and attributes. Name an attribute or a token only for what the code can't tell, such as the format of a value or what `Mod` stands for. An obligation (name the input, focus it on open) goes to the Accessibility section, not here.
 
+In an Options example, the visible text names the option or what to observe, when that helps the reader tell the variants apart: “Show delay” with a tooltip “Shows after 500 ms”, not “Publish” with “Sends the article to 1,240 subscribers”. Show one setting per control, with a value large enough to notice. Real-world content belongs in Examples.
+
+Use everyday words: “the wait before the tooltip shows”, not “the pointer must dwell before the tooltip shows”.
+
 Good (`command.md`):
 
 ```md
@@ -207,7 +211,7 @@ One-line description.
 - **Description** is one short sentence that says what the element is for, as the person using the app sees it: "A command menu: type to narrow its list, then pick an item.", not a picture of its parts ("A search input above a list of commands, filtered as you type"). The same goes for the `description` frontmatter, the `@summary` of the element's JSDoc and the first line of its changeset. No usage advice ("Commonly used for…"), no visual or implementation detail, no cross-reference to another element. A fact the reader needs goes to its Options subsection or API reference subsection, not to the description.
 - **Only the description and the tag card (`<ElementSpec>`) before the first `##`**: no code snippet, explanation, info box or comparison table. They push the quick nav and the first example down the page. The first Options example shows the basic usage; a fact the reader needs goes to its Options subsection, the Accessibility section or the API reference.
 - **Options** subsections each have a one-line description explaining the "how" (e.g., "Add `data-variant=\"primary\"`.", "Native `disabled` attribute."), followed by `<ComponentWrapper>` + `::: details Code`. An element with a faint line or edge gets `<ComponentWrapper surface>`: a plain background, where the checkerboard would hide it
-- **Examples** shows realistic compositions (icon+text, button group, form actions...)
+- **Examples** shows realistic compositions (icon+text, button group, form actions...). Keep a few typical uses, each one worked out: the section is not a catalog, so leave out edge cases
 - **Appearance** (optional) — for elements with multiple visual themes via `data-appearance`. List each appearance as an `####` subheading with a `<ComponentWrapper>` preview and a `::: code-group` CSS import block. See `close-button.md` for reference.
 - **Accessibility** (required for interactive elements) — the APG pattern the element follows (`<ApgPattern>`), a **Criteria** checklist (`<AccessibilityTable>`) and a **Keyboard interactions** table (`<KeyboardTable>`). The writing rules and the audit procedure live in their own file: read `.claude/rules/docs-accessibility.md` (repository root) before touching this section. Claude Code loads it automatically on element docs and Foundations guides; other agents must open it.
 - **API reference** tables are **generated from the element source**, not hand-written. Use `<ApiTable element="<name>" section="<section>" />` (sections: `properties`, `attributes`, `events`, `methods`, `slots`, `cssClasses`, `cssParts`, `cssStates`, `cssProperties`, `commands`) and `<ElementSpec element="<name>" />`. The data comes from the element's JSDoc / native `*.meta.ts` sidecar via `luxen-ui/metadata` — to add or fix a row, edit the **source**, not the doc (see `packages/ui/AGENTS.md` → "Element Reference Metadata"). The `metadata` build check fails if a referenced section is empty or mis-routed, and if the `###` headings drift from the order and spelling above (a heading not in that list, like `ToastOptions`, is allowed and stays right below the section it belongs to). Rows inside each table are sorted at build time — alphabetically, except the default slot first and the overlay lifecycle events (`show`, `after-show`, `hide`, `after-hide`) in firing order — so JSDoc tag order doesn't matter. Inline `<ApiTable :data="[…]" />` remains only for data that isn't code-derived (e.g. a function's options object).
@@ -289,6 +293,7 @@ The full checklist (registry, metadata, accessibility fixture, tests, README tab
 - `.vitepress/theme/index.js` — add `void import('luxen-ui/<name>');` for a custom element (any type but native). Without it the tag never upgrades on its page: the examples show bare text, the figure's audit finds no target, and no check fails.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
 - `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
+- `.vitepress/components/waiting-on.data.js` — only for an element held back by a feature that is not Baseline yet: list the feature there, and pass it to the page's `<ElementSpec :waiting-on>` (see `tooltip.md`).
 - `elements/<name>.md` → CSS custom properties — add the figure with the `css-properties-figure` skill when the element has two or more properties that style a visible part (see "Element doc structure").
 
 The element tables in `README.md` are generated (`node packages/ui/scripts/generate-readme-tables.mjs --write`), never edited by hand.
@@ -307,6 +312,7 @@ The homepage figures (the element count in the header and in the "Next" block) a
 - [ ] One recommended approach, not multiple alternatives
 - [ ] Consistent terminology (see list above)
 - [ ] Options section covers each feature in isolation with `<ComponentWrapper>`
+- [ ] Options examples: the labels say which option or value is shown
 - [ ] Examples section shows real-world patterns and compositions
 - [ ] Has `description` (120–160 characters) and `outline: deep` frontmatter
 - [ ] Accessibility section (for interactive elements) follows `.claude/rules/docs-accessibility.md`: the element was audited, every Built in row is backed by the source and a test, references come from `packages/ui/scripts/a11y-criteria.json`

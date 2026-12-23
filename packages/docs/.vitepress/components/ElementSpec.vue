@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import metadata from 'luxen-ui/metadata' with { type: 'json' };
 // Two labels per kind. `long` is the web-standards name, shown whenever it
 // fits. `short` is the docs' own shorthand, for the two cases where it does
@@ -18,8 +18,13 @@ const props = defineProps({
   element: { type: String, default: null },
   // Web features to show under the tag, as rows of platform.data.js. The page
   // passes them in, so the web-features dataset never reaches the browser.
-  // Each links to its web-features explorer page: status and browser versions.
+  // Each links to its `reference`, the MDN page that explains it; the mark
+  // already tells its Baseline status, and the year since when.
   builtOn: { type: Array, default: () => [] },
+  // Web features the element would use once every engine ships them, as rows of
+  // waiting-on.data.js. Each links to its Can I Use page: who ships it is the
+  // question here.
+  waitingOn: { type: Array, default: () => [] },
   tag: { type: String, default: null },
   type: {
     type: String,
@@ -27,6 +32,8 @@ const props = defineProps({
     validator: (v) => v == null || ['native', 'progressive', 'custom', 'shadow'].includes(v),
   },
 });
+
+const id = useId();
 
 const entry = computed(() =>
   props.element ? metadata.elements.find((e) => e.name === props.element) : null,
@@ -108,25 +115,70 @@ const parts = computed(() => {
     </div>
 
     <div
-      v-if="builtOn.length"
-      class="relative z-[1] col-span-full flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-[color-mix(in_srgb,var(--spec-accent)_18%,var(--vp-c-divider))] pt-3.5 text-[0.8125rem] text-[var(--vp-c-text-2)]"
+      v-if="builtOn.length || waitingOn.length"
+      class="relative z-[1] col-span-full grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-2.5 border-t border-[color-mix(in_srgb,var(--spec-accent)_18%,var(--vp-c-divider))] pt-3.5 text-[0.8125rem] text-[var(--vp-c-text-2)]"
     >
-      <span>Built on</span>
-      <template
-        v-for="feature in builtOn"
-        :key="feature.id"
-      >
-        <a
-          :href="`https://web-platform-dx.github.io/web-features-explorer/features/${feature.id}/`"
-          class="inline-flex items-center gap-1.5 rounded-md border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[var(--vp-c-text-1)] no-underline hover:border-[var(--spec-accent)]"
-        >
-          <span
-            class="baseline-mark [--baseline-mark-size:0.625rem]"
-            :data-status="feature.status"
-            aria-hidden="true"
-          />
-          {{ feature.name }}
-        </a>
+      <template v-if="builtOn.length">
+        <span>Built on</span>
+        <div class="flex flex-wrap gap-x-2.5 gap-y-1.5">
+          <template
+            v-for="feature in builtOn"
+            :key="feature.id"
+          >
+            <a
+              :id="`${id}-${feature.id}`"
+              :href="feature.href"
+              class="inline-flex items-center gap-1.5 rounded-md border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[var(--vp-c-text-1)] no-underline hover:border-[var(--spec-accent)]"
+            >
+              <span
+                class="baseline-mark [--baseline-mark-size:0.625rem]"
+                :data-status="feature.status"
+                aria-hidden="true"
+              />
+              <!-- One line of text, so the year sits on the baseline of the name. -->
+              <span
+                >{{ feature.name }}
+                <span
+                  v-if="feature.since"
+                  class="-ms-0.5 font-sans text-[0.6875rem] font-medium text-[var(--vp-c-text-2)] @max-[24rem]:hidden"
+                  >{{ feature.since.slice(0, 4) }}</span
+                ></span
+              >
+            </a>
+            <l-tooltip
+              v-if="feature.since"
+              :for="`${id}-${feature.id}`"
+              >In every major browser {{ feature.availability }}</l-tooltip
+            >
+          </template>
+        </div>
+      </template>
+      <template v-if="waitingOn.length">
+        <span>Waiting on</span>
+        <div class="flex flex-wrap gap-x-2.5 gap-y-1.5">
+          <template
+            v-for="feature in waitingOn"
+            :key="feature.id"
+          >
+            <a
+              :id="`${id}-${feature.id}`"
+              :href="feature.href"
+              class="inline-flex items-center gap-1.5 rounded-md border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[var(--vp-c-text-1)] no-underline hover:border-[var(--spec-accent)]"
+            >
+              <span
+                class="baseline-mark [--baseline-mark-size:0.625rem]"
+                data-status="limited"
+                aria-hidden="true"
+              />
+              {{ feature.name }}
+            </a>
+            <l-tooltip
+              :for="`${id}-${feature.id}`"
+              placement="bottom"
+              >{{ feature.use }}</l-tooltip
+            >
+          </template>
+        </div>
       </template>
     </div>
 

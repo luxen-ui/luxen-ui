@@ -41,8 +41,33 @@ src/html/elements/
   for children arriving late. Never wait on `requestAnimationFrame`: it does not
   fire in a hidden tab.
 - **Shared behavior** lives in reactive controllers under
-  `shared/controllers/` (`popover.ts` for floating positioning and show/hide
-  animation, `listbox-nav.ts`, `has-slot-controller.ts`).
+  `shared/controllers/` (`listbox-nav.ts`, `has-slot-controller.ts`,
+  `overlay.ts` for show/hide animation and trigger ARIA, extended by
+  `popover.ts`, positioned with Floating UI, and `anchor.ts`, positioned with
+  CSS anchor positioning).
+- **CSS anchor positioning from a shadow root** (`anchor.ts`): an `anchor-name`
+  of the page is not visible there, so open the popover with
+  `showPopover({ source: trigger })`. Test in the three engines, because:
+  - Firefox ignores the transforms of the anchor and of its ancestors, does not
+    apply `position-visibility` to a `source` anchor, misplaces a popover whose
+    parent has another `direction` than the page, and loses a flip when the
+    layout of a positioned child changes with it;
+  - `source` throws on an SVG element;
+  - in Chromium, `source` makes `toggle` and `beforetoggle` cross the shadow
+    root: a capture listener on `document` hears them (`sound/index.ts`);
+  - an arrow is a sibling popover, not a child: WebKit leaves a child popover
+    behind on scroll;
+  - two popovers that touch must sit on the same fraction of a pixel, or they are
+    painted up to a pixel apart: whole pixels between them, and a size read from
+    `getComputedStyle`, not from the rounded `offsetHeight` (`_fitArrow`);
+  - `@container anchored()` and `border-shape` are Chromium only.
+  - no event tells that the browser flipped a popover: check its side on every
+    frame while it is open;
+  - the browser keeps a flip for as long as the popover fits there. To go back to
+    the wanted side, swap `position-try-fallbacks` for a list that means the same,
+    with its last entry twice (`_forgetFlip`). Never for a shorter one: Chromium
+    159 then crashes the tab, now and then. Test it in small steps: a jump of the
+    trigger makes the browser forget the flip.
 - **No property for a visual-only knob.** Size, radius, gap and the like are
   CSS custom properties, not `@property` fields. A property earns its place
   when it changes behavior, semantics or a fixed set of variants.

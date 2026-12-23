@@ -1,5 +1,18 @@
 <div class="flex flex-wrap items-center gap-3">
   <button
+    id="tooltip-light"
+    class="l-button"
+  >
+    Light
+  </button>
+  <l-tooltip
+    for="tooltip-light"
+    class="[--background-color:var(--l-color-surface-overlay)] [--border-color:var(--l-popover-border-color)]"
+  >
+    Same colors as a popover
+  </l-tooltip>
+
+  <button
     id="tooltip-yellow"
     class="l-button"
   >
@@ -9,20 +22,7 @@
     for="tooltip-yellow"
     class="[--background-color:var(--color-yellow-400)]"
   >
-    Black text on yellow
-  </l-tooltip>
-
-  <button
-    id="tooltip-green"
-    class="l-button"
-  >
-    Green
-  </button>
-  <l-tooltip
-    for="tooltip-green"
-    class="[--background-color:var(--color-green-700)]"
-  >
-    White text on green
+    Auto-derived text color
   </l-tooltip>
 
   <button
@@ -35,6 +35,6 @@
     for="tooltip-red"
     class="[--background-color:var(--color-red-700)]"
   >
-    White text on red
+    Auto-derived text color
   </l-tooltip>
 </div>

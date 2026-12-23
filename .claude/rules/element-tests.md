@@ -113,3 +113,6 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   second Lit cycle; tree awaits all `l-tree-item`s). Do not unify them into a
   shared helper — a one-size `settle()` either over-waits everywhere (masking
   scheduling regressions) or needs so many options it earns nothing.
+- **Wait 100ms before the change a `ResizeObserver` or `IntersectionObserver`
+  must catch**: both report once on their own just after `observe()`, and that
+  first report makes the test pass without the code it covers.
