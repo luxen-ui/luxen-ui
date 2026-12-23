@@ -84,9 +84,16 @@ describe('A dropdown whose script has not loaded yet', () => {
 });
 
 describe('Overlays without a slotted trigger stay hidden until upgrade', () => {
-  // Popover and tooltip point at an outside trigger with `for`; dialog,
-  // drawer and sticky bar open from outside. Everything they hold is content.
-  for (const tag of ['l-dialog', 'l-drawer', 'l-popover', 'l-sticky-bar', 'l-tooltip']) {
+  // Popover and tooltip point at an outside trigger with `for`; the dialogs, the
+  // drawer and the sticky bar open from outside. Everything they hold is content.
+  for (const tag of [
+    'l-alert-dialog',
+    'l-dialog',
+    'l-drawer',
+    'l-popover',
+    'l-sticky-bar',
+    'l-tooltip',
+  ]) {
     it(`hides <${tag}> and its content`, () => {
       const el = mount(`<${tag}><p>Overlay content</p></${tag}>`);
 

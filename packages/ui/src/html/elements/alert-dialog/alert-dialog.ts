@@ -7,7 +7,9 @@ import { property } from 'lit/decorators.js';
 import { cls } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import hostStyles from '../../shared/styles/host.styles.js';
+import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
 import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
+import { LocalizeController } from '../../shared/localize.js';
 import { Dialog } from '../dialog/dialog.js';
 import dialogStyles from '../dialog/dialog.styles.js';
 import buttonStyles from '../../shared/styles/button-core.styles.js';
@@ -24,7 +26,7 @@ export { ConfirmEvent, CancelEvent } from './events.js';
 // re-prefixes, and a static literal would desync from it (see button-core.css).
 const alertStyles = unsafeCSS(rawAlertStyles);
 
-export type AlertDialogTone = 'danger';
+export type AlertDialogVariant = 'danger';
 
 /**
  * @summary A dialog that asks the user to confirm an action.
@@ -39,8 +41,8 @@ export type AlertDialogTone = 'danger';
  *
  * @slot - Description text. Provides the dialog's accessible description.
  * @slot title - Custom heading element. Overrides the default `<h2>` rendered from the `title` property. Also provides the dialog's accessible name.
- * @slot cancel - Replaces the built-in cancel action (e.g. a link). Keep it focusable.
- * @slot confirm - Replaces the built-in confirm action.
+ * @slot cancel - Replaces the built-in cancel action. Keep it focusable.
+ * @slot confirm - Replaces the built-in confirm action, e.g. with a link. Keep it focusable.
  *
  * @csspart dialog - The native `<dialog>` element.
  * @csspart header - The header wrapper containing the title.
@@ -53,7 +55,7 @@ export type AlertDialogTone = 'danger';
  *
  * @cssproperty [--width=31rem] - Dialog width.
  * @cssproperty [--border-radius=6px] - Dialog border radius.
- * @cssproperty [--padding=1.5rem] - Padding applied to the header, footer, and inline-padding of the body.
+ * @cssproperty [--padding=1.5rem] - Padding of the header, and inline padding of the body and the footer.
  * @cssproperty [--show-duration=200ms] - Open transition duration.
  * @cssproperty [--hide-duration=150ms] - Close transition duration.
  * @cssproperty [--easing=cubic-bezier(0.32, 0.72, 0, 1)] - Timing function of the open and close transitions, backdrop included.
@@ -61,8 +63,8 @@ export type AlertDialogTone = 'danger';
  * @cssproperty [--backdrop-blur=2px] - Backdrop blur amount (any CSS length).
  * @cssproperty [--shadow=none] - Drop shadow of the dialog panel (any `box-shadow` value). Raise it when the backdrop is light, where the panel edge would otherwise fade into the page.
  *
- * @event confirm - Fired when the user accepts. Cancelable — `preventDefault()` keeps it open for async work.
- * @event cancel - Fired when the user dismisses (cancel action, Escape). Cancelable — `preventDefault()` keeps it open.
+ * @event confirm - Fired when the user accepts, never while `loading`. Cancelable — `preventDefault()` keeps it open for async work.
+ * @event cancel - Fired when the user dismisses (cancel action, Escape). Cancelable — `preventDefault()` keeps it open; the browser still closes it when Escape is pressed several times in a row.
  * @event show - Fired when the dialog is about to open. Cancelable.
  * @event hide - Fired when the dialog is about to close via the `open` property. Cancelable. (The confirm, cancel, and Escape paths close natively and emit `confirm`/`cancel` instead of `hide`.)
  * @event after-show - Fired after the open animation completes. Not cancelable.
@@ -71,28 +73,40 @@ export type AlertDialogTone = 'danger';
  * @command --show - Sets `open = true`.
  * @command --hide - Sets `open = false`.
  *
+ * @omit attribute light-dismiss
+ * @omit slot footer
+ *
  * @customElement l-alert-dialog
  */
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below.
 export class AlertDialog extends Dialog {
-  static override styles = [hostStyles, dialogStyles, buttonStyles, alertStyles];
+  static override styles = [
+    hostStyles,
+    dialogStyles,
+    buttonStyles,
+    visuallyHiddenStyles,
+    alertStyles,
+  ];
 
-  /** Label for the confirm action. */
+  /** Label for the confirm action. Defaults to the localized "Confirm". */
   @property({ attribute: 'confirm-text' })
-  confirmText = 'Confirm';
+  confirmText = '';
 
-  /** Label for the cancel action. */
+  /** Label for the cancel action. Defaults to the localized "Cancel". */
   @property({ attribute: 'cancel-text' })
-  cancelText = 'Cancel';
+  cancelText = '';
 
-  /** Visual tone. `danger` renders the confirm action as destructive. */
+  /** Visual variant. `danger` renders the built-in confirm action in solid red. */
   @property({ reflect: true })
-  tone?: AlertDialogTone;
+  variant?: AlertDialogVariant;
 
-  /** Show a busy state on the confirm action (spinner + `aria-disabled`); the
-   *  cancel action stays operable as an escape hatch. */
+  /** Show a busy state on the confirm action (spinner + `aria-disabled`) and
+   *  announce it. No `confirm` fires meanwhile, from a slotted action either;
+   *  the cancel action stays operable as an escape hatch. */
   @property({ type: Boolean, reflect: true })
   loading = false;
+
+  private _localize = new LocalizeController(this);
 
   protected override get _role() {
     return 'alertdialog';
@@ -113,10 +127,24 @@ export class AlertDialog extends Dialog {
     if (this.lightDismiss) this.lightDismiss = false;
   }
 
-  // Native Escape / close request → cancel intent. A vetoed `cancel` keeps the
-  // dialog open; otherwise the native close proceeds (emitting `after-hide`).
+  // A file input fires a `cancel` of its own when its picker is dismissed, and
+  // that one bubbles: slotted in the body, it would read as the user turning the
+  // question down. The inherited listener ignores it; stop it here as well, before
+  // the host, whose own event has the same name.
+  override firstUpdated() {
+    super.firstUpdated();
+    this.dialog.addEventListener('cancel', (e) => {
+      if (e.target !== this.dialog) e.stopPropagation();
+    });
+  }
+
+  // Native Escape / close request → cancel intent. Close here rather than let the
+  // browser do it after the event: a page that removes the element on `cancel`
+  // (a `v-if`) does so in a microtask, before the native close, and the focus
+  // would be lost instead of returning to the trigger.
   protected override _onCancel(e: Event) {
-    if (!this.dispatchEvent(new CancelEvent())) e.preventDefault();
+    e.preventDefault();
+    if (this.dispatchEvent(new CancelEvent())) this._close();
   }
 
   // Focus the least destructive action on open: an author `[autofocus]`, else
@@ -125,7 +153,17 @@ export class AlertDialog extends Dialog {
   // first that actually takes focus — this skips a non-focusable slotted cancel
   // without rejecting a focusable one that reports `tabIndex === -1` (a custom
   // element with `delegatesFocus`, `<div role="button" tabindex="0">`, etc.).
+  //
+  // On a short viewport the whole panel scrolls (dialog.css): focusing the cancel
+  // action, at the very end, would hide the title and the consequence. Start at
+  // the top, with the focus on the panel, like `l-dialog`.
   protected override _focusInitial() {
+    const panel = this.dialog;
+    if (!this.querySelector('[autofocus]') && panel.scrollHeight > panel.clientHeight) {
+      panel.focus({ preventScroll: true });
+      panel.scrollTop = 0;
+      return;
+    }
     const candidates = [
       this.querySelector<HTMLElement>('[autofocus]'),
       this.querySelector<HTMLElement>('[slot="cancel"]'),
@@ -149,13 +187,8 @@ export class AlertDialog extends Dialog {
     if (this.dialog.open) this.dialog.close();
   }
 
-  // Activate an action unless its control is disabled. The built-in confirm also
-  // respects `loading` via the property — immune to render timing, so a fast
-  // second click in the window before `aria-disabled` is flushed can't fire a
-  // duplicate confirm mid-async. A slotted action the consumer drives carries no
-  // disabled state unless the author adds one, so it stays operable.
+  // Activate an action unless its control is disabled.
   private _activate(el: Element, event: ConfirmEvent | CancelEvent) {
-    if (el.hasAttribute('data-confirm') && this.loading) return;
     if (el.matches('[disabled], [aria-disabled="true"]')) return;
     if (this.dispatchEvent(event)) this._close();
   }
@@ -164,19 +197,37 @@ export class AlertDialog extends Dialog {
   // `data-confirm` / `data-cancel`) and slotted replacements (`slot="confirm"` /
   // `slot="cancel"`). `composedPath()` flattens across the slot boundary, so a
   // click on light-DOM slotted content still resolves here.
-  private _onFooterClick = (e: Event) => {
+  //
+  // Only the first click of a double click counts (`detail` is its rank, 0 from the
+  // keyboard): the dialog opens on the first click of the trigger, and the second
+  // one would press the action that just appeared under the pointer.
+  //
+  // Confirming also respects `loading` via the property — immune to render timing,
+  // so a fast second click in the window before `aria-disabled` is flushed can't
+  // fire a duplicate confirm mid-async, and true of a slotted action too, which
+  // carries no disabled state unless the author adds one.
+  //
+  // An ignored click is canceled as well: a slotted link would still be followed.
+  private _onFooterClick = (e: MouseEvent) => {
+    if (e.detail > 1) {
+      e.preventDefault();
+      return;
+    }
     for (const node of e.composedPath()) {
       if (node === e.currentTarget) break;
       if (!(node instanceof Element)) continue;
-      if (node.matches('[slot="confirm"], [data-confirm]'))
-        return this._activate(node, new ConfirmEvent());
+      if (node.matches('[slot="confirm"], [data-confirm]')) {
+        if (this.loading) e.preventDefault();
+        else this._activate(node, new ConfirmEvent());
+        return;
+      }
       if (node.matches('[slot="cancel"], [data-cancel]'))
         return this._activate(node, new CancelEvent());
     }
   };
 
   protected override renderFooter() {
-    const confirmVariant = this.tone === 'danger' ? 'destructive' : 'primary';
+    const confirmVariant = this.variant === 'danger' ? 'destructive' : 'primary';
     const spinnerTag = staticTag('spinner');
     return html`
       <div
@@ -190,7 +241,7 @@ export class AlertDialog extends Dialog {
             type="button"
             data-cancel
           >
-            ${this.cancelText}
+            ${this.cancelText || this._localize.term('cancel')}
           </button>
         </slot>
         <slot name="confirm">
@@ -208,9 +259,15 @@ export class AlertDialog extends Dialog {
                 ? staticHtml`<${spinnerTag} aria-hidden="true"></${spinnerTag}>`
                 : nothing
             }
-            ${this.confirmText}
+            ${this.confirmText || this._localize.term('confirm')}
           </button>
         </slot>
+        <div
+          class=${cls('visually-hidden')}
+          role="status"
+        >
+          ${this.loading ? this._localize.term('loading') : nothing}
+        </div>
       </div>
     `;
   }

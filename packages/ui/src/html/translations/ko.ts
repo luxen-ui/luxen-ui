@@ -8,6 +8,9 @@ const ko: LuxenTranslation = {
   loading: '로딩 중',
   close: '닫기',
 
+  confirm: '확인',
+  cancel: '취소',
+
   previousSlide: '이전 슬라이드',
   nextSlide: '다음 슬라이드',
   toggleFullscreen: '전체 화면 전환',

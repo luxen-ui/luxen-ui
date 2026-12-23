@@ -7,20 +7,48 @@ outline: deep
 import { onMounted } from 'vue'
 import alertDialogExample from '../.vitepress/examples/alert-dialog/AlertDialog.html?raw'
 import alertDialogDanger from '../.vitepress/examples/alert-dialog/AlertDialogDanger.html?raw'
+import alertDialogAsync from '../.vitepress/examples/alert-dialog/AlertDialogAsync.html?raw'
 import alertDialogCustomButtons from '../.vitepress/examples/alert-dialog/AlertDialogCustomButtons.html?raw'
 
-// Wire the live async demo below: keep the dialog open with a spinner on the
-// confirm action until a simulated request resolves, then close it.
+// Stands in for a request: the first attempt fails, the next ones succeed.
+let attempts = 0
+function deleteAccount({ signal }) {
+  return new Promise((resolve, reject) => {
+    const failed = attempts++ === 0
+    const timer = setTimeout(() => (failed ? reject(new Error('Unavailable')) : resolve()), 1500)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    })
+  })
+}
+
+// The code of the "Async confirmation" example.
 onMounted(() => {
-  const dialog = document.getElementById('async-confirm-demo')
+  const dialog = document.getElementById('delete-account')
   if (!dialog || dialog.__wired) return
   dialog.__wired = true
+  const error = dialog.querySelector('l-alert')
+  let request
+
   dialog.addEventListener('confirm', async (event) => {
     event.preventDefault()
+    error.hidden = true
     dialog.loading = true
-    await new Promise((resolve) => setTimeout(resolve, 1800))
-    dialog.loading = false
-    dialog.open = false
+    request = new AbortController()
+    try {
+      await deleteAccount({ signal: request.signal })
+      dialog.open = false
+    } catch (cause) {
+      error.hidden = cause.name === 'AbortError'
+    } finally {
+      dialog.loading = false
+    }
+  })
+
+  dialog.addEventListener('cancel', () => {
+    request?.abort()
+    error.hidden = true
   })
 })
 </script>
@@ -35,7 +63,10 @@ A dialog that asks the user to confirm an action.
 
 ### Basic
 
-Open with `command="--show"` on a trigger button. The cancel and confirm actions are rendered for you; label them with `cancel-text` and `confirm-text`. The dialog closes automatically when an action is picked.
+Open with `command="--show"` on a trigger button. The cancel and confirm actions are rendered for you, and close the dialog.
+
+- **Labels**: set `cancel-text` and `confirm-text`.
+- **Language**: without them, the buttons read “Cancel” and “Confirm” in the page’s language: import `luxen-ui/translations/fr` for French, for example.
 
 <ComponentWrapper :html="alertDialogExample" />
 
@@ -46,7 +77,7 @@ Open with `command="--show"` on a trigger button. The cancel and confirm actions
 
 ### Danger
 
-Add `tone="danger"` to render the confirm action as destructive — for delete, discard, or other irreversible actions.
+Add `variant="danger"` to render the confirm action in solid red — for delete, discard, or other irreversible actions.
 
 <ComponentWrapper :html="alertDialogDanger" />
 
@@ -57,7 +88,7 @@ Add `tone="danger"` to render the confirm action as destructive — for delete, 
 
 ### Custom actions
 
-Slot your own `confirm` / `cancel` elements — a link, a button with an icon, any tone — to replace the built-in buttons. They still drive the `confirm` / `cancel` events. Keep the slotted element focusable.
+Replace either built-in button with your own: a link, a button with an icon. It still fires `confirm` or `cancel`, and closes the dialog.
 
 <ComponentWrapper :html="alertDialogCustomButtons" />
 
@@ -83,51 +114,39 @@ dialog.addEventListener('cancel', () => {
 
 ### Async confirmation
 
-`confirm` is cancelable. Call `preventDefault()` to keep the dialog open while an async task runs, set `loading` to show a spinner on the confirm action, then close it once the work resolves. The cancel action stays operable throughout. Try it — the confirm button stays busy for ~1.8s:
+Call `preventDefault()` on `confirm` to keep the dialog open while the work runs, and set `loading` meanwhile. Then close it, or say in the dialog what went wrong: here the first attempt fails.
 
-<ComponentWrapper>
-  <button type="button" class="l-button" data-variant="destructive" command="--show" commandfor="async-confirm-demo">
-    Delete account
-  </button>
-  <l-alert-dialog id="async-confirm-demo" tone="danger" title="Are you absolutely sure?" confirm-text="Delete account">
-    This action cannot be undone. This will permanently delete your account and remove your data from our servers.
-  </l-alert-dialog>
-</ComponentWrapper>
+<ComponentWrapper :html="alertDialogAsync" />
 
 ::: details Code
 ::: code-group
 
-```html [HTML]
-<button
-  type="button"
-  class="l-button"
-  data-variant="destructive"
-  command="--show"
-  commandfor="confirm-delete"
->
-  Delete account
-</button>
-
-<l-alert-dialog
-  id="confirm-delete"
-  tone="danger"
-  title="Are you absolutely sure?"
-  confirm-text="Delete account"
->
-  This action cannot be undone. This will permanently delete your account and remove your data from
-  our servers.
-</l-alert-dialog>
-```
+<<< @/.vitepress/examples/alert-dialog/AlertDialogAsync.html [HTML]
 
 ```js [JS]
-const dialog = document.getElementById('confirm-delete');
+const dialog = document.getElementById('delete-account');
+const error = dialog.querySelector('l-alert');
+let request;
 
 dialog.addEventListener('confirm', async (event) => {
   event.preventDefault(); // keep the dialog open during the request
-  dialog.loading = true; // spinner on the confirm action
-  await deleteAccount();
-  dialog.loading = false;
-  dialog.open = false; // close once it's done
+  error.hidden = true;
+  dialog.loading = true; // spinner on the confirm action, no second confirm
+  request = new AbortController();
+  try {
+    await deleteAccount({ signal: request.signal });
+    dialog.open = false;
+  } catch (cause) {
+    error.hidden = cause.name === 'AbortError';
+  } finally {
+    dialog.loading = false;
+  }
+});
+
+// The cancel action still works while loading: stop the request.
+dialog.addEventListener('cancel', () => {
+  request?.abort();
+  error.hidden = true;
 });
 ```
 
@@ -140,18 +159,20 @@ dialog.addEventListener('confirm', async (event) => {
 <AccessibilityTable :data="[
   { Check: 'Alert dialog role and name exposed', Description: 'A native modal `<dialog>` with `role=&quot;alertdialog&quot;`, named from `title`, which renders as an `<h2>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'role' },
   { Check: 'Body describes the dialog', Description: 'The body content is wired as the dialog description via `aria-describedby`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Focus moves to the cancel action on open', Description: 'The least destructive choice, unless an element has `[autofocus]`', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
+  { Check: 'Focus moves to the cancel action on open', Description: 'The least destructive choice, unless an element has `[autofocus]`', Note: 'On a short viewport where the panel scrolls as a whole, the panel itself takes focus, so reading starts at the title', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Check: 'Focus kept out of the page behind', Description: 'The native modal `<dialog>` makes the rest of the page inert', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)', Details: 'trap' },
   { Check: 'Focus returns to the trigger on close', Description: 'The browser gives it back to the element focused before opening', Note: 'Safari does not focus a button on click: after a mouse opening, focus returns to the page there', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Check: 'Focus ring on keyboard focus', Description: 'A scrolling body, and the panel when it takes focus itself, draw a 2px outline inside their edges via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: 'Scrolling content reachable by keyboard', Description: 'When the body overflows, it takes focus as a `region` named after the dialog, and the arrow and Page keys scroll it', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)', Details: 'scroll' },
-  { Check: 'Content reflows at 400% zoom', Description: 'The panel fits a 320px wide screen, where footer buttons wrap; on a short one, the header and footer scroll with the content', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
+  { Check: 'Running action announced', Description: '`loading` writes “Loading”, in the page’s language, in a `role=&quot;status&quot;` region of the dialog, and sets `aria-busy` and `aria-disabled` on the built-in confirm button', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Content reflows at 400% zoom', Description: 'The panel fits a 320px wide screen, where footer buttons wrap and long words break; on a short one, the header and footer scroll with the content', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
   { Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion`, the panel and its backdrop open and close at once, whatever durations the page sets', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Check: 'Panel edge visible in forced-colors mode', Description: 'The panel gains a `CanvasText` outline, as forced colors drop its shadow and paint it like the page' },
 ]" :rules="[
   { Check: 'Name the dialog', Description: 'Set a meaningful `title`', Note: 'It becomes the dialog heading and accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Describe the consequence in the body', Note: 'The body becomes the accessible description', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)' },
-  { Check: 'Keep custom actions focusable', Description: 'Slot a `<button>` or an `<a href>`' },
+  { Check: 'Keep custom actions focusable', Description: 'Slot a `<button>`, or an `<a href>` for an action that leads to another page', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Announce a failure inside the dialog', Description: 'Show the error in the body, in an element with `role=&quot;alert&quot;`', Note: 'A message in the page behind is inert while the dialog is open: it is neither read nor reachable', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
 ]">
 
 <template #role>
@@ -211,7 +232,7 @@ import 'luxen-ui/alert-dialog';
 
 ### Attributes & Properties
 
-Built on [`<l-dialog>`](./dialog): its attributes and properties apply too.
+Built on [`<l-dialog>`](./dialog), without `light-dismiss`: only an action or `Escape` closes a confirmation.
 
 <ApiTable element="alert-dialog" section="properties" />
 

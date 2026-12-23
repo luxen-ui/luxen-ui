@@ -12,7 +12,7 @@ export default defineA11yFixture({
       html: `
         <l-alert-dialog
           title="Delete this project?"
-          tone="danger"
+          variant="danger"
           confirm-text="Delete"
           style="--show-duration: 0ms; --hide-duration: 0ms"
         >

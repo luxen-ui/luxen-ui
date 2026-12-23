@@ -2,31 +2,31 @@
   type="button"
   class="l-button"
   command="--show"
-  commandfor="confirm-invite"
+  commandfor="confirm-leave"
 >
-  Invite collaborator
+  Back to articles
 </button>
 
 <l-alert-dialog
-  id="confirm-invite"
-  title="Send this invitation?"
-  confirm-text="Send invite"
+  id="confirm-leave"
+  title="Leave without saving?"
 >
-  Jane Cooper will get access to the Acme workspace and can edit all projects.
+  Your changes to “Spring collection 2026” will be lost.
 
-  <a
-    slot="cancel"
-    class="l-button"
-    href="#confirm-invite"
-  >
-    Not now
-  </a>
   <button
-    slot="confirm"
+    slot="cancel"
     type="button"
-    class="l-button [--background-color:var(--l-color-bg-fill-success-strong)] [--background-color-hover:color-mix(in_oklab,var(--l-color-bg-fill-success-strong)_88%,black)] [--background-color-active:color-mix(in_oklab,var(--l-color-bg-fill-success-strong)_78%,black)] [--text-color:white] [--text-color-hover:white] [--border-color:transparent]"
+    class="l-button"
   >
-    <l-icon name="lucide:send"></l-icon>
-    Send invite
+    Keep editing
   </button>
+  <a
+    slot="confirm"
+    class="l-button"
+    data-variant="destructive"
+    href="#custom-actions"
+  >
+    <l-icon name="lucide:log-out"></l-icon>
+    Leave page
+  </a>
 </l-alert-dialog>

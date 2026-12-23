@@ -48,6 +48,7 @@ Maintain the JSDoc block above the `export class …` declaration. The class **m
 - `@cssClass .l-<name>-<child> - description` — internal light-DOM classes (custom/progressive only)
 - `@command --name - description` — Invoker commands (e.g. dialog/drawer)
 - `@omitCssProperty --name` — leaves out of the reference a CSS custom property inherited from the parent class that does nothing here (`--width` on `l-drawer`)
+- `@omit attribute name` / `@omit slot name` — the same for an inherited attribute or slot (`light-dismiss` and `footer` on `l-alert-dialog`); the build fails when the parent has no such entry
 
 ### Native elements (`native` — CSS only, no Lit class)
 

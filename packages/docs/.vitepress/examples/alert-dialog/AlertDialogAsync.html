@@ -1,0 +1,27 @@
+<button
+  type="button"
+  class="l-button"
+  data-variant="destructive"
+  command="--show"
+  commandfor="delete-account"
+>
+  Delete account
+</button>
+
+<l-alert-dialog
+  id="delete-account"
+  variant="danger"
+  title="Delete your account?"
+  confirm-text="Delete account"
+>
+  Your projects and your invoices are deleted too. This action cannot be undone.
+
+  <l-alert
+    variant="danger"
+    role="alert"
+    class="mt-4"
+    hidden
+  >
+    The account could not be deleted. Try again in a moment.
+  </l-alert>
+</l-alert-dialog>

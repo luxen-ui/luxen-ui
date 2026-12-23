@@ -47,7 +47,7 @@ not rendered — never invent a row to fill one.
 A row earns its place only if getting it wrong hurts someone using a keyboard, a
 screen reader, magnification, high contrast or reduced motion.
 
-- Usage or design advice with no such effect ("Reserve `tone="danger"`
+- Usage or design advice with no such effect ("Reserve `variant="danger"`
   for irreversible actions", "Provide poster images") belongs in Options or
   Examples, not here.
 - How to drive the element (invoker commands, the `open` property, events)
