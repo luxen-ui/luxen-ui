@@ -233,6 +233,75 @@ describe('The adornments of l-input-group', () => {
     },
   );
 
+  it('keep hidden children hidden', () => {
+    mount(`
+      <l-input-group>
+        <input aria-label="City" list="cities" />
+        <span hidden>Saved</span>
+        <button hidden>Undo</button>
+        <datalist id="cities"><option>Lyon</option></datalist>
+        <div popover>Help</div>
+        <template></template>
+      </l-input-group>`);
+    const shown = [...host.querySelectorAll('l-input-group > :not(input)')].filter(
+      (child) => getComputedStyle(child).display !== 'none',
+    );
+    expect(shown).toEqual([]);
+  });
+
+  it('cut a long prefix rather than push the input out', () => {
+    mount(`
+      <div style="inline-size: 200px">
+        <l-input-group>
+          <span>https://luxen-ui.dev/elements/</span>
+          <input aria-label="Page" />
+        </l-input-group>
+      </div>`);
+    const group = host.querySelector('l-input-group')!.getBoundingClientRect();
+    const input = host.querySelector('input')!.getBoundingClientRect();
+    expect(input.width).toBeGreaterThanOrEqual(50);
+    expect(input.right).toBeLessThanOrEqual(group.right);
+  });
+
+  it('keep a short unit whole in a narrow field', () => {
+    mount(`
+      <div style="inline-size: 120px">
+        <l-input-group><input aria-label="Height" /><span>cm</span></l-input-group>
+      </div>`);
+    const unit = host.querySelector('span')!;
+    expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
+  });
+
+  it('hold the text of a button, and keep an icon button square', () => {
+    mount(`
+      <l-input-group>
+        <input aria-label="Promo code" />
+        <button aria-label="Paste"><span style="inline-size: 1em"></span></button>
+        <button>Appliquer</button>
+      </l-input-group>`);
+    const [icon, text] = host.querySelectorAll('button');
+    const box = icon.getBoundingClientRect();
+    expect(box.width).toBe(box.height);
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+  });
+
+  it('draw the password toggle with no icon element, another glyph once pressed', async () => {
+    mount(`
+      <l-input-group password-toggle>
+        <input type="password" aria-label="Password" />
+      </l-input-group>`);
+    await new Promise((r) => setTimeout(r, 0));
+    const button = host.querySelector('button')!;
+    const glyph = getComputedStyle(button, '::before');
+    expect(parseFloat(glyph.width)).toBeGreaterThan(0);
+    const masked = glyph.maskImage;
+    expect(masked).toContain('url(');
+
+    button.setAttribute('aria-pressed', 'true');
+    expect(glyph.maskImage).toContain('url(');
+    expect(glyph.maskImage).not.toBe(masked);
+  });
+
   it('leave 8px between a leading icon and the text', () => {
     mount(`
       <l-input-group>

@@ -88,8 +88,7 @@
     }
 
     /* Focus: the border takes the focus-ring color, plus a stroke of
-       --l-form-control-focus-border-width (0 by default: nothing drawn) as an
-       outline drawn inward from the outer edge, over the border. One painted
+       --l-form-control-focus-border-width as an outline drawn inward from the outer edge, over the border. One painted
        ring, so rounded corners carry no seam, and the box, the padding and the
        text never move. An outline, not an inset box-shadow: it paints above the
        content (a native picker indicator cannot cover it) and leaves box-shadow
@@ -248,7 +247,7 @@
       .l-input,
       :where(l-form-field:not([unstyled]), l-input-group) > input
     ):disabled::-webkit-datetime-edit {
-    color: var(--l-color-text-disabled);
+    color: var(--l-form-control-text-color-disabled);
   }
 
   /* Native search clear — clears the field with zero JS (WebKit/Blink; Firefox
@@ -280,6 +279,24 @@
     }
   }
 
+  /* Forced colors would repaint these fills with the background color and erase
+     the masked glyphs: paint them in the system button text color instead. */
+  @media (forced-colors: active) {
+    :is(
+      .l-input,
+      :where(l-form-field:not([unstyled]), l-input-group) > input
+    )::-webkit-calendar-picker-indicator {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+    }
+    :is(.l-input, :where(l-form-field:not([unstyled]), l-input-group) > input):where(
+        [type='search']
+      )::-webkit-search-cancel-button {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+    }
+  }
+
   /*
    * Input group — `<l-input-group>` wraps one text input plus leading/trailing
    * adornments. The group owns the border + chrome; the inner input is reset to
@@ -294,6 +311,10 @@
     /* The system clear icon: the injected clear button and the inner input's
        native search clear both read it. */
     --clear-icon: var(--l-icon-clear);
+    /* The password toggle, masked then shown.
+       https://lucide.dev/icons/eye, https://lucide.dev/icons/eye-off */
+    --show-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>');
+    --hide-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>');
 
     box-sizing: border-box;
     display: inline-flex;
@@ -339,8 +360,10 @@
          default: the native date/search action is sized from it. */
       --height: inherit;
       --clear-icon: inherit;
-      flex: 1 1 auto;
-      min-inline-size: 0;
+      /* Room for a few characters, whatever the adornments. The same basis, so
+         the text beside it is cut only once the input is down to that. */
+      flex: 1 1 8ch;
+      min-inline-size: 8ch;
       inline-size: auto;
       block-size: 100%;
       padding-inline: 0;
@@ -392,8 +415,9 @@
       appearance: textfield;
     }
 
-    /* Adornment — any non-input child: icon, unit text, or button. */
-    & > :not(input) {
+    /* Adornment — any non-input child: icon, unit text, or button. Not the
+       children that show nothing in the field: `display` would reveal them. */
+    & > :not(input, :where(datalist, template, style, script, [popover])) {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
@@ -402,18 +426,33 @@
       user-select: none;
     }
 
+    /* Text adornment: a long one ends with an ellipsis rather than push the
+       input out. A block, as `text-overflow` does nothing on a flex box. */
+    & > span {
+      display: block;
+      flex-shrink: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & > [hidden]:not([hidden='until-found' i]) {
+      display: none;
+    }
+
     /* Interactive adornment (authored or the injected password toggle): a
-       full-height 1:1 square hit area with a hover wash, bleeding into the
-       group's inline padding so it sits flush against the edge — mirrors the
+       full-height square hit area, wider when its text needs it, with a hover
+       wash, bleeding into the group's inline padding so it sits flush against the edge — mirrors the
        number input's buttons. */
     & > button {
       align-self: stretch;
-      aspect-ratio: 1;
+      box-sizing: border-box;
+      min-inline-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
       display: inline-flex;
       align-items: center;
       justify-content: center;
       margin: 0;
-      padding: 0;
+      padding: 0 var(--l-spacing-1);
       appearance: none;
       border: 0;
       border-radius: calc(var(--border-radius) - var(--l-form-control-border-width));
@@ -468,30 +507,36 @@
       }
     }
 
-    /* The injected password toggle is an end action like the date picker or a
-       picker's clear: its glyph follows --l-form-control-icon-size. `l-icon`
-       renders at 1em, so the size goes through font-size (default 1em: no
-       change). Authored adornments keep their own icon size. */
-    & > .l-input-group-toggle {
-      font-size: var(--l-form-control-icon-size);
+    /* The injected buttons: the box is the shared square adornment above (as
+       tall as the field inside its borders, like the l-select / l-combobox
+       clear), the glyph is masked at --l-form-control-icon-size, like theirs. */
+    & > .l-input-group-clear {
+      --_glyph: var(--clear-icon);
     }
+    & > .l-input-group-toggle {
+      --_glyph: var(--show-icon);
 
-    /* The injected clear button: the box is the shared square adornment above
-       (as tall as the field inside its borders, like the l-select / l-combobox
-       clear), the glyph is masked from --clear-icon at
-       --l-form-control-icon-size, like theirs. */
-    & > .l-input-group-clear::before {
+      &[aria-pressed='true'] {
+        --_glyph: var(--hide-icon);
+      }
+    }
+    & > :is(.l-input-group-clear, .l-input-group-toggle)::before {
       content: '';
       inline-size: var(--l-form-control-icon-size);
       block-size: var(--l-form-control-icon-size);
       background-color: currentColor;
-      mask: var(--clear-icon) center / contain no-repeat;
+      mask: var(--_glyph) center / contain no-repeat;
 
       /* Forced colors would repaint the fill with the background color and
          erase the glyph: paint it in the system button text color instead. */
       @media (forced-colors: active) {
         forced-color-adjust: none;
         background-color: ButtonText;
+      }
+    }
+    @media (forced-colors: active) {
+      & > .l-input-group-toggle:disabled::before {
+        background-color: GrayText;
       }
     }
 
@@ -530,6 +575,16 @@
         outline: var(--l-focus-ring-width) solid transparent;
         outline-offset: var(--l-focus-ring-offset);
       }
+    }
+
+    /* Autofilled: the browser paints the input alone, a patch inside the
+       field. Its fill can't be overridden, so clip it to the text and paint
+       the group with the same color (Chrome's, which no system color gives). */
+    &:has(> input:autofill) {
+      background-color: light-dark(rgb(232 240 254), rgb(70 90 126 / 0.4));
+    }
+    & > :is(input, .l-input):autofill {
+      background-clip: text;
     }
 
     /* Invalid: red border + faint danger wash. Ordered after focus so the red

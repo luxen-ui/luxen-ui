@@ -14,9 +14,9 @@
  * @nativeElement input
  * @selector .l-input
  *
- * @cssClass .l-input - Base input style, applied to a text-like `<input>` (text, search, number, password, email, url, tel, date, time, …). Inside `l-form-field` or `l-input-group` a bare text input is auto-styled, so the class is optional there.
+ * @cssClass .l-input - Base input style, applied to a text-like `<input>` (text, search, number, password, email, url, tel, date, time, datetime-local, month, week). Inside `l-form-field` or `l-input-group` a bare text input is auto-styled, so the class is optional there.
  *
- * @attribute type - text | search | number | password | email | url | tel | date | time — Native input type. `date`/`time` get custom picker icons; `search` gets a custom clear button.
+ * @attribute type - text | search | number | password | email | url | tel | date | time | datetime-local | month | week — Native input type. The date and time types get custom picker icons; `search` gets a custom clear button.
  * @attribute data-size - xs | sm | md | lg | xl — Control height on the shared `--l-size-control-*` scale (default `md`). Affects only the height, not the label or hint/error.
  * @attribute placeholder - Native placeholder text.
  * @attribute disabled - Disables the input.
@@ -34,12 +34,12 @@
  *   form-control token). Their hit area is a square of the control height (borders excluded).
  *
  * @example Default
- * <input type="text" class="l-input" placeholder="Placeholder text" />
+ * <input type="text" class="l-input" placeholder="Workshop table" />
  *
  * @example With a trailing unit
  * <l-input-group>
- *   <input type="number" placeholder="Placeholder text" />
- *   <span>cm</span>
+ *   <input type="number" aria-describedby="height-unit" />
+ *   <span id="height-unit">cm</span>
  * </l-input-group>
  *
  * @example With a leading icon

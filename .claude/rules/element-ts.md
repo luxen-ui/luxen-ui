@@ -47,6 +47,15 @@ src/html/elements/
 - **An element added to the consumer's markup goes last**, after their nodes.
   Vue hydrates server-rendered nodes by position: one in first place makes it
   recreate every node after it (`tabs.ts`, `_ensureIndicator`).
+  Hydration also removes a node the server markup lacks, when the element
+  upgraded first: observe the children and put it back (`input-group.ts`).
+- **A button placed in a text field must not take its focus on a mouse press**:
+  the blur fires `change` and validates a half-typed value. Cancel `mousedown`
+  while the field has the focus (`input-group.ts`).
+- **The browser still fires its own `change` on blur** after a script emptied a
+  field the user had typed in: an element that fires one itself swallows it.
+- **`[tabindex]` or a tag test on `event.target` misses a control in a shadow
+  root** (the target is its host): look through `composedPath()`.
 - **A `value` is never read as a position** when items carry their own: with
   options 7, 30 and 90, `value="1"` is unknown, not the second one. The index only
   names an item without a `value` (`segmented-control.ts`, `_find`).

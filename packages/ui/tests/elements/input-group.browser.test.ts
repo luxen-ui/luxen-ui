@@ -438,6 +438,203 @@ describe('Escape empties the field before it closes a dialog', () => {
 });
 
 // ---------------------------------------------------------------------------
+// The toggle follows the input, however its type changes
+// ---------------------------------------------------------------------------
+
+describe('The password toggle follows the type of the field', () => {
+  const pressed = () => toggleBtn().element().getAttribute('aria-pressed');
+
+  it('is pressed from the start on a field written as type="text"', async () => {
+    await mount(`
+      <l-input-group password-toggle>
+        <input type="text" value="hunter2" aria-label="Password" />
+      </l-input-group>`);
+    expect(pressed()).toBe('true');
+    await userEvent.click(toggleBtn());
+    expect(input().type).toBe('password');
+    expect(pressed()).toBe('false');
+  });
+
+  it('is released when a script masks the password, and one click shows it again', async () => {
+    await mount(PASSWORD_GROUP);
+    await userEvent.click(toggleBtn());
+    input().type = 'password';
+    await settle();
+    expect(pressed()).toBe('false');
+    await userEvent.click(toggleBtn());
+    expect(input().type).toBe('text');
+  });
+
+  it('appears when the field becomes a password later', async () => {
+    await mount(`
+      <l-input-group password-toggle>
+        <input type="email" aria-label="Password" />
+      </l-input-group>`);
+    expect(toggleBtn().query()).toBeNull();
+    input().type = 'password';
+    await settle();
+    expect(toggleBtn().query()).not.toBeNull();
+  });
+});
+
+describe('A shown password is handled as a password', () => {
+  const FORM = `<form>${PASSWORD_GROUP}<button>Sign in</button></form>`;
+
+  it('is masked again before the page handles the submit', async () => {
+    await mount(FORM);
+    let typeAtSubmit = '';
+    host.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      typeAtSubmit = input().type;
+    });
+    await userEvent.click(toggleBtn());
+    expect(input().type).toBe('text');
+
+    await userEvent.click(page.getByRole('button', { name: 'Sign in' }));
+    expect(typeAtSubmit).toBe('password');
+    expect(toggleBtn().element().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('is neither corrected nor capitalized while it is shown', async () => {
+    await mount(PASSWORD_GROUP);
+    input().setAttribute('spellcheck', 'true');
+    await userEvent.click(toggleBtn());
+    expect(input().getAttribute('spellcheck')).toBe('false');
+    expect(input().getAttribute('autocapitalize')).toBe('none');
+    expect(input().getAttribute('autocorrect')).toBe('off');
+
+    await userEvent.click(toggleBtn());
+    expect(input().getAttribute('spellcheck')).toBe('true');
+    expect(input().hasAttribute('autocapitalize')).toBe(false);
+    expect(input().hasAttribute('autocorrect')).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The page around it: frameworks, fieldsets, other children
+// ---------------------------------------------------------------------------
+
+describe('The injected buttons survive what the page does', () => {
+  it.each([
+    ['clear', () => SEARCH_GROUP('Lathe')],
+    ['show password', () => PASSWORD_GROUP],
+  ])(
+    'puts the %s button back when hydration removes it',
+    async (_name: string, markup: () => string) => {
+      await mount(markup());
+      const btn = el().querySelector('button')!;
+      // Vue removes the nodes the server markup does not have.
+      btn.remove();
+      await settle();
+      expect(input().nextElementSibling).toBe(btn);
+    },
+  );
+
+  it('offers the clear button again once its fieldset is enabled', async () => {
+    await mount(`<fieldset disabled>${SEARCH_GROUP('Lathe')}</fieldset>`);
+    host.querySelector('fieldset')!.disabled = false;
+    await settle();
+    await userEvent.click(clearBtn());
+    expect(input().value).toBe('');
+  });
+
+  it('works on its own input, not on one nested in an adornment', async () => {
+    await mount(`
+      <l-input-group>
+        <div><input type="text" aria-label="Filter" /></div>
+        <input type="search" aria-label="Search machines" value="Lathe" />
+      </l-input-group>`);
+    await userEvent.click(clearBtn());
+    expect(host.querySelector<HTMLInputElement>('[type="search"]')!.value).toBe('');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Pointer
+// ---------------------------------------------------------------------------
+
+describe('A click in the group never interrupts the typing', () => {
+  function record(...types: string[]) {
+    const seen: string[] = [];
+    for (const type of types) host.addEventListener(type, () => seen.push(type), true);
+    return seen;
+  }
+
+  it('keeps the focus in the field, with no change event, when the password is shown', async () => {
+    await mount(`
+      <l-input-group password-toggle>
+        <input type="password" aria-label="Password" />
+      </l-input-group>`);
+    await userEvent.click(input());
+    await userEvent.keyboard('hun');
+    const events = record('change', 'focusout');
+
+    await userEvent.click(toggleBtn());
+    expect(input().type).toBe('text');
+    expect(events).toEqual([]);
+
+    await userEvent.keyboard('ter2');
+    expect(input().value).toContain('ter2');
+  });
+
+  it('focuses the field on a click on an icon or a unit', async () => {
+    await mount(`
+      <l-input-group>
+        <input type="text" aria-label="Weight" />
+        <span>kg</span>
+      </l-input-group>`);
+    await userEvent.click(page.getByText('kg'));
+    expect(deepActiveElement()).toBe(input());
+  });
+
+  it('leaves a control used as an adornment its own click and focus', async () => {
+    await mount(`
+      <l-input-group>
+        <input type="text" aria-label="Amount" />
+        <x-unit-picker></x-unit-picker>
+      </l-input-group>`);
+    // Like l-select: the click target is the host, the control is in its shadow root.
+    const picker = host.querySelector('x-unit-picker')!;
+    picker.attachShadow({ mode: 'open' }).innerHTML = '<button>EUR</button>';
+    await userEvent.click(input());
+    await userEvent.click(page.getByRole('button', { name: 'EUR' }));
+    expect(deepActiveElement()).toBe(picker.shadowRoot!.querySelector('button'));
+  });
+});
+
+describe('Clearing what was just typed is one edit', () => {
+  it.each([
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+    ['the clear button', () => userEvent.click(clearBtn())],
+  ])(
+    'fires one change with %s, and none more on blur',
+    async (_name: string, clear: () => Promise<void>) => {
+      await mount(`${SEARCH_GROUP('Lathe')}<button>Next</button>`);
+      await userEvent.click(input());
+      await userEvent.keyboard(' 204');
+      const values: string[] = [];
+      input().addEventListener('change', () => values.push(input().value));
+
+      await clear();
+      await userEvent.click(page.getByRole('button', { name: 'Next' }));
+      expect(values).toEqual(['']);
+    },
+  );
+
+  it('still fires change for what is typed after clearing', async () => {
+    await mount(`${SEARCH_GROUP()}<button>Next</button>`);
+    await userEvent.click(input());
+    await userEvent.keyboard('lathe{Escape}');
+    const values: string[] = [];
+    input().addEventListener('change', () => values.push(input().value));
+
+    await userEvent.keyboard('drill');
+    await userEvent.click(page.getByRole('button', { name: 'Next' }));
+    expect(values).toEqual(['drill']);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Accessibility
 // ---------------------------------------------------------------------------
 
