@@ -155,9 +155,10 @@ export class Alert extends LuxenElement {
   };
 
   private _dismiss() {
-    // Ignore repeat activations (fast double-click / double AT activation)
-    // once a dismissal is already animating out.
-    if (this._finishDismiss) return;
+    // Ignore repeat activations (fast double-click / double AT activation) once
+    // a dismissal is already animating out, or over: the button of a hidden
+    // alert keeps the focus until the browser next renders.
+    if (this._finishDismiss || this.hidden) return;
     if (!this.dispatchEvent(new HideEvent())) return;
     // A `hide` listener may have removed the alert itself; don't animate a
     // node that is no longer in the document.

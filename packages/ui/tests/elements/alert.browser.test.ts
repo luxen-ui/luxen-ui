@@ -102,8 +102,24 @@ describe('A user can dismiss a dismissible alert', () => {
     expect(alert().hidden).toBe(true);
   });
 
+  it('ignores a second close activation once closed without animation', async () => {
+    await mount(`<l-alert variant="info" dismissible style="${NO_ANIM}">Note</l-alert>`);
+    let hide = 0;
+    alert().addEventListener('hide', () => hide++);
+    // Two activations in the same task: the browser takes the focus off the
+    // hidden button only later, so a fast second press still reaches it.
+    const close = page.getByRole('button', { name: 'Close' }).element() as HTMLButtonElement;
+    close.click();
+    close.click();
+    expect(hide).toBe(1);
+    expect(alert().hidden).toBe(true);
+  });
+
   it('ignores a second close activation while already dismissing', async () => {
-    await mount(`<l-alert variant="info" dismissible>Note</l-alert>`);
+    // This suite loads no CSS: without a duration there is no animation.
+    await mount(
+      `<l-alert variant="info" dismissible style="transition-duration: 200ms">Note</l-alert>`,
+    );
     const el = alert();
     let hide = 0;
     let afterHide = 0;
@@ -115,7 +131,7 @@ describe('A user can dismiss a dismissible alert', () => {
     await userEvent.tab();
     await userEvent.keyboard('{Enter}'); // first dismiss — starts the animation
     await userEvent.keyboard('{Enter}'); // second — must be ignored
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 400));
     expect(hide).toBe(1);
     expect(afterHide).toBe(1);
     expect(alert().hidden).toBe(true);
