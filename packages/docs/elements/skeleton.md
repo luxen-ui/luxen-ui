@@ -33,7 +33,7 @@ Set `shape` to `text` for a line of text, or to `circle` for an avatar. Without 
 
 ### Text size
 
-With `shape="text"`, give the skeleton the `font-size` and `line-height` of the text: it takes the height of one line, so nothing moves when the text arrives.
+Put a `text` skeleton where the text will go. It has the height of that text by itself, so nothing moves when the text arrives.
 
 <ComponentWrapper :html="skeletonTextSize" />
 
@@ -79,7 +79,7 @@ On a tinted background, set the design tokens `--l-color-bg-loading` and, for th
 
 ### Profile
 
-Give the skeletons the size of what they stand for, so that nothing moves when the content arrives.
+The same profile while it loads, then once it is there.
 
 <ComponentWrapper :html="skeletonCard" />
 
