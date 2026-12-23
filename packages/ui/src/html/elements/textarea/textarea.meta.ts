@@ -15,14 +15,16 @@
  *
  * @cssClass .l-textarea - Base textarea style, applied to a `<textarea>`. Inside `l-form-field` a bare textarea is auto-styled, so the class is optional there.
  *
- * @attribute rows - Number of visible text lines — sets the initial height.
+ * @attribute rows - Number of text lines visible at first. With `1`, the textarea is as tall as an input of the same `data-size`.
+ * @attribute cols - No effect: the textarea takes the width of its container.
  * @attribute data-size - xs | sm | md | lg | xl — Single-line min-height on the shared `--l-size-control-*` scale (default `md`). Affects only the control, not the label or hint/error.
- * @attribute data-resize - vertical | none | both | auto — User resize handle. Defaults to `vertical`. `auto` grows the box with its content via `field-sizing` (progressive: falls back to the `rows` height where unsupported).
+ * @attribute data-resize - vertical | none | both | auto — User resize handle. Defaults to `vertical`. A disabled textarea has none. `both` stops at the width of the container. `auto` replaces the handle: the box grows with its content, from its `rows` (from one line in browsers without typed `attr()`, such as Safari) up to the `max-height` you set.
  * @attribute placeholder - Native placeholder text.
  * @attribute disabled - Disables the textarea.
  * @attribute required - Marks the textarea as required for form submission.
  * @attribute readonly - Makes the textarea read-only.
- * @attribute maxlength - Native maximum character count.
+ * @attribute minlength - Native minimum character count, checked once the user has edited the value.
+ * @attribute maxlength - Native maximum character count. Past it, the browser drops what is typed, without a message.
  * @attribute aria-invalid - Set to `true` to force the invalid style (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
  *
  * @cssproperty [--height=var(--l-form-control-height)] - Single-line min-height; `rows` grows the control from here.

@@ -9,6 +9,7 @@ export default defineA11yFixture({
     default: `<label>Message <textarea class="l-textarea" rows="3" placeholder="Tell us more"></textarea></label>`,
     filled: `<label>Message <textarea class="l-textarea" rows="3">This is a longer message.</textarea></label>`,
     disabled: `<label>Message <textarea class="l-textarea" rows="3" disabled>Disabled value</textarea></label>`,
+    'one row': `<label>Message <textarea class="l-textarea" rows="1" data-size="xs">Hello</textarea></label>`,
     invalid: `<label>Message <textarea class="l-textarea" rows="3" required aria-invalid="true"></textarea></label>`,
   },
 });

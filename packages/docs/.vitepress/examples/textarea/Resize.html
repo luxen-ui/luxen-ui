@@ -1,9 +1,17 @@
-<div class="grid gap-4 max-w-sm">
+<div class="grid w-full max-w-sm gap-4">
   <l-form-field>
     <label>Vertical (default)</label>
     <textarea
       rows="3"
-      placeholder="Drag the bottom edge to resize…"
+      placeholder="Taller or shorter"
+    ></textarea>
+  </l-form-field>
+  <l-form-field>
+    <label>Both</label>
+    <textarea
+      data-resize="both"
+      rows="3"
+      placeholder="Any size, up to the width of the field"
     ></textarea>
   </l-form-field>
   <l-form-field>
@@ -11,7 +19,7 @@
     <textarea
       data-resize="none"
       rows="3"
-      placeholder="Fixed height"
+      placeholder="Always three lines"
     ></textarea>
   </l-form-field>
   <l-form-field>
@@ -19,7 +27,23 @@
     <textarea
       data-resize="auto"
       rows="2"
-      placeholder="Grows as you type…"
+      placeholder="Two lines, then as many as you type"
     ></textarea>
+  </l-form-field>
+  <l-form-field>
+    <label>Auto, up to a maximum height</label>
+    <textarea
+      class="max-h-40"
+      data-resize="auto"
+      rows="2"
+    >
+Hi Jane,
+
+The walnut desk left our workshop this morning. The carrier will call you the day before to agree on a time.
+
+Two people are needed to carry it upstairs, so tell us if there is no lift.
+
+Best regards,
+The workshop team</textarea>
   </l-form-field>
 </div>
