@@ -1447,18 +1447,19 @@ describe('Users filter and search rows', () => {
   it('shows a box beside each value, empty until it is picked', async () => {
     await mount({ columns: FILTERED, columnFilters: [{ id: 'status', value: ['archived'] }] });
     await openFilter('Status (active)');
-    const box = async (name: RegExp) => {
+    const box = async (name: RegExp, pseudo?: string) => {
       const inner = await page.getByRole('menuitemcheckbox', { name }).element();
       return getComputedStyle(
         (inner.getRootNode() as ShadowRoot).querySelector('[part~="check"]')!,
+        pseudo,
       );
     };
 
     const empty = await box(/active/);
     expect(empty.visibility).toBe('visible');
     expect(empty.borderTopStyle).toBe('solid');
-    expect(empty.backgroundImage).toBe('none');
-    expect((await box(/archived/)).backgroundImage).toContain('url(');
+    expect((await box(/active/, '::before')).content).toBe('none');
+    expect((await box(/archived/, '::before')).content).not.toBe('none');
   });
 
   it('lowers each box from the middle of the line toward its letters', async () => {

@@ -4,8 +4,8 @@
    can be reused by Shadow-DOM elements that render their own checkbox (e.g.
    `<l-tree-item>` in `selection="multiple"`). The `.l-checkbox` class is the
    canonical primitive (works anywhere); `l-form-field` also auto-styles a bare
-   checkbox via a zero-specificity `:where()` selector, so inside a field no
-   class is needed (`unstyled` opts out). See the partial for details. */
+   checkbox, so inside a field no class is needed (`unstyled` opts out). See the
+   partial for details. */
 
 /* Layer order (theme < base < components), declared once in _layers.css. */
 @import '../_layers.css';
@@ -27,8 +27,13 @@
       --_halo: var(--accent);
     }
 
+    &:user-invalid,
+    &[aria-invalid='true'] {
+      --_halo: var(--l-form-control-border-color-invalid);
+    }
+
     @media (hover: hover) {
-      &:hover:not(:disabled) {
+      &:hover:where(:not(:disabled)) {
         box-shadow: 0 0 0 calc(var(--size) * var(--l-form-control-toggle-halo-ratio))
           color-mix(in oklab, var(--_halo), transparent 84%);
       }
