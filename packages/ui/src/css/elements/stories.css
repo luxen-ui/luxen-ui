@@ -12,27 +12,46 @@
     /* Per-appearance defaults — each appearance overrides these below. */
     --size: 80px;
     --aspect-ratio: 1;
-    --radius: var(--l-radius-full);
+    --border-radius: var(--l-radius-full);
     --gap: 1rem;
 
     --ring-color: var(--l-color-bg-fill-brand);
-    /* Same as `--ring-color` by default — no visual distinction for "seen" stories. Override `--ring-color-seen` (e.g. `color-mix(in oklab, var(--ring-color), transparent 65%)`) to fade viewed thumbnails Instagram-style. */
-    --ring-color-seen: var(--ring-color);
+    /* A color, not only a fainter ring: the ring color may be a gradient. */
+    --ring-color-seen: var(--l-color-border);
     --ring-width: 2px;
     /* Default 3 px gap between the image and the ring — matches the Instagram Stories pattern that consumers expect from this widget. Filled with `--ring-offset-color` (defaults to the page surface color). For pages with a non-default background, override `--ring-offset-color` to match. */
     --ring-offset: 3px;
     --ring-offset-color: var(--l-color-surface);
     --label-color: var(--l-color-text-primary);
+    --_bleed-inline: 0.5rem;
+    --_bleed-block: 0.5rem;
 
     display: flex;
     flex-wrap: nowrap;
     gap: var(--gap);
-    /* The row itself has no overflow viewport — items stay flush at the edges and the focus ring is free to extend into the surrounding container's padding. Consumers wrap in a scroll container if they need horizontal scrolling. */
+
+    /* Never wrap: scroll sideways, no scrollbar. Scrolling clips what goes past
+       the box: the padding leaves room for the focus ring and the hover, and the
+       margin keeps the thumbnails flush with the page. */
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    padding: var(--_bleed-block) var(--_bleed-inline);
+    margin-block: calc(-1 * var(--_bleed-block));
+    /* Not at the end: on a page with no side padding, that widens the page. */
+    margin-inline-start: calc(-1 * var(--_bleed-inline));
+    scroll-padding-inline: var(--_bleed-inline);
+
+    /* The pulse grows a thumbnail by 20%: a tenth of it on each side. */
+    &:has(> l-story[pulse]) {
+      --_bleed-inline: max(0.5rem, var(--size) / 10);
+      --_bleed-block: max(0.5rem, var(--size) / 10 / (var(--aspect-ratio)));
+    }
 
     /* Squared appearance — no ring, no offset, image edge-to-edge. */
     &[appearance='squared'] {
       --size: 100px;
-      --radius: 0.75rem;
+      --border-radius: 0.75rem;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
@@ -42,7 +61,7 @@
     &[appearance='portrait'] {
       --size: 160px;
       --aspect-ratio: 9 / 16;
-      --radius: 1rem;
+      --border-radius: 1rem;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
@@ -52,7 +71,7 @@
     &[appearance='landscape'] {
       --size: 200px;
       --aspect-ratio: 16 / 9;
-      --radius: 0.75rem;
+      --border-radius: 0.75rem;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;

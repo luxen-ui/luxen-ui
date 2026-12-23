@@ -77,6 +77,9 @@ are not layered: the shadow root already scopes them.
 - **`overflow-wrap: anywhere` never goes on a box that holds slotted content**: it
   is inherited, and lets the columns of a table or a flex row shrink to one
   letter. Use `break-word`, with `min-inline-size: 0` on the box.
+- **A row that scrolls clips the focus ring of its items**: give it a padding, and
+  the same negative margin except at the inline end, where it widens a page with
+  no side padding (`stories.css`).
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
 

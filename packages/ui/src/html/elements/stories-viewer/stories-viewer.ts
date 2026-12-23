@@ -12,6 +12,9 @@ import { HideEvent } from '../../events/hide.js';
 import { AfterHideEvent } from '../../events/after-hide.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
+import '../icon/index.js';
+import '../spinner/index.js';
+import { StoryOpenEvent } from '../stories/events.js';
 import type { LuxenStories } from '../stories/stories.js';
 import type { LuxenStory } from '../story/story.js';
 import rawStyles from './stories-viewer.css?inline';
@@ -32,30 +35,60 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
   Object.defineProperty(document, SCROLL_LOCK_SHEET, { value: sheet });
 }
 
+/** The slots a story can fill in the viewer, in place of the viewer's own content. */
+const STORY_SLOTS = new Set(['header', 'cta']);
+
+/** Attributes that point to other elements by `id`, rewritten in a copied story content. */
+const ID_REFERENCES = [
+  'for',
+  'form',
+  'list',
+  'aria-labelledby',
+  'aria-describedby',
+  'aria-controls',
+  'popovertarget',
+  'commandfor',
+];
+
+/** How long a press must last to pause the video, in milliseconds. */
+const HOLD_DELAY = 200;
+/** How far a pointer may move, in pixels, and still count as a tap or a hold. */
+const TAP_SLOP = 10;
+/** How far a pointer must move, in pixels, to count as a swipe. */
+const SWIPE_DISTANCE = 50;
+
+interface Gesture {
+  id: number;
+  x: number;
+  y: number;
+  /** Whether the press started on the side that goes back. */
+  back: boolean;
+}
+
 /**
- * @summary Plays the videos of `<l-stories>` in full screen.
+ * @summary Plays the videos of `<l-stories>` over the page, one after the other.
  *
- * A fullscreen modal that plays a sequence of `<l-story>` videos with a
- * segmented progress bar, previous/next navigation, mute toggle, and
- * auto-advance.
+ * A modal player with a segmented progress bar, previous/next navigation, a mute
+ * toggle and automatic advance. It fills the screen on a phone, and shows a
+ * portrait frame over the page on a wider screen.
  *
- * Linked to one or more `<l-stories>` rows via matching `id` ↔ `for`. Open
- * programmatically via `open()` or by clicking a thumbnail in a linked row.
+ * Linked to one or more `<l-stories>` rows via matching `id` ↔ `for`. It opens
+ * when a thumbnail of a linked row is clicked, or from a script with `openAt()`.
  *
- * @slot cta - Default CTA overlay (e.g. shoppable card). Per-story `slot="cta"` inside `<l-story>` overrides this when that story is active.
- * @slot header - Default header overlay (e.g. avatar + author). Per-story override available the same way.
+ * @slot cta - Content shown at the bottom of the video, such as a product card. The `slot="cta"` child of an `<l-story>` replaces it while that story plays.
+ * @slot header - Content shown at the top of the video, such as an avatar and an author. The `slot="header"` child of an `<l-story>` replaces it while that story plays.
  * @slot close - Override the default close button.
  *
  * @csspart dialog - The native `<dialog>` element.
- * @csspart frame - The aspect-ratio video frame.
+ * @csspart frame - The video frame.
  * @csspart progress - The progress bar wrapper.
  * @csspart progress-segment - A single progress segment.
  * @csspart progress-fill - The fill element inside an active segment.
  * @csspart video - The `<video>` element.
- * @csspart overlay - The overlay wrapper that hosts CTA/header slots.
- * @csspart header - The top-left header area (story thumbnail + label fallback, or consumer-supplied content via the `header` slot).
+ * @csspart overlay - The overlay wrapper that hosts the CTA slot.
+ * @csspart header - The top header area (story thumbnail + label fallback, or content supplied via the `header` slot).
  * @csspart header-label - The default story label inside the header.
- * @csspart actions - The top-right vertical button stack (close, play/pause, mute).
+ * @csspart actions - The top vertical button stack (close, play/pause, mute).
  * @csspart button-close - The close button.
  * @csspart button-pause - The play/pause toggle.
  * @csspart button-mute - The mute toggle.
@@ -63,22 +96,23 @@ if (typeof document !== 'undefined' && !(SCROLL_LOCK_SHEET in document)) {
  * @csspart button-next - The next story button.
  * @csspart spinner - The loading spinner shown while the current video is buffering.
  *
- * @cssproperty --width - Frame width. Default `min(420px, 100vw)`.
- * @cssproperty --progress-color - Active progress fill color. Default `white`.
- * @cssproperty --progress-bg - Inactive progress segment background. Default `rgb(255 255 255 / 35%)`.
- * @cssproperty --progress-gap - Gap between segments. Default `4px`.
- * @cssproperty --show-duration - Open transition duration. Default `200ms`.
- * @cssproperty --hide-duration - Close transition duration. Default `200ms`.
- * @cssproperty --backdrop - Backdrop color. Default `var(--l-backdrop-strong)` — darker than `--l-backdrop` to focus attention on the immersive frame, but still translucent so the page stays perceptible.
+ * @cssproperty [--width=420px] - Largest width of the frame. It shrinks to keep the whole frame on screen.
+ * @cssproperty [--aspect-ratio=9 / 16] - Aspect ratio of the frame. Under 480px, the frame fills the screen instead.
+ * @cssproperty [--progress-color=white] - Active progress fill color.
+ * @cssproperty [--progress-bg=rgb(255 255 255 / 35%)] - Inactive progress segment background.
+ * @cssproperty [--progress-gap=4px] - Gap between segments.
+ * @cssproperty [--show-duration=200ms] - Open transition duration.
+ * @cssproperty [--hide-duration=200ms] - Close transition duration.
+ * @cssproperty [--backdrop=var(--l-backdrop-strong)] - Backdrop color.
  *
  * @event show - Fired when the viewer is about to open. Cancelable — call `event.preventDefault()` to keep it closed.
  * @event after-show - Fired after the open transition completes. Not cancelable.
  * @event hide - Fired when the viewer is about to close. Cancelable.
  * @event after-hide - Fired after the close transition completes. Not cancelable.
- * @event story-change - Fired when the active story changes. Properties: `index: number`, `story: LuxenStory`.
- * @event story-end - Fired when the active story finishes playback. Properties: `index: number`.
+ * @event story-change - Fired when another story replaces the current one while the viewer is open. Properties: `index: number`, `story: LuxenStory`.
+ * @event story-end - Fired when the active story finishes playback, at each turn with `loop`. Properties: `index: number`.
  * @event chapter-change - Fired when the active chapter (within a story) changes. Properties: `chapter: number`, `story: LuxenStory`.
- * @event mute-change - Fired when the mute state changes. Properties: `muted: boolean`.
+ * @event mute-change - Fired when the mute state changes, from the button, the keyboard, or because the browser refused to play with sound. Properties: `muted: boolean`.
  *
  * @customElement l-stories-viewer
  */
@@ -103,88 +137,137 @@ export class LuxenStoriesViewer extends LuxenElement {
   @property({ type: Boolean, reflect: true })
   loop = false;
 
-  /** Move to the next story when the current one ends; close after the last story. */
-  @property({ type: Boolean, reflect: true, attribute: 'auto-advance' })
-  autoAdvance = true;
+  /** Stay on the last frame of a story when it ends, instead of moving to the next one and closing after the last. */
+  @property({ type: Boolean, reflect: true, attribute: 'without-auto-advance' })
+  withoutAutoAdvance = false;
 
-  /** Close when the backdrop is clicked. */
-  @property({ type: Boolean, reflect: true, attribute: 'light-dismiss' })
-  lightDismiss = true;
+  /** Keep the viewer open when the backdrop is clicked. */
+  @property({ type: Boolean, reflect: true, attribute: 'without-light-dismiss' })
+  withoutLightDismiss = false;
 
   /** Active chapter index within the current story. Reflected. */
   @property({ type: Number, reflect: true })
   chapter = 0;
 
-  /** Internal: the playlist set by the source `<l-stories>`. */
+  /** @internal The playlist, set by the source `<l-stories>` or by `openAt()`. */
+  @property({ attribute: false })
   stories: LuxenStory[] = [];
 
-  /** Internal: the source `<l-stories>` element that opened the viewer. */
+  /** @internal The `<l-stories>` that opened the viewer. */
   source: LuxenStories | null = null;
 
   @query('dialog') private _dialog!: HTMLDialogElement;
   @query('video') private _video!: HTMLVideoElement;
 
-  /** Tracks the underlying `<video>` paused state so the play/pause button stays in sync. */
+  /** The person, or the browser, stopped playback: it stays stopped on the next stories too. */
   @state() private _paused = false;
 
-  /** True while the video is buffering / waiting for data. Drives the loading spinner. */
+  /** The video reached its end and nothing followed. */
+  @state() private _ended = false;
+
+  /** The video cannot be played. */
+  @state() private _failed = false;
+
+  /** The video is waiting for data. Drives the loading spinner. */
   @state() private _loading = false;
+
+  /** The story on screen. Its place in the playlist may change while it plays. */
+  private _story?: LuxenStory;
+  /** The story whose video is loaded. */
+  private _loadedStory?: LuxenStory;
+  private _chapterStarts: number[] = [0];
+  /** The chapter to start the next story at, when going back into a story. */
+  private _entryChapter = 0;
 
   private _raf = 0;
   private _holdTimer = 0;
-  private _pointerStart: { x: number; y: number; t: number } | null = null;
-  private _segments: HTMLElement[] = [];
-  private _chapterStarts: number[] = [0];
-  /** Tracks the URL we've already injected a prefetch hint for so we don't duplicate. */
-  private _prefetchedSrc: string | null = null;
+  private _gesture: Gesture | null = null;
+  /** A long press keeps the video still until it is released. */
+  private _holding = false;
+  private _mouseDownTarget: EventTarget | null = null;
+  private _hadFocus = false;
+  /** Buffers the video of the next story. Never in the page. */
+  private _preloader?: HTMLVideoElement;
+  private _rowObserver?: MutationObserver;
+  private _followedRow: LuxenStories | null = null;
+  /** Each element of the copied story content, with the original it stands for. */
+  private _originals = new WeakMap<Element, Element>();
 
   // --- Lifecycle ---
 
   override connectedCallback() {
     super.connectedCallback();
     this.addEventListener('keydown', this._onKeyDown);
+    document.addEventListener('visibilitychange', this._syncPlayback);
+    if (!this.hasUpdated || !this._dialog.open) return;
+    // Moved in the page while open: leaving it took the dialog out of the top
+    // layer, and it came back as a plain box.
+    if (!this._dialog.matches(':modal')) {
+      this._dialog.close();
+      this._dialog.showModal();
+    }
+    this._followRow();
+    this._syncPlayback();
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('keydown', this._onKeyDown);
+    document.removeEventListener('visibilitychange', this._syncPlayback);
+    this._rowObserver?.disconnect();
+    this._dropGesture();
+    this._syncPlayback();
     cancelAnimationFrame(this._raf);
-    clearTimeout(this._holdTimer);
-    this._clearPrefetchHints();
+    this._releasePreloader();
   }
 
   override firstUpdated() {
     this._dialog.addEventListener('cancel', (e) => this._onCancel(e));
     this._dialog.addEventListener('close', () => this._onNativeClose());
+    this._dialog.addEventListener('mousedown', (e) => (this._mouseDownTarget = e.target));
     this._dialog.addEventListener('click', (e) => this._onDialogClick(e));
-    this._video.addEventListener('ended', () => this._onEnded());
-    this._video.addEventListener('loadedmetadata', () => this._tick());
-    this._video.addEventListener('play', () => (this._paused = false));
-    this._video.addEventListener('pause', () => (this._paused = true));
+    const video = this._video;
+    video.addEventListener('ended', () => this._onEnded());
+    video.addEventListener('play', () => this._onPlay());
+    video.addEventListener('pause', () => this._onPause());
+    video.addEventListener('error', () => this._onError());
+    // A seek while paused moves the progress bar too.
+    video.addEventListener('seeked', () => this._paintProgress());
     // Loading spinner state — shown during initial buffer and any subsequent stalls,
     // hidden as soon as the video is actually painting frames.
-    this._video.addEventListener('loadstart', () => (this._loading = true));
-    this._video.addEventListener('waiting', () => (this._loading = true));
-    this._video.addEventListener('playing', () => (this._loading = false));
-    this._video.addEventListener('canplay', () => (this._loading = false));
-    this._video.addEventListener('error', () => (this._loading = false));
-    // Prefetch the next story's video once the current one is past 50% so the
-    // transition feels instantaneous. Idempotent via `_prefetchedSrc`.
-    this._video.addEventListener('timeupdate', () => this._maybePrefetchNext());
+    video.addEventListener('loadstart', () => (this._loading = true));
+    video.addEventListener('waiting', () => (this._loading = true));
+    video.addEventListener('playing', () => (this._loading = false));
+    video.addEventListener('canplay', () => (this._loading = false));
+    video.addEventListener('timeupdate', () => this._maybePreloadNext());
   }
 
   override willUpdate(changed: PropertyValues<this>) {
-    // Reset chapter state synchronously so it folds into the same update cycle —
-    // avoids writing reactive props from updated() which would schedule a second update.
-    const openBecoming = changed.has('open') && this.open;
-    const indexChanged = changed.has('index');
-    if (openBecoming || indexChanged) {
-      const story = this.stories[this.index];
-      if (story) {
-        this._chapterStarts = story.getChapterStarts();
-        this.chapter = 0;
-      }
+    if (!this.open) return;
+    const opening = !this._dialog?.open;
+    // The playlist changed around the story on screen: keep playing it.
+    if (!opening && changed.has('stories') && !changed.has('index') && this._story) {
+      const place = this.stories.indexOf(this._story);
+      if (place >= 0) this.index = place;
     }
+    if (this.stories.length) {
+      const last = this.stories.length - 1;
+      this.index = Math.max(0, Math.min(Math.trunc(this.index) || 0, last));
+    }
+    const story = this.stories[this.index];
+    if (!opening && story === this._story) {
+      if (changed.has('chapter')) this._ended = false;
+      return;
+    }
+    this._story = story;
+    this._chapterStarts = story?.getChapterStarts() ?? [0];
+    this.chapter = opening ? 0 : this._entryChapter;
+    this._entryChapter = 0;
+    this._ended = false;
+    this._failed = false;
+    if (opening) this._paused = false;
+    // Its button, or the content it is in, may go away with the former story.
+    this._hadFocus = !opening && this.contains(this._focused);
   }
 
   override updated(changed: PropertyValues<this>) {
@@ -200,9 +283,15 @@ export class LuxenStoriesViewer extends LuxenElement {
         }
         this.toggleAttribute('data-modal', true);
         this._dialog.showModal();
-        queueMicrotask(() => this._loadCurrent());
+        this._followRow();
+        this._load();
+        if (this._story) {
+          this.source?.dispatchEvent(new StoryOpenEvent(this.index, this._story));
+        }
         void this._emitAfter('after-show');
-      } else if (!this.open && this._dialog.open) {
+        return;
+      }
+      if (!this.open && this._dialog.open) {
         if (!this.dispatchEvent(new HideEvent())) {
           // Defer the revert so it lands outside the current update cycle and
           // doesn't schedule a new update from inside updated().
@@ -214,314 +303,395 @@ export class LuxenStoriesViewer extends LuxenElement {
         this._dialog.close();
       }
     }
+    if (!this.open) return;
 
-    // Story change → reload current story (refreshes chapters, segments, slots, video).
-    if (changed.has('index') && this.open) {
-      queueMicrotask(() => this._loadCurrent());
-      const story = this.stories[this.index];
-      if (story) this.dispatchEvent(new StoryChangeEvent(this.index, story));
-    }
-
-    // Chapter change within the current story → seek + refresh segment fills.
-    if (changed.has('chapter') && this.open && !changed.has('index')) {
-      this._applyChapterSeek();
-    }
-
-    if (changed.has('muted') && this._video) {
-      this._video.muted = this.muted;
+    // A script opened another row while the viewer was open.
+    if (this.source !== this._followedRow) this._followRow();
+    if (this._story !== this._loadedStory) {
+      this._load();
+      this._keepFocus();
+      if (this._story) {
+        this.dispatchEvent(new StoryChangeEvent(this.index, this._story));
+        if (this.chapter > 0) this._emitChapterChange();
+      }
+    } else if (changed.has('chapter')) {
+      this._seekToChapter();
+      this._syncPlayback();
+      this._emitChapterChange();
     }
   }
 
   // --- Dialog event handlers ---
 
   private _onCancel(e: Event) {
+    // A file input in a slot fires a `cancel` that bubbles up to here.
+    if (e.target !== this._dialog) return;
     if (!this.dispatchEvent(new HideEvent())) {
       e.preventDefault();
     }
   }
 
   private _onNativeClose() {
-    cancelAnimationFrame(this._raf);
-    this._video.pause();
-    this._video.removeAttribute('src');
-    this._video.load();
-    this._clearPrefetchHints();
-    // Mark all stories up to and including this.index as seen.
-    for (let i = 0; i <= this.index && i < this.stories.length; i++) {
-      this.stories[i].seen = true;
-    }
-    this._restoreFocus();
+    // `close` is fired in a later task: the viewer may have opened again.
+    if (this._dialog.open) return;
     this.open = false;
     this.removeAttribute('data-modal');
+    this._rowObserver?.disconnect();
+    this._dropGesture();
+    this._syncPlayback();
+    this._releasePreloader();
+    this._restoreFocus();
     void this._emitAfter('after-hide');
   }
 
   private _onDialogClick(e: MouseEvent) {
-    if (!this.lightDismiss) return;
-    // Backdrop click: target is the <dialog>, not a child.
-    if (e.target === this._dialog) {
-      this.open = false;
-    }
+    // A click whose press began on the frame is a drag that ended outside it.
+    const onBackdrop = e.target === this._dialog && this._mouseDownTarget === this._dialog;
+    this._mouseDownTarget = null;
+    if (onBackdrop && !this.withoutLightDismiss) this.close();
   }
 
   // --- Keyboard ---
 
+  private get _rtl() {
+    return getComputedStyle(this).direction === 'rtl';
+  }
+
   private _onKeyDown = (e: KeyboardEvent) => {
-    if (!this.open) return;
+    if (!this.open || e.defaultPrevented) return;
+    // Browser and system shortcuts: Alt+Left goes back, ⌘M minimizes.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.composedPath()[0];
+    if (target instanceof HTMLElement && this._isField(target)) return;
     switch (e.key) {
       case 'ArrowLeft':
-        e.preventDefault();
-        this.previous();
-        break;
       case 'ArrowRight':
         e.preventDefault();
-        this.next();
+        if ((e.key === 'ArrowRight') !== this._rtl) this.next();
+        else this.previous();
         break;
       case ' ':
         // Space on a focused button or link activates it, as everywhere else:
         // the shortcut only applies when focus is on nothing that uses the key.
-        if (this._usesSpace(e)) return;
+        if (target instanceof HTMLElement && target.closest('button, a[href], summary')) return;
         e.preventDefault();
-        if (this._video.paused) this.play();
-        else this.pause();
+        this._togglePlayback();
         break;
       case 'm':
       case 'M':
         e.preventDefault();
-        this.muted = !this.muted;
-        this.dispatchEvent(new MuteChangeEvent(this.muted));
+        this._setMuted(!this.muted);
         break;
     }
   };
 
-  /** True when the key was pressed on a control that acts on Space itself, slotted ones included. */
-  private _usesSpace(e: KeyboardEvent) {
-    const target = e.composedPath()[0];
-    return (
-      target instanceof HTMLElement &&
-      (target.isContentEditable ||
-        target.closest('button, a[href], input, select, textarea, summary') !== null)
-    );
+  /** Whether the element uses the letters, Space and the arrow keys itself. */
+  private _isField(el: HTMLElement) {
+    return el.isContentEditable || el.closest('input, select, textarea') !== null;
   }
 
   // --- Pointer / touch (long-press to pause, tap-to-advance, swipe to close) ---
 
   private _onFramePointerDown = (e: PointerEvent) => {
-    // Skip buttons, links, and explicitly-marked no-gesture areas.
-    if ((e.target as HTMLElement).closest('button, a, [data-no-gesture]')) return;
-    this._pointerStart = { x: e.clientX, y: e.clientY, t: performance.now() };
-    this._holdTimer = window.setTimeout(() => this.pause(), 200);
+    // A second finger starts a pinch: the first one is no tap.
+    if (this._gesture && e.pointerId !== this._gesture.id) this._dropGesture();
+    if (!e.isPrimary || e.button !== 0) return;
+    // What is slotted sits in areas marked `data-no-gesture`: only the path
+    // crosses from the page into them.
+    const path = e.composedPath();
+    const frame = e.currentTarget as HTMLElement;
+    const within = path.slice(0, path.indexOf(frame)) as Element[];
+    if (within.some((node) => node instanceof Element && node.hasAttribute('data-no-gesture'))) {
+      return;
+    }
+    this._gesture = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      back: within.some((node) => node instanceof Element && node.matches('[data-tap="previous"]')),
+    };
+    this._holdTimer = window.setTimeout(() => {
+      this._holding = true;
+      this._syncPlayback();
+    }, HOLD_DELAY);
+    // The release counts wherever it happens, outside the frame included.
+    frame.setPointerCapture(e.pointerId);
   };
 
   private _onFramePointerUp = (e: PointerEvent) => {
-    clearTimeout(this._holdTimer);
-    const start = this._pointerStart;
-    this._pointerStart = null;
-    if (!start) return;
+    const gesture = this._gesture;
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const held = this._holding;
+    this._dropGesture();
 
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    const elapsed = performance.now() - start.t;
-    const isTap = elapsed < 200 && Math.abs(dx) < 10 && Math.abs(dy) < 10;
-    const wasLongPress = elapsed >= 200 && Math.abs(dx) < 10 && Math.abs(dy) < 10;
-    const SWIPE = 50;
-
-    if (wasLongPress) {
-      if (this._video.paused) this.play();
-      return;
-    }
-
-    if (isTap) {
-      // Tap zones: chapter-aware nav. Left ~30% = previous chapter (or previous
-      // story at the chapter boundary), anywhere else = next chapter (or next
-      // story at the last chapter). Chevron buttons remain story-to-story.
-      const tap = (e.target as HTMLElement).closest<HTMLElement>('[data-tap]');
-      if (tap?.dataset.tap === 'previous') this.previous();
+    const dx = e.clientX - gesture.x;
+    const dy = e.clientY - gesture.y;
+    if (Math.abs(dx) < TAP_SLOP && Math.abs(dy) < TAP_SLOP) {
+      if (held) return;
+      // Tap zones: chapter-aware nav. The first 30% = previous chapter (or
+      // previous story at the chapter boundary), anywhere else = next chapter (or
+      // next story at the last chapter). The chevrons go story to story.
+      if (gesture.back) this.previous();
       else this.next();
-      return;
-    }
-
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE) {
-      if (dx < 0) this.nextStory();
+    } else if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_DISTANCE) {
+      if (dx < 0 !== this._rtl) this.nextStory();
       else this.previousStory();
-    } else if (dy > SWIPE) {
+    } else if (dy > SWIPE_DISTANCE && dy > Math.abs(dx)) {
       this.close();
     }
   };
 
-  // --- Segments / progress (chapter-based) ---
+  // The browser took the gesture over: it is neither a tap nor a swipe.
+  private _onFramePointerCancel = (e: PointerEvent) => {
+    if (e.pointerId === this._gesture?.id) this._dropGesture();
+  };
 
-  private _refreshSegmentRefs() {
-    this._segments = Array.from(
-      this.shadowRoot!.querySelectorAll<HTMLElement>('[part~="progress-fill"]'),
+  /** Forgets the current press, and plays again if it was holding the video. */
+  private _dropGesture() {
+    clearTimeout(this._holdTimer);
+    this._gesture = null;
+    if (!this._holding) return;
+    this._holding = false;
+    this._syncPlayback();
+  }
+
+  // --- Playback ---
+
+  private get _stopped() {
+    return this._paused || this._ended || this._failed;
+  }
+
+  private get _shouldPlay() {
+    return (
+      this.isConnected &&
+      this.open &&
+      this._dialog.open &&
+      !this._stopped &&
+      !this._holding &&
+      document.visibilityState !== 'hidden'
     );
   }
 
-  private _resetSegmentFills() {
-    this._refreshSegmentRefs();
-    for (let i = 0; i < this._segments.length; i++) {
-      const p = i < this.chapter ? 1 : 0;
-      this._segments[i].style.setProperty('--p', String(p));
+  /** Plays or pauses the video, whichever the state of the viewer asks for. */
+  private _syncPlayback = () => {
+    const video = this._video;
+    if (!video) return;
+    if (!this._shouldPlay) {
+      video.pause();
+      return;
     }
-  }
-
-  private _loadCurrent() {
-    // Guard against a close racing the microtask: if the viewer is no longer
-    // open, don't restart the video with stale state.
-    if (!this.open || !this._dialog.open) return;
-    const story = this.stories[this.index];
-    if (!story) return;
-    cancelAnimationFrame(this._raf);
-    // Reset the prefetch tracker when the active story changes — the next
-    // candidate has shifted and may need its own preload hint.
-    this._prefetchedSrc = null;
-    this._syncSlots(story);
-    this._video.muted = this.muted;
-    this._video.loop = this.loop;
-    if (this._video.src !== story.src) {
-      this._video.src = story.src;
-    } else {
-      this._video.currentTime = 0;
-    }
-    // Wait one frame for the new segment DOM to render before resetting fills.
-    requestAnimationFrame(() => this._resetSegmentFills());
-    this._video.play().catch(() => {
-      // Autoplay-with-sound rejection: force muted, retry.
-      this.muted = true;
-      this._video.muted = true;
-      this._video.play().catch(() => {});
-    });
-  }
-
-  /**
-   * Inject a `<link rel="preload" as="video">` for the next story once the
-   * current video crosses 50% playback. Idempotent: tracked by `_prefetchedSrc`,
-   * cleaned up on viewer close.
-   */
-  private _maybePrefetchNext() {
-    const v = this._video;
-    if (!v.duration || v.currentTime / v.duration < 0.5) return;
-    const nextStory = this.stories[this.index + 1];
-    if (!nextStory?.src) return;
-    if (this._prefetchedSrc === nextStory.src) return;
-    this._prefetchedSrc = nextStory.src;
-
-    const link = document.createElement('link');
-    link.rel = 'preload';
-    link.as = 'video';
-    link.href = nextStory.src;
-    link.crossOrigin = 'anonymous';
-    link.dataset.luxenStoriesPrefetch = '';
-    document.head.appendChild(link);
-  }
-
-  /** Remove every prefetch hint we've injected. Called when the viewer closes. */
-  private _clearPrefetchHints() {
-    const links = document.head.querySelectorAll<HTMLLinkElement>(
-      'link[data-luxen-stories-prefetch]',
-    );
-    for (const link of links) link.remove();
-    this._prefetchedSrc = null;
-  }
-
-  private _applyChapterSeek() {
-    const target = this._chapterStarts[this.chapter] ?? 0;
-    this._video.currentTime = target;
-    this._resetSegmentFills();
-    const story = this.stories[this.index];
-    if (story) this.dispatchEvent(new ChapterChangeEvent(this.chapter, story));
-  }
-
-  private get _lastChapter() {
-    return Math.max(0, this._chapterStarts.length - 1);
-  }
-
-  // Clone the active story's slot-marked children (cta, header) into the
-  // viewer's own light DOM so the shadow root's `<slot name="cta">` and
-  // `<slot name="header">` project them. Originals stay attached to the
-  // story (hidden via CSS) and are reused on every `index` change.
-  private _syncSlots(story: LuxenStory) {
-    for (const node of Array.from(this.children)) {
-      if ((node as HTMLElement).dataset.storySlot !== undefined) node.remove();
-    }
-    for (const child of Array.from(story.children)) {
-      const slotName = (child as HTMLElement).getAttribute?.('slot');
-      if (!slotName) continue;
-      const clone = child.cloneNode(true) as HTMLElement;
-      clone.dataset.storySlot = '';
-      this.appendChild(clone);
-    }
-  }
-
-  private _tick = () => {
-    if (!this.open) return;
-    const v = this._video;
-    const seg = this._segments[this.chapter];
-    if (v && seg) {
-      const start = this._chapterStarts[this.chapter] ?? 0;
-      const end = this._chapterStarts[this.chapter + 1] ?? v.duration;
-      const span = Math.max(0, end - start);
-      const p = span ? Math.max(0, Math.min((v.currentTime - start) / span, 1)) : 0;
-      seg.style.setProperty('--p', String(p));
-      // Auto-advance chapter when its segment is full and there's a next chapter in this story.
-      // (The video element's `ended` event handles the last chapter via `_onEnded`.)
-      if (p >= 1 && this.chapter < this._lastChapter) {
-        this._advance(1);
+    if (!video.paused) return;
+    video.play().catch((error: unknown) => {
+      // Any other rejection is a play() cut short by a pause or another video.
+      if (!isRefusal(error) || !this._shouldPlay) return;
+      if (video.muted) {
+        this._paused = true;
+        return;
       }
+      // The browser refuses to start with sound: play without.
+      this._setMuted(true);
+      video.muted = true;
+      video.play().catch((again: unknown) => {
+        if (isRefusal(again)) this._paused = true;
+      });
+    });
+  };
+
+  private _onPlay() {
+    if (this._video.paused) return;
+    // Started from outside the viewer, by a media key for one.
+    if (this.open) {
+      this._paused = false;
+      this._ended = false;
     }
+    cancelAnimationFrame(this._raf);
+    this._tick();
+  }
+
+  private _onPause() {
+    // Paused from outside the viewer: by a media key, a call, unplugged headphones.
+    if (this._video.paused && !this._video.ended && this._shouldPlay) this._paused = true;
+  }
+
+  private _onError() {
+    if (!this.open || !this._video.error) return;
+    this._loading = false;
+    this._failed = true;
+  }
+
+  private _onEnded() {
+    if (!this.open || !this._story) return;
+    this.dispatchEvent(new StoryEndEvent(this.index));
+    // Not `video.loop`, which never fires `ended`.
+    if (this.loop) {
+      this.chapter = 0;
+      this._video.currentTime = 0;
+      this._syncPlayback();
+      return;
+    }
+    this._ended = true;
+    // Never take away what someone is using.
+    if (!this.withoutAutoAdvance && !this._isUsingContent()) this.nextStory();
+  }
+
+  // The viewer itself when the focus is in its shadow root. Not `:focus-within`,
+  // which does not match the host while the dialog is in the top layer.
+  private get _focused() {
+    return (this.getRootNode() as Document | ShadowRoot).activeElement;
+  }
+
+  /** Whether the focus is in the `header` or `cta` content. */
+  private _isUsingContent() {
+    const focused = this._focused;
+    return (
+      focused !== null &&
+      Array.from(this.children).some((el) => el.slot !== 'close' && el.contains(focused))
+    );
+  }
+
+  private _togglePlayback() {
+    if (this._stopped) this.play();
+    else this.pause();
+  }
+
+  private _setMuted(muted: boolean) {
+    this.muted = muted;
+    this.dispatchEvent(new MuteChangeEvent(muted));
+  }
+
+  // --- Progress (chapter-based) ---
+
+  // Runs while the video plays, and only then.
+  private _tick = () => {
+    this._paintProgress();
+    if (this._video.paused) return;
+    const end = this._chapterStarts[this.chapter + 1];
+    // The end of the last chapter is the end of the video: see `_onEnded`.
+    if (end !== undefined && this._video.currentTime >= end) this.chapter++;
     this._raf = requestAnimationFrame(this._tick);
   };
 
-  private _onEnded() {
-    // Last chapter of the current story finished.
-    const story = this.stories[this.index];
-    if (story) this.dispatchEvent(new StoryEndEvent(this.index));
-    if (this.loop) {
-      this._video.currentTime = this._chapterStarts[0] ?? 0;
-      this.chapter = 0;
-      this._video.play().catch(() => {});
-      return;
+  private _paintProgress() {
+    const { currentTime, duration } = this._video;
+    const start = this._chapterStarts[this.chapter] ?? 0;
+    const end = this._chapterStarts[this.chapter + 1] ?? duration;
+    const part = end > start ? Math.max(0, Math.min((currentTime - start) / (end - start), 1)) : 0;
+    this.renderRoot
+      .querySelector<HTMLElement>('[data-state="active"] > .progress-fill')
+      ?.style.setProperty('--p', String(part));
+  }
+
+  private _seekToChapter() {
+    this._video.currentTime = this._chapterStarts[this.chapter] ?? 0;
+    this._paintProgress();
+  }
+
+  private _emitChapterChange() {
+    if (this._story) this.dispatchEvent(new ChapterChangeEvent(this.chapter, this._story));
+  }
+
+  // --- Story ---
+
+  private _load() {
+    const story = this._story;
+    this._loadedStory = story;
+    this._releasePreloader();
+    this._syncSlots(story);
+    if (!story) return;
+    story.seen = true;
+    this._dropGesture();
+    if (this._video.getAttribute('src') !== story.src || this._video.error) {
+      this._video.src = story.src;
     }
-    if (!this.autoAdvance) return;
-    if (this.index < this.stories.length - 1) {
-      this.index = this.index + 1;
-    } else {
-      this.close();
+    this._seekToChapter();
+    this._syncPlayback();
+  }
+
+  private _unload() {
+    this._loadedStory = undefined;
+    this._syncSlots(undefined);
+    this._video.removeAttribute('src');
+    this._video.load();
+    this._loading = false;
+  }
+
+  /** Follows the stories added to or removed from the row while it plays. */
+  private _followRow() {
+    const row = this.source;
+    this._followedRow = row;
+    this._rowObserver?.disconnect();
+    if (!row) return;
+    // `openAt()` may be given a part of the row only: that list is the page's.
+    const own = row.stories();
+    if (own.length !== this.stories.length || own.some((s, i) => s !== this.stories[i])) return;
+    this._rowObserver = new MutationObserver(() => {
+      this.stories = row.stories();
+      if (!this.stories.length) this.close();
+    });
+    this._rowObserver.observe(row, { childList: true });
+  }
+
+  /** Buffers the next video once the current one is half played, so it starts at once. */
+  private _maybePreloadNext() {
+    const { currentTime, duration } = this._video;
+    const src = this.stories[this.index + 1]?.src;
+    if (!this.open || this._preloader || !src || !(currentTime / duration >= 0.5)) return;
+    this._preloader = document.createElement('video');
+    this._preloader.muted = true;
+    this._preloader.preload = 'auto';
+    this._preloader.src = src;
+  }
+
+  private _releasePreloader() {
+    this._preloader?.removeAttribute('src');
+    this._preloader?.load();
+    this._preloader = undefined;
+  }
+
+  // The `cta` and `header` children of the story are shown as copies: moving the
+  // originals would pull them out of the framework that rendered them. A click on
+  // a copy is passed on to its original, which has the page's listeners.
+  private _syncSlots(story: LuxenStory | undefined) {
+    for (const node of Array.from(this.children)) {
+      if ((node as HTMLElement).dataset.storySlot !== undefined) node.remove();
+    }
+    for (const original of Array.from(story?.children ?? [])) {
+      if (!STORY_SLOTS.has(original.slot)) continue;
+      const copy = original.cloneNode(true) as HTMLElement;
+      const originals = [original, ...original.querySelectorAll('*')];
+      const copies = [copy, ...copy.querySelectorAll('*')];
+      copies.forEach((el, i) => this._originals.set(el, originals[i]));
+      renameIds(copies);
+      copy.dataset.storySlot = '';
+      copy.slot = `story-${original.slot}`;
+      copy.addEventListener('click', this._onCopyClick);
+      this.appendChild(copy);
     }
   }
 
-  /** chapter-then-story navigation. */
-  private _advance(direction: 1 | -1) {
-    if (direction === 1) {
-      if (this.chapter < this._lastChapter) {
-        this.chapter = this.chapter + 1;
-      } else if (this.index < this.stories.length - 1) {
-        this.index = this.index + 1;
-      } else {
-        this.close();
-      }
-      return;
-    }
-    // direction === -1: Instagram pattern — restart the current chapter if past 1s in.
-    const start = this._chapterStarts[this.chapter] ?? 0;
-    if (this._video.currentTime > start + 1) {
-      this._video.currentTime = start;
-      this._resetSegmentFills();
-      return;
-    }
-    if (this.chapter > 0) {
-      this.chapter = this.chapter - 1;
-    } else if (this.index > 0) {
-      // Crossing into the previous story: load it, then jump to its last chapter.
-      const previousStory = this.stories[this.index - 1];
-      const previousLast = Math.max(0, previousStory.getChapterStarts().length - 1);
-      this.index = this.index - 1;
-      // After `index` updates, `_loadCurrent()` runs and resets `chapter` to 0.
-      // Set `chapter` to the previous story's last chapter on the next microtask.
-      queueMicrotask(() => {
-        this.chapter = previousLast;
-      });
-    }
+  private _onCopyClick = (e: MouseEvent) => {
+    const el = e.composedPath().find((node) => this._originals.has(node as Element));
+    const original = el && this._originals.get(el as Element);
+    if (!original) return;
+    // Only the original's click goes up the page: one click, heard once.
+    e.stopPropagation();
+    // One of the two follows the link or submits the form. It is the copy, which
+    // holds what was typed, unless the page cancelled the click.
+    let cancelled = true;
+    const settle = (click: Event) => {
+      cancelled = click.defaultPrevented;
+      click.preventDefault();
+    };
+    window.addEventListener('click', settle, { once: true });
+    original.dispatchEvent(new MouseEvent('click', e));
+    window.removeEventListener('click', settle);
+    if (cancelled) e.preventDefault();
+  };
+
+  // --- Navigation ---
+
+  private get _lastChapter() {
+    return Math.max(0, this._chapterStarts.length - 1);
   }
 
   // --- Public API ---
@@ -540,38 +710,54 @@ export class LuxenStoriesViewer extends LuxenElement {
 
   /** Advance one chapter, or to the next story at the chapter boundary. */
   next() {
-    this._advance(1);
+    if (this.chapter < this._lastChapter) this.chapter++;
+    else this.nextStory();
   }
 
   /** Retreat one chapter, restart the current chapter past 1s in, or cross into the previous story. */
   previous() {
-    this._advance(-1);
+    const start = this._chapterStarts[this.chapter] ?? 0;
+    if (this._video.currentTime > start + 1) {
+      this._ended = false;
+      this._seekToChapter();
+      this._syncPlayback();
+    } else if (this.chapter > 0) {
+      this.chapter--;
+    } else if (this.index > 0) {
+      // Crossing into the previous story lands on its last chapter.
+      this._entryChapter = this.stories[this.index - 1].getChapterStarts().length - 1;
+      this.index--;
+    }
   }
 
   /** Jump to the next story, skipping any remaining chapters in the current story. */
   nextStory() {
-    if (this.index < this.stories.length - 1) {
-      this.index = this.index + 1;
-    } else {
-      this.close();
-    }
+    if (this.index < this.stories.length - 1) this.index++;
+    else this.close();
   }
 
   /** Jump to the previous story regardless of current chapter. Lands on chapter 0 of the previous story. */
   previousStory() {
-    if (this.index > 0) {
-      this.index = this.index - 1;
-    }
+    if (this.index > 0) this.index--;
   }
 
+  /** Play, or play again a story that ended or failed. */
   play() {
-    this._video?.play().catch(() => {});
-    this._raf = requestAnimationFrame(this._tick);
+    if (this._failed) this._video.load();
+    if (this._ended) {
+      this.chapter = 0;
+      this._video.currentTime = 0;
+    }
+    this._paused = false;
+    this._ended = false;
+    this._failed = false;
+    this._syncPlayback();
   }
 
+  /** Pause. The next stories stay paused too, until `play()`. */
   pause() {
-    this._video?.pause();
-    cancelAnimationFrame(this._raf);
+    this._paused = true;
+    this._syncPlayback();
   }
 
   // --- Helpers ---
@@ -581,33 +767,46 @@ export class LuxenStoriesViewer extends LuxenElement {
     const anims = this._dialog.getAnimations({ subtree: false });
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
     if ((name === 'after-show') !== this.open) return;
+    // The last frame stays on screen while the viewer fades out.
+    if (name === 'after-hide') this._unload();
     this.dispatchEvent(name === 'after-show' ? new AfterShowEvent() : new AfterHideEvent());
-    if (name === 'after-show') {
-      this._raf = requestAnimationFrame(this._tick);
-    }
+  }
+
+  /** The focused button or content went away with the former story: stay in the viewer. */
+  private _keepFocus() {
+    if (!this._hadFocus || this.contains(this._focused)) return;
+    this.renderRoot
+      .querySelector<HTMLElement>('[part~="button-pause"]')
+      ?.focus({ preventScroll: true });
   }
 
   private _restoreFocus() {
-    const stories = this.source?.stories() ?? this.stories;
-    const story = stories[this.index];
-    const trigger = story?.querySelector<HTMLButtonElement>('button[data-story-trigger]');
-    trigger?.focus({ preventScroll: false });
+    this._story?.querySelector<HTMLButtonElement>('button[data-story-trigger]')?.focus();
   }
 
   override render() {
+    const story = this._story;
     const total = this.stories.length;
-    const currentStory = this.stories[this.index];
-    // Chevrons navigate story-to-story, so visibility depends on `index` only (not chapter).
+    const chapters = this._chapterStarts;
+    // The chevrons go story to story: they depend on `index` only, not on `chapter`.
     const isFirstStory = this.index === 0;
     const isLastStory = this.index >= total - 1;
-    // Render one segment per chapter of the CURRENT story. Use `_chapterStarts` if present
-    // (set after `_loadCurrent`), or fall back to the current story's parsed chapters.
-    const chapterStarts = this._chapterStarts.length
-      ? this._chapterStarts
-      : (currentStory?.getChapterStarts() ?? [0]);
+    const position = story
+      ? [
+          this._localize.term('storyPosition', this.index + 1, total),
+          story.label,
+          chapters.length > 1
+            ? this._localize.term('chapterPosition', this.chapter + 1, chapters.length)
+            : '',
+        ]
+          .filter(Boolean)
+          .join(', ')
+      : '';
     const iconTag = staticTag('icon');
     const spinnerTag = staticTag('spinner');
 
+    // The areas over the video are plain <div>s: a <header> in a dialog is
+    // exposed as the banner of the page.
     return html`
       <dialog
         part="dialog"
@@ -618,19 +817,15 @@ export class LuxenStoriesViewer extends LuxenElement {
           class="frame"
           @pointerdown=${this._onFramePointerDown}
           @pointerup=${this._onFramePointerUp}
-          @pointercancel=${this._onFramePointerUp}
+          @pointercancel=${this._onFramePointerCancel}
         >
           <div
             part="progress"
             class="progress"
-            role="progressbar"
-            aria-label=${this._localize.term('storyProgress')}
-            aria-valuenow=${this.chapter + 1}
-            aria-valuemin="1"
-            aria-valuemax=${chapterStarts.length || 1}
+            aria-hidden="true"
           >
             ${map(
-              chapterStarts,
+              chapters,
               (_, i) => html`
                 <span
                   part="progress-segment"
@@ -646,35 +841,37 @@ export class LuxenStoriesViewer extends LuxenElement {
             )}
           </div>
 
-          <header
+          <div
             part="header"
             class="header"
             data-no-gesture
           >
-            <slot name="header">
-              ${
-                currentStory?.poster
-                  ? html`<img
-                      class="header-thumb"
-                      src=${currentStory.poster}
-                      alt=""
-                    />`
-                  : nothing
-              }
-              ${
-                currentStory?.label
-                  ? html`<div class="header-text">
-                      <div
-                        part="header-label"
-                        class="header-label"
-                      >
-                        ${currentStory.label}
-                      </div>
-                    </div>`
-                  : nothing
-              }
+            <slot name="story-header">
+              <slot name="header">
+                ${
+                  story?.poster
+                    ? html`<img
+                        class="header-thumb"
+                        src=${story.poster}
+                        alt=""
+                      />`
+                    : nothing
+                }
+                ${
+                  story?.label
+                    ? html`<div class="header-text">
+                        <div
+                          part="header-label"
+                          class="header-label"
+                        >
+                          ${story.label}
+                        </div>
+                      </div>`
+                    : nothing
+                }
+              </slot>
             </slot>
-          </header>
+          </div>
 
           <div
             part="actions"
@@ -696,20 +893,17 @@ export class LuxenStoriesViewer extends LuxenElement {
               type="button"
               part="button-pause"
               class="btn btn-pause"
-              aria-label=${this._paused ? this._localize.term('play') : this._localize.term('pause')}
-              @click=${() => (this._paused ? this.play() : this.pause())}
+              aria-label=${this._stopped ? this._localize.term('play') : this._localize.term('pause')}
+              @click=${() => this._togglePlayback()}
             >
-              <${iconTag} name=${this._paused ? 'mdi:play' : 'mdi:pause'}></${iconTag}>
+              <${iconTag} name=${this._stopped ? 'mdi:play' : 'mdi:pause'}></${iconTag}>
             </button>
             <button
               type="button"
               part="button-mute"
               class="btn btn-mute"
               aria-label=${this.muted ? this._localize.term('unmute') : this._localize.term('mute')}
-              @click=${() => {
-                this.muted = !this.muted;
-                this.dispatchEvent(new MuteChangeEvent(this.muted));
-              }}
+              @click=${() => this._setMuted(!this.muted)}
             >
               <${iconTag} name=${this.muted ? 'mdi:volume-off' : 'mdi:volume-high'}></${iconTag}>
             </button>
@@ -720,16 +914,22 @@ export class LuxenStoriesViewer extends LuxenElement {
             class="video"
             playsinline
             preload="metadata"
-            ?muted=${this.muted}
+            poster=${story?.poster || nothing}
+            .muted=${this.muted}
           ></video>
 
           <${spinnerTag}
             part="spinner"
             class="spinner"
-            aria-label=${this._localize.term('loading')}
-            data-no-gesture
             data-state=${this._loading ? 'loading' : 'idle'}
           ></${spinnerTag}>
+
+          <div
+            class="message"
+            role="status"
+          >
+            ${this._failed ? html`<p>${this._localize.term('videoError')}</p>` : nothing}
+          </div>
 
           <!-- Tap zones: invisible overlays that translate clicks into previous/next.
                Sit BELOW header / overlay / chevron buttons in z-order, above the video. -->
@@ -749,20 +949,15 @@ export class LuxenStoriesViewer extends LuxenElement {
             class="overlay"
             data-no-gesture
           >
-            <slot name="cta"></slot>
+            <slot name="story-cta"><slot name="cta"></slot></slot>
           </div>
 
           <div
             class=${cls('visually-hidden')}
             aria-live="polite"
+            aria-atomic="true"
           >
-            ${
-              total
-                ? `Story ${this.index + 1} of ${total}${
-                    this.stories[this.index]?.label ? ` — ${this.stories[this.index].label}` : ''
-                  }${chapterStarts.length > 1 ? ` — chapter ${this.chapter + 1} of ${chapterStarts.length}` : ''}`
-                : ''
-            }
+            ${position}
           </div>
         </div>
 
@@ -794,5 +989,28 @@ export class LuxenStoriesViewer extends LuxenElement {
         }
       </dialog>
     `;
+  }
+}
+
+/** Whether `play()` was refused by the browser's autoplay rules. */
+function isRefusal(error: unknown) {
+  return error instanceof DOMException && error.name === 'NotAllowedError';
+}
+
+/**
+ * Gives the ids of a copied tree a name of their own, and points its labels and
+ * other references to them. An inline `onclick` goes too: the click is passed on
+ * to the original, which runs it.
+ */
+function renameIds(copies: Element[]) {
+  const ids = new Set(copies.map((el) => el.id).filter(Boolean));
+  const rename = (id: string) => (ids.has(id) ? `${id}-in-viewer` : id);
+  for (const el of copies) {
+    if (el.id) el.id = rename(el.id);
+    el.removeAttribute('onclick');
+    for (const name of ID_REFERENCES) {
+      const value = el.getAttribute(name);
+      if (value) el.setAttribute(name, value.split(/\s+/).map(rename).join(' '));
+    }
   }
 }

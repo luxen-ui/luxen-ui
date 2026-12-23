@@ -1,11 +1,11 @@
 ---
-description: 'The fullscreen player for the videos of <l-stories>, the video stories custom element of Luxen UI: its attributes, methods, events, slots and CSS parts.'
+description: 'The player for the videos of <l-stories>, the video stories custom element of Luxen UI: its attributes, methods, events, slots, CSS parts and custom properties.'
 outline: deep
 ---
 
 # Stories viewer <Badge type="tip">&lt;l-stories-viewer&gt;</Badge>
 
-The fullscreen player for the videos of [`<l-stories>`](/elements/stories).
+The player for the videos of [`<l-stories>`](/elements/stories).
 
 <ElementSpec element="stories-viewer" />
 
@@ -47,11 +47,11 @@ Give the viewer an `id` and point the `for` of one or more [`<l-stories>`](/elem
 
 <ApiTable element="stories-viewer" section="cssProperties" />
 
-To change the frame ratio (e.g. `4/5` or `1/1`), target the `frame` part:
+The frame is as wide as `--width` allows while it fits the height of the window, so the video is never cropped by a low one. To change its ratio, set `--aspect-ratio`:
 
 ```css
-l-stories-viewer::part(frame) {
-  aspect-ratio: 4/5;
+l-stories-viewer {
+  --aspect-ratio: 4 / 5;
 }
 ```
 

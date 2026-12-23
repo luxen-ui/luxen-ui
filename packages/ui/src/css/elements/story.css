@@ -36,7 +36,7 @@
       /* Inherit row tokens; these can also be set directly per-story. */
       --size: inherit;
       --aspect-ratio: inherit;
-      --radius: inherit;
+      --border-radius: inherit;
     }
 
     /* Slot-marked children of l-story are data (cta, header) carried by the story for the viewer to pick up. They must not render in the row. */
@@ -67,7 +67,7 @@
       display: block;
       width: 100%;
       aspect-ratio: var(--aspect-ratio);
-      border-radius: var(--radius);
+      border-radius: var(--border-radius);
       /* Multi-layer background composition (no pseudo-element):
          - border-box layer: ring color (solid, linear-gradient, conic-gradient, image…)
          - padding-box layer: gap color (a `linear-gradient` wrapper on the offset color so it's a valid background-image and works in non-final layers)
@@ -92,8 +92,11 @@
       outline-offset: var(--l-focus-ring-offset);
     }
 
-    .l-story-trigger:hover .l-story-thumb {
-      transform: scale(1.03);
+    /* A finger leaves the hover behind it. */
+    @media (hover: hover) {
+      .l-story-trigger:hover .l-story-thumb {
+        transform: scale(1.03);
+      }
     }
 
     .l-story-thumb img,
@@ -152,28 +155,30 @@
     }
 
     /* Halo is a scaled clone of the thumb shape backed by `--pulse-color` (defaults to `--ring-color`, so gradient/image rings pulse in their own paint). It sits behind the thumb in the trigger's normal flow — the thumb's opaque background hides the part still inside the original bounds, leaving only the portion that scales beyond visible. */
-    :scope[pulse] .l-story-trigger::before {
+    :scope[pulse]:not([seen]) .l-story-trigger::before {
       content: '';
       position: absolute;
       top: 0;
       left: 0;
       width: 100%;
       aspect-ratio: var(--aspect-ratio);
-      border-radius: var(--radius);
+      border-radius: var(--border-radius);
       background: var(--pulse-color);
       pointer-events: none;
-      animation: l-story-pulse-halo var(--pulse-duration) cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      animation: l-story-pulse-halo var(--pulse-duration) cubic-bezier(0.4, 0, 0.6, 1) 3 both;
     }
 
-    /* Subtle "tap" on the thumb every 3s — the motion happens in the first 0.6s of the cycle (10% in, 10% out), then the thumb sits still for 2.4s before the next tap. Slower than the halo so the two don't feel locked in lockstep. */
-    :scope[pulse] .l-story-thumb {
-      animation: l-story-pulse-thumb 3s 1.3s linear infinite both;
+    /* Subtle "tap" on the thumb, once, in the middle of the halos. Everything stops within 5s: past that, a page has to offer a way to pause it (WCAG 2.2.2). */
+    :scope[pulse]:not([seen]) .l-story-thumb {
+      animation: l-story-pulse-thumb 3s 1.3s linear both;
     }
 
     /* On hover, kill both pulse animations so the regular hover scale takes over without compounding. */
-    :scope[pulse] .l-story-trigger:hover::before,
-    :scope[pulse] .l-story-trigger:hover .l-story-thumb {
-      animation: none;
+    @media (hover: hover) {
+      :scope[pulse] .l-story-trigger:hover::before,
+      :scope[pulse] .l-story-trigger:hover .l-story-thumb {
+        animation: none;
+      }
     }
 
     /* Reduced motion */

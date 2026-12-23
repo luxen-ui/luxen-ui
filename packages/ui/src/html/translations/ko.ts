@@ -104,7 +104,11 @@ const ko: LuxenTranslation = {
   retry: '다시 시도',
 
   stories: '스토리',
-  storyProgress: '스토리 진행률',
+  storyPosition: (n, total) => `스토리 ${total}개 중 ${n}번째`,
+  chapterPosition: (n, total) => `챕터 ${total}개 중 ${n}번째`,
+  openStory: '스토리 열기',
+  storySeen: (name) => `${name} (읽음)`,
+  videoError: '이 동영상을 재생할 수 없습니다',
   previousStory: '이전 스토리',
   nextStory: '다음 스토리',
   mute: '음소거',

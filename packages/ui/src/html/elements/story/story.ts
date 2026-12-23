@@ -1,6 +1,8 @@
-import { nothing } from 'lit';
+import { nothing, type PropertyValues } from 'lit';
 import { html } from 'lit/static-html.js';
-import { property, query } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
+import '../icon/index.js';
+import { LocalizeController } from '../../shared/localize.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
@@ -9,15 +11,15 @@ import { staticTag } from '../../static-tag.js';
  * @summary A single story declaration inside an `<l-stories>` row.
  *
  * Renders the clickable thumbnail (poster image + centered play overlay).
- * The viewer reads `src`, `poster`, `label`, `handle`, `duration`, and
- * `tracks` to play this story when opened.
+ * The viewer reads `src`, `poster`, `label` and `chapters` to play this story
+ * when opened.
  *
- * @slot cta - Overlay surfaced by the viewer when this story is active (e.g. product card, link).
- * @slot header - Header overlay (e.g. avatar + author).
+ * @slot cta - Content the viewer shows at the bottom of this story (e.g. product card, link). The viewer shows a copy: a click on it reaches the listeners of the original.
+ * @slot header - Content the viewer shows at the top of this story (e.g. avatar + author), copied the same way.
  *
- * @cssproperty --pulse-color - Color of the attention pulse ring (only with the `pulse` attribute).
- * @cssproperty --pulse-scale - Peak scale of the pulse animation. Default `1.2`.
- * @cssproperty --pulse-duration - Duration of one pulse cycle. Default `1.6s`.
+ * @cssproperty [--pulse-color=var(--ring-color)] - Color of the attention pulse ring (only with the `pulse` attribute).
+ * @cssproperty [--pulse-scale=1.2] - Peak scale of the pulse animation.
+ * @cssproperty [--pulse-duration=1.6s] - Duration of one pulse. There are three: keep them under 5 seconds in all.
  *
  * @cssClass .l-story-trigger - The clickable thumbnail button wrapper.
  * @cssClass .l-story-thumb - The poster/video thumbnail frame (ring + offset).
@@ -35,27 +37,23 @@ export class LuxenStory extends LuxenElement {
   @property({ reflect: true })
   src = '';
 
-  /** Thumbnail poster image. Falls back to the first video frame. */
+  /** Thumbnail image, also shown in the viewer while the video loads. Falls back to the first video frame when it is missing or cannot be loaded. */
   @property({ reflect: true })
   poster = '';
 
-  /** Optional short looping preview video (URL of a small dedicated MP4, typically 2-3s, 480p, no audio). When set, the thumbnail renders this video muted+looped+autoplayed in place of `poster`. Gated by an `IntersectionObserver` so off-screen previews don't play. */
+  /** Optional short looping preview video (URL of a small dedicated MP4, typically 2-3s, 480p, no audio). When set, the thumbnail renders this video muted+looped+autoplayed in place of `poster`. It plays only while the thumbnail is on screen, and not at all under reduced motion. */
   @property({ reflect: true })
   preview = '';
 
-  /** Caption shown below the thumbnail (or overlaid, depending on appearance) and used as the trigger `aria-label`. */
+  /** Caption shown below the thumbnail (or overlaid, depending on appearance) and used as the accessible name of the thumbnail. */
   @property({ reflect: true })
   label = '';
 
-  /** Override the progress duration in seconds. Defaults to the video's metadata duration. */
-  @property({ type: Number })
-  duration = 0;
-
-  /** Mark this story as already viewed (faded ring). Reflected. */
+  /** Mark this story as already viewed: gray ring, and "seen" in the name of the thumbnail. Set by the viewer when it shows the story. Reflected. */
   @property({ type: Boolean, reflect: true })
   seen = false;
 
-  /** Pulse the thumbnail with an animated halo + a subtle scale tap to draw attention. Reflected. */
+  /** Pulse the thumbnail with an animated halo + a subtle scale tap to draw attention, for less than 5 seconds and until the story is seen. Reflected. */
   @property({ type: Boolean, reflect: true })
   pulse = false;
 
@@ -63,13 +61,10 @@ export class LuxenStory extends LuxenElement {
   @property()
   chapters = '';
 
-  /** Comma-separated VTT track URLs for captions. */
-  @property()
-  tracks = '';
-
   /** Parsed chapter start times. Always begins with `0`, sorted, deduplicated. Empty `chapters` returns `[0]`. */
   getChapterStarts(): number[] {
-    const raw = this.chapters
+    // Removing the attribute writes `null`.
+    const raw = (this.chapters ?? '')
       .split(',')
       .map((s) => parseFloat(s.trim()))
       .filter((n) => Number.isFinite(n) && n >= 0);
@@ -79,48 +74,110 @@ export class LuxenStory extends LuxenElement {
     return list;
   }
 
-  @query('video[data-preview]') private _previewVideo?: HTMLVideoElement;
+  /** The poster could not be loaded. */
+  @state() private _posterFailed = false;
 
+  /** The person asked for less motion: no preview. */
+  @state() private _reducedMotion = false;
+
+  @query('video[data-preview]') private _previewVideo?: HTMLVideoElement | null;
+
+  private _localize = new LocalizeController(this);
+  private _motionQuery?: MediaQueryList;
   private _io?: IntersectionObserver;
+  /** The preview the observer watches. */
+  private _watched?: HTMLVideoElement;
 
   override connectedCallback() {
     super.connectedCallback();
     if (!this.hasAttribute('role')) {
       this.setAttribute('role', 'listitem');
     }
-  }
-
-  override updated(changed: Map<string, unknown>) {
-    // Set up / tear down the IntersectionObserver when the preview URL toggles.
-    if (changed.has('preview')) {
-      this._io?.disconnect();
-      this._io = undefined;
-      if (this.preview && this._previewVideo) {
-        this._io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              const v = entry.target as HTMLVideoElement;
-              if (entry.isIntersecting) {
-                if (v.paused) v.play().catch(() => {});
-              } else if (!v.paused) {
-                v.pause();
-              }
-            }
-          },
-          { threshold: 0.1 },
-        );
-        this._io.observe(this._previewVideo);
-      }
-    }
+    this._motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+    this._motionQuery.addEventListener('change', this._onMotionChange);
+    this._onMotionChange();
+    // Back in the page after a move: `updated()` may not run again.
+    if (this.hasUpdated) this._watchPreview();
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    this._motionQuery?.removeEventListener('change', this._onMotionChange);
+    this._unwatchPreview();
+  }
+
+  private _onMotionChange = () => {
+    this._reducedMotion = this._motionQuery!.matches;
+  };
+
+  override willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('poster')) this._posterFailed = false;
+  }
+
+  override updated() {
+    this._watchPreview();
+  }
+
+  /** Plays the preview while it is on screen, and only then. */
+  private _watchPreview() {
+    const video = this._previewVideo ?? undefined;
+    if (video === this._watched) return;
+    this._unwatchPreview();
+    if (!video || !this.isConnected) return;
+    this._watched = video;
+    this._io = new IntersectionObserver(
+      (entries) => {
+        if (entries[entries.length - 1].isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.1 },
+    );
+    this._io.observe(video);
+  }
+
+  private _unwatchPreview() {
     this._io?.disconnect();
     this._io = undefined;
+    this._watched = undefined;
   }
+
+  /** The preview, else the poster, else the first frame of the video. */
+  private _renderMedia() {
+    if (this.preview && !this._reducedMotion) {
+      return html`<video
+        data-preview
+        src=${this.preview}
+        poster=${this.poster || nothing}
+        .muted=${true}
+        loop
+        playsinline
+        preload="metadata"
+        aria-hidden="true"
+      ></video>`;
+    }
+    if (this.poster && !this._posterFailed) {
+      return html`<img
+        src=${this.poster}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        @error=${() => (this._posterFailed = true)}
+      />`;
+    }
+    if (!this.src) return nothing;
+    // Safari draws no frame until it is asked for a time.
+    return html`<video
+      src=${this.src.includes('#') ? this.src : `${this.src}#t=0.1`}
+      .muted=${true}
+      playsinline
+      preload="metadata"
+      aria-hidden="true"
+    ></video>`;
+  }
+
   override render() {
     const iconTag = staticTag('icon');
+    const name = this.label || this._localize.term('openStory');
     // Classes go through `cls()`, not static `l-story-*` literals: story.css
     // ships to dist and the consumer's postcss-plugin-prefix rewrites these
     // selectors to `.<cssPrefix>-story-*`, while the vite-plugin only rewrites
@@ -129,32 +186,12 @@ export class LuxenStory extends LuxenElement {
       <button
         type="button"
         class=${cls('story-trigger')}
-        aria-label=${this.label || 'Open story'}
+        aria-label=${this.seen ? this._localize.term('storySeen', name) : name}
+        aria-haspopup="dialog"
         data-story-trigger
       >
         <span class=${cls('story-thumb')}>
-          ${
-            this.preview
-              ? html`<video
-                  data-preview
-                  src=${this.preview}
-                  poster=${this.poster || nothing}
-                  muted
-                  loop
-                  playsinline
-                  autoplay
-                  preload="auto"
-                  aria-hidden="true"
-                ></video>`
-              : this.poster
-                ? html`<img
-                    src=${this.poster}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />`
-                : nothing
-          }
+          ${this._renderMedia()}
           <span
             class=${cls('story-play')}
             aria-hidden="true"

@@ -173,7 +173,11 @@ export interface LuxenTranslation {
 
   // stories-viewer
   stories: string;
-  storyProgress: string;
+  storyPosition?: (n: number, total: number) => string;
+  chapterPosition?: (n: number, total: number) => string;
+  openStory?: string;
+  storySeen?: (name: string) => string;
+  videoError?: string;
   previousStory: string;
   nextStory: string;
   mute: string;

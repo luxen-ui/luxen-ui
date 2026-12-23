@@ -125,7 +125,11 @@ const en: LuxenTranslation = {
   retry: 'Try again',
 
   stories: 'Stories',
-  storyProgress: 'Story progress',
+  storyPosition: (n, total) => `Story ${n} of ${total}`,
+  chapterPosition: (n, total) => `chapter ${n} of ${total}`,
+  openStory: 'Open story',
+  storySeen: (name) => `${name} (seen)`,
+  videoError: 'This video can’t be played',
   previousStory: 'Previous story',
   nextStory: 'Next story',
   mute: 'Mute',

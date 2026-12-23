@@ -2,7 +2,6 @@ import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { tagName } from '../../registry.js';
 import type { LuxenStory } from '../story/story.js';
-import { StoryOpenEvent } from './events.js';
 export { StoryOpenEvent } from './events.js';
 
 export type StoriesAppearance = 'rounded' | 'squared' | 'portrait' | 'landscape';
@@ -10,28 +9,32 @@ export type StoriesAppearance = 'rounded' | 'squared' | 'portrait' | 'landscape'
 /**
  * @summary Plays short videos as stories, such as product demos or customer reviews.
  *
- * A horizontal row of `<l-story>` thumbnails. Click opens the linked
- * `<l-stories-viewer>` (matched by `for` → `id`). If `for` is omitted and no
- * viewer exists, a singleton viewer is appended to `<body>` on first click.
+ * A horizontal row of `<l-story>` thumbnails, which scrolls sideways when it runs
+ * out of room. A click opens the linked `<l-stories-viewer>` (matched by `for` →
+ * `id`). Without `for`, the row opens a viewer of its own, added to `<body>` on
+ * the first click.
  *
  * @example
  * ```html
  * <l-stories for="brand">
- *   <l-story src="…video.mp4" poster="…jpg" label="Notre concept"></l-story>
- *   <l-story src="…video2.mp4" label="Collant Essentiel"></l-story>
+ *   <l-story src="…video.mp4" poster="…jpg" label="Our concept"></l-story>
+ *   <l-story src="…video2.mp4" label="Essential tights"></l-story>
  * </l-stories>
  * <l-stories-viewer id="brand"></l-stories-viewer>
  * ```
  *
- * @event story-open - Fired when the viewer opens. Properties: `index: number`, `story: LuxenStory`.
+ * @event story-open - Fired once the viewer opened from this row. Not fired when a `show` listener keeps it closed. Properties: `index: number`, `story: LuxenStory`.
  *
- * @cssproperty --size - Thumbnail size (width). Default per appearance.
- * @cssproperty --radius - Thumbnail border radius. Default per appearance (`--radius-full` for rounded, `1rem` for portrait).
- * @cssproperty --gap - Gap between thumbnails. Default `1rem`.
- * @cssproperty --ring-color - Ring color around fresh thumbnails.
- * @cssproperty --ring-color-seen - Ring color for `[seen]` thumbnails.
- * @cssproperty --ring-width - Ring width. Default `2px`.
- * @cssproperty --label-color - Label text color.
+ * @cssproperty [--size=80px] - Thumbnail width, ring included. `100px` for `squared`, `160px` for `portrait`, `200px` for `landscape`.
+ * @cssproperty [--aspect-ratio=1] - Thumbnail aspect ratio. `9 / 16` for `portrait`, `16 / 9` for `landscape`.
+ * @cssproperty [--border-radius=var(--l-radius-full)] - Thumbnail border radius. `1rem` for `portrait`, `0.75rem` for `squared` and `landscape`.
+ * @cssproperty [--gap=1rem] - Gap between thumbnails.
+ * @cssproperty [--ring-color=var(--l-color-bg-fill-brand)] - Ring around the thumbnails: a color or a gradient. `transparent` except for `rounded`.
+ * @cssproperty [--ring-color-seen=var(--l-color-border)] - Ring around the thumbnails already seen.
+ * @cssproperty [--ring-width=2px] - Ring width. `0` except for `rounded`.
+ * @cssproperty [--ring-offset=3px] - Space between the ring and the picture. `0px` except for `rounded`.
+ * @cssproperty [--ring-offset-color=var(--l-color-surface)] - Color of that space: the background the row sits on.
+ * @cssproperty [--label-color=var(--l-color-text-primary)] - Label text color.
  *
  * @customElement l-stories
  */
@@ -53,6 +56,10 @@ export class LuxenStories extends LuxenElement {
     if (!this.hasAttribute('role')) {
       this.setAttribute('role', 'list');
     }
+    // Firefox makes a box that scrolls a Tab stop, even around focusable items.
+    if (!this.hasAttribute('tabindex')) {
+      this.setAttribute('tabindex', '-1');
+    }
     this.addEventListener('click', this._onClick);
   }
 
@@ -61,7 +68,7 @@ export class LuxenStories extends LuxenElement {
     this.removeEventListener('click', this._onClick);
   }
 
-  /** Open the linked viewer at the given index. */
+  /** Open the linked viewer at the given index, or at the closest one there is. */
   open(index = 0) {
     const stories = this.stories();
     if (!stories.length) return;
@@ -70,8 +77,8 @@ export class LuxenStories extends LuxenElement {
     viewer.stories = stories;
     viewer.source = this;
     viewer.index = Math.max(0, Math.min(index, stories.length - 1));
+    // The viewer fires `story-open` here once it is open.
     viewer.open = true;
-    this.dispatchEvent(new StoryOpenEvent(index, stories[index]));
   }
 
   /** All `<l-story>` children. */

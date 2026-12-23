@@ -29,6 +29,12 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
 - **A shape inside an SVG `<mask>` has no box** (`getBoundingClientRect()` is
   empty), and a rotated circle reports a larger one. To check a drawing, read the
   pixels of a screenshot (`color-scheme-icon.browser.test.ts`).
+- **Change the viewport while the element is in the page**: mount, then
+  `page.viewport()`, and reset it before removing the element. WebKit keeps the
+  former result of the `@media` rules of a shadow root that was out of the page
+  during the change (`stories-style.browser.test.ts`).
+- **Playback without network**: `support/video.ts` holds two tiny real videos.
+  A `<video>` with no valid `src` fires `error`, which the elements react to.
 - **A popover's `:popover-open` stays true until its hide animation resolves**,
   even at a duration of 0, and `document.getAnimations()` does not see into
   shadow roots. Wait for the element's `after-hide` event, not for a fixed delay.
