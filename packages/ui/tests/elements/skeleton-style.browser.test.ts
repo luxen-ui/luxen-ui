@@ -114,6 +114,15 @@ describe('A skeleton stays visible and in its place', () => {
   });
 });
 
+/**
+ * Waits until the browser has rendered a frame: the second callback runs once
+ * the frame of the first one has updated styles and animations.
+ */
+async function nextRendering(): Promise<void> {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
 describe('A skeleton moves gently, or not at all', () => {
   afterEach(() => emulateReducedMotion(false));
 
@@ -144,6 +153,9 @@ describe('A skeleton moves gently, or not at all', () => {
       const el = mount(`<l-skeleton ${animation}></l-skeleton>`);
       expect(el.getAnimations({ subtree: true })).toHaveLength(1);
       await emulateReducedMotion(true);
+      // WebKit starts an animation again at the next rendering, even with
+      // `display: none`, as long as `animation` still names it.
+      await nextRendering();
       expect(getComputedStyle(el, '::before').animationName).toBe('none');
       expect(el.getAnimations({ subtree: true })).toHaveLength(0);
     },
