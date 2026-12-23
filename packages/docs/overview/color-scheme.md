@@ -95,7 +95,7 @@ export default defineConfig({
 
 Baked in at build time by the Vite plugin, like a [renamed prefix](/overview/customizing-prefix). `configure()` stays for what the build cannot know — a key that depends on the signed-in user, say.
 
-`apply: 'root'` replaces the `:root` rule above — the module then owns the declaration. It is off by default because most applications already own a color-mode story, and a library that rewrote `documentElement` behind their back would fight it.
+`apply: 'root'` replaces the `:root` rule above — the module then owns the declaration, and writes it as soon as it loads: import `luxen-ui/color-scheme` on every page, even one with no control. It is off by default because most applications already own a color-mode story, and a library that rewrote `documentElement` behind their back would fight it.
 
 ## Before first paint
 

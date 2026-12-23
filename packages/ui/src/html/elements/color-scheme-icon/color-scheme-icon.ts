@@ -112,7 +112,8 @@ export class ColorSchemeIcon extends LuxenElement {
       this.removeAttribute('aria-label');
     }
 
-    if (this.hasAttribute('aria-label') || this.hasAttribute('aria-labelledby')) {
+    const named = ['aria-label', 'aria-labelledby'].some((name) => this.getAttribute(name)?.trim());
+    if (named) {
       // Named by the page: a name needs a role to be announced.
       if (!this.hasAttribute('role')) this.setAttribute('role', 'img');
     } else {

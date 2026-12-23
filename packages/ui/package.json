@@ -40,6 +40,7 @@
     "*.css",
     "**/define.js",
     "**/registry.js",
+    "**/color-scheme.js",
     "**/elements/*/index.js"
   ],
   "main": "./dist/index.js",

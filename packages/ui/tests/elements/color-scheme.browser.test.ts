@@ -192,6 +192,19 @@ describe('A visitor with several tabs, or none available', () => {
     expect(seen[seen.length - 1]).toEqual({ scheme: 'dark', overridden: true });
   });
 
+  it('changes the page too when another tab changes the scheme', () => {
+    givenOsPrefers('light');
+    colorScheme.configure({ apply: 'root' });
+
+    localStorage.setItem(STORAGE_KEY, 'dark');
+    globalThis.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, newValue: 'dark' }));
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+
+    localStorage.removeItem(STORAGE_KEY);
+    globalThis.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, newValue: null }));
+    expect(document.documentElement.style.colorScheme).toBe('light dark');
+  });
+
   it('still works for the session when the browser refuses storage', () => {
     givenOsPrefers('light');
     // oxlint-disable-next-line typescript/unbound-method -- held only to put the original back; never called.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { transformWithOxc } from 'vite';
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import luxen from '../vite-plugin.js';
 
 // The plugin bakes `luxen.config.mjs` values into the shipped module by
@@ -126,5 +126,52 @@ describe('A project configuring the color scheme in luxen.config', () => {
     );
 
     expect(result).toBeNull();
+  });
+});
+
+describe('A page that loads a store configured in luxen.config', () => {
+  const page = globalThis as { document?: unknown; localStorage?: unknown };
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+
+  afterEach(() => {
+    delete page.document;
+    if (real) Object.defineProperty(globalThis, 'localStorage', real);
+    else delete page.localStorage;
+  });
+
+  /** Load the baked module as a page would, and return the `color-scheme` of its <html>. */
+  async function load(options: Parameters<typeof luxen>[0], stored: string | null) {
+    const style: { colorScheme?: string } = {};
+    page.document = { documentElement: { style } };
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: () => stored },
+    });
+    await importBaked(options);
+    return style.colorScheme;
+  }
+
+  async function importBaked(options: Parameters<typeof luxen>[0]) {
+    const baked = (await transformWith(options, SOURCE, SRC_ID))?.code ?? SOURCE;
+    const { code } = await transformWithOxc(baked, 'color-scheme.ts');
+    // The fragment makes each load a new module.
+    const url = `data:text/javascript,${encodeURIComponent(code)}#${crypto.randomUUID()}`;
+    return import(/* @vite-ignore */ url);
+  }
+
+  it('gets the stored choice at once, with nothing to call', async () => {
+    expect(await load({ colorScheme: { apply: 'root' } }, 'dark')).toBe('dark');
+  });
+
+  it('follows the system when nothing is stored', async () => {
+    expect(await load({ colorScheme: { apply: 'root' } }, null)).toBe('light dark');
+  });
+
+  it('is left untouched when the project did not ask for it', async () => {
+    expect(await load({}, 'dark')).toBeUndefined();
+  });
+
+  it('can still be rendered on a server, where there is no document', async () => {
+    await expect(importBaked({ colorScheme: { apply: 'root' } })).resolves.toBeDefined();
   });
 });
