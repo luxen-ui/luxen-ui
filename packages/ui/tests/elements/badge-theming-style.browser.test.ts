@@ -29,6 +29,9 @@ beforeAll(() => {
       .chip-lined { --text-color: rgb(200, 10, 10); --border-color: rgb(7, 7, 7); }
       .chip-square { --border-radius: 2px; }
     }
+    @layer base {
+      .page-theme l-badge { --text-color: rgb(200, 10, 10); --border-radius: 2px; }
+    }
   `);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 });
@@ -65,6 +68,12 @@ describe('A consumer colours a badge by category', () => {
     const { color, background } = paint(badge);
     expect(color).toBe(INK);
     expect(background).toBe('rgb(2, 2, 2)');
+  });
+
+  it('can set the colors and the radius from its base layer', () => {
+    const badge = mount('<div class="page-theme"><l-badge>Lyon</l-badge></div>');
+    expect(paint(badge).color).toBe(INK);
+    expect(getComputedStyle(badge).borderTopLeftRadius).toBe('2px');
   });
 
   it('pins the border through a filled appearance, whose default line is transparent', () => {
@@ -146,5 +155,104 @@ describe('A badge carries an icon', () => {
   it('leaves a badge with no icon alone', () => {
     const badge = mount('<l-badge>Lyon</l-badge>');
     expect(gutters(badge)).toBe(`${FULL} / ${FULL}`);
+  });
+});
+
+describe('A badge keeps its box on a page with no CSS reset', () => {
+  it('is 22px tall, border and padding included', () => {
+    expect(mount('<l-badge>Shipped</l-badge>').getBoundingClientRect().height).toBe(22);
+  });
+
+  it('is 20px tall at size sm', () => {
+    expect(mount('<l-badge size="sm">Shipped</l-badge>').getBoundingClientRect().height).toBe(20);
+  });
+
+  it('is 24px tall at size lg', () => {
+    expect(mount('<l-badge size="lg">Shipped</l-badge>').getBoundingClientRect().height).toBe(24);
+  });
+
+  it('disappears with the hidden attribute', () => {
+    expect(getComputedStyle(mount('<l-badge hidden>Shipped</l-badge>')).display).toBe('none');
+  });
+
+  it('stays findable in the page with hidden="until-found"', () => {
+    const badge = mount('<l-badge hidden="until-found">Shipped</l-badge>');
+    expect(getComputedStyle(badge).display).toBe('inline-flex');
+  });
+});
+
+describe('A printed badge', () => {
+  it('keeps its fill, which the browser drops by default', () => {
+    const badge = mount('<l-badge appearance="accent">Shipped</l-badge>');
+    expect(getComputedStyle(badge).getPropertyValue('print-color-adjust')).toBe('exact');
+  });
+});
+
+describe('A badge looks the same wherever it is placed', () => {
+  it('ignores the shape and colors its container sets for itself', () => {
+    const alone = getComputedStyle(mount('<l-badge pill variant="info">New</l-badge>'));
+    const expected = [
+      alone.borderTopLeftRadius,
+      alone.color,
+      alone.backgroundColor,
+      alone.borderTopColor,
+    ];
+    host.remove();
+    const inside = getComputedStyle(
+      mount(
+        `<div style="--border-radius: 8px; --text-color: red; --background-color: blue; --border-color: lime">
+          <l-badge pill variant="info">New</l-badge>
+        </div>`,
+      ),
+    );
+    expect([
+      inside.borderTopLeftRadius,
+      inside.color,
+      inside.backgroundColor,
+      inside.borderTopColor,
+    ]).toEqual(expected);
+  });
+});
+
+describe('A one-digit count', () => {
+  it.each(['sm', 'md'])('is a circle at size %s', (size: string) => {
+    const { width, height } = mount(
+      `<l-badge pill size="${size}">1</l-badge>`,
+    ).getBoundingClientRect();
+    expect(width).toBe(height);
+  });
+});
+
+describe('A label too long for its badge', () => {
+  it('keeps its start visible', () => {
+    const badge = mount(
+      '<l-badge style="max-width: 60px; overflow: hidden; white-space: nowrap">Rechtsschutzversicherung</l-badge>',
+    );
+    const label = document.createRange();
+    label.selectNodeContents(badge);
+    expect(label.getBoundingClientRect().left).toBeGreaterThan(badge.getBoundingClientRect().left);
+  });
+});
+
+describe('An inline svg in a badge', () => {
+  const svg = (attributes = '') => {
+    const badge = mount(`<l-badge><svg viewBox="0 0 24 24" ${attributes}></svg>Shipped</l-badge>`);
+    const { width, height } = badge.querySelector('svg')!.getBoundingClientRect();
+    return `${width} x ${height}`;
+  };
+
+  it('takes the size of the text when it has none', () => {
+    expect(svg()).toBe('12 x 12');
+  });
+
+  it('keeps the size it was given', () => {
+    expect(svg('width="16" height="16"')).toBe('16 x 16');
+  });
+
+  it('is not squeezed by a long label', () => {
+    const badge = mount(
+      '<div style="width: 60px"><l-badge style="max-width: 100%"><svg viewBox="0 0 24 24"></svg>Rechtsschutzversicherung</l-badge></div>',
+    );
+    expect(badge.querySelector('svg')!.getBoundingClientRect().width).toBe(12);
   });
 });

@@ -165,7 +165,7 @@ Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a coun
 
 - **Layout**: it sits on the title's line and keeps its natural width while the title truncates.
 - **Filter**: it is never matched by the filter or written into the input.
-- **Theming**: rich options are copied into the popover's shadow root. An [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy: set the badge's CSS custom properties on the `<l-combobox>`, they inherit into the popover.
+- **Theming**: rich options are copied into the popover's shadow root. An [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy: set the badge's color properties (`--text-color`, `--background-color`, `--border-color`) on the `<l-combobox>`, they inherit into the popover.
 - **Wording**: screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
 
 <ComponentWrapper :html="comboboxRichSuffix" />

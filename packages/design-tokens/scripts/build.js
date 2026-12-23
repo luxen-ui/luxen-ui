@@ -94,6 +94,10 @@ function reachableColorPrimitives(dictionary) {
   colors.add('l-color-white');
   colors.add('l-color-black');
   colors.add('l-color-transparent');
+  // Published steps no alias reads any more. Dropping one would also remove its
+  // Tailwind utilities (`text-green-600`) from apps, with no error.
+  colors.add('l-color-green-600');
+  colors.add('l-color-blue-500');
   return colors;
 }
 

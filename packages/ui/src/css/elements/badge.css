@@ -8,3 +8,25 @@
 @import '../_layers.css';
 
 @import '../../html/shared/styles/badge-core.css' layer(components);
+
+/* A badge takes its look from itself alone: an alert, a dialog or a button sets
+   the same names for its own box, and they would reach the badge by
+   inheritance. In `base` and with no specificity, so that any rule of the page
+   on the badge wins, in whichever layer it sits. */
+@layer base {
+  :where(l-badge) {
+    --text-color: initial;
+    --background-color: initial;
+    --border-color: initial;
+    --border-radius: initial;
+  }
+}
+
+/* A badge with no fill sits right on the button's own fill, which is dark on a
+   primary button: only the label's color is sure to be readable there. */
+@layer components {
+  .l-button l-badge:not([appearance]),
+  .l-button l-badge[appearance='outlined'] {
+    --_text-color: currentColor;
+  }
+}

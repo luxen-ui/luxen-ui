@@ -189,7 +189,7 @@
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.blue.600}", "dark": "{color.blue.500}" },
+            "$value": { "light": "{color.blue.600}", "dark": "{color.blue.600}" },
             "$description": "Strong info fill — solid background for solid badges and high-emphasis status indicators."
           }
         },
@@ -206,7 +206,7 @@
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.yellow.600}", "dark": "{color.yellow.500}" },
+            "$value": { "light": "{color.yellow.700}", "dark": "{color.yellow.500}" },
             "$description": "Strong warning fill — solid background for solid badges and high-emphasis status indicators."
           }
         },
@@ -240,7 +240,7 @@
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.green.600}", "dark": "{color.green.500}" },
+            "$value": { "light": "{color.green.700}", "dark": "{color.green.500}" },
             "$description": "Strong success fill — solid background for solid badges and high-emphasis status indicators."
           }
         }

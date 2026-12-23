@@ -4,11 +4,10 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 // The badge's label is 12px: it owes 4.5:1 on its own fill. The axe suite reads
 // the light scheme only and a handful of pairs; this one measures every
-// variant of the appearances the docs page vouches for, in both schemes.
-// `accent` is left out on purpose: three of its pairs are under 4.5:1 (success
-// and warning in light, info in dark), which the page reports instead.
+// variant of every appearance, in both schemes.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/badge.css';
+import '../../src/css/elements/button.css';
 
 // --- color plumbing: composite down to the page surface, then measure -------
 const canvas = document.createElement('canvas');
@@ -72,13 +71,13 @@ function token(name: string): Rgba {
   return color;
 }
 
-/** Text against its own fill, both composited over the page surface. */
-function textContrast(el: Element): number {
+/** Text against its own fill, both composited over what is behind: the page surface by default. */
+function textContrast(el: Element, behind = token('--l-color-surface')): number {
   const cs = getComputedStyle(el);
-  const fill = over(parse(cs.backgroundColor), token('--l-color-surface'));
+  const fill = over(parse(cs.backgroundColor), behind);
   return contrast(over(parse(cs.color), fill), fill);
 }
-const APPEARANCES = ['outlined', 'filled', 'filled-outlined'];
+const APPEARANCES = ['outlined', 'filled', 'filled-outlined', 'accent'];
 const VARIANTS = ['neutral', 'info', 'success', 'warning', 'danger'];
 
 describe('A badge stays readable (WCAG 1.4.3 / RGAA 3.2)', () => {
@@ -91,9 +90,29 @@ describe('A badge stays readable (WCAG 1.4.3 / RGAA 3.2)', () => {
             `<l-badge appearance="${appearance}" variant="${variant}">Active</l-badge>`,
             scheme,
           );
-          // Rounded like the ratios the page quotes: `filled success` sits at 4.50.
-          const ratio = Math.round(textContrast(host.querySelector('l-badge')!) * 100) / 100;
-          expect(ratio).toBeGreaterThanOrEqual(4.5);
+          expect(textContrast(host.querySelector('l-badge')!)).toBeGreaterThanOrEqual(4.5);
+        },
+      );
+    }
+  }
+
+  for (const scheme of SCHEMES) {
+    for (const button of ['secondary', 'primary', 'destructive']) {
+      it.each(APPEARANCES)(
+        `stays at 4.5:1 in a ${button} button — %s, ${scheme}`,
+        (appearance: string) => {
+          const badges = VARIANTS.map(
+            (variant) => `<l-badge appearance="${appearance}" variant="${variant}">12</l-badge>`,
+          );
+          mount(
+            `<button class="l-button" data-variant="${button}">Inbox <l-badge>12</l-badge>${badges.join('')}</button>`,
+            scheme,
+          );
+          const fill = parse(getComputedStyle(host.querySelector('button')!).backgroundColor);
+          const behind = over(fill, token('--l-color-surface'));
+          for (const badge of host.querySelectorAll('l-badge')) {
+            expect(textContrast(badge, behind), badge.outerHTML).toBeGreaterThanOrEqual(4.5);
+          }
         },
       );
     }

@@ -216,7 +216,7 @@ With `searchable`, the query is highlighted inside `.l-select-item-title` and `.
 <<< @/.vitepress/examples/select/SelectRich.html [HTML]
 :::
 
-The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the trigger, the chips and the search. Rich options are copied into the popover's shadow root: an [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy. To theme it, set the badge's CSS custom properties on the `<l-select>`: they inherit into the popover.
+The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the trigger, the chips and the search. Rich options are copied into the popover's shadow root: an [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy. To theme it, set the badge's color properties (`--text-color`, `--background-color`, `--border-color`) on the `<l-select>`: they inherit into the popover.
 
 <ComponentWrapper :html="selectRichSuffix" />
 
