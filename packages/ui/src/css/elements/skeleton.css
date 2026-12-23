@@ -79,8 +79,11 @@
         animation: none;
       }
 
+      /* `animation: none` too: WebKit keeps the animation of a pseudo-element
+         running with `display: none` alone. */
       &[animation]::after {
         display: none;
+        animation: none;
       }
     }
 
