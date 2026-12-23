@@ -36,7 +36,9 @@ Write the key as the text of the element.
 
 ### Shortcuts
 
-Set `shortcut` to the modifiers then the key, joined by `+` (`Mod+Shift+P`): `Mod` is ⌘ on Apple platforms and Ctrl elsewhere; `Ctrl`, `Cmd` and `Option` work too. Keys take their [`KeyboardEvent.key`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_key_values) names (`Enter`, `ArrowUp`).
+Set `shortcut` to the modifiers then the key, joined by `+` (`Mod+Shift+P`): `Mod` is ⌘ on Apple platforms and Ctrl elsewhere; `Ctrl`, `Cmd` and `Option` work too. Keys take their [`KeyboardEvent.key`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_key_values) names (`Enter`, `ArrowUp`) or a short one (`Esc`, `Del`, `Up`); `Space` and `Plus` name the space bar and the plus sign.
+
+The element only shows the keys: your app listens for them.
 
 <ComponentWrapper :html="kbdShortcuts" />
 
@@ -58,7 +60,7 @@ Set `platform` to `apple` or `other` to show one notation whatever the visitor�
 
 ### One box per key
 
-Write one `<l-kbd>` per key, with a `+` as text between them. A modifier alone (`shortcut="Mod"`) follows the platform too.
+Write one `<l-kbd>` per key in a `<kbd>`, with a `+` as text between them. A modifier alone (`shortcut="Mod"`) follows the platform too.
 
 <ComponentWrapper :html="kbdKeys" />
 
@@ -79,7 +81,7 @@ The key keeps its height, so the line does not move; only its width changes, and
 
 ### In a button
 
-Put `aria-keyshortcuts` on the button that runs the action, and hide the key from its name.
+A button shows the shortcut that runs its action.
 
 <ComponentWrapper :html="kbdButton" />
 
@@ -93,29 +95,13 @@ Put `aria-keyshortcuts` on the button that runs the action, and hide the key fro
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Key symbols spelled out', Description: 'Glyphs such as ⇧ and ⌘ are hidden from screen readers, which read the key names instead (“Shift+Command+D”), in the language of the closest `lang` attribute', Note: 'Screen readers skip or misname many key symbols', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 13.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.5)' },
+  { Check: 'Key symbols spelled out', Description: 'Glyphs such as ⇧ and ⌘ are hidden from screen readers, which read the key names instead (“Shift+Command+D”), in the language of the closest `lang` attribute', Note: 'The names are in English until the translation of that language is imported (`luxen-ui/translations/fr`)', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 13.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.5)' },
   { Check: 'Text contrast passes', Description: 'The key label is at least 4.5:1 on the key, in light and dark mode', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" :rules="[
   { Check: 'Use `shortcut` for symbol keys', Description: 'Text you write is read as written: a ⌘ typed by hand is skipped or misnamed', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 13.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.5)' },
   { Check: 'Write the `+` between keys as text', Description: 'With one `<l-kbd>` per key, put a `+` character between them', Note: 'A separator drawn in CSS is not read, and `Ctrl C` is not `Ctrl + C`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
-  { Check: 'Put `aria-keyshortcuts` on the control', Description: 'Set it on the button or menu item that runs the action, with the [standard key names](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts) of every platform (`Meta+K Control+K`), and add `aria-hidden=&quot;true&quot;` to the `<l-kbd>` inside it', Note: '`<l-kbd>` only shows the keys: it never listens for them, and read in the name it would repeat the shortcut', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'control' },
-]">
-
-<template #control>
-
-```html
-<button aria-keyshortcuts="Meta+K Control+K">
-  Search
-  <l-kbd
-    shortcut="Mod+K"
-    aria-hidden="true"
-  ></l-kbd>
-</button>
-```
-
-</template>
-
-</AccessibilityTable>
+  { Check: 'Put `aria-keyshortcuts` on the control', Description: 'Set it on the button or menu item that runs the action, with the [standard key names](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts) of every platform (`Meta+K Control+K`), and add `aria-hidden=&quot;true&quot;` to the `<l-kbd>` inside it', Note: 'Read in the name, the key would repeat the shortcut', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+]" />
 
 ## API reference
 

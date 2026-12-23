@@ -334,7 +334,7 @@ export class DropdownItem extends LuxenElement {
         aria-haspopup=${this._hasSubmenu ? 'menu' : nothing}
         aria-expanded=${this._hasSubmenu ? String(this.submenuOpen) : nothing}
         aria-controls=${this._hasSubmenu ? 'submenu' : nothing}
-        aria-keyshortcuts=${combos.length ? ariaKeyShortcuts(combos) : nothing}
+        aria-keyshortcuts=${ariaKeyShortcuts(combos) || nothing}
         tabindex="-1"
       >
         <!-- The check owns the leading column by default, which is why a

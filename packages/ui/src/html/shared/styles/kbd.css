@@ -18,6 +18,8 @@ l-kbd {
   /* Trims the line to the capitals: the padding is measured from them. */
   text-box: trim-both cap alphabetic;
   white-space: nowrap;
+  /* `⇧⌘D` and `Ctrl+/` read left to right in a right-to-left page too. */
+  direction: ltr;
   color: var(--l-color-text-primary);
   background-color: var(--l-color-bg-fill-neutral-soft);
   border: 1px solid var(--l-color-border-interactive);
@@ -40,4 +42,6 @@ l-kbd:not(:defined):is(:not([hidden]), [hidden='until-found' i]) {
 l-kbd:not(:defined):empty::before {
   content: attr(shortcut) / '';
   color: transparent;
+  /* Forced colors would paint this text. */
+  forced-color-adjust: none;
 }

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test';
 // and they are measured again.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/kbd.css';
+import { emulateForcedColors } from './support/media.js';
 
 type Box = { width: number; height: number; top: number };
 
@@ -19,6 +20,7 @@ function measure(el: Element): Box {
 let host: HTMLElement;
 const before = new Map<string, Box>();
 let hiddenBefore: boolean;
+let forcedBefore: string;
 const key = (id: string) => host.querySelector<HTMLElement>(`#${id}`)!;
 
 beforeAll(async () => {
@@ -31,6 +33,9 @@ beforeAll(async () => {
   document.body.append(host);
   for (const id of ['text', 'shortcut']) before.set(id, measure(key(id)));
   hiddenBefore = key('hidden').checkVisibility();
+  await emulateForcedColors(true);
+  forcedBefore = getComputedStyle(key('shortcut'), '::before').color;
+  await emulateForcedColors(false);
 
   await import('../../src/html/elements/kbd/index.js');
   await Promise.all(
@@ -58,6 +63,10 @@ describe('A key whose script has not loaded yet', () => {
     expect(after.top).toBeCloseTo(was.top, 1);
     // `Mod+Shift+D` written as is, then `Ctrl+Shift+D`: one character apart.
     expect(Math.abs(after.width - was.width)).toBeLessThan(after.width * 0.15);
+  });
+
+  it('does not show its raw shortcut in forced colors', () => {
+    expect(forcedBefore).toBe('rgba(0, 0, 0, 0)');
   });
 
   it('stays hidden with `hidden`, before and after its upgrade', () => {

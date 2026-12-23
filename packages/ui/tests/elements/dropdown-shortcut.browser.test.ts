@@ -92,6 +92,18 @@ describe('An item shows its shortcut', () => {
 });
 
 describe('The keys select the item', () => {
+  it('only when every one is known: `Win+E` does not run on E', async () => {
+    await mount(`
+      <l-dropdown ${FAST}>
+        <button slot="trigger">File</button>
+        <l-dropdown-item value="explore" shortcut="Win+E">Explore</l-dropdown-item>
+      </l-dropdown>`);
+    await press('e');
+    expect(selected).toEqual([]);
+    const row = item('explore').shadowRoot!.querySelector('[part="item"]')!;
+    expect(row.hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+
   it('from anywhere on the page, menu closed, submenu items included', async () => {
     await mount(FIXTURE);
     await userEvent.click(page.getByRole('textbox', { name: 'Notes' }));
