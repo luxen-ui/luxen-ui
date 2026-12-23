@@ -1,65 +1,76 @@
-<l-button-group label="Pagination, small">
-  <button
-    type="button"
-    class="l-button"
-    data-size="sm"
-  >
-    Previous
-  </button>
-  <button
-    type="button"
-    class="l-button"
-    data-size="sm"
-  >
-    Next
-  </button>
-</l-button-group>
-
-<l-button-group label="Pagination, medium">
-  <button
-    type="button"
-    class="l-button"
-  >
-    Previous
-  </button>
-  <button
-    type="button"
-    class="l-button"
-  >
-    Next
-  </button>
-</l-button-group>
-
-<l-button-group label="Pagination, large">
-  <button
-    type="button"
-    class="l-button"
-    data-size="lg"
-  >
-    Previous
-  </button>
-  <button
-    type="button"
-    class="l-button"
-    data-size="lg"
-  >
-    Next
-  </button>
-</l-button-group>
-
-<l-button-group label="Pagination, extra large">
-  <button
-    type="button"
-    class="l-button"
-    data-size="xl"
-  >
-    Previous
-  </button>
-  <button
-    type="button"
-    class="l-button"
-    data-size="xl"
-  >
-    Next
-  </button>
-</l-button-group>
+<div class="flex flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="w-32 text-sm text-tertiary">Small</span>
+    <l-button-group label="Pagination, small">
+      <button
+        type="button"
+        class="l-button"
+        data-size="sm"
+      >
+        Previous
+      </button>
+      <button
+        type="button"
+        class="l-button"
+        data-size="sm"
+      >
+        Next
+      </button>
+    </l-button-group>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="w-32 text-sm text-tertiary">Medium (default)</span>
+    <l-button-group label="Pagination, medium">
+      <button
+        type="button"
+        class="l-button"
+      >
+        Previous
+      </button>
+      <button
+        type="button"
+        class="l-button"
+      >
+        Next
+      </button>
+    </l-button-group>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="w-32 text-sm text-tertiary">Large</span>
+    <l-button-group label="Pagination, large">
+      <button
+        type="button"
+        class="l-button"
+        data-size="lg"
+      >
+        Previous
+      </button>
+      <button
+        type="button"
+        class="l-button"
+        data-size="lg"
+      >
+        Next
+      </button>
+    </l-button-group>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="w-32 text-sm text-tertiary">Extra large</span>
+    <l-button-group label="Pagination, extra large">
+      <button
+        type="button"
+        class="l-button"
+        data-size="xl"
+      >
+        Previous
+      </button>
+      <button
+        type="button"
+        class="l-button"
+        data-size="xl"
+      >
+        Next
+      </button>
+    </l-button-group>
+  </div>
+</div>
