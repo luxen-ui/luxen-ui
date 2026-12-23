@@ -27,6 +27,9 @@ src/html/elements/
   (`shared/luxen-form-associated-element.ts`), which owns `ElementInternals`,
   the validity API, the form callbacks and the `:state()` custom states — call
   `_syncFormValue()` whenever the value changes.
+- **A light-DOM element with no property and nothing to render** returns `false`
+  from `shouldUpdate()`: a Lit update leaves a comment in the element, and Vue
+  then reports a hydration mismatch (`skeleton.ts`).
 - **Registration**: `index.ts` calls `define(baseName, Class)` from
   `src/html/define.ts`. No `@customElement()` decorator — the class carries a
   `@customElement l-<name>` JSDoc tag for the manifest instead.

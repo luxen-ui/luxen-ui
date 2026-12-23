@@ -1,11 +1,14 @@
 ---
-description: 'Shows where content will appear while it loads, in several shapes and animations. A lightweight custom element for any framework or plain HTML.'
+description: 'Shows where content will appear while it loads, as a block, a line of text or a circle. A lightweight custom element for any framework or plain HTML.'
 outline: deep
 ---
 
 <script setup>
 import skeletonShapes from '../.vitepress/examples/skeleton/SkeletonShapes.html?raw'
+import skeletonTextSize from '../.vitepress/examples/skeleton/SkeletonTextSize.html?raw'
+import skeletonSize from '../.vitepress/examples/skeleton/SkeletonSize.html?raw'
 import skeletonAnimations from '../.vitepress/examples/skeleton/SkeletonAnimations.html?raw'
+import skeletonColors from '../.vitepress/examples/skeleton/SkeletonColors.html?raw'
 import skeletonCard from '../.vitepress/examples/skeleton/SkeletonCardExample.html?raw'
 </script>
 
@@ -19,7 +22,7 @@ Shows where content will appear while it loads.
 
 ### Shapes
 
-Set `shape` to `circle`, `rect`, or `text` (default).
+Set `shape` to `text` for a line of text, or to `circle` for an avatar. Without it, the skeleton is a block.
 
 <ComponentWrapper :html="skeletonShapes" />
 
@@ -28,9 +31,31 @@ Set `shape` to `circle`, `rect`, or `text` (default).
 <<< @/.vitepress/examples/skeleton/SkeletonShapes.html [HTML]
 :::
 
+### Text size
+
+Put a `text` skeleton where the text will go. It has the height of that text by itself, so nothing moves when the text arrives.
+
+<ComponentWrapper :html="skeletonTextSize" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/skeleton/SkeletonTextSize.html [HTML]
+:::
+
+### Width and height
+
+Set `--width` and `--height` to a length, such as `9rem`; a circle needs only `--width`.
+
+<ComponentWrapper :html="skeletonSize" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/skeleton/SkeletonSize.html [HTML]
+:::
+
 ### Animations
 
-Set `animation` to `pulse` (default) or `wave`.
+Set `animation` to `pulse` (default), `wave`, or `none` for a still skeleton.
 
 <ComponentWrapper :html="skeletonAnimations" />
 
@@ -39,9 +64,22 @@ Set `animation` to `pulse` (default) or `wave`.
 <<< @/.vitepress/examples/skeleton/SkeletonAnimations.html [HTML]
 :::
 
+### Colored surface
+
+On a tinted background, set the design tokens `--l-color-bg-loading` and, for the wave, `--l-color-bg-loading-shimmer` on the container.
+
+<ComponentWrapper :html="skeletonColors" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/skeleton/SkeletonColors.html [HTML]
+:::
+
 ## Examples
 
-### Card placeholder
+### Profile card
+
+The same card while it loads, then once the profile is there.
 
 <ComponentWrapper :html="skeletonCard" />
 
@@ -55,14 +93,15 @@ Set `animation` to `pulse` (default) or `wave`.
 ### Criteria
 
 <AccessibilityTable :data="[
-  { Check: 'Placeholder content hidden', Description: 'Elements placed inside a skeleton get `visibility: hidden`, which also takes them out of the accessibility tree and of the Tab order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 10.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.8)' },
+  { Check: 'Placeholder content hidden', Description: 'Text and elements placed inside a skeleton are hidden with `visibility: hidden`, which also takes them out of the accessibility tree and of the Tab order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 10.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.8)' },
   { Check: 'No flashing', Description: 'The pulse fades once every 1.5s and the wave sweeps once every 2s, far under three flashes a second', WCAG: '[WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold), [RGAA 13.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.7)' },
   { Check: 'Reduced motion respected', Description: 'Both animations stop under `prefers-reduced-motion`; the placeholder stays, still', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Placeholder visible in forced colors', Description: 'The shape is painted with the system color `GrayText`, where the browser would erase its background' },
 ]" :rules="[
-  { Check: 'Announce that content is loading', Description: 'Write what is loading in a `role=&quot;status&quot;` element; add `.l-visually-hidden` to it if the skeletons say enough to sighted users', Note: 'A skeleton is an empty box: a screen reader user gets nothing from it', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Code: 'status' },
-  { Check: 'Mark the loading region busy', Description: 'Set `aria-busy=&quot;true&quot;` on the container while content loads, and remove it when done' },
-  { Check: 'Wrap placeholder text in an element', Description: 'Text put directly inside `<l-skeleton>` stays visible and is read aloud: wrap it in a `<span>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 10.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.8)' },
-  { Check: 'Remove skeletons once content is there', Description: 'Replace them with the content, or with an error message if loading fails', Note: 'A placeholder that pulses forever is moving content the user cannot stop', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
+  { Check: 'Announce that content is loading', Description: 'Write what is loading in a `role=&quot;status&quot;` element that is already on the page; add `.l-visually-hidden` to it if the skeletons say enough to sighted users', Note: 'A screen reader user gets nothing from a skeleton', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Code: 'status' },
+  { Check: 'Announce that the content is there', Description: 'Change the text of the same element, to “Profile loaded” or to the error message', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Mark the loading region busy', Description: 'Set `aria-busy=&quot;true&quot;` on the container while content loads, and remove it when done', Note: 'Keep the `role=&quot;status&quot;` message outside it: a screen reader may hold back what changes in a busy region' },
+  { Check: 'Don’t let a long load pulse', Description: 'Set `animation=&quot;none&quot;` when loading can last more than five seconds while the rest of the page is usable, and always replace the skeletons, with the content or an error message', Note: 'Beyond five seconds, moving content next to other content needs a way to stop it', WCAG: '[WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide), [RGAA 13.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#13.8)' },
 ]">
 
 <template #status>
