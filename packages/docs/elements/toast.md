@@ -211,8 +211,8 @@ toast({ text: 'Hello!' });
   { Property: 'html', Type: '`string`', Default: '—', Description: 'HTML content for the message, sanitized via the [Sanitizer API](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API); a browser without it shows the text alone. Ignored if `text` is provided' },
   { Property: 'heading', Type: '`string`', Default: '—', Description: 'Heading text displayed above the message' },
   { Property: 'icon', Type: '`string`', Default: '—', Description: 'Iconify icon name (e.g. `lucide:check`). Replaces the accent bar, colored by variant' },
-  { Property: 'variant', Type: '`info`, `success`, `warning`, `danger`', Default: 'Element\'s `variant`', Description: 'Color of this toast: `info`, `success`, `warning` or `danger`. By default, the element’s `variant`' },
-  { Property: 'duration', Type: '`number`', Default: 'Element\'s `duration`, or `0` for `danger`', Description: 'Delay before this toast leaves, in milliseconds; `0` keeps it until it is dismissed. By default, the element’s `duration`, or `0` for a `danger` toast' },
+  { Property: 'variant', Type: '`info`, `success`, `warning`, `danger`', Default: 'Element\'s `variant`', Description: 'Color of this toast' },
+  { Property: 'duration', Type: '`number`', Default: 'Element\'s `duration`, or `0` for `danger`', Description: 'Delay before this toast leaves, in milliseconds; `0` keeps it until it is dismissed' },
   { Property: 'timer', Type: '`boolean`', Default: '`false`', Description: 'Show a countdown progress bar at the bottom' },
 ]" />
 
