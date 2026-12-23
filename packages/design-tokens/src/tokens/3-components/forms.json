@@ -20,7 +20,7 @@
       "activated-content-color": {
         "$type": "color",
         "$value": "{color.white}",
-        "$description": "Color of what sits on the activated color: the checkmark and dash of a checkbox, and the switch thumb. Keep it at 3:1 or more against --l-form-control-activated-color (WCAG 1.4.11): use a dark color with a light accent. The radio dot does not read it: it is a baked-white SVG, swapped through the element's `--dot` property."
+        "$description": "Color of what sits on the activated color: the checkmark and dash of a checkbox, the dot of a selected radio, and the switch thumb. Keep it at 3:1 or more against --l-form-control-activated-color (WCAG 1.4.11): use a dark color with a light accent."
       },
       "background-color": {
         "$type": "color",

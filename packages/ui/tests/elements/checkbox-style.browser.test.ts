@@ -6,12 +6,11 @@ import { userEvent } from './support/user-event.js';
 import '../../src/html/elements/tree/index.js';
 import '../../src/html/elements/tree-item/index.js';
 
-// What the checkbox and radio skins paint, measured with the real tokens and
-// stylesheets: the docs pages state these under "Built in". Component suites
-// load no CSS, so they cannot hold them.
+// What the checkbox skin paints, measured with the real tokens and stylesheet:
+// the docs page states these under "Built in". Component suites load no CSS, so
+// they cannot hold them. The radio has its own suite, `radio-style`.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/checkbox.css';
-import '../../src/css/elements/radio.css';
 
 let host: HTMLElement;
 
@@ -96,14 +95,9 @@ function token(name: string): Rgba {
 }
 
 const SCHEMES = ['light', 'dark'];
-const WHITE: Rgba = [255, 255, 255, 1];
-
-/** The radio still bakes its dot in a white `background-image`; the checkbox masks a `::before`. */
-const isMasked = (el: Element) => el.matches('[type="checkbox"]');
 
 /** The image that draws the mark of a control, `none` when it shows no mark. */
 function markImage(el: Element): string {
-  if (!isMasked(el)) return getComputedStyle(el).backgroundImage;
   const mark = getComputedStyle(el, '::before');
   return mark.content === 'none' ? 'none' : mark.maskImage;
 }
@@ -111,7 +105,6 @@ function markImage(el: Element): string {
 const TOGGLES: Record<string, (attrs?: string) => string> = {
   '.l-checkbox': (attrs = '') =>
     `<input type="checkbox" class="l-checkbox" aria-label="Accept" ${attrs}>`,
-  '.l-radio': (attrs = '') => `<input type="radio" class="l-radio" aria-label="Free" ${attrs}>`,
 };
 
 for (const [name, markup] of Object.entries(TOGGLES)) {
@@ -131,9 +124,7 @@ for (const [name, markup] of Object.entries(TOGGLES)) {
       (scheme: string) => {
         const box = mount(markup('checked'), scheme).firstElementChild!;
         const style = getComputedStyle(box);
-        const mark = isMasked(box)
-          ? parse(getComputedStyle(box, '::before').backgroundColor)
-          : WHITE;
+        const mark = parse(getComputedStyle(box, '::before').backgroundColor);
         const fill = over(parse(style.backgroundColor), surface());
         expect(contrast(mark, fill)).toBeGreaterThanOrEqual(3);
       },

@@ -8,7 +8,7 @@
  */
 
 /**
- * @summary Radios let users pick a single option from a set of mutually exclusive choices.
+ * @summary Picks one option from a set of mutually exclusive choices.
  *
  * @nativeElement input
  * @selector .l-radio
@@ -20,11 +20,11 @@
  * @attribute checked - Whether the radio is selected.
  * @attribute disabled - Disables the radio.
  * @attribute required - Marks the group as required for form submission.
- * @attribute aria-invalid - Set to `true` to force the invalid style (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
+ * @attribute aria-invalid - Set to `true` on the `<fieldset role="radiogroup">` of the group to force the invalid style on its radios (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
  *
  * @cssproperty [--size=1.25em] - Box size. Defaults to `--l-form-control-toggle-size`.
  * @cssproperty [--accent=var(--l-form-control-activated-color)] - Selected fill color.
- * @cssproperty --dot - Selected dot icon as a `url()`. Override to swap the SVG (color is baked into the image).
+ * @cssproperty --dot - Shape of the selected dot, as a `url()` used as a mask: only its opacity counts. An image from another origin needs CORS headers. The color is `--l-form-control-activated-content-color`.
  *
  * @example Default
  * <input type="radio" class="l-radio" name="plan" value="free" checked />

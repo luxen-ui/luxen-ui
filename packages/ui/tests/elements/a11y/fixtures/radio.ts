@@ -21,6 +21,12 @@ export default defineA11yFixture({
       <label><input type="radio" class="l-radio" name="a11y-notifications" disabled> All messages</label>
       <label><input type="radio" class="l-radio" name="a11y-notifications" disabled> Mentions only</label>
     </fieldset>`,
+    invalid: `<fieldset role="radiogroup" aria-invalid="true" aria-describedby="a11y-notifications-error">
+      <legend>Notifications</legend>
+      <label><input type="radio" class="l-radio" name="a11y-notifications"> All messages</label>
+      <label><input type="radio" class="l-radio" name="a11y-notifications"> Mentions only</label>
+      <p class="l-error" id="a11y-notifications-error">Choose what to be notified about.</p>
+    </fieldset>`,
     required: `<fieldset>
       <legend>Notifications</legend>
       <label><input type="radio" class="l-radio" name="a11y-notifications" required> All messages</label>

@@ -127,8 +127,7 @@ export const FORM_TOKEN_GROUPS = {
     '--l-form-control-activated-content-color': {
       preview: 'toggles-on',
       highlight: HL,
-      // The radio dot does not read this token: it is a baked-white SVG.
-      touches: 'Checkbox mark, switch thumb',
+      touches: 'Checkbox mark, radio dot, switch thumb',
     },
     '--l-form-control-toggle-size': {
       preview: 'toggles-on',
