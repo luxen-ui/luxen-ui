@@ -41,7 +41,8 @@
     "**/define.js",
     "**/registry.js",
     "**/color-scheme.js",
-    "**/elements/*/index.js"
+    "**/elements/*/index.js",
+    "**/elements/*/index.ts"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",

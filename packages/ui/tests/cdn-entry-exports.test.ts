@@ -124,3 +124,42 @@ describe.skipIf(!BUILT)('A CDN module exports what its source exports', () => {
     expect(builtNames(entry)).toContain(name);
   });
 });
+
+/** Every file `file` loads, itself included, through its static imports. */
+function loadedFiles(file: string, seen = new Set<string>()) {
+  if (seen.has(file)) return seen;
+  seen.add(file);
+  const program: Program = parseAst(readFileSync(file, 'utf-8'), { lang: 'js' });
+  for (const node of program.body) {
+    if (!('source' in node) || !node.source) continue;
+    const specifier = node.source.value;
+    if (specifier.startsWith('.')) loadedFiles(resolveBuilt(file, specifier), seen);
+  }
+  return seen;
+}
+
+/** The elements a source registers for itself: `import '../icon/index.js'`. */
+const registeredBy = (entry: string) =>
+  [...readFileSync(input[entry], 'utf-8').matchAll(/^import '\.\.\/([\w-]+)\/index\.js';/gm)].map(
+    ([, name]) => name,
+  );
+
+// An element that renders another one imports its `index.js` for the
+// registration alone. The build drops such an import unless `sideEffects` in
+// package.json names the file it reads, the `.ts` source, and nothing fails:
+// `<l-icon>` just stays an empty tag.
+describe.skipIf(!BUILT)('A CDN module registers the elements it renders', () => {
+  const entries = Object.keys(input).filter((entry) => registeredBy(entry).length > 0);
+
+  it.each(entries)('%s', (entry: string) => {
+    const loaded = loadedFiles(resolve(CDN, `${entry}.js`));
+    const missing = registeredBy(entry).filter(
+      (name) => !loaded.has(resolve(CDN, `elements/${name}/index.js`)),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('covers the alert and its icon', () => {
+    expect(registeredBy('elements/alert/alert')).toContain('icon');
+  });
+});
