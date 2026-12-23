@@ -4,9 +4,10 @@ import 'iconify-icon';
    without behavioral benefit. */
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { topModal } from '../../shared/top-modal.js';
 import { property } from 'lit/decorators.js';
 import { tagName, cls, uniqueId } from '../../registry.js';
-import { hostOf, overlayTakesEscape, topModal } from './modal.js';
+import { hostOf, overlayTakesEscape } from './modal.js';
 import {
   ToastShowEvent,
   ToastAfterShowEvent,
