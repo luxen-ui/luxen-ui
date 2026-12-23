@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/deferred-links/index.js';
 import { encode } from '../../src/html/elements/deferred-links/encoding.js';
@@ -16,6 +16,7 @@ let host: HTMLElement;
 afterEach(() => {
   host?.remove();
   history.replaceState(null, '', location.pathname + location.search);
+  vi.restoreAllMocks();
 });
 
 const linkHtml = (name: string, destination: string, fallback = '#') =>
@@ -45,7 +46,7 @@ describe('A link keeps its destination out of the HTML', () => {
 });
 
 describe('A mouse user gets the real destination', () => {
-  it('reveals it on hover, before a click, a middle click or the context menu', async () => {
+  it('reveals it on hover', async () => {
     mount(linkHtml('Acme', '#acme'));
     await userEvent.hover(link('Acme'));
     expect(link('Acme').getAttribute('href')).toBe('#acme');
@@ -56,6 +57,32 @@ describe('A mouse user gets the real destination', () => {
     mount(linkHtml('Acme', '#acme'));
     await userEvent.click(link('Acme'));
     expect(location.hash).toBe('#acme');
+  });
+
+  // `auxclick` and `contextmenu` are the last events before the browser reads the
+  // `href`: to open the new tab, and to fill "Copy link address". Both are
+  // canceled, so the test leaves no tab and no menu open.
+  it.each([
+    ['a middle click opens it in a new tab', 'auxclick', 'middle'],
+    ['a right click opens the context menu', 'contextmenu', 'right'],
+  ] as const)(
+    'has it in place when %s',
+    async (_: string, type: string, button: 'middle' | 'right') => {
+      mount(linkHtml('Acme', '#acme'));
+      let hrefAtEvent: string | null = null;
+      host.addEventListener(type, (event) => {
+        event.preventDefault();
+        hrefAtEvent = link('Acme').getAttribute('href');
+      });
+      await userEvent.click(link('Acme'), { button });
+      await expect.poll(() => hrefAtEvent).toBe('#acme');
+    },
+  );
+
+  it('gets a destination with accented letters, percent-encoded', async () => {
+    mount(linkHtml('Acme', '#café'));
+    await userEvent.hover(link('Acme'));
+    expect(link('Acme').getAttribute('href')).toBe('#caf%C3%A9');
   });
 
   it('covers a link added to the page later', async () => {
@@ -96,15 +123,29 @@ describe('A touch screen user gets the real destination', () => {
 
 describe('A destination that is not a web, mail or phone address is ignored', () => {
   it('keeps the fallback href for a javascript: destination', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     mount(linkHtml('Acme', 'javascript:alert(1)', '/go/acme'));
     await userEvent.hover(link('Acme'));
     expect(link('Acme').getAttribute('href')).toBe('/go/acme');
   });
 
   it('keeps the fallback href for a malformed value, without throwing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     mount(`<a href="/go/acme" data-deferred-to="%%%">Acme</a>`);
     await userEvent.hover(link('Acme'));
     expect(link('Acme').getAttribute('href')).toBe('/go/acme');
+  });
+});
+
+describe('A developer learns that a destination is refused', () => {
+  it('warns once per link, with the link, however often it is reached', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mount(`<a href="/go/acme" data-deferred-to="%%%">Acme</a>${linkHtml('Globex', '#globex')}`);
+    await userEvent.hover(link('Acme'));
+    await userEvent.hover(link('Globex'));
+    await userEvent.hover(link('Acme'));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('data-deferred-to'), link('Acme'));
   });
 });
 

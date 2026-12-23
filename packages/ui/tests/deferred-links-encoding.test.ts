@@ -170,9 +170,23 @@ describe('Accepting a destination for an href', () => {
     expect(decodeSafeUrl(encode(url))).toBe('');
   });
 
-  it('rejects characters outside printable ASCII, which a URL percent-encodes', () => {
-    expect(decodeSafeUrl(encode('https://acme.example/café'))).toBe('');
+  it.each([
+    ['https://fr.wikipedia.org/wiki/Café', 'https://fr.wikipedia.org/wiki/Caf%C3%A9'],
+    ['https://café.example/', 'https://caf%C3%A9.example/'],
+    ['/recherche?q=thé 🍵', '/recherche?q=th%C3%A9 %F0%9F%8D%B5'],
+    ['https://acme.example/caf%C3%A9', 'https://acme.example/caf%C3%A9'],
+  ])('percent-encodes the non-ASCII characters of %s', (url: string, href: string) => {
+    expect(decodeSafeUrl(encode(url))).toBe(href);
+    expect(decodeSafeUrl(encode(url, 'xor'))).toBe(href);
+    // The browser reaches the same address as with the URL written as is.
+    const base = 'https://luxen-ui.com/';
+    expect(new URL(href, base).href).toBe(new URL(url, base).href);
+  });
+
+  it('rejects control characters, which the URL parser drops from a scheme', () => {
     expect(decodeSafeUrl(encode('java\tscript:alert(1)'))).toBe('');
+    expect(decodeSafeUrl(encode('\u0001javascript:alert(1)'))).toBe('');
+    expect(decodeSafeUrl(encode('https://acme.example/\u0085'))).toBe('');
   });
 
   it('rejects a malformed value', () => {
