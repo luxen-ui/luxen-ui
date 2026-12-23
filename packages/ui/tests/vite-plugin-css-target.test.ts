@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build, type UserConfig } from 'vite';
+import { build, type Plugin, resolveConfig, type UserConfig } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import luxen from '../vite-plugin.js';
 
@@ -48,6 +48,12 @@ async function buildApp(config: UserConfig = {}, plugins = [luxen()]) {
   return { css: read('.css'), js: read('.js') };
 }
 
+/** The CSS target of an environment, once Vite has merged every setting. */
+async function targetOf(config: UserConfig, environment = 'client') {
+  const resolved = await resolveConfig({ ...config, root, configFile: false }, 'build');
+  return resolved.environments[environment].build.cssTarget;
+}
+
 const REWRITTEN = /:lang\(|--lightningcss-/;
 
 describe('The production build of an app that sets no target', () => {
@@ -71,5 +77,34 @@ describe('The production build of an app that chose its browsers', () => {
   it.each(['cssTarget', 'target'])('follows build.%s', async (option: string) => {
     const { css } = await buildApp({ build: { [option]: 'chrome111' } });
     expect(css).toMatch(REWRITTEN);
+  });
+
+  it('keeps the target of an environment, and sets the others', async () => {
+    const config = {
+      plugins: [luxen()],
+      environments: { client: { build: { cssTarget: ['chrome90'] } }, worker: {} },
+    };
+    expect(await targetOf(config)).toEqual(['chrome90']);
+    expect(await targetOf(config, 'worker')).toContain('chrome123');
+  });
+
+  it.each(['cssTarget', 'target'])(
+    'follows the build.%s of a plugin listed after it',
+    async (option: string) => {
+      const other: Plugin = {
+        name: 'other',
+        config: ({ build: current }) =>
+          current?.cssTarget ? null : { build: { [option]: 'chrome61' } },
+      };
+      expect(await targetOf({ plugins: [luxen(), other] })).toBe('chrome61');
+    },
+  );
+});
+
+describe('The prefixes of an app that uses the plugin', () => {
+  it('keeps the one only Safari on iOS needs', async () => {
+    writeFileSync(join(root, 'light.css'), `${CSS} html { text-size-adjust: 100%; }`);
+    const { css } = await buildApp();
+    expect(css).toContain('-webkit-text-size-adjust');
   });
 });

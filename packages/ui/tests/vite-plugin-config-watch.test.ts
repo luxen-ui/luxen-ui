@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import luxen from '../vite-plugin.js';
+import { configHook } from './helpers/vite-plugin.js';
 
 // The plugin reads `luxen.config.mjs` once, in its `config` hook, and Vite only
 // watches its own config file. So the plugin watches this one and restarts the
@@ -46,7 +47,7 @@ type Listener = (file: string) => void;
 /** The plugin after its `config` hook, as Vite runs it on each (re)start. */
 async function startPlugin() {
   const plugin = luxen();
-  await (plugin.config as unknown as (config: object) => Promise<unknown>)({});
+  await configHook(plugin).call(undefined, {});
   return plugin;
 }
 
@@ -147,7 +148,7 @@ function prefixesAcrossRestarts(steps: Array<[file: string, content: string | nu
       if (content === null) rmSync(file);
       else writeFileSync(file, content);
       const plugin = luxen();
-      await plugin.config({});
+      await plugin.config.handler({});
       const code = plugin.transform.call(plugin, registry, ${JSON.stringify(REGISTRY_ID)})?.code ?? registry;
       prefixes.push(/let _elementPrefix = ["']([^"']*)["'];/.exec(code)?.[1]);
     }

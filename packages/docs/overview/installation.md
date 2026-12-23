@@ -26,4 +26,4 @@ Install and configure Luxen UI in your project. Pick your setup:
 
 Luxen UI targets [Baseline Newly Available](https://web.dev/baseline) browsers.
 
-The Vite plugin sets [`build.cssTarget`](https://vite.dev/config/build-options#build-csstarget) to the first browsers with [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark): Chrome and Edge 123, Firefox 120, Safari 17.5. For Vite's default, older target, the build rewrites the CSS of the elements, and they no longer follow `dir="rtl"` nor a dark section. This target applies to all the CSS of your app. Set `build.cssTarget` or `build.target` to choose your own.
+The Vite plugin sets [`build.cssTarget`](https://vite.dev/config/build-options#build-csstarget) to the first browsers with [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark): Chrome and Edge 123, Firefox 120, Safari 17.5 on macOS and iOS. For Vite's default, older target, the build rewrites the CSS of the elements, and they no longer follow `dir="rtl"` nor a dark section. This target applies to all the CSS of your app. Set `build.cssTarget` or `build.target` to choose your own.

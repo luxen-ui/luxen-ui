@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vite-plus/test';
 import luxen from '../vite-plugin.js';
+import { configHook } from './helpers/vite-plugin.js';
 
 // `emitTypes` writes a declaration file into the consumer's source tree, once,
 // and tells them to commit it. Both ways it can be wrong are silent:
@@ -51,8 +52,7 @@ let seq = 0;
 async function emit(target?: 'dom' | 'vue', elementPrefix?: string): Promise<string> {
   const path = join(TMP, `${target ?? 'default'}-${++seq}.d.ts`);
   const plugin = luxen({ elementPrefix, emitTypes: { path, target } });
-  const configHook = plugin.config as unknown as (config: object) => Promise<unknown>;
-  await configHook.call(plugin, {});
+  await configHook(plugin).call(plugin, {});
   return readFileSync(path, 'utf-8');
 }
 
