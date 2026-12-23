@@ -15,6 +15,19 @@ const ATTRIBUTE = 'data-deferred-to';
  */
 export const REVEAL_EVENTS = ['focusin', 'pointerover', 'click'] as const;
 
+/** The refused value of each link already warned about: a hover fires many events. */
+const warned = new WeakMap<Element, string>();
+
+function warnRefused(link: Element, value: string): void {
+  if (warned.get(link) === value) return;
+  warned.set(link, value);
+  console.warn(
+    `[luxen-ui] deferred-links: the value of \`${ATTRIBUTE}\` is not the base64 or xor of an ` +
+      '`http:`, `https:`, `mailto:`, `tel:` or relative URL, so the link keeps its `href`.',
+    link,
+  );
+}
+
 /**
  * Puts the URL of the link under the event in its `href`. Meant for the
  * capture phase on the document, so the `href` is set before a click's
@@ -28,8 +41,12 @@ export function reveal(event: Event): void {
     if (node.localName !== 'a' || !node.hasAttribute(ATTRIBUTE)) continue;
 
     // The encoding, base64 or xor, is read from the value itself.
-    const url = decodeSafeUrl(node.getAttribute(ATTRIBUTE) ?? '');
-    if (!url) return;
+    const value = node.getAttribute(ATTRIBUTE) ?? '';
+    const url = decodeSafeUrl(value);
+    if (!url) {
+      warnRefused(node, value);
+      return;
+    }
     // setAttribute, not `href =`: an SVG link's `href` property is read-only.
     node.setAttribute('href', url);
     node.removeAttribute(ATTRIBUTE);

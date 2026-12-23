@@ -105,8 +105,9 @@ const ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 /**
  * Return the decoded destination when it is safe to put in an `href`, or an
  * empty string. Accepted: `http:`, `https:`, `mailto:`, `tel:` and relative
- * URLs. Rejected: anything else (`javascript:`, `data:`…), and any character
- * outside printable ASCII, which a well-formed URL percent-encodes.
+ * URLs. Non-ASCII characters (`/café`) come back percent-encoded, as the
+ * browser would encode them. Rejected: any other protocol (`javascript:`,
+ * `data:`…), and control characters, which a URL never holds.
  */
 export function decodeSafeUrl(value: string): string {
   return safeUrl(detect(value));
@@ -115,8 +116,10 @@ export function decodeSafeUrl(value: string): string {
 function safeUrl(decoded: string): string {
   // The URL parser strips leading and trailing spaces, so ` javascript:…`
   // would still run: trim before reading the scheme.
-  const url = decoded.trim();
-  if (!url || !/^[\x20-\x7E]+$/.test(url)) return '';
+  const url = decoded.trim().replace(/[^\p{Cc}\x20-\x7E]+/gu, encodeURIComponent);
+  // Only control characters are left outside printable ASCII. The URL parser
+  // drops some of them, so `java\tscript:…` would run.
+  if (!/^[\x20-\x7E]+$/.test(url)) return '';
   // A scheme is letters, digits, `+`, `-` and `.` before the first `:`, with
   // no `/`, `?` or `#` before it. Anything else is a relative URL.
   const scheme = /^([a-z][a-z\d+.-]*):/i.exec(url);
