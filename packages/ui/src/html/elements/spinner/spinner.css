@@ -1,12 +1,15 @@
 :host {
   --size: 1em;
   --indicator-color: currentColor;
-  --speed: 0.75s;
+  --duration: 0.75s;
 
   flex: none;
   display: inline-flex;
   width: var(--size);
   height: var(--size);
+  /* Centered on the text beside it: `middle` reads the font of the line, so it
+     holds whether the spinner is sized with `font-size` or `--size`. */
+  vertical-align: middle;
   color: var(--indicator-color);
 }
 
@@ -18,7 +21,20 @@ svg {
 
 .spinner {
   transform-origin: center;
-  animation: spin var(--speed) linear infinite;
+  animation: spin var(--duration) linear infinite;
+}
+
+/* The arc fades in place: a still spinner would no longer say "wait". */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 @keyframes spin {

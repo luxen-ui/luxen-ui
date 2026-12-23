@@ -78,6 +78,11 @@ src/html/elements/
 - **A string property can hold `null` or `undefined`**: removing its attribute
   writes the first, a framework binding the second. Guard it before calling a
   method on it (`qr-code.ts`, `errorCorrection`).
+- **The role and name of an element that can sit in a button go on the host**,
+  not on a node of its shadow root: Chrome adds that inner `aria-label` to the
+  button's name even when the host is `aria-hidden` ("Loading Saving…"). Keep an
+  `aria-label` the page wrote (`spinner.ts`, `avatar.ts`). `getByRole` does not
+  show the leak: read Chromium's tree through CDP.
 - **Reflect** (`@property({ reflect: true })`) only what CSS or the consumer
   must see as an attribute; internal state is `@state()`.
 - **Never move the consumer's `<input>`** into a wrapper: moving it drops the

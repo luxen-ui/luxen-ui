@@ -35,11 +35,7 @@ async function mount(html: string): Promise<HTMLElement> {
   return host;
 }
 
-const spinnerLabel = () =>
-  host
-    .querySelector('l-spinner')!
-    .shadowRoot!.querySelector('[role="progressbar"]')!
-    .getAttribute('aria-label');
+const spinnerLabel = () => host.querySelector('l-spinner')!.getAttribute('aria-label');
 
 describe('A consumer sees built-in strings in the page language', () => {
   it('defaults to English when no lang is set', async () => {
@@ -81,6 +77,12 @@ describe('A consumer sees built-in strings in the page language', () => {
 });
 
 describe('Built-in strings re-render when the document language changes at runtime', () => {
+  it('translates a spinner whose saved markup holds the English name', async () => {
+    document.documentElement.lang = 'fr';
+    await mount(`<l-spinner role="progressbar" aria-label="Loading"></l-spinner>`);
+    expect(spinnerLabel()).toBe('Chargement');
+  });
+
   it('re-renders a Lit-rendered element (spinner) when <html lang> flips', async () => {
     await mount(`<l-spinner></l-spinner>`);
     expect(spinnerLabel()).toBe('Loading');
