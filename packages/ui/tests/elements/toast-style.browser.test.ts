@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
+import { addCollection } from 'iconify-icon';
 import '../../src/html/elements/toast/index.js';
 import type { Toast, ToastOptions } from '../../src/html/elements/toast/toast.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
@@ -255,5 +256,79 @@ describe.each([
     await pressWithFinger('l-toast-item', { holdMs: 0, moveDownBy: 60 });
     expect(item.isConnected).toBe(true);
     expect(item.style.cssText).toBe('');
+  });
+});
+
+describe('The icon of a toast', () => {
+  const PREFIX = 'luxen-toast-style-set';
+
+  // Glyphs of our own, so that nothing is fetched from the Iconify servers.
+  beforeAll(() => {
+    const body = '<path fill="currentColor" d="M4 4h16v16H4z"/>';
+    addCollection({
+      prefix: PREFIX,
+      icons: { bell: { body }, wide: { body, width: 30 } },
+      width: 24,
+      height: 24,
+    });
+  });
+
+  afterEach(() => {
+    document.documentElement.style.fontSize = '';
+  });
+
+  /** The glyph itself, wherever the icon element draws it. */
+  const glyphOf = (item: Element) => {
+    const icon = item.querySelector('.l-toast-icon')!;
+    const inner = icon.shadowRoot?.querySelector('iconify-icon') ?? icon;
+    return inner.shadowRoot?.querySelector('svg') ?? null;
+  };
+
+  const drawn = (item: Element) =>
+    vi.waitFor(() => {
+      const glyph = glyphOf(item);
+      expect(glyph).not.toBeNull();
+      return glyph!.getBoundingClientRect();
+    });
+
+  it('is 20px at the default text size', async () => {
+    const item = await show({ text: 'Saved', icon: `${PREFIX}:bell` });
+    const { width, height } = await drawn(item);
+    expect([width, height]).toEqual([20, 20]);
+  });
+
+  it('grows with the text size set in the browser (WCAG 1.4.4 / RGAA 10.4)', async () => {
+    document.documentElement.style.fontSize = '32px';
+    const item = await show({ text: 'Saved', icon: `${PREFIX}:bell` });
+    const { width, height } = await drawn(item);
+    expect([width, height]).toEqual([40, 40]);
+  });
+
+  it('leaves the text at the same place whatever its proportions', async () => {
+    const textStart = (item: Element) =>
+      item.querySelector('.l-toast-message')!.getBoundingClientRect().left;
+    const square = await show({ text: 'Saved', icon: `${PREFIX}:bell` });
+    await drawn(square);
+    const start = textStart(square);
+    host.remove();
+
+    const wide = await show({ text: 'Saved', icon: `${PREFIX}:wide` });
+    expect((await drawn(wide)).width).toBeGreaterThan(20);
+    expect(textStart(wide)).toBe(start);
+  });
+
+  it('stays drawn in a toast the stack has scrolled out of view', async () => {
+    await page.viewport(414, 400);
+    const last = await show({ text: 'First', icon: `${PREFIX}:bell` });
+    const stack = last.parentElement as Toast;
+    for (let n = 0; n < 12; n++) {
+      stack.toast({ text: 'Next', icon: `${PREFIX}:bell`, duration: 0 });
+    }
+    await waitUntil(() => glyphOf(stack.firstElementChild!) !== null);
+    // Longer than an intersection observer's report.
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(last.getBoundingClientRect().top).toBeGreaterThan(window.innerHeight);
+    expect(glyphOf(last)).not.toBeNull();
   });
 });
