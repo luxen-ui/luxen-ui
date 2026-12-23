@@ -102,8 +102,11 @@
     },
     "divider": {
       "$type": "color",
-      "$value": { "light": "{color.gray.200}", "dark": "{color.gray.700}" },
-      "$description": "Subtle divider line for separating content sections, list items, and card groups. Lighter than --l-color-border to avoid visual competition with interactive element borders. Inside a panel anchored to a trigger, separators use --l-popover-divider-color instead."
+      "$value": {
+        "light": "color-mix(in oklab, {color.gray.200}, {color.gray.300})",
+        "dark": "{color.gray.700}"
+      },
+      "$description": "Subtle divider line for separating content sections, list items, and card groups. Lighter than --l-color-border to avoid visual competition with interactive element borders: halfway between gray 200 and that border in light mode. Gives 1.35:1 on white in light mode and 1.7:1 on the surface in dark mode: a structure cue, not a boundary, so it needs no 3:1 (WCAG 1.4.11). Inside a panel anchored to a trigger, separators use --l-popover-divider-color instead."
     },
 
     "bg": {
