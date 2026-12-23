@@ -170,7 +170,16 @@ export default defineConfig({
         items: [
           { text: 'Introduction', link: '/overview/introduction' },
           { text: 'Built on the web platform', link: '/overview/web-platform' },
-          { text: 'Installation', link: '/overview/installation' },
+          {
+            text: 'Installation',
+            link: '/overview/installation',
+            collapsed: true,
+            items: [
+              { text: 'Vite', link: '/overview/installation/vite' },
+              { text: 'Nuxt', link: '/overview/installation/nuxt' },
+              { text: 'TanStack Start', link: '/overview/installation/tanstack-start' },
+            ],
+          },
           { text: 'Using with Tailwind', link: '/overview/using-with-tailwind' },
           { text: 'Using with AI ✧', link: '/resources/agent-skills' },
           {
@@ -197,14 +206,14 @@ export default defineConfig({
         el('Avatar', 'l-avatar', 'avatar'),
         el('Badge', 'l-badge', 'badge'),
         el('Breadcrumb', 'nav', 'breadcrumb'),
+        el('Button', 'button', 'button'),
+        el('Button group', 'l-button-group', 'button-group'),
+        el('Calendar', 'l-calendar', 'calendar'),
         {
           ...el('Carousel', 'l-carousel', 'carousel'),
           collapsed: true,
           items: [el('Carousel item', 'l-carousel-item', 'carousel-item')],
         },
-        el('Button', 'button', 'button'),
-        el('Button group', 'l-button-group', 'button-group'),
-        el('Calendar', 'l-calendar', 'calendar'),
         el('Close button', 'button', 'close-button'),
         el('Color scheme icon', 'l-color-scheme-icon', 'color-scheme-icon'),
         {
@@ -217,8 +226,9 @@ export default defineConfig({
         },
         el('Data table', 'l-data-table', 'data-table'),
         el('Dialog', 'l-dialog', 'dialog'),
-        el('Divider', 'l-divider', 'divider'),
         el('Disclosure', 'details', 'disclosure'),
+        el('Divider', 'l-divider', 'divider'),
+        el('Drawer', 'l-drawer', 'drawer'),
         {
           ...el('Dropdown', 'l-dropdown', 'dropdown'),
           collapsed: true,
@@ -227,7 +237,6 @@ export default defineConfig({
             el('Dropdown item', 'l-dropdown-item', 'dropdown-item'),
           ],
         },
-        el('Drawer', 'l-drawer', 'drawer'),
         el('Icon', 'l-icon', 'icon'),
         el('Kbd', 'l-kbd', 'kbd'),
         el('Popover', 'l-popover', 'popover'),

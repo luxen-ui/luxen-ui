@@ -24,9 +24,9 @@ const archiveSpan = computed(() =>
 );
 
 const LABELS = {
-  breaking: { text: 'Breaking', type: 'danger' },
-  feature: { text: 'Feature', type: 'tip' },
-  fix: { text: 'Fix', type: 'info' },
+  breaking: { text: 'Breaking', variant: 'danger' },
+  feature: { text: 'Feature', variant: 'success' },
+  fix: { text: 'Fix', variant: 'neutral' },
 };
 
 const formatDate = (iso) =>
@@ -116,11 +116,12 @@ onMounted(() => {
                   class="mt-1.5 shrink-0 text-(--vp-c-text-3) transition-transform group-open:rotate-90"
                 />
                 <span class="flex-1">
-                  <Badge
-                    :type="LABELS[entry.kind].type"
-                    :text="LABELS[entry.kind].text"
+                  <l-badge
+                    :variant="LABELS[entry.kind].variant"
+                    pill
                     class="mr-1.5"
-                  />
+                    >{{ LABELS[entry.kind].text }}</l-badge
+                  >
                   <span v-html="entry.summary" />
                 </span>
               </summary>
@@ -138,11 +139,12 @@ onMounted(() => {
                 aria-hidden="true"
               />
               <span class="flex-1">
-                <Badge
-                  :type="LABELS[entry.kind].type"
-                  :text="LABELS[entry.kind].text"
+                <l-badge
+                  :variant="LABELS[entry.kind].variant"
+                  pill
                   class="mr-1.5"
-                />
+                  >{{ LABELS[entry.kind].text }}</l-badge
+                >
                 <span v-html="entry.summary" />
               </span>
             </div>

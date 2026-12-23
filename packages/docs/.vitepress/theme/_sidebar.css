@@ -248,8 +248,10 @@ a.sidebar-link:hover {
   color: var(--vp-c-text-1);
 }
 
+/* Darker than the flavor's accent: the row's tint takes some contrast away. */
 .sidebar-row.is-active .sidebar-el-tag {
   font-weight: 600;
+  color: color-mix(in oklab, var(--type-accent) 80%, var(--vp-c-text-1));
 }
 
 /* Inline code in a row label ("Customizing the l- prefix"). */
