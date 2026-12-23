@@ -76,15 +76,6 @@ Picks an option by typing to narrow its list.
 
 :::
 
-## When to use it
-
-| The user…                                                          | Use                                 |
-| ------------------------------------------------------------------ | ----------------------------------- |
-| picks one option and knows its name, or types a value of their own | Combobox                            |
-| picks from a short list they need to read first                    | [Select](/elements/select)          |
-| picks several options                                              | [Select](/elements/select#multiple) |
-| runs an action or goes to a page                                   | [Command](/elements/command)        |
-
 ## Options
 
 ### Basic
