@@ -44,7 +44,7 @@ Put a `text` skeleton where the text will go. It has the height of that text by 
 
 ### Width and height
 
-Set `--width` and `--height` to a length, such as `9rem`.
+Set `--width` and `--height` to a length, such as `9rem`; a circle needs only `--width`.
 
 <ComponentWrapper :html="skeletonSize" />
 
