@@ -18,10 +18,13 @@ import { LONG_VIDEO } from './support/video.js';
 
 let host: HTMLElement;
 
+// The window changes size while the viewer is in the page, here and in the tests:
+// WebKit keeps the former result of the `@media` rules of a shadow root that was
+// out of the page at that time, until the next resize.
 afterEach(async () => {
+  await page.viewport(414, 896);
   host?.remove();
   vi.restoreAllMocks();
-  await page.viewport(414, 896);
 });
 
 // Safari on macOS leaves buttons out of the Tab order unless the system's
@@ -98,8 +101,8 @@ async function open(viewer: LuxenStoriesViewer, row: LuxenStories, index: number
 
 describe('The frame of the viewer', () => {
   it('keeps its aspect ratio on a low window, instead of cropping the video', async () => {
-    await page.viewport(1280, 600);
     const { viewer, row, part } = await mount();
+    await page.viewport(1280, 600);
     await open(viewer, row, 0);
     const box = part('frame').getBoundingClientRect();
     expect(box.width / box.height).toBeCloseTo(9 / 16, 2);
@@ -107,8 +110,8 @@ describe('The frame of the viewer', () => {
   });
 
   it('follows --aspect-ratio, and keeps the Previous and Next buttons on screen', async () => {
-    await page.viewport(800, 700);
     const { viewer, row, part } = await mount('', 'style="--width: 780px; --aspect-ratio: 4 / 3"');
+    await page.viewport(800, 700);
     await open(viewer, row, 1);
     const box = part('frame').getBoundingClientRect();
     expect(box.width / box.height).toBeCloseTo(4 / 3, 2);
@@ -131,8 +134,8 @@ describe('The frame of the viewer', () => {
   });
 
   it('puts Next on the left and fills its bar from the right in a right-to-left page', async () => {
-    await page.viewport(1280, 800);
     const { viewer, row, part } = await mount();
+    await page.viewport(1280, 800);
     host.dir = 'rtl';
     await open(viewer, row, 1);
     const x = (name: string) => part(name).getBoundingClientRect().x;
