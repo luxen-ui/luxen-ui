@@ -5,6 +5,12 @@
    variant so it follows the site toggle instead of `prefers-color-scheme`. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* `font-mono` is the docs' own face. The Luxen preset maps it to
+   `--l-font-mono`, a system font, which the elements themselves keep. */
+@theme inline {
+  --font-mono: var(--vp-font-family-mono);
+}
+
 /* The home page's editor caret. */
 @theme {
   --animate-landing-blink: landing-blink 1s steps(2) infinite;

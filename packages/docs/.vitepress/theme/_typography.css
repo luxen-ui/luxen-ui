@@ -25,3 +25,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* JetBrains Mono joins `--` into one dash and `</` into one glyph: the reader
+   must see the characters to type. */
+@layer base {
+  :is(code, pre, kbd, samp, .font-mono, .doc-badge) {
+    font-variant-ligatures: none;
+  }
+}

@@ -34,9 +34,10 @@
   --vp-c-default-soft: rgb(120 105 90 / 0.1);
   --vp-c-default-soft-strong: rgb(120 105 90 / 0.16);
 
-  /* Brand */
-  --vp-c-brand-1: #c9411c;
-  --vp-c-brand-2: #b33a19;
+  /* Brand — brand-1 colors text: it stays above 4.5:1 on the soft fills too
+     (inline code, the current sidebar row, callouts), not only on bg. */
+  --vp-c-brand-1: #b33a19;
+  --vp-c-brand-2: #9e3315;
   --vp-c-brand-3: #e35233;
   --vp-c-brand-soft: rgb(227 79 38 / 0.12);
 
@@ -50,7 +51,7 @@
   --vp-code-line-height: 1.7;
   --vp-code-color: var(--vp-c-brand-1);
   --vp-code-bg: var(--vp-c-default-soft);
-  --vp-code-block-bg: #292d3e;
+  --vp-code-block-bg: #24292e;
   --vp-code-block-color: #e1e4e8;
   --vp-code-lang-color: #8b8fa3;
 

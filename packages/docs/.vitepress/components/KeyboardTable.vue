@@ -8,63 +8,30 @@ defineProps({
 </script>
 
 <template>
-  <div class="vp-raw kbd-table">
+  <!-- One grid for every row, so the descriptions line up whatever the keys;
+       on a narrow screen, each description sits under its keys. -->
+  <dl
+    class="vp-raw my-4 grid grid-cols-1 gap-x-6 sm:grid-cols-[fit-content(45%)_minmax(0,1fr)] [&>div+div]:border-t [&>div+div]:border-(--vp-c-divider)"
+  >
     <div
       v-for="(row, i) in data"
       :key="i"
-      class="kbd-table-item"
+      class="col-span-full grid grid-cols-subgrid items-baseline gap-y-1 py-2.5"
     >
-      <dt>
-        <span class="kbd-keys">
-          <template
-            v-for="(key, j) in row.Key.split(' + ')"
-            :key="j"
+      <dt class="flex flex-wrap items-center gap-1">
+        <template
+          v-for="(key, j) in row.Key.split(' + ')"
+          :key="j"
+        >
+          <span
+            v-if="j"
+            class="text-xs text-(--vp-c-text-3)"
+            >+</span
           >
-            <span
-              v-if="j"
-              class="text-xs text-(--vp-c-text-3)"
-              >+</span
-            >
-            <l-kbd>{{ key }}</l-kbd>
-          </template>
-        </span>
+          <l-kbd>{{ key }}</l-kbd>
+        </template>
       </dt>
-      <dd>{{ row.Description }}</dd>
+      <dd class="text-sm/normal text-(--vp-c-text-2)">{{ row.Description }}</dd>
     </div>
-  </div>
+  </dl>
 </template>
-
-<style>
-.kbd-table {
-  margin: 16px 0;
-}
-
-.kbd-table-item {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 10px 0;
-}
-
-.kbd-table-item + .kbd-table-item {
-  border-top: 1px solid var(--vp-c-divider);
-}
-
-.kbd-table-item dt {
-  flex-shrink: 0;
-  min-width: 100px;
-}
-
-.kbd-keys {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.kbd-table-item dd {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--vp-c-text-2);
-  line-height: 1.5;
-}
-</style>

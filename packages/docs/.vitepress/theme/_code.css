@@ -54,7 +54,8 @@
   height: 2.25rem;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 0.5rem;
-  background-color: rgb(255 255 255 / 0.06);
+  /* Opaque: a long line of code scrolls under the button. */
+  background-color: color-mix(in oklab, #fff 6%, var(--vp-code-block-bg));
   background-image: var(--vp-icon-copy);
   background-position: 50%;
   background-size: 1.125rem;
@@ -76,7 +77,19 @@
 }
 
 .vp-doc div[class*='language-'] > button.copy:hover {
-  background-color: rgb(255 255 255 / 0.12);
+  background-color: color-mix(in oklab, #fff 12%, var(--vp-code-block-bg));
+}
+
+/* A touch screen has no hover to reveal the button: it stays visible, in the
+   language's place. */
+@media (hover: none) {
+  .vp-doc div[class*='language-'] > button.copy {
+    opacity: 1;
+  }
+
+  .vp-doc div[class*='language-'] > button.copy + span.lang {
+    opacity: 0;
+  }
 }
 
 .vp-doc div[class*='language-'] > button.copy.copied {
@@ -183,6 +196,11 @@
   display: block;
 }
 
+/* The tab already names the language. */
+.vp-code-group .blocks span.lang {
+  display: none;
+}
+
 .vp-code-block-title [data-title]::before,
 .vp-code-group [data-title]::before {
   display: inline-block;
@@ -193,8 +211,10 @@
   background: var(--icon) no-repeat center / contain;
 }
 
+/* The block's background is the one Shiki's github-dark theme paints on the
+   `<pre>`: the tab bar above it must match. */
 .vp-doc div[class*='language-'] {
-  --vp-code-block-bg: #292d3e;
+  --vp-code-block-bg: #24292e;
   /* Code blocks stay dark in both color schemes, so unhighlighted text (txt
      blocks) takes the github-dark foreground instead of VitePress's
      scheme-dependent --vp-c-text-2. */
@@ -203,7 +223,7 @@
 }
 
 .vp-code-group {
-  --vp-code-block-bg: #292d3e;
+  --vp-code-block-bg: #24292e;
   --vp-code-tab-bg: var(--vp-code-block-bg);
   --vp-code-tab-active-bar-color: #a8b1ff;
   --vp-code-tab-divider: #000;

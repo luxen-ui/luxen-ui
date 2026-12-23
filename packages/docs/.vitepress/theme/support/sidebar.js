@@ -25,6 +25,31 @@ export const isActiveLink = (path, link) => Boolean(link) && clean(path) === cle
 export const containsActive = (path, item) =>
   isActiveLink(path, item.link) || (item.items ?? []).some((child) => containsActive(path, child));
 
+// The box that scrolls an element: an ancestor, or a part of the shadow root
+// it is slotted in (the body of the menu drawer).
+function scrollerOf(element) {
+  let node = element;
+  while (node) {
+    node = node.assignedSlot ?? node.parentElement ?? node.getRootNode().host;
+    if (node && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
+/**
+ * Center the current page's row in the sidebar when it is out of sight. Moves
+ * that one box, where `scrollIntoView()` could also scroll the page.
+ */
+export function revealActiveRow(nav) {
+  const row = nav.querySelector('.sidebar-row.is-active');
+  const scroller = row && scrollerOf(row);
+  if (!scroller) return;
+  const box = scroller.getBoundingClientRect();
+  const { top, bottom, height } = row.getBoundingClientRect();
+  if (top >= box.top && bottom <= box.bottom) return;
+  scroller.scrollTop += top - box.top - (scroller.clientHeight - height) / 2;
+}
+
 export function flattenLinks(items) {
   return items.flatMap((item) => [
     ...(item.link ? [{ text: item.text, link: item.link }] : []),
