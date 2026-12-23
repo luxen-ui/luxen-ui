@@ -112,6 +112,11 @@
     content-visibility: hidden;
   }
 
+  /* The alignment of spinner.css `:host`, so the text does not move. */
+  l-spinner:not(:defined) {
+    vertical-align: middle;
+  }
+
   /* Plain links, buttons and summaries — the ones no Luxen class styles — take
      the same focus ring as the elements, instead of the browser default,
      whose contrast is not guaranteed on a themed page. Zero specificity, in
