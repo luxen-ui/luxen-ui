@@ -66,5 +66,29 @@ export default defineA11yFixture({
           Enterprise
         </label>
       </fieldset>`,
+    'disabled-group': `
+      <fieldset class="l-radio-group" disabled>
+        <legend>Delivery</legend>
+        <label>
+          <input type="radio" class="l-radio" name="delivery-off" value="standard" checked />
+          Standard
+        </label>
+        <label>
+          <input type="radio" class="l-radio" name="delivery-off" value="express" />
+          Express
+        </label>
+      </fieldset>`,
+    'invalid-segments': `
+      <fieldset class="l-radio-group" data-appearance="button" role="radiogroup" aria-invalid="true">
+        <legend>Delivery</legend>
+        <label class="l-button">
+          <input type="radio" name="delivery-error" value="standard" checked />
+          Standard
+        </label>
+        <label class="l-button">
+          <input type="radio" name="delivery-error" value="express" />
+          Express
+        </label>
+      </fieldset>`,
   },
 });
