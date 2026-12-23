@@ -171,6 +171,9 @@ Conventions:
   file (`../../events/hide.js`), never from `events/index.js`: the barrel
   loads every element's event module. `tests/event-modules.test.ts` checks
   all of this.
+- **Check `event.target` when listening to a native event around slotted
+  content.** The content can fire the same name: a file input fires a bubbling
+  `cancel`, which `l-dialog` used to take for its own.
 - **Propagation follows the platform** (set in the class constructor, not at the
   call site, so it can't drift):
   - Lifecycle (`show`/`hide`/`after-*`, `expand`/`collapse`): `bubbles: false,

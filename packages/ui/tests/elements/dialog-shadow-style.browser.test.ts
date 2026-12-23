@@ -62,6 +62,14 @@ describe('Panel shadow defaults (tokens loaded)', () => {
     expect(panelShadow(el)).toBe(tokenShadow());
   });
 
+  it('a drawer opened from a dialog does not take the shadow set on that dialog', async () => {
+    const el = await mount(
+      '<l-dialog title="Outer" style="--shadow: 0 0 9px red; --show-duration: 0ms"><l-drawer title="Inner" style="--show-duration: 0ms"><p>Body</p></l-drawer></l-dialog>',
+    );
+    expect(panelShadow(el)).toContain('9px');
+    expect(panelShadow(el.querySelector('l-drawer')!)).toBe('none');
+  });
+
   it('an edge drawer casts no shadow', async () => {
     const el = await mount(
       '<l-drawer title="Edge" style="--show-duration: 0ms"><p>Body</p></l-drawer>',

@@ -47,6 +47,7 @@ Maintain the JSDoc block above the `export class …` declaration. The class **m
 - `@attribute name - a | b — description` — public `data-*` or HTML attributes (reactive `@property` fields are picked up automatically; use `@attribute` only for non-property attributes)
 - `@cssClass .l-<name>-<child> - description` — internal light-DOM classes (custom/progressive only)
 - `@command --name - description` — Invoker commands (e.g. dialog/drawer)
+- `@omitCssProperty --name` — leaves out of the reference a CSS custom property inherited from the parent class that does nothing here (`--width` on `l-drawer`)
 
 ### Native elements (`native` — CSS only, no Lit class)
 
