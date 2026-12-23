@@ -28,7 +28,13 @@
 import { readFile, writeFile, mkdir, readdir, realpath } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACCESSIBILITY_TABLE, readAccessibilityTable, unescapeEntities } from './a11y-table.mjs';
+import {
+  ACCESSIBILITY_TABLE,
+  APG_PATTERN,
+  evaluateArray,
+  readAccessibilityTable,
+  unescapeEntities,
+} from './a11y-table.mjs';
 import { absolutizeDocsUrls } from './absolutize-docs-urls.mjs';
 import { componentTag } from './component-tag.mjs';
 import { dropEmptySections } from './drop-empty-sections.mjs';
@@ -137,7 +143,8 @@ async function transformDoc(content, docDir) {
   const wrapperResult = await replaceComponentWrappers(content, imports);
   content = wrapperResult.content;
 
-  // 5. Replace <AccessibilityTable> with markdown
+  // 5. Replace <ApgPattern> and <AccessibilityTable> with markdown
+  content = convertApgPattern(content);
   content = convertAccessibilityTable(content);
 
   // 5b. Replace <KeyboardTable> with markdown
@@ -205,6 +212,19 @@ async function replaceComponentWrappers(content, imports) {
   }
 
   return { content, inlinedFiles };
+}
+
+// The APG patterns an element follows, one bullet each. The links are dropped,
+// like those of the criteria: the pattern's name is what an agent needs.
+function convertApgPattern(content) {
+  const stripLinks = (s) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  return content.replace(APG_PATTERN, (_, dataStr) => {
+    const lines = evaluateArray(dataStr).map((row) => {
+      const text = [row.Description, row.Difference && `Difference: ${row.Difference}`];
+      return stripLinks(`- **${row.Pattern}** — ${text.filter(Boolean).join('. ')}`);
+    });
+    return ['Follows, from the ARIA Authoring Practices Guide (APG):', '', ...lines].join('\n');
+  });
 }
 
 // Accessibility criteria are doc-authored (not code-extracted), so this still

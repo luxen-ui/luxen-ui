@@ -261,7 +261,10 @@ Use the `header` slot for a profile row, the `prefix` slot on each `<l-dropdown-
 
 ### Criteria
 
-Follows the APG [menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) and [menu](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) patterns, with one difference: the arrow keys skip disabled items.
+<ApgPattern :data="[
+  { Pattern: '[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)', Description: 'The trigger opens the menu, and `aria-expanded` says whether it is open' },
+  { Pattern: '[Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)', Description: 'The panel, its items and its submenus', Difference: 'The arrow keys skip disabled items' },
+]" />
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Menu roles exposed', Description: 'The trigger gets `aria-haspopup=&quot;menu&quot;`; the panel has `role=&quot;menu&quot;`; items have `role=&quot;menuitem&quot;`, `role=&quot;menuitemcheckbox&quot;` or `role=&quot;menuitemradio&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'roles' },

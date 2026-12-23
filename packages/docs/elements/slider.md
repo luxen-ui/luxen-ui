@@ -147,7 +147,10 @@ A price range whose two limits stay visible and follow the thumbs.
 
 ### Criteria
 
-Follows the APG [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) pattern, and the [multi-thumb slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/) pattern in range mode.
+<ApgPattern :data="[
+  { Pattern: '[Slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/)', Description: 'A single thumb, moved with the arrow keys, Page Up, Page Down, Home and End' },
+  { Pattern: '[Slider (Multi-Thumb)](https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/)', Description: 'The two thumbs of `range` mode' },
+]" />
 
 <AccessibilityTable :data="[
   { Check: 'Slider role and value exposed', Description: 'Each thumb has `role=&quot;slider&quot;` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-orientation`; in range mode, the limits of a thumb stop at the other thumb', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

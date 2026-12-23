@@ -1,5 +1,6 @@
 <script setup>
 import { computed, useId } from 'vue';
+import { parseInlineMarkdown } from './inline-markdown.js';
 import { data as wcagNames } from './wcag-names.data.js';
 
 // `data` lists what the element guarantees on its own ("Built in").
@@ -37,33 +38,6 @@ const props = defineProps({
     default: () => [],
   },
 });
-
-const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-const parseInlineMarkdown = (text) => {
-  if (!text) return '';
-  const parts = [];
-  const regex = /`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g;
-  let lastIndex = 0;
-  let match;
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(escapeHtml(text.slice(lastIndex, match.index)));
-    }
-    if (match[1] !== undefined) {
-      parts.push(`<code>${escapeHtml(match[1])}</code>`);
-    } else {
-      parts.push(
-        `<a href="${match[3]}" target="_blank" rel="noopener">${escapeHtml(match[2])}</a>`,
-      );
-    }
-    lastIndex = regex.lastIndex;
-  }
-  if (lastIndex < text.length) {
-    parts.push(escapeHtml(text.slice(lastIndex)));
-  }
-  return parts.join('');
-};
 
 // "[WCAG 1.4.3](url), [RGAA 3.2](url), [WCAG 1.4.11](url)" →
 // [{ source: 'WCAG', links: [1.4.3, 1.4.11] }, { source: 'RGAA', links: [3.2] }]

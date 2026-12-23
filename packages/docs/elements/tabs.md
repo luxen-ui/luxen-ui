@@ -207,7 +207,9 @@ tabs.addEventListener('change', (event) => {
 
 ### Criteria
 
-Follows the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with [automatic activation](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#decidingwhentomakeselectionautomaticallyfollowfocus): arrow keys move focus and select the tab in one step. One difference: the arrow keys skip disabled tabs.
+<ApgPattern :data="[
+  { Pattern: '[Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)', Description: 'With [automatic activation](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#decidingwhentomakeselectionautomaticallyfollowfocus): the arrow keys move focus and select the tab in one step', Difference: 'The arrow keys skip disabled tabs' },
+]" />
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Tab roles exposed', Description: 'The first child becomes the `tablist`, each `<button>` in it a `tab`, and each following child a `tabpanel`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

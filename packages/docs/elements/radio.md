@@ -83,7 +83,9 @@ Make each option its own [`l-form-field`](./form-field.md) to give it a `.l-hint
 
 ### Criteria
 
-The keys below are the ones the [APG radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboardinteraction) lists. The browser provides them for radios that share a `name`.
+<ApgPattern :data="[
+  { Pattern: '[Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)', Description: 'Radios that share a `name` are one group, and the browser provides its keys' },
+]" />
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline, 2px off the box, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },

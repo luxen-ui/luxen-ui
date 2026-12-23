@@ -13,6 +13,9 @@
 // page: every Built in row of the parent must be there, in the same order and
 // with the same references. See `checkInheritance` below.
 //
+// Every element page also names the APG patterns the element follows, in the same
+// panel at the same place, or is listed as having none. See `checkPatterns`.
+//
 // References are checked against a11y-criteria.json, the official lists of
 // WCAG 2.2 success criteria and RGAA 4.1.2 criteria: a number that does not
 // exist, a URL that leads to another criterion, or an RGAA criterion paired
@@ -21,7 +24,12 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACCESSIBILITY_TABLE, readAccessibilityTable } from './a11y-table.mjs';
+import {
+  ACCESSIBILITY_TABLE,
+  APG_PATTERN,
+  evaluateArray,
+  readAccessibilityTable,
+} from './a11y-table.mjs';
 
 const CRITERIA = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'a11y-criteria.json'), 'utf8'),
@@ -89,6 +97,64 @@ const REF_URL = {
 };
 // A named reference that should be a link when it appears as bare text.
 const NAMED_REFERENCE = /\b(APG|WAI-ARIA Authoring Practices|ARIA Authoring Practices)\b/;
+
+const APG_URL = 'https://www.w3.org/WAI/ARIA/apg/patterns/';
+// Every pattern of the APG index, by the last part of its URL. The gloss some
+// titles carry, "Accordion (Sections With Show/Hide Functionality)", is left out.
+const APG_NAMES = {
+  accordion: 'Accordion',
+  alert: 'Alert',
+  alertdialog: 'Alert and Message Dialogs',
+  breadcrumb: 'Breadcrumb',
+  button: 'Button',
+  carousel: 'Carousel',
+  checkbox: 'Checkbox',
+  combobox: 'Combobox',
+  'dialog-modal': 'Dialog (Modal)',
+  disclosure: 'Disclosure',
+  feed: 'Feed',
+  grid: 'Grid',
+  landmarks: 'Landmarks',
+  link: 'Link',
+  listbox: 'Listbox',
+  menubar: 'Menu and Menubar',
+  'menu-button': 'Menu Button',
+  meter: 'Meter',
+  radio: 'Radio Group',
+  slider: 'Slider',
+  'slider-multithumb': 'Slider (Multi-Thumb)',
+  spinbutton: 'Spinbutton',
+  switch: 'Switch',
+  table: 'Table',
+  tabs: 'Tabs',
+  toolbar: 'Toolbar',
+  tooltip: 'Tooltip',
+  treeview: 'Tree View',
+  treegrid: 'Treegrid',
+  windowsplitter: 'Window Splitter',
+};
+// Elements the APG has no pattern for, or that leave the closest one out on
+// purpose (tab-nav is not Tabs, button-group is not a Toolbar).
+const WITHOUT_PATTERN = new Set([
+  'avatar',
+  'badge',
+  'button-group',
+  'color-scheme-icon',
+  'divider',
+  'file-input',
+  'icon',
+  'input',
+  'kbd',
+  'otp-input',
+  'progress',
+  'qr-code',
+  'skeleton',
+  'spinner',
+  'sticky-bar',
+  'tab-nav',
+  'tag',
+  'textarea',
+]);
 
 const withoutLinks = (s) => s.replace(REF, '');
 
@@ -294,6 +360,53 @@ function checkCriterionLinks(src, problems) {
     if (!CRITERIA.rgaa[number]) problems.push(`link: ${url} is not an RGAA criterion`);
 }
 
+// The reader finds the patterns at the same place on every element page: one
+// `<ApgPattern>`, first thing under "### Criteria".
+function checkPatterns(path, src, problems) {
+  const element = basename(path, '.md');
+  const isElement = dirname(path) === join(docsRoot, 'elements');
+  const count = (src.match(/<ApgPattern\b/g) ?? []).length;
+  const panels = [...src.matchAll(APG_PATTERN)];
+
+  if (!count) {
+    if (isElement && !WITHOUT_PATTERN.has(element))
+      problems.push(
+        `pattern: no \`<ApgPattern>\` — name the APG pattern the element follows, or add "${element}" to WITHOUT_PATTERN (check-a11y-tables.mjs)`,
+      );
+    return;
+  }
+  if (WITHOUT_PATTERN.has(element))
+    problems.push(`pattern: "${element}" is in WITHOUT_PATTERN and has an \`<ApgPattern>\``);
+  if (count > 1) problems.push('pattern: more than one `<ApgPattern>` — put every pattern in one');
+  if (panels.length !== count) problems.push('pattern: could not parse `<ApgPattern>`');
+  if (!/^### Criteria\n\n<ApgPattern\b/m.test(src))
+    problems.push('pattern: `<ApgPattern>` goes right under "### Criteria"');
+
+  for (const [, dataSrc] of panels) {
+    let rows;
+    try {
+      rows = evaluateArray(dataSrc);
+    } catch (error) {
+      problems.push(`pattern: ${error.message}`);
+      continue;
+    }
+    if (!rows.length) problems.push('pattern: `<ApgPattern>` holds no row');
+    for (const { Pattern = '', Description = '', Difference } of rows) {
+      const fail = (msg) => problems.push(`pattern "${Pattern.replace(REF, '$1')}": ${msg}`);
+      const [, name, url] = Pattern.match(/^\[([^\]]+)\]\((\S+)\)$/) ?? [];
+      const slug = url?.startsWith(APG_URL) ? url.slice(APG_URL.length).replace(/\/$/, '') : '';
+      if (!APG_NAMES[slug]) fail(`\`Pattern\` is not a \`[Name](${APG_URL}…/)\` link`);
+      else if (APG_NAMES[slug] !== name) fail(`the APG calls it "${APG_NAMES[slug]}"`);
+      if (!Description.trim()) fail('say in `Description` what in the element follows it');
+      for (const [field, text] of Object.entries({ Description, Difference: Difference ?? '' })) {
+        if (text.trim().endsWith('.')) fail(`\`${field}\` ends with a period`);
+        if (NAMED_REFERENCE.test(withoutLinks(text)))
+          fail(`\`${field}\` names a reference without linking it`);
+      }
+    }
+  }
+}
+
 function checkPage(path) {
   const src = readFileSync(path, 'utf8');
   const problems = [];
@@ -335,6 +448,7 @@ function checkPage(path) {
       if (!slot.used) problems.push(`slot "#${name}" is not used by any row`);
   }
 
+  checkPatterns(path, src, problems);
   checkCriterionLinks(src, problems);
   checkInheritance(path, problems);
 

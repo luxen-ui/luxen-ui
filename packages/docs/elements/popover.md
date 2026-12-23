@@ -121,6 +121,10 @@ Add `full-width` to stretch the popover to the viewport, and set the durations t
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)', Description: 'The trigger shows or hides the panel, and `aria-expanded` says whether it is open' },
+]" />
+
 The panel is not modal: the page behind stays usable, and focus is free to leave the panel.
 
 <AccessibilityTable :data="[

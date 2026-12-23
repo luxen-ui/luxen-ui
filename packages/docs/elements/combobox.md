@@ -276,7 +276,9 @@ An empty field shows its error when the user leaves it or submits the form. `che
 
 ### Criteria
 
-Follows the APG [combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with list autocomplete: the list filters as the user types, and nothing is completed inline.
+<ApgPattern :data="[
+  { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: 'With list autocomplete: the list filters as the user types, and nothing is completed inline' },
+]" />
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Combobox and listbox roles exposed', Description: 'The input has `role=&quot;combobox&quot;` and `aria-autocomplete=&quot;list&quot;`; each option has `role=&quot;option&quot;` in a `role=&quot;listbox&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

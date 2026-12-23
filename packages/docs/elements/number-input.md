@@ -231,6 +231,10 @@ guests.value = 2;
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Spinbutton](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/)', Description: 'A native `<input type=&quot;number&quot;>`: the arrow keys change the value by one step', Difference: '`Home` and `End` do not go to the lowest or highest value' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Step buttons named', Description: 'Both are native `<button>` elements, named “Decrease value, Guests” and “Increase value, Guests” from the field’s label, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Check: 'Limits exposed on the step buttons', Description: 'At `min` or `max` the matching button gets `aria-disabled` and keeps the focus; `disabled` or `readonly` on the input disables both', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

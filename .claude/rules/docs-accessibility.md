@@ -22,6 +22,8 @@ Check your work: `node packages/ui/scripts/check-a11y-tables.mjs <page>`.
 
 ### Criteria
 
+<ApgPattern :data="[…]" />
+
 Optional one-sentence lead.
 
 <AccessibilityTable :data="[…]" :rules="[…]" />
@@ -41,6 +43,31 @@ Optional one-sentence lead.
 
 **Your part** comes first: it is what the reader acts on. A group with no row is
 not rendered — never invent a row to fill one.
+
+## APG pattern
+
+`<ApgPattern>` names the [APG patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)
+the element follows. It is required on every element page whose element has one,
+a native element included, and always comes first under `### Criteria`, so that
+the reader finds it at the same place everywhere:
+
+```md
+<ApgPattern :data="[
+  { Pattern: '[Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)', Description: 'The arrow keys move focus and select the tab in one step', Difference: 'The arrow keys skip disabled tabs' },
+]" />
+```
+
+- `Pattern`: the name the APG gives it, linked to the page of the pattern, with
+  no anchor. An APG example is linked from the `Description`.
+- `Description`: what in the element follows it, in one sentence. When only a
+  part or a variant does, say which (“A `danger` toast has `role="alert"`”).
+- `Difference`: where the element departs from the pattern. Leave it out when it
+  does not; never leave a known difference unsaid.
+- One row per pattern, all in one `<ApgPattern>`. Don't name the pattern again
+  in the lead or in `:references`.
+- No pattern fits: add the element to `WITHOUT_PATTERN` in
+  `packages/ui/scripts/check-a11y-tables.mjs`. The build fails on an element
+  page that has neither.
 
 ## What belongs here
 
@@ -469,6 +496,7 @@ audit of the element, not a copy of a neighbouring page.
 
 - [ ] Every Built in row checked against the source, and backed by a test
 - [ ] The APG pattern or the HTML definition read, every key listed
+- [ ] `<ApgPattern>` first under `### Criteria`, differences stated
 - [ ] The audit list walked; gaps fixed or reported, none ticked
 - [ ] Titles read as a to-do list on their own, clear to a non-expert
 - [ ] No consumer obligation under **Built in**, no duplicate across groups

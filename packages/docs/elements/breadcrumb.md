@@ -142,7 +142,11 @@ Render each crumb with the link component of your router. Only the last crumb ta
 
 ### Criteria
 
-Follows the [APG breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/): a named navigation landmark, links in an ordered list, and `aria-current="page"` on the current page. The markup is yours; the stylesheet adds the rest.
+<ApgPattern :data="[
+  { Pattern: '[Breadcrumb](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)', Description: 'A named navigation landmark, links in an ordered list, and `aria-current=&quot;page&quot;` on the current page' },
+]" />
+
+The markup is yours; the stylesheet adds the rest.
 
 <AccessibilityTable :data="[
   { Check: 'Separators hidden from assistive tech', Description: 'Each separator is CSS generated content with an empty text alternative: `content: var(--separator) / &quot;&quot;`', Note: 'A custom `--separator`, character or image, gets the same empty alternative', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)', Details: 'separator' },

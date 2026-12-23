@@ -151,7 +151,13 @@ Join a comparison [`<l-dropdown>`](./dropdown.md) to the picker: `comparisonPeri
 
 ### Criteria
 
-The field is a combobox whose popup is a dialog, as in the [APG date picker combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/): the period it shows is read as its value. In the panel, the three kinds of period are tabs, as in the [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The months and the years are each a grid with one Tab stop, as in the [APG grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/). The exact dates are two native date fields, From and To, above an [`<l-calendar>`](./calendar.md) where a click sets the highlighted one; the calendar’s page lists its own criteria and keys.
+<ApgPattern :data="[
+  { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: 'The field opens a dialog, and the period it shows is read as its value, as in the [APG date picker combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/)' },
+  { Pattern: '[Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)', Description: 'The three kinds of period in the panel' },
+  { Pattern: '[Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/)', Description: 'The months and the years, each a grid with one Tab stop' },
+]" />
+
+The exact dates are two native date fields, From and To, above an [`<l-calendar>`](./calendar.md) where a click sets the highlighted one; the calendar’s page lists its own criteria and keys.
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Field named, its period read as its value', Description: 'The field is a `role=&quot;combobox&quot;` with `aria-haspopup=&quot;dialog&quot;`, named by `label`, else by the text of a `<label for>`, a `<label>` wrapping it or the label of its `<l-form-field>`, kept current as that label changes, else “Period”; the period it shows, with “to date”, is read as its value', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

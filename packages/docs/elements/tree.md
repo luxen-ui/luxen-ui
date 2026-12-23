@@ -161,7 +161,9 @@ A block of text belongs to each item, below its row. It wraps, and folds away wi
 
 ### Criteria
 
-Follows the [APG tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
+<ApgPattern :data="[
+  { Pattern: '[Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/)', Description: 'The tree is one Tab stop, and the arrow keys move between the items, open the branches and close them' },
+]" />
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Tree roles exposed', Description: '`tree` on `<l-tree>`, `treeitem` on each `<l-tree-item>`, `group` around the children of a branch', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

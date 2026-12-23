@@ -109,6 +109,10 @@ Give the same `name` to several disclosures: opening one closes the others. Keep
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)', Description: 'The `<summary>` is the control: Enter and Space show or hide the content' },
+]" />
+
 A native [`<details>`](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-details-element) element: the browser provides the role, the state and the keyboard. The stylesheet adds the marker, the animation and the focus ring.
 
 <AccessibilityTable :data="[

@@ -176,6 +176,11 @@ A button inside a form submits it by default: set `type="button"` on the others.
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/)', Description: 'A native `<button>`, pressed with Enter or Space, with `aria-pressed` when it is a toggle' },
+  { Pattern: '[Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/)', Description: 'A link styled as a button stays an `<a href>`, followed with Enter' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline in `--l-focus-ring-color`, 2px away from the button, drawn on `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: 'Focus ring contrast passes', Description: 'The ring is at least 3:1 against the page surface, in light and dark mode, on an `aria-disabled` button too', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },

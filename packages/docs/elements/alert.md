@@ -102,6 +102,10 @@ The alert waits in the page with `hidden`, inside a `role="status"` container th
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)', Description: 'Only with `role=&quot;alert&quot;`, which you add to an error shown after the page has loaded: the element sets no role' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Static alerts read in reading order', Description: 'The element sets no role and no live region: an alert in the markup is read where it stands, and a `role` you add is kept' },
   { Check: 'Close button named', Description: 'With `dismissible`, a `<button>` named `Close` is added, translated to the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },

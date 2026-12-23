@@ -184,7 +184,11 @@ Make the slides narrower than the carousel with `--slide-size`, and center them 
 
 ### Criteria
 
-The controls, the roles and the autoplay behavior are built in; the names are yours. Roles and rotation follow the [APG carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/#wai-ariaroles,states,andproperties).
+<ApgPattern :data="[
+  { Pattern: '[Carousel](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)', Description: 'The roles of the carousel and its slides, and the rules for automatic rotation' },
+]" />
+
+The controls, the roles and the autoplay behavior are built in; the names are yours.
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Carousel role exposed', Description: 'The element takes `role=&quot;group&quot;` and `aria-roledescription=&quot;carousel&quot;`, so a screen reader says “carousel” after the name you give it; a `role` you set, such as `region`, is kept', Note: 'The word follows the page’s language once its translation is imported (`luxen-ui/translations/fr`)', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
@@ -214,8 +218,6 @@ The controls, the roles and the autoplay behavior are built in; the names are yo
   { Check: 'Draw the focus ring inside a full-width card', Description: 'When a link or a button fills its slide, give it a negative `outline-offset`, such as `calc(var(--l-focus-ring-width) * -1)`', Note: 'The carousel clips what goes past its edges, a ring drawn outside the card included', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: 'Open the fullscreen view yourself', Description: 'The `with-fullscreen` button only fires `fullscreen-request`: open the larger view in a modal, such as [`<l-dialog>`](/elements/dialog), so that focus moves into it and comes back to the button on close', Note: 'Leave `with-fullscreen` out if nothing listens: a button that does nothing misleads', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Check: 'Set the dot colors on a background of your own', Description: 'The defaults of `--dot-color` and `--dot-color-active` keep 3:1 against the page surface: on another background, set them so that the dots keep 3:1 against it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
-]" :references="[
-  '[ARIA APG — carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) — the roles, the keyboard interaction and the rules for automatic rotation of a carousel',
 ]">
 
 <template #dots>

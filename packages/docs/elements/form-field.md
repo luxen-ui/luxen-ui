@@ -144,6 +144,10 @@ On a refused submit every error shows, and focus goes to the first one.
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)', Description: 'The error message has `role=&quot;alert&quot;`: it is announced without moving focus' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Label associated with the control', Description: 'The `<label>` gets a `for` that points at the control, which gets an `id` when it has none', Note: 'A label that wraps its control, or already has a `for`, is left as it is; a radio group takes its name from its `<legend>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
   { Check: 'Hint linked to the control', Description: 'The id of `.l-hint` is added to the control’s `aria-describedby`, after the ids the page already set', Note: 'A screen reader reads the hint after the label when the control takes focus', Details: 'shadow', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },

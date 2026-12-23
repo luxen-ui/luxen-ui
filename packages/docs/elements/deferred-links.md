@@ -171,6 +171,10 @@ Disallow: /go/
 
 ### Criteria
 
+<ApgPattern :data="[
+  { Pattern: '[Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/)', Description: 'The links stay native `<a href>`: Tab reaches them and Enter follows them' },
+]" />
+
 <AccessibilityTable :data="[
   { Check: 'Link role kept', Description: 'Links stay native `<a href>`: the module only changes their `href` and adds no role', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Links followed by keyboard and screen reader', Description: 'Tab or a screen reader click reveals the destination before the browser follows the link', Note: 'A screen reader user can press Enter on a link they are reading without Tab: the screen reader clicks it with no focus first', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
@@ -179,8 +183,6 @@ Disallow: /go/
 ]" />
 
 ### Keyboard interactions
-
-Per the [APG link pattern](https://www.w3.org/WAI/ARIA/apg/patterns/link/#keyboardinteraction):
 
 <KeyboardTable :data="[
   { Key: 'Tab', Description: 'Moves focus to the next link and reveals its destination' },
