@@ -27,7 +27,7 @@ import type { Toast } from '../../src/html/elements/toast/toast.js';
 import { presets, sound, type SoundConfig, type SoundName } from '../../src/html/sound/index.js';
 import { close as releaseAudio } from '../../src/html/sound/synth.js';
 import { waitForEvent } from './support/events.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 
 // Sound is heard, not seen, so these tests listen at the one place every sound
@@ -774,7 +774,9 @@ describe.each([
   it('toggles once per step when a slider is moved from the keyboard', async () => {
     await mount(`<l-slider label="Volume" min="0" max="100" value="40"></l-slider>`);
 
-    await userEvent.tab();
+    await tabInto(host!);
+    // The click that brings the focus there may sound too.
+    await heard();
     await userEvent.keyboard('{ArrowRight}');
 
     expect(await heard()).toEqual(['toggle']);

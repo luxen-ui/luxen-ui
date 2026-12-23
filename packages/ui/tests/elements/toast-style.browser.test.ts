@@ -291,17 +291,21 @@ describe('The icon of a toast', () => {
       return glyph!.getBoundingClientRect();
     });
 
+  // Close to, not equal: the toast may still slide in, and the box of a moving
+  // element is rounded (20.0000019 in WebKit).
   it('is 20px at the default text size', async () => {
     const item = await show({ text: 'Saved', icon: `${PREFIX}:bell` });
     const { width, height } = await drawn(item);
-    expect([width, height]).toEqual([20, 20]);
+    expect(width).toBeCloseTo(20, 2);
+    expect(height).toBeCloseTo(20, 2);
   });
 
   it('grows with the text size set in the browser (WCAG 1.4.4 / RGAA 10.4)', async () => {
     document.documentElement.style.fontSize = '32px';
     const item = await show({ text: 'Saved', icon: `${PREFIX}:bell` });
     const { width, height } = await drawn(item);
-    expect([width, height]).toEqual([40, 40]);
+    expect(width).toBeCloseTo(40, 2);
+    expect(height).toBeCloseTo(40, 2);
   });
 
   it('leaves the text at the same place whatever its proportions', async () => {

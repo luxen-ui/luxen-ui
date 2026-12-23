@@ -14,6 +14,10 @@ export { userEvent };
  * keyboard user arrives, then removes the button. Use it for a test's first
  * key press: a bare first Tab in a file does not always reach the test frame
  * in Firefox on CI, and the click puts the keyboard focus in it.
+ *
+ * Needed too when the previous test hid or removed the focused control: once a
+ * frame is painted, WebKit forgets where the focus was, and the next bare Tab
+ * leaves the test frame. Every later Tab does the same, until a click.
  */
 export async function tabInto(container: HTMLElement): Promise<void> {
   const before = document.createElement('button');

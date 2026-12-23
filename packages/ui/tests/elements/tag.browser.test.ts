@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/tag/index.js';
 import type { Tag, TagChangeEvent } from '../../src/html/elements/tag/tag.js';
-import { userEvent } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
@@ -558,7 +558,7 @@ describe('Accessibility', () => {
 
     it('toggles a selectable tag with Space (WCAG 2.1.1 / RGAA 7.3)', async () => {
       const el = await mount(`<l-tag selectable>A3</l-tag>`);
-      await userEvent.tab();
+      await tabInto(host);
       const changed = waitForEvent(el, 'change');
       await userEvent.keyboard(' ');
       await changed;
@@ -567,7 +567,7 @@ describe('Accessibility', () => {
 
     it('toggles a selectable tag with Enter (WCAG 2.1.1 / RGAA 7.3)', async () => {
       const el = await mount(`<l-tag selectable>A3</l-tag>`);
-      await userEvent.tab();
+      await tabInto(host);
       const changed = waitForEvent(el, 'change');
       await userEvent.keyboard('{Enter}');
       await changed;
@@ -576,7 +576,7 @@ describe('Accessibility', () => {
 
     it('toggles a checkbox tag with Space (WCAG 2.1.1 / RGAA 7.3)', async () => {
       const el = await mount(`<l-tag selectable control="checkbox">Color</l-tag>`);
-      await userEvent.tab();
+      await tabInto(host);
       const changed = waitForEvent(el, 'change');
       await userEvent.keyboard(' ');
       await changed;
@@ -614,13 +614,10 @@ describe('Accessibility', () => {
 
     it('moves on when the page takes the tag out itself, later (WCAG 2.4.3 / RGAA 12.8)', async () => {
       const el = await mountAndFocusRemove(threeTags);
-      el.addEventListener('remove', (e) => {
-        e.preventDefault();
-        setTimeout(() => el.remove(), 20);
-      });
+      el.addEventListener('remove', (e) => e.preventDefault());
       await userEvent.keyboard('{Delete}');
       expect(deepActiveElement()).toBe(removeNamed('Design').element());
-      await new Promise((r) => setTimeout(r, 60));
+      el.remove();
       expect(deepActiveElement()).toBe(removeNamed('Research').element());
     });
 
