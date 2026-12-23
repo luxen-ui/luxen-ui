@@ -1,24 +1,47 @@
-<div class="flex gap-3 w-64">
-  <l-skeleton
-    shape="circle"
-    class="size-10 shrink-0"
-  ></l-skeleton>
-  <div class="flex flex-col gap-2 flex-1">
-    <l-skeleton
-      shape="text"
-      class="w-3/4"
-    ></l-skeleton>
-    <l-skeleton
-      shape="text"
-      class="w-full"
-    ></l-skeleton>
-    <l-skeleton
-      shape="text"
-      class="w-1/2"
-    ></l-skeleton>
-    <l-skeleton
-      shape="rect"
-      class="h-24 w-full mt-2"
-    ></l-skeleton>
+<!-- While it loads -->
+<div class="w-64">
+  <p
+    class="l-visually-hidden"
+    role="status"
+  >
+    Loading profile…
+  </p>
+  <div
+    class="flex items-center gap-3"
+    aria-busy="true"
+  >
+    <l-skeleton shape="circle"></l-skeleton>
+    <div class="flex-1">
+      <l-skeleton
+        shape="text"
+        class="text-sm [--width:5rem]"
+      ></l-skeleton>
+      <l-skeleton
+        shape="text"
+        class="text-xs [--width:10rem]"
+      ></l-skeleton>
+    </div>
+  </div>
+</div>
+
+<!-- Once it is there -->
+<div class="w-64">
+  <p
+    class="l-visually-hidden"
+    role="status"
+  >
+    Profile loaded
+  </p>
+  <div class="flex items-center gap-3">
+    <l-avatar
+      aria-hidden="true"
+      class="[--appearance:circle]"
+      src="https://i.pravatar.cc/150?img=12"
+      name="Alex Chen"
+    ></l-avatar>
+    <div class="flex-1">
+      <p class="text-sm font-medium text-primary">Alex Chen</p>
+      <p class="text-xs text-secondary">Lease manager, Bergen office</p>
+    </div>
   </div>
 </div>
