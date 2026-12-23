@@ -332,7 +332,7 @@ const PLATFORM_FEATURES = [
     name: '@property',
     replaces: 'custom properties that can’t animate',
     reference: 'Web/CSS/Reference/At-rules/@property',
-    elements: ['combobox', 'select', ['select', 'native', 'native select']],
+    elements: ['color-scheme-icon', 'combobox', 'select', ['select', 'native', 'native select']],
   },
   {
     id: 'starting-style',
@@ -363,7 +363,7 @@ const PLATFORM_FEATURES = [
     replaces: 'a class toggled to restyle children',
     reference:
       'Web/CSS/Guides/Containment/Container_size_and_style_queries#container_style_queries',
-    elements: ['avatar'],
+    elements: ['avatar', 'color-scheme-icon'],
   },
   {
     id: 'forced-colors',
@@ -467,7 +467,7 @@ const PLATFORM_FEATURES = [
     id: 'light-dark',
     replaces: 'every color written twice, once per scheme',
     reference: 'Web/CSS/Reference/Values/color_value/light-dark',
-    elements: ['avatar', 'number-input', 'tag', 'toast'],
+    elements: ['avatar', 'color-scheme-icon', 'number-input', 'tag', 'toast'],
   },
   {
     id: 'contrast-color',
