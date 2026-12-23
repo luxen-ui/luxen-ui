@@ -1,0 +1,38 @@
+<fieldset class="flex flex-col gap-2">
+  <legend class="mb-2 text-sm font-semibold">Columns to export</legend>
+  <l-form-field>
+    <label>All columns</label>
+    <input
+      type="checkbox"
+      id="all-columns"
+    />
+  </l-form-field>
+  <div class="ms-6 flex flex-col gap-2">
+    <l-form-field>
+      <label>Client</label>
+      <input
+        type="checkbox"
+        name="columns"
+        value="client"
+        checked
+      />
+    </l-form-field>
+    <l-form-field>
+      <label>Amount</label>
+      <input
+        type="checkbox"
+        name="columns"
+        value="amount"
+        checked
+      />
+    </l-form-field>
+    <l-form-field>
+      <label>Due date</label>
+      <input
+        type="checkbox"
+        name="columns"
+        value="due-date"
+      />
+    </l-form-field>
+  </div>
+</fieldset>

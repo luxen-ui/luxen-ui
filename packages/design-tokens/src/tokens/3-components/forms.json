@@ -15,12 +15,12 @@
       "activated-color": {
         "$type": "color",
         "$value": "{color.blue.600}",
-        "$description": "Color of a control when activated (checked checkbox, selected radio, on switch). Form-wide accent, akin to native `accent-color`. A stable, saturated color that does not invert between light and dark, so the baked white glyph stays legible in both modes — override per brand."
+        "$description": "Color of a control when activated (checked checkbox, selected radio, on switch). Form-wide accent, akin to native `accent-color`. A stable, saturated color that does not invert between light and dark, so the white mark stays legible in both modes. Override per brand; with a light accent, also set --l-form-control-activated-content-color."
       },
       "activated-content-color": {
         "$type": "color",
         "$value": "{color.white}",
-        "$description": "Color of the switch thumb on the activated (on) track. Pairs with the stable accent. The checkbox checkmark and the radio dot do not read it: they are baked-white SVGs (background-image cannot take a color), so on a light accent swap them through the elements' `--checkmark` / `--dot` properties."
+        "$description": "Color of what sits on the activated color: the checkmark and dash of a checkbox, and the switch thumb. Keep it at 3:1 or more against --l-form-control-activated-color (WCAG 1.4.11): use a dark color with a light accent. The radio dot does not read it: it is a baked-white SVG, swapped through the element's `--dot` property."
       },
       "background-color": {
         "$type": "color",

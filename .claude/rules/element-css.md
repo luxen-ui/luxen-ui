@@ -431,4 +431,6 @@ Never write inline `<svg>` / `<path>` markup in an element template. Pick the te
 
 - **Content icons** — media controls, actions, anything that reads as content rather than as the element's own affordance: `<l-icon name="set:icon">` from an Iconify collection, rendered through the registry tag (see `stories-viewer`), sized with `font-size` and colored with `color`.
 
-Not migrated yet: the checkbox and radio marks (baked-white `background-image`, not a mask); the native `.l-select` `::picker-icon` and the `l-disclosure` marker (masks painted through `--caret-color` / `--marker-color` instead of `currentColor`).
+**On a native checkbox**, the mark is a mask on the input's own `::before`: every engine paints it once the input has `appearance: none`. Its color is `--l-form-control-activated-content-color`, and `HighlightText` in forced colors. Reference: `shared/styles/checkbox-appearance.css`.
+
+Not migrated yet: the radio mark (baked-white `background-image`, not a mask); the native `.l-select` `::picker-icon` and the `l-disclosure` marker (masks painted through `--caret-color` / `--marker-color` instead of `currentColor`).

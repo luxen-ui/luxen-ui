@@ -9,5 +9,23 @@ export default defineA11yFixture({
     checked: `<label><input type="checkbox" class="l-checkbox" checked> Subscribe to updates</label>`,
     disabled: `<label><input type="checkbox" class="l-checkbox" disabled> Subscribe to updates</label>`,
     required: `<label><input type="checkbox" class="l-checkbox" required> Accept the terms</label>`,
+    invalid: `
+      <label>
+        <input type="checkbox" class="l-checkbox" required aria-invalid="true" aria-describedby="terms-error">
+        Accept the terms
+      </label>
+      <p id="terms-error">Accept the terms to continue.</p>`,
+    group: {
+      html: `
+        <fieldset>
+          <legend>Notifications</legend>
+          <label><input type="checkbox" class="l-checkbox" id="all-notifications"> All</label>
+          <label><input type="checkbox" class="l-checkbox" checked> Email</label>
+          <label><input type="checkbox" class="l-checkbox"> Text message</label>
+        </fieldset>`,
+      setup: (root) => {
+        root.querySelector<HTMLInputElement>('#all-notifications')!.indeterminate = true;
+      },
+    },
   },
 });
