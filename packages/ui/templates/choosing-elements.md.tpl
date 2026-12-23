@@ -142,7 +142,8 @@ the platform genuinely can't express the behavior (a modal, a combobox, a toast)
   `<l-select>`, or `<l-combobox>` first.
 - **`<l-alert>` vs `<l-toast>`** — persistent vs ephemeral. If the user might miss it at
   a glance and it must stay until acknowledged, it's an alert. If it's a transient
-  "saved!", it's a toast.
+  "saved!", it's a toast. Neither asks for an answer: a decision the user must make
+  before going on is an `<l-alert-dialog>`.
 - **`.l-switch` vs `.l-checkbox`** — instant-apply setting vs form field submitted later.
 - **`<l-badge>` vs `<l-tag>`** — decide on interaction, not on meaning. A chip the user
   only reads is a badge, *including* a categorizing one (a site, a department, an asset

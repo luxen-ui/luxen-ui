@@ -62,6 +62,10 @@ src/html/elements/
 - **Never move the consumer's `<input>`** into a wrapper: moving it drops the
   focus when the script loads while the user types, and a framework can no
   longer remove it. Add the generated part after it (`otp-input.ts`).
+- **Nor their content, nor the element itself**: Vue, React and Lit keep
+  references to the nodes they wrote, and throw when one was wrapped or removed.
+  Lay the content out where it is, and close with `hidden`, not `remove()`
+  (`alert.ts`).
 - **Safari empties `beforeinput`'s `data` once `maxlength` is reached**: to
   replace a character in a full field, select it on `keydown` (`otp-input.ts`).
 - Remove in `disconnectedCallback()` every listener added outside the element's

@@ -19,11 +19,6 @@
   margin-top: 0;
 }
 
-.vp-doc .doc-callout .l-alert-title {
-  display: block;
-  margin-bottom: 0.25rem;
-}
-
 /* `::: details Code` — the collapsed code under each preview. It hangs off
    the preview above it (ComponentWrapper), so it carries no frame of its own. */
 .vp-doc details.custom-block.details {

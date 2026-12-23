@@ -1,0 +1,22 @@
+<div class="flex w-full flex-col items-start gap-3">
+  <button
+    type="button"
+    class="l-button"
+    onclick="document.querySelector('#save-result > *').hidden = false"
+  >
+    Save changes
+  </button>
+  <div
+    id="save-result"
+    role="status"
+    class="w-full"
+  >
+    <l-alert
+      variant="success"
+      dismissible
+      hidden
+    >
+      Your changes have been saved.
+    </l-alert>
+  </div>
+</div>

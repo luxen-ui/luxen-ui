@@ -1,5 +1,4 @@
 import 'iconify-icon';
-import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
@@ -7,10 +6,10 @@ import { cls } from '../../registry.js';
 import { HideEvent } from '../../events/hide.js';
 import { AfterHideEvent } from '../../events/after-hide.js';
 
-export type AlertVariant = 'info' | 'success' | 'warning' | 'danger';
+export type AlertVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
-/** Default Iconify icon per variant (neutral falls back to the info glyph). */
-const DEFAULT_ICONS: Record<string, string> = {
+/** Default Iconify icon per variant. */
+const DEFAULT_ICONS: Record<AlertVariant, string> = {
   neutral: 'lucide:info',
   info: 'lucide:info',
   success: 'lucide:circle-check',
@@ -23,14 +22,13 @@ const DEFAULT_ICONS: Record<string, string> = {
  * @customElement l-alert
  *
  * @event hide - Emitted when a dismissible alert is about to close. Cancelable — call `event.preventDefault()` to keep it open.
- * @event after-hide - Emitted after the dismiss animation completes and the alert is removed from the DOM. Not cancelable.
+ * @event after-hide - Emitted once the dismiss animation is over and the alert is `hidden`. Not cancelable.
  *
  * @cssproperty [--gap=0.75rem] - Gap between the icon, content, and close button.
- * @cssproperty [--padding=1rem] - Inner padding.
+ * @cssproperty [--padding=1rem] - Inner padding, on every side: one length with its unit (`0px`, not `0`).
  * @cssproperty [--border-radius=8px] - Corner radius.
  *
  * @cssClass .l-alert-icon - The leading icon, colored by variant (auto-injected).
- * @cssClass .l-alert-content - Wrapper the authored children are moved into; stacks them vertically (auto-injected).
  * @cssClass .l-alert-title - Optional bold heading placed above the body content. Use a real heading element (e.g. `<h3 class="l-alert-title">`) when the alert is a section callout so it is reachable by heading navigation.
  *
  * @example
@@ -46,7 +44,7 @@ export class Alert extends LuxenElement {
     return this;
   }
 
-  /** Semantic variant. Without it, the alert is neutral. */
+  /** Semantic variant. Without it, or with an unknown one, the alert is neutral. */
   @property({ reflect: true })
   variant?: AlertVariant;
 
@@ -55,20 +53,27 @@ export class Alert extends LuxenElement {
   icon?: string;
 
   /** Hide the leading icon entirely. */
-  @property({ attribute: 'without-icon', type: Boolean })
+  @property({ attribute: 'without-icon', type: Boolean, reflect: true })
   withoutIcon = false;
 
-  /** Show a close button that dismisses the alert when clicked. */
+  /** Show a close button. A click on it sets `hidden` on the alert; set `hidden` to `false` to show it again. */
   @property({ type: Boolean, reflect: true })
   dismissible = false;
 
   private _localize = new LocalizeController(this);
-  private _dismissTimer?: ReturnType<typeof setTimeout>;
-  // Re-home children the parser (upgrade-before-parse) or the consumer
-  // (imperative `append`) adds directly to the host after a sync. Lit's
-  // `updated()` only fires on reactive-property changes, so without this an
-  // appended text-node body would escape `.l-alert-content`.
+  /** Ends the dismissal in progress; unset when there is none. */
+  private _finishDismiss?: () => void;
+  // The icon and the close button are added next to the consumer's nodes, which
+  // are never moved: a framework keeps references to them. A framework that
+  // rewrites the text (`textContent = …`) wipes ours, so put them back.
   private _observer = new MutationObserver(() => this._sync());
+
+  constructor() {
+    super();
+    // On the host, not on the button: the button of a cloned alert has no
+    // listener of its own.
+    this.addEventListener('click', this._onClick);
+  }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -78,19 +83,19 @@ export class Alert extends LuxenElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     this._observer.disconnect();
-    if (this._dismissTimer) clearTimeout(this._dismissTimer);
+    // Moved or removed mid-animation: `transitionend` will not come.
+    this._finishDismiss?.();
   }
 
-  override updated(_changed: PropertyValues<this>) {
+  override updated() {
     this._sync();
   }
 
-  /** Idempotently reconcile the injected icon, content wrapper, and close button. */
+  /** Idempotently reconcile the injected icon and close button. */
   private _sync() {
-    // Pause the observer so our own DOM moves below don't re-trigger it.
+    // Pause the observer so our own insertions below don't re-trigger it.
     this._observer.disconnect();
     this._syncIcon();
-    this._syncContent();
     this._syncClose();
     if (this.isConnected) this._observer.observe(this, { childList: true });
   }
@@ -98,7 +103,7 @@ export class Alert extends LuxenElement {
   private _iconName(): string | null {
     if (this.withoutIcon) return null;
     if (this.icon) return this.icon;
-    return DEFAULT_ICONS[this.variant ?? 'neutral'];
+    return DEFAULT_ICONS[this.variant ?? 'neutral'] ?? DEFAULT_ICONS.neutral;
   }
 
   private _syncIcon() {
@@ -115,44 +120,11 @@ export class Alert extends LuxenElement {
       iconEl = document.createElement('iconify-icon');
       iconEl.className = iconClass;
       iconEl.setAttribute('aria-hidden', 'true');
-      this.prepend(iconEl);
-    } else if (this.firstElementChild !== iconEl) {
-      this.prepend(iconEl);
+      // Last: Vue hydrates server-rendered nodes by position.
+      this.append(iconEl);
     }
 
     if (iconEl.getAttribute('icon') !== name) iconEl.setAttribute('icon', name);
-  }
-
-  /**
-   * Move the authored children into a `.l-alert-content` wrapper so they stack
-   * as one column regardless of node type. A wrapper (rather than placing bare
-   * children directly) is required because text nodes — a plain string body —
-   * cannot be targeted by CSS, so they would otherwise escape the layout.
-   */
-  private _syncContent() {
-    const contentClass = cls('alert-content');
-    const iconClass = cls('alert-icon');
-    const closeClass = cls('close');
-
-    let content = this.querySelector<HTMLElement>(`:scope > .${contentClass}`);
-    if (!content) {
-      content = document.createElement('div');
-      content.className = contentClass;
-      this.append(content);
-    }
-
-    for (const node of Array.from(this.childNodes)) {
-      if (node === content) continue;
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        const el = node as Element;
-        if (el.classList.contains(iconClass) || el.classList.contains(closeClass)) continue;
-      } else if (node.nodeType !== Node.TEXT_NODE) {
-        // Leave comment/marker nodes in place — notably Lit's empty
-        // ChildPart marker (`<!---->`) from the default light-DOM render.
-        continue;
-      }
-      content.append(node);
-    }
   }
 
   private _syncClose() {
@@ -170,41 +142,45 @@ export class Alert extends LuxenElement {
       btn.className = closeClass;
       btn.dataset.appearance = 'ring';
       btn.dataset.alertClose = '';
-      btn.addEventListener('click', this._dismiss);
-      this.append(btn);
-    } else if (this.lastElementChild !== btn) {
       this.append(btn);
     }
 
     btn.setAttribute('aria-label', this._localize.term('close'));
   }
 
-  private _dismiss = () => {
+  private _onClick = (event: MouseEvent) => {
+    const btn = (event.target as Element).closest('[data-alert-close]');
+    // An alert nested in this one handles its own button.
+    if (btn?.parentElement === this) this._dismiss();
+  };
+
+  private _dismiss() {
     // Ignore repeat activations (fast double-click / double AT activation)
     // once a dismissal is already animating out.
-    if (this.hasAttribute('data-dismissing')) return;
+    if (this._finishDismiss) return;
     if (!this.dispatchEvent(new HideEvent())) return;
     // A `hide` listener may have removed the alert itself; don't animate a
     // node that is no longer in the document.
     if (this.isConnected) this._animateOut();
-  };
+  }
 
   private _animateOut() {
-    this.setAttribute('data-dismissing', '');
-
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      this.removeEventListener('transitionend', onEnd);
-      if (this._dismissTimer) clearTimeout(this._dismissTimer);
-      this.dispatchEvent(new AfterHideEvent());
-      this.remove();
-    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onEnd = (e: TransitionEvent) => {
-      if (e.target !== this) return;
-      finish();
+      if (e.target === this) finish();
     };
+    const finish = () => {
+      this._finishDismiss = undefined;
+      this.removeEventListener('transitionend', onEnd);
+      clearTimeout(timer);
+      // Hidden, not removed: the node belongs to whoever wrote it.
+      this.hidden = true;
+      this.removeAttribute('data-dismissing');
+      this.dispatchEvent(new AfterHideEvent());
+    };
+
+    this._finishDismiss = finish;
+    this.setAttribute('data-dismissing', '');
 
     const duration = parseFloat(getComputedStyle(this).transitionDuration) * 1000;
     if (!duration) {
@@ -213,8 +189,7 @@ export class Alert extends LuxenElement {
     }
 
     this.addEventListener('transitionend', onEnd);
-    // Fallback: hidden Preview tabs never fire `transitionend`. Tracked so
-    // `disconnectedCallback` can cancel it if the alert is removed mid-animation.
-    this._dismissTimer = setTimeout(finish, duration + 50);
+    // Fallback: hidden Preview tabs never fire `transitionend`.
+    timer = setTimeout(finish, duration + 50);
   }
 }

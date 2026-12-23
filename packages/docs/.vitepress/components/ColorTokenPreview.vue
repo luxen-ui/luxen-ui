@@ -122,7 +122,7 @@ const primaryStyle = computed(() => {
     <template v-else-if="preview === 'status'">
       <l-alert
         :variant="tone === 'neutral' ? null : tone"
-        class="min-w-0 [--gap:0.5rem] [--padding:0.375rem_0.625rem]"
+        class="min-w-0 [--gap:0.5rem] [--padding:0.5rem] [&>.l-alert-title]:mb-0"
       >
         <!-- A div: VitePress's unlayered `.vp-doc p` margin outranks the alert's layered reset. -->
         <div class="l-alert-title">{{ STATUS_COPY[tone][0] }}</div>
