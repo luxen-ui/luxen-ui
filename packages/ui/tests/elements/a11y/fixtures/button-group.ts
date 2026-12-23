@@ -23,5 +23,13 @@ export default defineA11yFixture({
         <button class="l-button">Edit</button>
         <button class="l-button">Delete</button>
       </l-button-group>`,
+    split: `
+      <l-button-group label="Save options">
+        <button class="l-button" data-variant="primary">Save</button>
+        <l-dropdown>
+          <button slot="trigger" class="l-button" data-variant="primary" data-icon-only data-with-caret aria-label="More save options"></button>
+          <l-dropdown-item value="draft">Save as draft</l-dropdown-item>
+        </l-dropdown>
+      </l-button-group>`,
   },
 });

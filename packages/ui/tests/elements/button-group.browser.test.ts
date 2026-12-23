@@ -59,6 +59,11 @@ describe('Accessibility', () => {
       expect(el.hasAttribute('aria-label')).toBe(false);
     });
 
+    it('keeps the role of an author who handles the arrow keys (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(GROUP.replace('label=', 'role="toolbar" label='));
+      expect(page.getByRole('toolbar', { name: 'Record actions' }).elements()).toHaveLength(1);
+    });
+
     it('sets no orientation: `role="group"` does not support one (WCAG 4.1.2 / RGAA 7.1)', async () => {
       const el = await mount(GROUP.replace('label=', 'orientation="vertical" label='));
       expect(el.hasAttribute('aria-orientation')).toBe(false);

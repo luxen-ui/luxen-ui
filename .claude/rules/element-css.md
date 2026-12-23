@@ -57,6 +57,11 @@ are not layered: the shadow root already scopes them.
   and dim the colors instead (`button-core.css`).
 - **A `display` on a light-DOM element hides the browser's `[hidden]` rule**:
   restore it (`&[hidden]:not([hidden='until-found' i]) { display: none; }`).
+- **`:first-child` and `:last-child` count what is not drawn**: a tooltip, a
+  popover, a `<template>`, a `hidden` item. To style the ends of a row, name
+  what is not an item (`button-group.css`).
+- **Items raised with `z-index` need `isolation: isolate` on their container**,
+  or they cover a sticky header of the page.
 
 ## Focus
 

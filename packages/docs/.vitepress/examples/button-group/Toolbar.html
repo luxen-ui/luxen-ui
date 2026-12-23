@@ -1,6 +1,7 @@
 <div class="flex flex-wrap items-center gap-2">
   <l-button-group label="History">
     <button
+      type="button"
       class="l-button"
       data-icon-only
       aria-label="Undo"
@@ -8,6 +9,7 @@
       <l-icon name="lucide:undo-2"></l-icon>
     </button>
     <button
+      type="button"
       class="l-button"
       data-icon-only
       aria-label="Redo"
@@ -16,8 +18,12 @@
     </button>
   </l-button-group>
 
-  <l-button-group label="Text formatting">
+  <l-button-group
+    id="formatting"
+    label="Text formatting"
+  >
     <button
+      type="button"
       class="l-button"
       data-icon-only
       aria-label="Bold"
@@ -26,6 +32,7 @@
       <l-icon name="lucide:bold"></l-icon>
     </button>
     <button
+      type="button"
       class="l-button"
       data-icon-only
       aria-label="Italic"
@@ -34,6 +41,7 @@
       <l-icon name="lucide:italic"></l-icon>
     </button>
     <button
+      type="button"
       class="l-button"
       data-icon-only
       aria-label="Underline"
@@ -43,30 +51,28 @@
     </button>
   </l-button-group>
 
-  <l-button-group label="Text alignment">
+  <l-segmented-control
+    label="Text alignment"
+    value="left"
+  >
     <button
-      class="l-button"
-      data-icon-only
+      value="left"
       aria-label="Align left"
-      aria-pressed="true"
+      aria-checked="true"
     >
       <l-icon name="lucide:align-left"></l-icon>
     </button>
     <button
-      class="l-button"
-      data-icon-only
+      value="center"
       aria-label="Align center"
-      aria-pressed="false"
     >
       <l-icon name="lucide:align-center"></l-icon>
     </button>
     <button
-      class="l-button"
-      data-icon-only
+      value="right"
       aria-label="Align right"
-      aria-pressed="false"
     >
       <l-icon name="lucide:align-right"></l-icon>
     </button>
-  </l-button-group>
+  </l-segmented-control>
 </div>
