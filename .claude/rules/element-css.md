@@ -93,6 +93,10 @@ are not layered: the shadow root already scopes them.
   check a screenshot, not only the style.
 - `box-shadow` is removed, and an `aria-disabled` control is not greyed for you
   (`color: GrayText`).
+- **A glyph drawn as a mask over `currentColor` inside someone else’s shadow
+  root** is reached by inheritance: `forced-color-adjust: preserve-parent-color`
+  on the host keeps it visible, and `print-color-adjust: exact` prints it
+  (`icon.css`).
 
 ## Animation
 

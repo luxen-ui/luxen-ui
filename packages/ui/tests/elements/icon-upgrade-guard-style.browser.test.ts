@@ -45,6 +45,15 @@ describe('An icon whose script has not loaded yet', () => {
     expect(box(icon)).toEqual({ width: 20, height: 20 });
   });
 
+  it('sits where the upgraded icon will, an eighth of an em under the baseline', () => {
+    const icon = mount('<l-icon name="lucide:palette"></l-icon>', '16px');
+    host.append(Object.assign(document.createElement('span'), { style: 'display: inline-block' }));
+    // An empty inline-block sits with its bottom edge on the baseline.
+    const baseline = host.querySelector('span')!.getBoundingClientRect().bottom;
+
+    expect(icon.getBoundingClientRect().bottom).toBeCloseTo(baseline + 2, 0);
+  });
+
   it('holds it as a flex item too, next to a label', () => {
     const row = mount(
       `<div class="flex">

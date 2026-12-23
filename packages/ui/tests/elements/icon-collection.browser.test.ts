@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import '../../src/html/elements/icon/index.js';
-import { addCollection } from '../../src/html/elements/icon/index.js';
+import { addCollection, addIcon, setCustomIconLoader } from '../../src/html/elements/icon/index.js';
 import type { Icon } from '../../src/html/elements/icon/icon.js';
 
 // A prefix that is deliberately not an Iconify collection: if this renders, it
@@ -26,9 +26,8 @@ async function mount(name: string): Promise<Icon> {
 
 /** `iconify-icon` paints on its own queued check, not on our update cycle. */
 function paintedSvg(icon: Icon): Promise<SVGElement> {
-  const inner = icon.renderRoot.querySelector('iconify-icon');
   return vi.waitFor(() => {
-    const svg = inner?.shadowRoot?.querySelector('svg');
+    const svg = icon.renderRoot.querySelector('iconify-icon')?.shadowRoot?.querySelector('svg');
     if (!svg) throw new Error('no <svg> painted yet');
     return svg as SVGElement;
   });
@@ -48,8 +47,51 @@ describe('A consumer ships an icon set that is not on the Iconify CDN', () => {
     const icon = await mount(`${PREFIX}:dot`);
     await paintedSvg(icon);
 
-    // `l-icon` is `display: contents`, so the box belongs to the inner element.
-    const inner = icon.renderRoot.querySelector('iconify-icon') as HTMLElement;
-    expect(inner.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(icon.getBoundingClientRect().width).toBeGreaterThan(0);
+  });
+});
+
+describe('A consumer registers icons after the page has drawn', () => {
+  const DOT = {
+    body: '<circle cx="12" cy="12" r="8" fill="currentColor"/>',
+    width: 24,
+    height: 24,
+  };
+
+  /** An icon already on the page, and already known to be missing. */
+  async function mountMissing(prefix: string): Promise<Icon> {
+    setCustomIconLoader(() => null, prefix);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const icon = await mount(`${prefix}:dot`);
+      await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+      await icon.updateComplete;
+      return icon;
+    } finally {
+      warn.mockRestore();
+    }
+  }
+
+  it('draws the icons that were waiting for a set', async () => {
+    const icon = await mountMissing('luxen-late-set');
+    addCollection({ prefix: 'luxen-late-set', icons: { dot: DOT } });
+    await icon.updateComplete;
+    await paintedSvg(icon);
+  });
+
+  it('draws the ones waiting for a single icon', async () => {
+    const icon = await mountMissing('luxen-late-icon');
+    addIcon('luxen-late-icon:dot', DOT);
+    await icon.updateComplete;
+    await paintedSvg(icon);
+  });
+
+  it('draws an icon that was out of the page meanwhile, once it is back', async () => {
+    const icon = await mountMissing('luxen-late-away');
+    icon.remove();
+    addCollection({ prefix: 'luxen-late-away', icons: { dot: DOT } });
+    host.append(icon);
+    await icon.updateComplete;
+    await paintedSvg(icon);
   });
 });

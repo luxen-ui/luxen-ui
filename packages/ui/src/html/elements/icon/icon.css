@@ -11,6 +11,9 @@
    box, vertically only as a block (`align-content`), because centring a block
    horizontally would also move an icon set `block` above a heading.
 
+   In a line of text, the glyph goes an eighth of an em below the baseline, to
+   sit in the middle of the letters. _base.css says the same before the upgrade.
+
    Limit: `inline` or `contents` on an icon inside running text breaks the
    line, as the block glyph cannot sit in it. */
 :host {
@@ -20,13 +23,22 @@
   align-items: center;
   justify-content: center;
   align-content: center;
+  vertical-align: -0.125em;
   color: var(--color);
 }
 
+/* An animated icon is drawn as a mask over a `currentColor` background, which
+   forced colors repaint and printers leave out. Both properties are inherited,
+   so they reach the glyph in the shadow root of `iconify-icon`.
+   `preserve-parent-color` keeps the forced color of the text around;
+   `none` is for the browsers without it. */
 iconify-icon {
   display: block;
   inline-size: fit-content;
   color: inherit;
+  forced-color-adjust: none;
+  forced-color-adjust: preserve-parent-color;
+  print-color-adjust: exact;
 }
 
 /* `<iconify-icon>` stays empty until its data arrives (from storage or the
