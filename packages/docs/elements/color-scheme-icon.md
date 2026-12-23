@@ -1,76 +1,27 @@
 ---
-description: "Shows a color scheme, light or dark, by default the page's own, as a sun that morphs into a moon, at any size and color, with an accessible name."
+description: 'Shows whether the page is in light or dark mode: a sun that turns into a moon, at any size and color. A custom element for any framework.'
 outline: deep
 ---
 
 <script setup>
-import basicExample from '../.vitepress/examples/color-scheme-icon/Basic.html?raw'
 import schemeExample from '../.vitepress/examples/color-scheme-icon/Scheme.html?raw'
 import sizingExample from '../.vitepress/examples/color-scheme-icon/Sizing.html?raw'
 import accessibleNameExample from '../.vitepress/examples/color-scheme-icon/AccessibleName.html?raw'
+import themeToggleExample from '../.vitepress/examples/color-scheme-icon/ThemeToggle.html?raw'
 import inAMenuRowExample from '../.vitepress/examples/color-scheme-icon/InAMenuRow.html?raw'
 </script>
 
 # Color scheme icon <Badge type="tip">&lt;l-color-scheme-icon&gt;</Badge>
 
-Shows a color scheme, light or dark, by default the page's own.
+Shows whether the page is in light or dark mode.
 
 <ElementSpec element="color-scheme-icon" />
-
-::: code-group
-
-```html [HTML]
-<l-color-scheme-icon scheme="dark"></l-color-scheme-icon>
-```
-
-:::
-
-Its home is an icon-only button in a header: the button owns the role, the name and the pressed state; the glyph shows which scheme is in effect.
-
-<ComponentWrapper :html="basicExample" />
-
-::: details Code
-<<< @/.vitepress/examples/color-scheme-icon/Basic.html [HTML]
-:::
-
-It is **presentational only**: it shows a scheme, it never chooses or stores one. With no `scheme` it follows [`colorScheme.current`](/overview/color-scheme), so it stays in step with every other control on the page without wiring; set `scheme` to pin it.
-
-The example above uses inline handlers to stay readable. In an application, wire the click and the pressed state; the glyph needs nothing:
-
-```js
-import { colorScheme } from 'luxen-ui/color-scheme';
-
-const button = document.querySelector('[aria-label="Dark theme"]');
-
-button.addEventListener('click', () => colorScheme.toggle());
-
-// Called once with the current scheme, then on every change — no initial pass.
-colorScheme.subscribe((scheme) => {
-  button.setAttribute('aria-pressed', String(scheme === 'dark'));
-});
-```
-
-The two glyphs are one shape: the disc grows, a mask slides in to carve the crescent, and the rays retract in a ripple. Nothing is added or removed, so the change reads as a single object turning rather than two icons swapping.
-
-### Which scheme does the glyph show?
-
-The one **in effect**, not the one a click would move to: dark mode shows the moon. That is what makes it correct inside a `role="switch"` thumb or beside an `aria-pressed` button, where the state is already announced and the glyph should agree with it.
-
-To advertise the destination instead — a sun meaning "switch to light" — pass the opposite of your current scheme. Pick one convention and hold it across the app; mixing them is how a toggle stops being readable.
 
 ## Options
 
 ### Scheme
 
-- **`scheme` unset**: the icon follows the page's [color scheme](/overview/color-scheme) (a stored override, else the OS preference) and updates itself when it changes anywhere, including in another tab.
-- **`scheme` set**: the store is out of the picture. The glyph shows what you tell it and nothing else moves it.
-
-Set `scheme` when your app already owns its light/dark state (a framework store, a class on `<html>` written by the server, a user setting fetched from an API), or to pin a glyph in a legend or a preview.
-
-```js
-// Your state, your rules. The icon just draws it.
-theme.subscribe((value) => (icon.scheme = value));
-```
+The icon follows the [`color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme) of the page, or of the section it sits in. Set `scheme` to `light` or `dark` to always show the same glyph.
 
 <ComponentWrapper :html="schemeExample" />
 
@@ -80,7 +31,8 @@ theme.subscribe((value) => (icon.scheme = value));
 
 ### Size & color
 
-`--size` sets width and height (default `1em`, so it scales with the surrounding text). `--color` defaults to `currentColor`.
+- `--size`: the width and height, `1em` by default, so the icon grows with the text around it.
+- `--color`: the color, that of the text by default.
 
 <ComponentWrapper :html="sizingExample" />
 
@@ -90,9 +42,7 @@ theme.subscribe((value) => (icon.scheme = value));
 
 ### Accessible name
 
-The icon is decorative by default and hidden from assistive tech, which is what you want inside a row or button that already carries the name. Set `label` to make it meaningful — it then exposes `role="img"` with that name.
-
-Both icons below look identical; the difference exists only in the accessibility tree.
+Set `label` when nothing around the icon says what it means: screen readers then read that name.
 
 <ComponentWrapper :html="accessibleNameExample" />
 
@@ -102,22 +52,61 @@ Both icons below look identical; the difference exists only in the accessibility
 
 ## Examples
 
+### Theme toggle
+
+The button switches the page between light and dark, and the choice is kept for the next visit. The icon shows the mode in effect, not the one a click leads to.
+
+<ComponentWrapper :html="themeToggleExample" />
+
+::: code-group
+
+<<< @/.vitepress/examples/color-scheme-icon/ThemeToggle.html [HTML]
+
+```js [JS]
+import 'luxen-ui/color-scheme-icon';
+import { colorScheme } from 'luxen-ui/color-scheme';
+
+// Write the choice on <html>: the page changes, and the icon with it.
+colorScheme.configure({ apply: 'root' });
+
+const button = document.querySelector('#dark-theme');
+
+button.addEventListener('click', () => colorScheme.toggle());
+
+// Called once with the current scheme, then on every change.
+colorScheme.subscribe((scheme) => {
+  button.setAttribute('aria-pressed', String(scheme === 'dark'));
+});
+```
+
+```html [index.html]
+<!-- In <head>, before any other script: the page opens in the chosen mode. -->
+<script>
+  try {
+    document.documentElement.style.colorScheme =
+      localStorage.getItem('luxen-color-scheme') || 'light dark';
+  } catch {}
+</script>
+```
+
+:::
+
+See [Color scheme](/overview/color-scheme) for the storage key, server-rendered pages and other color-mode libraries.
+
 ### In a menu row
 
-Put it in a `type="checkbox"` [dropdown item](/elements/dropdown#checkbox-items) and the row is the control: whole row clickable, `menuitemcheckbox` role, menu stays open. The icon stays decorative.
-
-Add `check-placement="end"` so the check moves to the trailing edge and leaves the leading column free — the glyph then lines up with every other row's icon.
+A `type="checkbox"` [dropdown item](/elements/dropdown#checkbox-items) switches the mode and keeps the menu open. `check-placement="end"` puts the check on the other side, so the icon lines up with those of the other rows.
 
 <ComponentWrapper :html="inAMenuRowExample" />
 
-::: details Code
+::: code-group
+
 <<< @/.vitepress/examples/color-scheme-icon/InAMenuRow.html [HTML]
-:::
 
-Here the row carries the state, so `checked` is what you keep in step:
-
-```js
+```js [JS]
 import { colorScheme } from 'luxen-ui/color-scheme';
+
+colorScheme.configure({ apply: 'root' });
 
 const item = document.querySelector('l-dropdown-item[value="theme"]');
 
@@ -128,7 +117,7 @@ document.querySelector('l-dropdown').addEventListener('select', (event) => {
 colorScheme.subscribe((scheme) => (item.checked = scheme === 'dark'));
 ```
 
-Do not put a [switch](/elements/switch) in a menu row instead: a `role="menu"` may only own `menuitem`, `menuitemcheckbox` and `menuitemradio` children, and a nested control gives the row two competing click targets.
+:::
 
 ## Accessibility
 
@@ -142,8 +131,9 @@ The icon is a picture, not a control: it shows a color scheme and takes no click
   { Check: 'Icon contrast follows the text', Description: 'The glyph is painted in `currentColor` unless `--color` is set, so it has the contrast of the text around it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce` every transition lasts 0ms', Note: 'The glyph still changes from sun to moon, it just does not animate', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
-  { Check: 'Put the state on the control', Description: 'Set `aria-pressed` on the button, or `aria-checked` on the switch or menu row, that holds the icon, and keep it in step with the scheme', Note: 'The sun and the moon tell the scheme to sighted users only', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'pressed' },
+  { Check: 'Put the state on the control', Description: 'Set `aria-pressed` on the button, or `checked` on the menu row, that holds the icon, and keep it in step with the scheme', Note: 'The sun and the moon tell the scheme to sighted users only', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'pressed' },
   { Check: 'Label icon-only buttons', Description: 'Give the button an `aria-label` that stays the same in both states, such as “Dark theme”', Note: 'A name that flips (“Dark theme” / “Light theme”) next to `aria-pressed` says the state twice, in two ways that can disagree', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
+  { Check: 'Don’t put a switch in a menu row', Description: 'Use a `type=&quot;checkbox&quot;` item, as in the menu example', Note: 'A menu may only hold menu items: a screen reader may skip any other control in it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Omit `label` inside a named control', Description: 'Leave the icon decorative in a button or a menu row that already has a name', Note: 'Otherwise a screen reader says the name twice', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },
 ]">
 

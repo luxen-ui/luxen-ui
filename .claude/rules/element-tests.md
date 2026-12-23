@@ -26,6 +26,9 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
 - **The viewport is narrow** (414px wide by default). An anchored overlay placed
   past that edge is clamped back by `shift()`, so a position assertion measures
   the clamp, not the placement. Keep anchors inside the viewport.
+- **A shape inside an SVG `<mask>` has no box** (`getBoundingClientRect()` is
+  empty), and a rotated circle reports a larger one. To check a drawing, read the
+  pixels of a screenshot (`color-scheme-icon.browser.test.ts`).
 - **A popover's `:popover-open` stays true until its hide animation resolves**,
   even at a duration of 0, and `document.getAnimations()` does not see into
   shadow roots. Wait for the element's `after-hide` event, not for a fixed delay.

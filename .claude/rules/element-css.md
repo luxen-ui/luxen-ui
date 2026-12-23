@@ -223,6 +223,18 @@ All components must support dark mode. Global design tokens (`@luxen-ui/design-t
 
 `light-dark()` does not reliably resolve nested relative color functions like `oklch(from ...)`. For complex color derivations, use `@media (prefers-color-scheme: dark)` instead.
 
+A shape or a layout that changes with the mode follows the `color-scheme` that
+applies where the element sits, never `prefers-color-scheme` nor a script: a page
+may be light on a dark OS, or hold a dark section. Set a private property to
+`light-dark(white, black)`, register it as a `<color>` from the script, and
+compare it in `@container style()` (`color-scheme-icon.css`).
+
+**`light-dark()` in a shadow stylesheet does not survive every build**: for older
+targets the CSS minifier rewrites it into variables that only a `color-scheme`
+rule of the same bundle sets. The source works, the CDN files and a consumer's
+production build do not. Read a token instead, or write the declaration in a Lit
+`css` template, which no minifier touches (`color-scheme-icon.ts`).
+
 ### Don't switch on a mode signal when contrast depends on a public CSS variable
 
 When a property like `background-color` is driven by a consumer-controlled custom property (e.g. `--color`), the matching text/foreground color must **not** be switched via `light-dark()` or `@media (prefers-color-scheme: dark)`. Both signals are decoupled from the actual background — the consumer's `--color` doesn't change with the document mode, but the mode-based rule will still flip the text and break contrast.

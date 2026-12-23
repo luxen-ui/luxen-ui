@@ -1,15 +1,16 @@
-<div class="flex items-center gap-8">
-  <button
-    class="l-button"
-    data-icon-only
-    aria-label="Dark theme"
-  >
-    <l-color-scheme-icon></l-color-scheme-icon>
-  </button>
-
-  <l-color-scheme-icon
-    label="Currently in dark theme"
-    scheme="dark"
-    class="[--size:2rem]"
-  ></l-color-scheme-icon>
-</div>
+<ul class="flex flex-col gap-2 text-sm text-[var(--l-color-text-primary)]">
+  <li class="flex items-center gap-2">
+    <l-color-scheme-icon
+      scheme="light"
+      label="For light mode"
+    ></l-color-scheme-icon>
+    luxen-logo-black.svg
+  </li>
+  <li class="flex items-center gap-2">
+    <l-color-scheme-icon
+      scheme="dark"
+      label="For dark mode"
+    ></l-color-scheme-icon>
+    luxen-logo-white.svg
+  </li>
+</ul>

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/color-scheme-icon/index.js';
 import { emulateReducedMotion } from './support/media.js';
@@ -7,43 +7,14 @@ import type { ColorSchemeIcon } from '../../src/html/elements/color-scheme-icon/
 // l-color-scheme-icon has no interaction of its own — it is a glyph. So these tests
 // assert what a user and their screen reader actually get from it: which shape
 // is drawn, whether it stays out of the accessibility tree, and that two of them
-// on one page do not corrupt each other's mask.
-
-class FakeMediaQueryList extends EventTarget {
-  matches: boolean;
-  media = '(prefers-color-scheme: dark)';
-
-  constructor(matches: boolean) {
-    super();
-    this.matches = matches;
-  }
-}
-
-let fakeMedia: FakeMediaQueryList;
-const realMatchMedia = globalThis.matchMedia.bind(globalThis);
-
-function givenOsPrefers(scheme: 'light' | 'dark') {
-  fakeMedia.matches = scheme === 'dark';
-}
-
-function osSwitchesTo(scheme: 'light' | 'dark') {
-  fakeMedia.matches = scheme === 'dark';
-  fakeMedia.dispatchEvent(new Event('change'));
-}
+// on one page do not corrupt each other's mask. Its CSS is its own (shadow
+// root), so computed styles are the real ones here.
 
 let host: HTMLElement;
 
-beforeEach(() => {
-  fakeMedia = new FakeMediaQueryList(false);
-  globalThis.matchMedia = (query: string) =>
-    query.includes('prefers-color-scheme: dark')
-      ? (fakeMedia as unknown as MediaQueryList)
-      : realMatchMedia(query);
-});
-
 afterEach(() => {
   host?.remove();
-  globalThis.matchMedia = realMatchMedia;
+  document.documentElement.style.removeProperty('color-scheme');
 });
 
 async function mount(html: string): Promise<HTMLElement> {
@@ -55,76 +26,139 @@ async function mount(html: string): Promise<HTMLElement> {
   return host;
 }
 
+/** Lit has rendered, and the change from one glyph to the other is over. */
 async function settle() {
-  const icons =
-    host?.querySelectorAll<ColorSchemeIcon & { updateComplete: Promise<unknown> }>(
-      'l-color-scheme-icon',
-    ) ?? [];
-  await Promise.all(Array.from(icons, (icon) => icon.updateComplete));
+  const icons = Array.from(host?.querySelectorAll<ColorSchemeIcon>('l-color-scheme-icon') ?? []);
+  await Promise.all(icons.map((icon) => icon.updateComplete));
+  // Reading a style starts the transitions a change has queued.
+  for (const icon of icons) drawn(icon);
+  for (const icon of icons) {
+    for (const animation of icon.shadowRoot!.getAnimations()) animation.finish();
+  }
   await new Promise((r) => setTimeout(r, 0));
 }
 
+function pageDeclares(colorScheme: string) {
+  document.documentElement.style.colorScheme = colorScheme;
+}
+
 const icon = () => host.querySelector<ColorSchemeIcon>('l-color-scheme-icon')!;
-/** What the CSS keys off — the resolved scheme, explicit or inherited from the OS. */
-const drawn = () => icon().dataset.scheme;
+
+/** The glyph on screen, from its shapes: a small disc and its rays, or a full disc and none. */
+function drawn(el = icon()): string {
+  const scale = (selector: string) =>
+    Number(getComputedStyle(el.shadowRoot!.querySelector(selector)!).scale);
+  const shapes = `${scale('.disc')} ${scale('.ray')}`;
+  return { '0.56 1': 'sun', '1 0': 'moon' }[shapes] ?? shapes;
+}
 
 describe('A glyph showing the current scheme', () => {
-  it('draws the sun when told the scheme is light', async () => {
+  it('draws the sun when told the scheme is light, even on a dark page', async () => {
+    pageDeclares('dark');
     await mount(`<l-color-scheme-icon scheme="light"></l-color-scheme-icon>`);
-    expect(drawn()).toBe('light');
+    expect(drawn()).toBe('sun');
   });
 
-  it('draws the moon when told the scheme is dark', async () => {
+  it('draws the moon when told the scheme is dark, even on a light page', async () => {
+    pageDeclares('light');
     await mount(`<l-color-scheme-icon scheme="dark"></l-color-scheme-icon>`);
-    expect(drawn()).toBe('dark');
+    expect(drawn()).toBe('moon');
   });
 
-  it('follows the operating system when it is told nothing', async () => {
-    givenOsPrefers('dark');
+  it('follows the page when it is told nothing', async () => {
+    pageDeclares('dark');
     await mount(`<l-color-scheme-icon></l-color-scheme-icon>`);
-    expect(drawn()).toBe('dark');
+    expect(drawn()).toBe('moon');
   });
 
-  it('keeps following the OS as the preference changes', async () => {
-    givenOsPrefers('light');
+  it('changes with the page, with nothing to wire', async () => {
+    pageDeclares('light');
     await mount(`<l-color-scheme-icon></l-color-scheme-icon>`);
-    expect(drawn()).toBe('light');
+    expect(drawn()).toBe('sun');
 
-    osSwitchesTo('dark');
+    pageDeclares('dark');
     await settle();
+    expect(drawn()).toBe('moon');
 
-    expect(drawn()).toBe('dark');
+    pageDeclares('light');
+    await settle();
+    expect(drawn()).toBe('sun');
   });
 
-  it('ignores the page scheme once an app has told it what to show', async () => {
-    await mount(`<l-color-scheme-icon scheme="dark"></l-color-scheme-icon>`);
-
-    // The store is the default source, not a mandatory one: an app that owns
-    // its own light/dark state drives the glyph through `scheme` and the store
-    // never gets a say.
-    localStorage.setItem('luxen-color-scheme', 'light');
-    globalThis.dispatchEvent(
-      new StorageEvent('storage', { key: 'luxen-color-scheme', newValue: 'light' }),
+  it('follows the section it sits in when that one sets its own scheme', async () => {
+    pageDeclares('light');
+    await mount(
+      `<div style="color-scheme: dark"><l-color-scheme-icon></l-color-scheme-icon></div>`,
     );
-    await settle();
-
-    expect(drawn()).toBe('dark');
-
-    localStorage.removeItem('luxen-color-scheme');
-    globalThis.dispatchEvent(
-      new StorageEvent('storage', { key: 'luxen-color-scheme', newValue: null }),
-    );
+    expect(drawn()).toBe('moon');
   });
 
-  it('ignores the OS once an app has told it what to show', async () => {
-    givenOsPrefers('light');
-    await mount(`<l-color-scheme-icon scheme="dark"></l-color-scheme-icon>`);
+  for (const value of ['', 'auto', 'system']) {
+    it(`follows the page when the scheme is "${value}", which names neither glyph`, async () => {
+      pageDeclares('dark');
+      await mount(`<l-color-scheme-icon scheme="${value}"></l-color-scheme-icon>`);
+      expect(drawn()).toBe('moon');
+    });
+  }
 
-    osSwitchesTo('light');
+  it('changes glyph when an app sets the `scheme` property, and lets go when it clears it', async () => {
+    pageDeclares('light');
+    await mount(`<l-color-scheme-icon></l-color-scheme-icon>`);
+
+    icon().scheme = 'dark';
     await settle();
+    expect(drawn()).toBe('moon');
 
-    // The app owns the decision; the glyph must not contradict it.
-    expect(drawn()).toBe('dark');
+    icon().scheme = undefined;
+    await settle();
+    expect(drawn()).toBe('sun');
+  });
+
+  it('shows the right glyph at once, with no change played on load', async () => {
+    pageDeclares('dark');
+    host = document.createElement('div');
+    host.innerHTML = `<l-color-scheme-icon></l-color-scheme-icon>`;
+    document.body.append(host);
+    await icon().updateComplete;
+
+    expect(drawn()).toBe('moon');
+    expect(icon().shadowRoot!.getAnimations()).toHaveLength(0);
+  });
+
+  it('writes nothing on its tag that a `[data-scheme]` rule of the page could match', async () => {
+    await mount(`<l-color-scheme-icon scheme="dark"></l-color-scheme-icon>`);
+    expect(icon().matches('[data-scheme]')).toBe(false);
+  });
+
+  it('centers the moon in its box', async () => {
+    // Read from the pixels: a shape inside a `<mask>` reports no box of its own.
+    await mount(
+      `<div style="width: 240px; background: white">
+        <l-color-scheme-icon scheme="dark" style="--size: 240px; --color: black"></l-color-scheme-icon>
+      </div>`,
+    );
+    const shot = await page.elementLocator(icon()).screenshot({ base64: true, save: false });
+    const image = new Image();
+    image.src = `data:image/png;base64,${typeof shot === 'string' ? shot : shot.base64}`;
+    await image.decode();
+    const { width, height } = image;
+    const canvas = new OffscreenCanvas(width, height).getContext('2d')!;
+    canvas.drawImage(image, 0, 0);
+    const { data } = canvas.getImageData(0, 0, width, height);
+
+    let [left, right, top, bottom] = [width, 0, height, 0];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4] > 127) continue;
+        [left, right] = [Math.min(left, x), Math.max(right, x)];
+        [top, bottom] = [Math.min(top, y), Math.max(bottom, y)];
+      }
+    }
+
+    // Within 3% of the size; the crescent used to sit 16% to the left.
+    expect(right).toBeGreaterThan(left);
+    expect(Math.abs((left + right) / 2 / width - 0.5)).toBeLessThan(0.03);
+    expect(Math.abs((top + bottom) / 2 / height - 0.5)).toBeLessThan(0.03);
   });
 
   it('draws all eight rays, in the SVG namespace where they can render', async () => {
@@ -182,7 +216,18 @@ describe('Accessibility', () => {
 
       expect(icon().getAttribute('aria-hidden')).toBe('true');
       expect(icon().hasAttribute('role')).toBe(false);
+      expect(icon().hasAttribute('aria-label')).toBe(false);
     });
+
+    for (const role of ['role="img"', '']) {
+      it(`keeps the name the page wrote itself, ${role ? 'with' : 'without'} a role (WCAG 1.1.1 / RGAA 1.1)`, async () => {
+        await mount(`<l-color-scheme-icon ${role} aria-label="Dark theme"></l-color-scheme-icon>`);
+        icon().scheme = 'dark';
+        await settle();
+
+        expect(await page.getByRole('img', { name: 'Dark theme' }).elements()).toHaveLength(1);
+      });
+    }
   });
 
   // A picture takes no keyboard input: there is no APG pattern to follow, so no
