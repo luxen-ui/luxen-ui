@@ -96,8 +96,11 @@ table:focus {
   scroll-padding-inline: var(--_pinned-start, 0px) var(--_pinned-end, 0px);
 }
 
-/* The rows of a grouped header stick one under the other. */
+/* The rows of a grouped header stick one under the other. Each cell sticks,
+   not the `<thead>`, so a pinned one can sit above the others. */
 .l-table > thead > tr > th {
+  position: sticky;
+  z-index: 1;
   inset-block-start: var(--_header-top, 0px);
 }
 

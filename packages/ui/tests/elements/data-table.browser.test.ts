@@ -701,8 +701,8 @@ describe('The table takes a custom look from outside', () => {
     el.style.setProperty('--border-color', 'rgb(0, 150, 0)');
     el.style.setProperty('--header-background-color', 'rgb(0, 0, 200)');
 
-    const cell = await page.getByRole('cell', { name: 'Office chair' }).element();
-    expect(getComputedStyle(cell).borderBottomColor).toBe('rgb(200, 0, 0)');
+    const cell = await page.getByRole('cell', { name: 'Desk lamp' }).element();
+    expect(getComputedStyle(cell).borderTopColor).toBe('rgb(200, 0, 0)');
     expect(getComputedStyle(shadow().querySelector('.scroller')!).borderTopColor).toBe(
       'rgb(0, 150, 0)',
     );

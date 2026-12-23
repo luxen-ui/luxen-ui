@@ -53,6 +53,11 @@ const TABLE = (attrs = '', rows = ROWS) => `
 const cell = <T extends HTMLElement = HTMLElement>(selector: string) =>
   host.querySelector<T>(selector)!;
 const style = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo);
+/** The rules above and below a cell. */
+const rules = (selector: string) => [
+  style(cell(selector)).borderTopWidth,
+  style(cell(selector)).borderBottomWidth,
+];
 const height = (el: Element) => Math.round(el.getBoundingClientRect().height);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
 
@@ -103,12 +108,29 @@ describe('A plain table reads as a data table', () => {
     expect(style(cell('tbody th')).fontWeight).toBe(style(cell('tbody .item')).fontWeight);
   });
 
-  it('draws a rule between rows, not after the last one', () => {
+  it('draws one rule between two rows, none under the header or the last row', () => {
     mount(TABLE());
 
-    expect(style(cell('#row-9f1c .item')).borderBottomWidth).toBe('1px');
+    expect(rules('#row-9f1c .item')).toEqual(['0px', '0px']);
+    expect(rules('#row-1a2b .item')).toEqual(['1px', '0px']);
     expect(style(cell('#row-9f1c .item')).borderRightWidth).toBe('0px');
-    expect(style(cell('#row-1a2b .item')).borderBottomWidth).toBe('0px');
+  });
+
+  it('draws no rule along the frame when the first or last rows are hidden', () => {
+    const hidden = '<tr hidden><th scope="row">SKU-0</th><td>Hidden</td><td></td></tr>';
+    mount(TABLE('', hidden + ROWS + hidden));
+
+    expect(rules('#row-9f1c .item')).toEqual(['0px', '0px']);
+    expect(rules('#row-1a2b .item')).toEqual(['1px', '0px']);
+  });
+
+  it('draws no rule under a cell that spans down to the last row', () => {
+    mount(`<table class="l-table"><tbody>
+      <tr><th scope="rowgroup" rowspan="2" class="span">North</th><td>Paris</td></tr>
+      <tr><td>Lille</td></tr>
+    </tbody></table>`);
+
+    expect(rules('.span')).toEqual(['0px', '0px']);
   });
 
   it('leaves a table nested in a cell to its own styles', () => {
@@ -209,6 +231,91 @@ describe('The header stays in view', () => {
     );
     expect(style(header).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   });
+
+  // A pivot table: the corner is a `<td>`, and the header takes two rows.
+  const PIVOT = `
+    <div class="scroller" style="overflow: auto; block-size: 130px">
+      <table class="l-table" aria-label="Units by half-year">
+        <thead>
+          <tr><td class="corner" rowspan="2"></td><th scope="colgroup" colspan="2" class="year">2026</th></tr>
+          <tr><th scope="col" class="half">H1</th><th scope="col">H2</th></tr>
+        </thead>
+        <tbody>
+          ${Array.from({ length: 8 }, (_, i) => `<tr><th scope="row"><button type="button" class="raised" style="position: relative; z-index: 5">Site ${i}</button></th><td>1</td><td>2</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  async function scrollPivot() {
+    mount(PIVOT);
+    cell('.scroller').scrollTop = 60;
+    await frame();
+    return cell('.scroller').getBoundingClientRect();
+  }
+
+  it('keeps the rows of a header on several rows one under the other', async () => {
+    const box = await scrollPivot();
+    const year = cell('.year').getBoundingClientRect();
+
+    expect(Math.round(year.top)).toBe(Math.round(box.top));
+    expect(Math.round(cell('.half').getBoundingClientRect().top)).toBe(Math.round(year.bottom));
+  });
+
+  it('keeps an empty `<td>` corner in view, filled like the headers', async () => {
+    const box = await scrollPivot();
+    const corner = cell('.corner');
+
+    expect(Math.round(corner.getBoundingClientRect().top)).toBe(Math.round(box.top));
+    expect(style(corner).backgroundColor).toBe(style(cell('.year')).backgroundColor);
+  });
+
+  it('covers a control raised by a z-index in a row', async () => {
+    await scrollPivot();
+    const corner = cell('.corner').getBoundingClientRect();
+    const under = [...host.querySelectorAll('.raised')]
+      .map((el) => el.getBoundingClientRect())
+      .find((rect) => rect.top > corner.top && rect.bottom < corner.bottom)!;
+
+    const hit = document.elementFromPoint(under.x + under.width / 2, under.y + under.height / 2);
+    expect(hit).toBe(cell('.corner'));
+  });
+});
+
+describe('A scroll container holds a table larger than its place', () => {
+  const SCROLLER = (attrs = '', table = TABLE('', ROWS.repeat(4))) =>
+    `<div class="l-table-scroller" tabindex="0" role="region" aria-label="Products" ${attrs}>${table}</div>`;
+  const scroller = () => cell('.l-table-scroller');
+
+  it('carries the frame in place of the table', () => {
+    mount(SCROLLER());
+
+    expect(style(scroller()).borderTopColor).toBe(token('--l-color-border'));
+    expect(style(scroller()).borderTopLeftRadius).toBe(
+      token('--l-radius-lg', 'borderTopLeftRadius'),
+    );
+    expect(style(cell('table')).borderTopWidth).toBe('0px');
+    expect(style(cell('table')).borderTopLeftRadius).toBe('0px');
+    expect(style(cell('thead th')).borderTopLeftRadius).toBe('0px');
+    expect(style(cell('tbody tr:last-child th')).borderBottomLeftRadius).toBe('0px');
+  });
+
+  it('reads the frame properties set on it, not the ones of an ancestor', () => {
+    mount(
+      `<div style="--border-color: rgb(200, 0, 0); --border-radius: 0px">${SCROLLER('style="--border-color: rgb(0, 0, 200)"')}</div>`,
+    );
+
+    expect(style(scroller()).borderTopColor).toBe('rgb(0, 0, 200)');
+    expect(style(scroller()).borderTopLeftRadius).toBe(
+      token('--l-radius-lg', 'borderTopLeftRadius'),
+    );
+  });
+
+  it('scrolls a wide table inside its frame, not with the page (WCAG 1.4.10 / RGAA 10.11)', () => {
+    mount(`<div style="inline-size: 200px">${SCROLLER()}</div>`);
+
+    expect(host.firstElementChild!.scrollWidth).toBe(200);
+    expect(scroller().scrollWidth).toBeGreaterThan(scroller().clientWidth);
+  });
 });
 
 describe('Row groups and totals are set apart', () => {
@@ -223,15 +330,24 @@ describe('Row groups and totals are set apart', () => {
   it('separates one row group from the next', () => {
     mount(GROUPED);
 
-    expect(style(cell('.north th')).borderBottomWidth).toBe('1px');
+    expect(rules('.north th')).toEqual(['0px', '0px']);
+    expect(rules('.south th')).toEqual(['1px', '0px']);
   });
 
-  it('draws one rule above the totals, not two', () => {
+  it('draws one stronger rule above the totals', () => {
     mount(GROUPED);
 
-    expect(style(cell('.south th')).borderBottomWidth).toBe('0px');
-    expect(style(cell('tfoot th')).borderTopWidth).toBe('1px');
-    expect(style(cell('tfoot th')).borderBottomWidth).toBe('0px');
+    expect(rules('tfoot th')).toEqual(['1px', '0px']);
+    expect(style(cell('tfoot th')).borderTopColor).toBe(token('--l-color-border'));
+    expect(style(cell('tfoot th')).borderTopColor).not.toBe(
+      style(cell('.south th')).borderTopColor,
+    );
+  });
+
+  it('keeps a row in one piece on a printed page', () => {
+    mount(GROUPED);
+
+    expect(style(cell('.north tr')).breakInside).toBe('avoid');
   });
 });
 
@@ -251,6 +367,32 @@ describe('The table sits in a rounded frame', () => {
 
     expect(first.backgroundColor).toBe(token('--l-color-bg-fill-neutral-soft'));
     expect(first.borderTopLeftRadius).not.toBe('0px');
+  });
+
+  it('rounds the tint of the last row shown like the frame', () => {
+    mount(TABLE('', `${ROWS}<tr hidden><td>Hidden</td></tr>`));
+    const corner = style(cell('thead th:first-child')).borderTopLeftRadius;
+
+    expect(style(cell('#row-1a2b th')).borderBottomLeftRadius).toBe(corner);
+    expect(style(cell('#row-1a2b td:last-child')).borderBottomRightRadius).toBe(corner);
+    expect(style(cell('#row-1a2b .item')).borderBottomLeftRadius).toBe('0px');
+    expect(style(cell('#row-9f1c th')).borderBottomLeftRadius).toBe('0px');
+  });
+
+  it('rounds the tint of the first row in a table with no header', () => {
+    mount(`<table class="l-table"><tbody>${ROWS}</tbody></table>`);
+
+    expect(style(cell('#row-9f1c th')).borderTopLeftRadius).not.toBe('0px');
+    expect(style(cell('#row-1a2b th')).borderTopLeftRadius).toBe('0px');
+  });
+
+  it('rounds no cell in the middle of the last row, beside a cell spanning into it', () => {
+    mount(`<table class="l-table"><tbody>
+      <tr><th scope="rowgroup" rowspan="2">North</th><td>Paris</td></tr>
+      <tr><td class="middle">Lille</td></tr>
+    </tbody></table>`);
+
+    expect(style(cell('.middle')).borderBottomLeftRadius).toBe('0px');
   });
 
   it('reads the CSS custom properties set on the table', () => {
@@ -425,17 +567,41 @@ describe('Sortable headers show their state', () => {
     expect(style(button, '::after').maskImage).toBe('none');
   });
 
-  it('dims the button of a column that cannot be sorted', () => {
+  it.each(['disabled', 'aria-disabled="true"'])(
+    'dims the button of a column that cannot be sorted, with no hover tint — %s',
+    async (attr: string) => {
+      mount(
+        TABLE().replace(
+          '<button type="button">Name</button>',
+          `<button type="button" style="transition: none" ${attr}>Name</button>`,
+        ),
+      );
+      const button = page.getByRole('button', { name: 'Name', exact: true }).element();
+
+      // `force`: the driver waits for a disabled button to be enabled.
+      await userEvent.hover(button, { force: true });
+
+      expect(style(button).cursor).toBe('not-allowed');
+      expect(style(button).opacity).toBe('0.4');
+      expect(style(button).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    },
+  );
+
+  it('keeps the focus ring of an `aria-disabled` sort button at full strength', async () => {
     mount(
       TABLE().replace(
-        '<button type="button">Name</button>',
-        '<button type="button" disabled>Name</button>',
+        '<button type="button">SKU</button>',
+        '<button type="button" aria-disabled="true">SKU</button>',
       ),
     );
+    const enabled = style(page.getByRole('button', { name: 'Name', exact: true }).element()).color;
 
-    const button = page.getByRole('button', { name: 'Name', exact: true }).element();
-    expect(style(button).cursor).toBe('not-allowed');
-    expect(style(button).opacity).toBe('0.4');
+    await tabInto(host);
+
+    const button = page.getByRole('button', { name: 'SKU', exact: true }).element();
+    expect(document.activeElement).toBe(button);
+    expect(style(button).opacity).toBe('1');
+    expect(style(button).color).not.toBe(enabled);
   });
 
   it('draws the Luxen focus ring on a header button reached by keyboard (WCAG 2.4.7 / RGAA 10.7)', async () => {
@@ -477,7 +643,57 @@ describe('Accessibility', () => {
   const unsorted = () => page.getByRole('button', { name: 'Name', exact: true }).element();
   const sorted = () => page.getByRole('button', { name: 'SKU', exact: true }).element();
 
+  describe('Focus and keyboard', () => {
+    const SCROLLER = `
+      <div class="l-table-scroller" tabindex="0" role="region" aria-label="Products" style="max-block-size: 140px">
+        ${TABLE(
+          '',
+          Array.from(
+            { length: 10 },
+            (_, i) =>
+              `<tr><th scope="row"><button type="button" class="l-button">Open ${i}</button></th><td>Lamp</td><td>1</td></tr>`,
+          ).join(''),
+        )}
+      </div>`;
+
+    it('draws the focus ring on a scroll container reached by keyboard (WCAG 2.4.7 / RGAA 10.7)', async () => {
+      mount(SCROLLER);
+
+      await tabInto(host);
+
+      expect(document.activeElement).toBe(cell('.l-table-scroller'));
+      expect(style(cell('.l-table-scroller')).outlineStyle).toBe('solid');
+    });
+
+    it('scrolls a focused control clear of the sticky header (WCAG 2.4.11)', async () => {
+      mount(SCROLLER);
+      const scroller = cell('.l-table-scroller');
+      const button = host.querySelectorAll<HTMLElement>('tbody button')[2];
+      // Just under the top edge: in view for the browser, hidden by the header.
+      scroller.scrollTop +=
+        button.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 2;
+      await frame();
+
+      button.focus();
+      await frame();
+
+      expect(document.activeElement!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        cell('thead').getBoundingClientRect().bottom,
+      );
+    });
+  });
+
   describe('Display', () => {
+    it.each(['sm', 'md', 'lg'])(
+      'gives a sort button a 24px target — %s (WCAG 2.5.8)',
+      (size: string) => {
+        mount(TABLE(`data-size="${size}"`));
+        const box = sorted().getBoundingClientRect();
+
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+      },
+    );
+
     it.each(['light', 'dark'])(
       'keeps header and cell text at 4.5:1 on the table — %s (WCAG 1.4.3 / RGAA 3.2)',
       (scheme: string) => {

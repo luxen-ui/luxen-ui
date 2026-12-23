@@ -21,6 +21,9 @@
  *   sort        `aria-sort` on a `<th>` holding a `<button>` (APG sortable
  *               table example), or a link when the server sorts
  *
+ * What sticks when the rows scroll is left to each consumer: `.l-table` sticks
+ * its whole `<thead>`, `<l-data-table>` each header cell, for pinned columns.
+ *
  * Rows are sized on the control scale (`--l-size-control-*`) plus a fixed
  * block padding, so a control of the table's size fits a row exactly.
  *
@@ -88,7 +91,6 @@
        Border-box, so the row height includes the padding. */
     box-sizing: border-box;
     block-size: var(--_row-height);
-    border-block-end: 1px solid var(--_divider-color);
     padding-block: var(--_padding-block);
     padding-inline: var(--_padding-inline);
     text-align: start;
@@ -109,33 +111,38 @@
     text-align: end;
   }
 
-  /* Only the table's last row group drops its closing rule; the others keep
-     it, which separates one group from the next. */
-  & > tbody:last-of-type > tr:last-child > :where(th, td),
-  & > tfoot > tr:last-child > :where(th, td) {
-    border-block-end: 0;
+  /* The rule is drawn above each row but the first one shown: under the rows,
+     it would double the frame when the last row is hidden, or below a cell that
+     spans down to it. */
+  & > :where(tbody, tfoot) > tr > :where(th, td) {
+    border-block-start: 1px solid var(--_divider-color);
+  }
+
+  & > tbody:first-of-type > tr:nth-child(1 of :not([hidden])) > :where(th, td) {
+    border-block-start: 0;
   }
 
   /* ── Header ──────────────────────────────────────────────────────────── */
 
-  /* Sticks to the top of its scroll container, opaque over the rows. */
-  & > thead > tr > :where(th) {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 1;
-    border-block-end-color: var(--_border-color);
+  /* Opaque over the rows scrolling under it. A `<td>` too: the empty corner of
+     a table with headers on both sides is often one. */
+  & > thead > tr > :where(th, td) {
+    border-block-end: 1px solid var(--_border-color);
     background-color: var(--_header-background-color);
     color: var(--_header-color);
+  }
+
+  & > thead > tr > :where(th) {
     font-weight: var(--l-font-weight-medium);
     white-space: nowrap;
   }
 
   /* The header fill follows the frame's rounded corners. */
-  & > thead > tr:first-child > :where(th):first-child {
+  & > thead > tr:first-child > :where(th, td):first-child {
     border-start-start-radius: max(0px, calc(var(--_border-radius) - 1px));
   }
 
-  & > thead > tr:first-child > :where(th):last-child {
+  & > thead > tr:first-child > :where(th, td):last-child {
     border-start-end-radius: max(0px, calc(var(--_border-radius) - 1px));
   }
 
@@ -200,13 +207,13 @@
       scale 80ms ease;
 
     @media (hover: hover) {
-      &:hover:not(:disabled) {
+      &:hover:not(:disabled, [aria-disabled='true']) {
         background-color: var(--l-color-bg-state-hover);
         color: var(--l-color-text-primary);
       }
     }
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled='true']) {
       background-color: var(--l-color-bg-state-selected);
       scale: 0.96;
     }
@@ -214,15 +221,34 @@
     @media (prefers-reduced-motion: reduce) {
       transition: none;
 
-      &:active:not(:disabled) {
+      &:active:not(:disabled, [aria-disabled='true']) {
         scale: none;
       }
     }
 
     /* A column the current query cannot sort by. */
-    &:disabled {
+    &:is(:disabled, [aria-disabled='true']) {
       cursor: not-allowed;
       opacity: 0.4;
+    }
+
+    /* An `aria-disabled` button keeps the focus, and `opacity` would fade its
+       ring too: dim the title and its glyph instead. */
+    &[aria-disabled='true']:focus-visible {
+      opacity: 1;
+      color: color-mix(in srgb, var(--_header-color) 40%, transparent);
+
+      &::after {
+        color: inherit;
+      }
+
+      @media (forced-colors: active) {
+        color: GrayText;
+
+        &::after {
+          background-color: GrayText;
+        }
+      }
     }
   }
 
@@ -279,8 +305,8 @@
 
   /* ── Totals ──────────────────────────────────────────────────────────── */
 
-  & > tfoot > tr:first-child > :where(th, td) {
-    border-block-start: 1px solid var(--l-color-border);
+  & > tfoot > tr:nth-child(1 of :not([hidden])) > :where(th, td) {
+    border-block-start-color: var(--l-color-border);
     font-weight: var(--l-font-weight-medium);
   }
 }
