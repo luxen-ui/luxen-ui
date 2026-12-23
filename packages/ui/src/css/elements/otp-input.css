@@ -255,7 +255,7 @@
       --cell-focus-color: var(--l-form-control-border-color-invalid);
       --cell-background-color: color-mix(
         in oklab,
-        var(--l-form-control-border-color-invalid) 6%,
+        var(--l-form-control-border-color-invalid) 4%,
         var(--l-form-control-background-color)
       );
     }

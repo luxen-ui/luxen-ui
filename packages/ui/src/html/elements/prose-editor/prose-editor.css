@@ -97,7 +97,7 @@
 :host(:is([aria-invalid='true'], :state(user-invalid))) .wrapper {
   background-color: color-mix(
     in oklab,
-    var(--l-form-control-border-color-invalid) 6%,
+    var(--l-form-control-border-color-invalid) 4%,
     var(--background)
   );
 }
