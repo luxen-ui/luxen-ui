@@ -51,6 +51,13 @@ export default defineA11yFixture({
         ${HEAD}
         <tbody>${ROW('9f1c', 'SKU-1042', 'Desk lamp', '4,210')}</tbody>
       </table>`,
+    scroller: `
+      <div class="l-table-scroller" tabindex="0" role="region" aria-label="Products">
+        <table class="l-table" aria-label="Products">
+          ${HEAD}
+          <tbody>${ROW('9f1c', 'SKU-1042', 'Desk lamp', '4,210')}</tbody>
+        </table>
+      </div>`,
     footer: `
       <table class="l-table">
         <caption>Stock by warehouse</caption>

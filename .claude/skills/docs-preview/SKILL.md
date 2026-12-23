@@ -66,6 +66,9 @@ not help. Stop the server and start it again before judging the page. A new
   For a before/after, inject an unlayered `<style>` restoring the old rules
   under a `.old` class, then lay out old/new × light/dark panes: unlayered
   rules beat `@layer components`.
+- **Dark captures from a Playwright script**: the docs ignore an emulated
+  `colorScheme`. Set `localStorage['vitepress-theme-appearance'] = 'dark'` in an
+  init script, or the "dark" capture comes out light.
 - **Without a browser tool**, measure with headless Chrome: a probe page in the
   scratchpad that inlines `dist/css/tokens.css` and the element sheets,
   hand-written hydrated markup, a stub `customElements.define('l-x', class

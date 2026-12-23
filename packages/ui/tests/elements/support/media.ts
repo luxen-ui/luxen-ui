@@ -8,6 +8,8 @@ declare module 'vitest/browser' {
     emulateMoreContrast: (more: boolean) => Promise<void>;
     /** Defined in `vitest.browser.config.ts`. */
     emulateForcedColors: (active: boolean) => Promise<void>;
+    /** Defined in `vitest.browser.config.ts`. */
+    emulatePrint: (print: boolean) => Promise<void>;
   }
 }
 
@@ -40,4 +42,9 @@ export async function emulateMoreContrast(more: boolean): Promise<void> {
  */
 export async function emulateForcedColors(active: boolean): Promise<void> {
   await commands.emulateForcedColors(active);
+}
+
+/** Applies the print styles (`@media print`), or goes back to the screen ones. */
+export async function emulatePrint(print: boolean): Promise<void> {
+  await commands.emulatePrint(print);
 }

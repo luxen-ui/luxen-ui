@@ -13,8 +13,10 @@
      name set on an ancestor (another element's knob) stays out: set them on
      the table itself. Reset under the cells, the table's values stay out of
      their content, which may read the same names (a badge). Zero specificity:
-     any declaration on the content itself wins. */
+     any declaration on the content itself wins. The scroll container takes
+     two of them for its frame, and resets them all the same way. */
   .l-table,
+  .l-table-scroller,
   :where(.l-table > :is(thead, tbody, tfoot) > tr > :is(th, td) > *) {
     --row-height: initial;
     --background-color: initial;
@@ -25,5 +27,125 @@
     --header-color: initial;
     --row-hover-color: initial;
     --row-stripe-color: initial;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🆂🆃🅸🅲🅺🆈 🅷🅴🅰🅳🅴🆁
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* The whole `<thead>` sticks to the top of its scroll container, so several
+     header rows stay stacked. */
+  .l-table > thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+  }
+
+  /* A `z-index` in a cell stays in its row group, under the header. */
+  .l-table > :is(tbody, tfoot) {
+    isolation: isolate;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🅵🆁🅰🅼🅴 🅰🅽🅳 🅿🆁🅸🅽🆃
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* The stripe and the hover tint follow the rounded corners of the frame. A
+     cell that spans rows can reach the bottom from a row above, and the last
+     row's first cell is then not in the corner: such a body keeps square cells. */
+  .l-table
+    > tbody:not(
+      :has(~ tfoot),
+      :has(
+        ~ tbody:not([hidden], [style*='display: none']) > tr:not([hidden], [style*='display: none'])
+      ),
+      :has(> tr > [rowspan])
+    )
+    > tr:nth-last-child(1 of :not([hidden], [style*='display: none']))
+    > :is(th, td) {
+    &:first-child {
+      border-end-start-radius: max(0px, calc(var(--_border-radius) - 1px));
+    }
+
+    &:last-child {
+      border-end-end-radius: max(0px, calc(var(--_border-radius) - 1px));
+    }
+  }
+
+  .l-table:not(:has(> thead))
+    > tbody:not(
+      tbody:not([hidden], [style*='display: none']):has(
+          > tr:not([hidden], [style*='display: none'])
+        )
+        ~ tbody
+    )
+    > tr:nth-child(1 of :not([hidden], [style*='display: none']))
+    > :is(th, td) {
+    &:first-child {
+      border-start-start-radius: max(0px, calc(var(--_border-radius) - 1px));
+    }
+
+    &:last-child {
+      border-start-end-radius: max(0px, calc(var(--_border-radius) - 1px));
+    }
+  }
+
+  /* A row is not cut between two printed pages. */
+  .l-table > :is(thead, tbody, tfoot) > tr {
+    break-inside: avoid;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🆂🅲🆁🅾🅻🅻 🅲🅾🅽🆃🅰🅸🅽🅴🆁
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* The frame goes around the scroll container rather than the table: rows and
+     columns that scroll stay inside its rounded corners. */
+  .l-table-scroller {
+    /* Holds the visually hidden texts of the cells, which would escape it. */
+    position: relative;
+    overflow: auto;
+    border: 1px solid var(--border-color, var(--l-color-border));
+    border-radius: var(--border-radius, var(--l-radius-lg));
+    --_size: var(--l-size-control-md);
+    /* A control focused in a row stops below the sticky header, one row high. */
+    scroll-padding-block-start: calc(var(--_size) + 2 * var(--l-spacing-1));
+
+    &:has(> .l-table[data-size='sm']) {
+      --_size: var(--l-size-control-sm);
+    }
+
+    &:has(> .l-table[data-size='lg']) {
+      --_size: var(--l-size-control-lg);
+    }
+
+    &:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: var(--l-focus-ring-offset);
+    }
+
+    /* Nothing scrolls on paper: the container goes away, with any height the
+       page set on it, and the table takes its frame back. */
+    @media print {
+      display: contents;
+    }
+  }
+
+  @media not print {
+    .l-table-scroller > .l-table {
+      --_border-radius: 0px;
+      border: 0;
+    }
+
+    .l-table-scroller > .l-table > caption {
+      padding-block-start: var(--l-spacing-2);
+      padding-inline: var(--_padding-inline);
+    }
   }
 }
