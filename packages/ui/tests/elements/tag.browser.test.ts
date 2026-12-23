@@ -67,6 +67,20 @@ describe('l-tag renders a chip', () => {
     expect(styles.textOverflow).toBe('ellipsis');
   });
 
+  it.each(['', 'selectable', 'control="checkbox"'])(
+    'cuts a label too long for its container with an ellipsis (%s)',
+    async (attrs: string) => {
+      const el = await mount(
+        `<div style="width: 120px"><l-tag ${attrs} removable>Quarterly procurement review</l-tag></div>`,
+      );
+      const content = el.shadowRoot!.querySelector('[part="content"]')!;
+      expect(el.getBoundingClientRect().width).toBeLessThanOrEqual(120);
+      expect(content.scrollWidth).toBeGreaterThan(content.clientWidth);
+      // `text-overflow` draws nothing on a flex container: the label was sheared.
+      expect(getComputedStyle(content).display).toBe('block');
+    },
+  );
+
   it('has no remove button unless removable', async () => {
     await mount(`<l-tag>Design</l-tag>`);
     expect(removeButton().elements()).toHaveLength(0);
@@ -167,8 +181,10 @@ describe('l-tag renders a chip', () => {
     const el = await mount(
       `<l-tag selectable style="--border-color: rgb(0, 128, 0); --selected-text-color: rgb(0, 0, 255)">A3</l-tag>`,
     );
-    const base = el.shadowRoot!.querySelector('[part="tag"]')!;
+    const base = el.shadowRoot!.querySelector<HTMLElement>('[part="tag"]')!;
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(0, 128, 0)');
+    // The end state, not the first step of its transition.
+    base.style.transition = 'none';
     el.selected = true;
     await settle(el);
     expect(getComputedStyle(base).borderTopColor).not.toBe('rgb(0, 128, 0)');
@@ -203,20 +219,31 @@ describe('l-tag renders a chip', () => {
 // ---------------------------------------------------------------------------
 
 describe('A user can remove the tag', () => {
-  it('fires `remove` and leaves the DOM when the × button is clicked', async () => {
+  it('fires `remove` and hides when the × button is clicked', async () => {
+    // Hidden, not taken out of the DOM: the node belongs to whoever wrote it.
+    // React and Vue throw when they remove a node that is already gone.
     const el = await mount(`<l-tag removable>Design</l-tag>`);
     const removed = waitForEvent(el, 'remove');
     await userEvent.click(removeButton());
     await removed;
-    expect(el.isConnected).toBe(false);
+    expect(el.hidden).toBe(true);
+    expect(el.getClientRects()).toHaveLength(0);
+    expect(el.isConnected).toBe(true);
   });
 
-  it('stays in the DOM when a listener calls preventDefault (controlled host)', async () => {
+  it('can be shown again after a removal', async () => {
+    const el = await mount(`<l-tag removable>Design</l-tag>`);
+    await userEvent.click(removeButton());
+    el.hidden = false;
+    expect(removeButton().elements()).toHaveLength(1);
+  });
+
+  it('stays visible when a listener calls preventDefault (controlled host)', async () => {
     const el = await mount(`<l-tag removable>Design</l-tag>`);
     el.addEventListener('remove', (e) => e.preventDefault());
     await userEvent.click(removeButton());
     await settle(el);
-    expect(el.isConnected).toBe(true);
+    expect(el.hidden).toBe(false);
   });
 
   it('lets the × click reach a delegating ancestor', async () => {
@@ -234,11 +261,11 @@ describe('A user can remove the tag', () => {
   it('cannot be removed when disabled — the × button is disabled and unfocusable', async () => {
     const el = await mount(`<l-tag removable disabled>Locked</l-tag>`);
     // A disabled button is non-interactive and skipped by Tab, so neither click
-    // nor keyboard can reach the removal path — the chip stays in the DOM.
+    // nor keyboard can reach the removal path — the chip stays.
     expect(removeButton().element().hasAttribute('disabled')).toBe(true);
     await userEvent.tab();
     expect(deepActiveElement()).not.toBe(removeButton().element());
-    expect(el.isConnected).toBe(true);
+    expect(el.hidden).toBe(false);
   });
 });
 
@@ -351,14 +378,24 @@ describe('A user can toggle a tag that carries a checkbox', () => {
     );
   });
 
-  it('does not toggle when the × inside the label is clicked', async () => {
-    // The remove button lives inside the chip's <label>. Label activation skips
-    // interactive content descendants, so removing must never flip the box.
+  it('does not toggle when the × is clicked', async () => {
+    // Removing must never flip the box.
     const el = await mount(`<l-tag selectable control="checkbox" removable>Color</l-tag>`);
     el.addEventListener('remove', (e) => e.preventDefault());
     await userEvent.click(removeButton());
     await settle(el);
     expect(el.selected).toBe(false);
+  });
+
+  it('fires `change` alone, not the native `input` of its box', async () => {
+    // Native `input` crosses the shadow boundary: a page, or a form field
+    // around the tag, would hear a second event with no `selected`.
+    const el = await mount(`<l-tag control="checkbox">Color</l-tag>`);
+    const heard: string[] = [];
+    host.addEventListener('input', (e) => heard.push(e.type));
+    host.addEventListener('change', (e) => heard.push(e.type));
+    await userEvent.click(chipLabel(el));
+    expect(heard).toEqual(['change']);
   });
 
   it('implies `selectable`, so the styling hook is there without repeating it', async () => {
@@ -436,7 +473,7 @@ describe('A consumer can activate the chip through its host', () => {
     const el = await mount(`<l-tag removable>Design</l-tag>`);
     el.click();
     await settle(el);
-    expect(el.isConnected).toBe(true);
+    expect(el.hidden).toBe(false);
   });
 });
 
@@ -481,6 +518,15 @@ describe('Accessibility', () => {
         page.getByRole('checkbox', { name: 'Color 54', checked: true }).elements(),
       ).toHaveLength(1);
     });
+
+    it('leaves the remove button out of the name of the checkbox (WCAG 4.1.2 / RGAA 7.1)', async () => {
+      await mount(
+        `<l-tag control="checkbox" removable>Color <span slot="suffix">54</span></l-tag>`,
+      );
+      expect(page.getByRole('checkbox', { name: 'Color 54', exact: true }).elements()).toHaveLength(
+        1,
+      );
+    });
   });
 
   describe('Keyboard interaction', () => {
@@ -490,7 +536,7 @@ describe('Accessibility', () => {
       const removed = waitForEvent(el, 'remove');
       await userEvent.keyboard('{Backspace}');
       await removed;
-      expect(el.isConnected).toBe(false);
+      expect(el.hidden).toBe(true);
     });
 
     it('removes the focused tag with Delete (WCAG 2.1.1 / RGAA 7.3)', async () => {
@@ -499,7 +545,7 @@ describe('Accessibility', () => {
       const removed = waitForEvent(el, 'remove');
       await userEvent.keyboard('{Delete}');
       await removed;
-      expect(el.isConnected).toBe(false);
+      expect(el.hidden).toBe(true);
     });
 
     it('toggles a selectable tag with Space (WCAG 2.1.1 / RGAA 7.3)', async () => {
@@ -543,6 +589,59 @@ describe('Accessibility', () => {
       await userEvent.tab();
       expect(deepActiveElement()).toBe(removeButton().element());
     });
+
+    const threeTags = `<l-tag removable>Design</l-tag><l-tag removable>Research</l-tag><l-tag removable>Sales</l-tag>`;
+    const removeNamed = (name: string) =>
+      page.getByRole('button', { name: `Remove ${name}`, exact: true });
+
+    it('moves to the next tag after a removal, then to the previous one (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mountAndFocusRemove(threeTags);
+      await userEvent.tab();
+      expect(deepActiveElement()).toBe(removeNamed('Research').element());
+      await userEvent.keyboard('{Delete}');
+      expect(deepActiveElement()).toBe(removeNamed('Sales').element());
+      await userEvent.keyboard('{Delete}');
+      expect(deepActiveElement()).toBe(removeNamed('Design').element());
+    });
+
+    it('moves on when the page takes the tag out itself, later (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      const el = await mountAndFocusRemove(threeTags);
+      el.addEventListener('remove', (e) => {
+        e.preventDefault();
+        setTimeout(() => el.remove(), 20);
+      });
+      await userEvent.keyboard('{Delete}');
+      expect(deepActiveElement()).toBe(removeNamed('Design').element());
+      await new Promise((r) => setTimeout(r, 60));
+      expect(deepActiveElement()).toBe(removeNamed('Research').element());
+    });
+
+    it('leaves the focus where a `remove` listener put it', async () => {
+      const el = await mountAndFocusRemove(threeTags);
+      const before = page.getByRole('button', { name: 'before' }).element() as HTMLElement;
+      el.addEventListener('remove', () => before.focus());
+      await userEvent.keyboard('{Delete}');
+      expect(deepActiveElement()).toBe(before);
+    });
+
+    it('removes one tag per press while the key is held down', async () => {
+      await mountAndFocusRemove(threeTags);
+      await userEvent.keyboard('{Delete>3/}');
+      expect(host.querySelectorAll('l-tag:not([hidden])')).toHaveLength(2);
+    });
+
+    it.each([
+      ['a selectable tag', '<l-tag selectable removable>A3</l-tag>', '[part="toggle"]'],
+      ['a checkbox tag', '<l-tag control="checkbox" removable>A3</l-tag>', '[part="checkbox"]'],
+      ['a removable tag', '<l-tag removable>A3</l-tag>', '[part="remove"]'],
+    ])(
+      'gives `focus()` on %s to its control',
+      async (_kind: string, markup: string, part: string) => {
+        const el = await mount(markup);
+        el.focus();
+        expect(deepActiveElement()).toBe(el.shadowRoot!.querySelector(part));
+      },
+    );
 
     it('shows a single focus indicator, drawn around the whole chip (WCAG 2.4.13)', async () => {
       // The shared checkbox appearance nests its own `:focus-visible` ring under

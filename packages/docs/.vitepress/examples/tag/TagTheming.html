@@ -1,25 +1,20 @@
 <div
-  class="flex flex-wrap items-center gap-2 [--border-radius:var(--l-radius-md)] [--font-size:13px] [--height:26px] [--selected-background-color:var(--l-color-bg-fill-success-soft)] [--selected-text-color:var(--l-color-text-success)]"
+  role="group"
+  aria-label="Delivery status"
+  class="flex flex-wrap items-center gap-2 *:[--border-radius:var(--l-radius-md)] [--font-size:13px] [--height:26px] [--selected-background-color:var(--l-color-bg-fill-success-soft)] [--selected-text-color:var(--l-color-text-success)]"
 >
   <l-tag
-    selectable
     control="checkbox"
     selected
   >
     Delivered
     <span slot="suffix">128</span>
   </l-tag>
-  <l-tag
-    selectable
-    control="checkbox"
-  >
+  <l-tag control="checkbox">
     Pending
     <span slot="suffix">42</span>
   </l-tag>
-  <l-tag
-    selectable
-    control="checkbox"
-  >
+  <l-tag control="checkbox">
     Cancelled
     <span slot="suffix">7</span>
   </l-tag>
