@@ -8,7 +8,7 @@
  */
 
 /**
- * @summary Switches toggle a single setting on or off, taking effect immediately.
+ * @summary Toggles a setting on or off, with immediate effect.
  *
  * @nativeElement input
  * @selector .l-switch
@@ -31,7 +31,7 @@
  * <l-form-field>
  *   <label>Email notifications</label>
  *   <input type="checkbox" role="switch" />
- *   <l-hint>We'll only email you about account activity.</l-hint>
+ *   <p class="l-hint">We'll only email you about account activity.</p>
  * </l-form-field>
  */
 // JSDoc-only metadata carrier — the CEM analyzer reads the doc comment above; the

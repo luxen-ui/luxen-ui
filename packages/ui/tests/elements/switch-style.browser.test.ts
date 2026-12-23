@@ -161,6 +161,51 @@ describe('The slide of .l-switch', () => {
   });
 });
 
+describe('A hovered .l-switch', () => {
+  it.each([
+    ['off', ''],
+    ['on', 'checked'],
+  ])(
+    'keeps the %s track at 3:1 or more in dark mode, as at rest (WCAG 1.4.11 / RGAA 3.3)',
+    async (_state: string, attrs: string) => {
+      const input = mount(SWITCH(`style="transition: none" ${attrs}`), 'dark').firstElementChild!;
+      const rest = getComputedStyle(input).backgroundColor;
+      await userEvent.hover(input);
+
+      const page = surface();
+      const hovered = getComputedStyle(input).backgroundColor;
+      expect(hovered).not.toBe(rest);
+      expect(contrast(over(parse(hovered), page), page)).toBeGreaterThanOrEqual(3);
+      expect(contrast(WHITE, parse(hovered))).toBeGreaterThanOrEqual(3);
+    },
+  );
+});
+
+describe('A disabled .l-switch', () => {
+  it('does not turn red when it is invalid', () => {
+    mount(SWITCH('checked disabled') + SWITCH('checked disabled aria-invalid="true"'));
+    const [valid, invalid] = Array.from(
+      host.children,
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+    expect(invalid).toBe(valid);
+  });
+});
+
+describe('The size of .l-switch', () => {
+  it('follows the text around it, without a CSS reset in the page', () => {
+    const label = mount(`<label style="font-size: 32px">${SWITCH()}</label>`).firstElementChild!;
+    expect(label.firstElementChild!.getBoundingClientRect().height).toBe(40);
+  });
+});
+
+describe('A printed .l-switch', () => {
+  it('keeps its track and thumb, which are backgrounds', () => {
+    const input = mount(SWITCH()).firstElementChild!;
+    expect(getComputedStyle(input).printColorAdjust).toBe('exact');
+  });
+});
+
 // WebKit has no forced colors mode.
 describe.skipIf(!CSS.supports('forced-color-adjust', 'none'))('.l-switch in forced colors', () => {
   it('outlines the track, which loses its fill there', async () => {
@@ -170,6 +215,19 @@ describe.skipIf(!CSS.supports('forced-color-adjust', 'none'))('.l-switch in forc
     expect(style.borderTopStyle).toBe('solid');
     expect(style.borderTopWidth).toBe('1px');
   });
+
+  it.each(['', 'disabled'])(
+    'shows on and off by the side of the thumb, not by color alone (%s)',
+    async (attrs: string) => {
+      await emulateForcedColors(true);
+      mount(SWITCH(attrs) + SWITCH(`checked ${attrs}`));
+      const [off, on] = Array.from(host.children, (el) => getComputedStyle(el));
+      // The browser drops a gradient there unless the element opts out.
+      expect(off.backgroundImage).toContain('gradient');
+      expect(on.backgroundImage).toContain('gradient');
+      expect(off.backgroundPositionX).not.toBe(on.backgroundPositionX);
+    },
+  );
 
   it('turns the outline to the system Highlight color when on', async () => {
     await emulateForcedColors(true);
