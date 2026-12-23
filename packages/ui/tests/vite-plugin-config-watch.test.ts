@@ -46,7 +46,7 @@ type Listener = (file: string) => void;
 /** The plugin after its `config` hook, as Vite runs it on each (re)start. */
 async function startPlugin() {
   const plugin = luxen();
-  await (plugin.config as unknown as () => Promise<unknown>).call(undefined);
+  await (plugin.config as unknown as (config: object) => Promise<unknown>)({});
   return plugin;
 }
 
@@ -147,7 +147,7 @@ function prefixesAcrossRestarts(steps: Array<[file: string, content: string | nu
       if (content === null) rmSync(file);
       else writeFileSync(file, content);
       const plugin = luxen();
-      await plugin.config.call(undefined);
+      await plugin.config({});
       const code = plugin.transform.call(plugin, registry, ${JSON.stringify(REGISTRY_ID)})?.code ?? registry;
       prefixes.push(/let _elementPrefix = ["']([^"']*)["'];/.exec(code)?.[1]);
     }

@@ -22,8 +22,8 @@ type TransformFn = (code: string, id: string) => { code: string } | null;
 /** Run the plugin's `config` then `transform` hooks, as Vite would. */
 async function transformWith(options: Parameters<typeof luxen>[0], id: string, code = SOURCE) {
   const plugin = luxen(options);
-  const configHook = plugin.config as unknown as () => Promise<unknown>;
-  await configHook.call(plugin);
+  const configHook = plugin.config as unknown as (config: object) => Promise<unknown>;
+  await configHook.call(plugin, {});
   const transform = plugin.transform as unknown as TransformFn;
   return transform.call(plugin, code, id);
 }

@@ -157,8 +157,11 @@ describe('Vite pre-bundling luxen-ui for dev', () => {
 /** The `optimizeDeps` the plugin's `config` hook returns, called with Vite's `this`. */
 async function optimizerOptions(options: LuxenOptions, context?: unknown) {
   const plugin = luxen(options);
-  const configHook = plugin.config as unknown as (this: unknown) => Promise<UserConfig | undefined>;
-  const config = await configHook.call(context);
+  const configHook = plugin.config as unknown as (
+    this: unknown,
+    config: UserConfig,
+  ) => Promise<UserConfig | undefined>;
+  const config = await configHook.call(context, {});
   return config?.optimizeDeps;
 }
 

@@ -272,6 +272,11 @@ work, so only `tests/shadow-css-minifier.test.ts` sees it.
   alone (`calendar.css`). With another condition on the host:
   `:host([placement='end']:dir(rtl)) dialog` (`drawer.css`).
 
+In `src/css`, both are fine to write: a light DOM rule has no host to carry the
+direction, so the Vite plugin raises `build.cssTarget` instead (`CSS_TARGET` in
+`vite-plugin.ts`). An app without the plugin, or with its own target, still
+rewrites them.
+
 ### Don't switch on a mode signal when contrast depends on a public CSS variable
 
 When a property like `background-color` is driven by a consumer-controlled custom property (e.g. `--color`), the matching text/foreground color must **not** be switched via `light-dark()` or `@media (prefers-color-scheme: dark)`. Both signals are decoupled from the actual background — the consumer's `--color` doesn't change with the document mode, but the mode-based rule will still flip the text and break contrast.

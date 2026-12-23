@@ -209,6 +209,15 @@ export interface ColorSchemeOptions {
   apply?: 'root' | false;
 }
 
+/**
+ * The first releases with `light-dark()`, which the tokens need anyway. Below
+ * them, the minifier of a production build rewrites `light-dark()` into variables
+ * resolved where they are declared, so a dark section keeps the light colors, and
+ * `:dir(rtl)` into a list of `:lang()`, which a page with only `dir="rtl"` does
+ * not match.
+ */
+const CSS_TARGET = ['chrome123', 'edge123', 'firefox120', 'safari17.5'];
+
 export default function luxen(options: LuxenOptions = {}): Plugin {
   let elementPrefix = 'l';
   let cssPrefix = 'l';
@@ -244,7 +253,7 @@ export default function luxen(options: LuxenOptions = {}): Plugin {
   return {
     name: 'luxen',
 
-    async config() {
+    async config({ build }) {
       // Plugin options take precedence; missing fields fall back to luxen.config.mjs
       // (same file consumed by `luxen-ui generate-skill`). Keeps prefixes in sync
       // between dev-time builds and skill generation without duplicating config.
@@ -263,6 +272,12 @@ export default function luxen(options: LuxenOptions = {}): Plugin {
       }
 
       const config: UserConfig = {};
+
+      // Only over Vite's default: `cssTarget` follows `target`, so a project that
+      // sets either one has chosen its browsers.
+      if (build?.cssTarget === undefined && build?.target === undefined) {
+        config.build = { cssTarget: CSS_TARGET };
+      }
 
       if (elementPrefix !== 'l' || cssPrefix !== 'l') {
         config.css = {

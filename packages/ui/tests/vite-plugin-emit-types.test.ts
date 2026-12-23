@@ -51,8 +51,8 @@ let seq = 0;
 async function emit(target?: 'dom' | 'vue', elementPrefix?: string): Promise<string> {
   const path = join(TMP, `${target ?? 'default'}-${++seq}.d.ts`);
   const plugin = luxen({ elementPrefix, emitTypes: { path, target } });
-  const configHook = plugin.config as unknown as () => Promise<unknown>;
-  await configHook.call(plugin);
+  const configHook = plugin.config as unknown as (config: object) => Promise<unknown>;
+  await configHook.call(plugin, {});
   return readFileSync(path, 'utf-8');
 }
 
