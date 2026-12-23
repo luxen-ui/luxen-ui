@@ -37,7 +37,7 @@ Set `data-resize` to choose how the size changes:
 
 - `vertical` (default), `both`: the user drags a handle, never past the width of the container.
 - `none`: the size is fixed.
-- `auto`: the textarea grows with its content, from its `rows` up to the `max-height` you set, then scrolls.
+- `auto`: the textarea grows with its content, from its `rows` up to the `max-height` you set, then scrolls. Keep that `max-height` taller than the `rows`: Firefox ignores a smaller one.
 
 <ComponentWrapper :html="resizeExample" />
 
@@ -92,13 +92,24 @@ const count = field.querySelector('[data-count]');
 const status = field.querySelector('[role="status"]');
 let timer;
 
-message.addEventListener('input', () => {
+function update() {
   const left = message.maxLength - message.value.length;
   count.textContent = left;
+  return left;
+}
+
+message.addEventListener('input', () => {
+  const left = update();
   // Announce once the user pauses, not on every key.
   clearTimeout(timer);
   timer = setTimeout(() => (status.textContent = `${left} characters left`), 1000);
 });
+// A reset puts the text back after the event: count once it is done.
+message.form?.addEventListener('reset', () => {
+  clearTimeout(timer);
+  setTimeout(update);
+});
+update();
 ```
 
 <TextareaCharacterLimitDemo />

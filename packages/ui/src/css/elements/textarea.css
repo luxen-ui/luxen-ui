@@ -169,18 +169,31 @@
     }
 
     /* Auto-grow with content, no manual handle. `field-sizing: content` ignores
-       `rows`, so it is read back as the minimum height. Progressive: without typed
-       `attr()` the declaration is dropped and the box starts on one line. */
+       `rows`, so it is read back as the least height. Progressive: without typed
+       `attr()` the declaration is dropped and the box starts on one line.
+       `calc-size()` puts it in `block-size`, which a `max-height` of the page
+       still caps. Elsewhere it is a minimum, which wins over `max-height`. */
     &[data-resize='auto'] {
       resize: none;
       field-sizing: content;
-      min-block-size: max(
-        var(--height),
-        calc(
+      block-size: calc-size(
+        auto,
+        max(
+          size,
           attr(rows type(<number>), 1) * 1lh + 2 * var(--_padding) + 2 *
             var(--l-form-control-border-width)
         )
       );
+
+      @supports not (block-size: calc-size(auto, size)) {
+        min-block-size: max(
+          var(--height),
+          calc(
+            attr(rows type(<number>), 1) * 1lh + 2 * var(--_padding) + 2 *
+              var(--l-form-control-border-width)
+          )
+        );
+      }
     }
 
     /* After `data-resize`, which has the same specificity. */

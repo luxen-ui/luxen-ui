@@ -59,6 +59,14 @@ describe('A textarea that grows with its content', () => {
     expect(height(field)).toBe(120);
     expect(field.scrollHeight).toBeGreaterThan(field.clientHeight);
   });
+
+  it.runIf(readsRows && CSS.supports('block-size', 'calc-size(auto, size)'))(
+    'stays under that maximum when its rows are taller',
+    () => {
+      const field = textarea('rows="8" data-resize="auto" style="max-block-size: 120px"');
+      expect(height(field)).toBe(120);
+    },
+  );
 });
 
 describe('The resize handle', () => {
