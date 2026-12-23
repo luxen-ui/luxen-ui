@@ -87,7 +87,7 @@ const PLATFORM_FEATURES = [
     id: 'anchor-positioning',
     replaces: 'measuring an element in script to place another on it',
     reference: 'Web/CSS/Guides/Anchor_positioning',
-    elements: ['segmented-control', 'tabs', 'tab-nav'],
+    elements: ['segmented-control', 'sticky-bar', 'tabs', 'tab-nav'],
   },
   {
     id: 'has',

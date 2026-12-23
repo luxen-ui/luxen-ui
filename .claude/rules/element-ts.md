@@ -106,6 +106,12 @@ src/html/elements/
   whose `contextmenu` opened it, and the release of a long press may too. An overlay
   opened from a press (a context menu) uses `popover="manual"` and dismisses
   itself on an outside `pointerdown`: see `l-dropdown`'s `_manualPopover`.
+- **An element that shows itself waits for an open modal.** A popover shown over
+  a modal dialog paints above it and is inert: it covers the dialog and nothing
+  in it can be used. `modalOver(el)` (`shared/top-modal.ts`) returns that dialog;
+  show on its `close`.
+- **Closing a popover drops the focus it holds.** When the element closes by
+  itself (a scroll, a timer), wait for `focusout` if `:focus-visible` is inside.
 
 ## Live regions
 

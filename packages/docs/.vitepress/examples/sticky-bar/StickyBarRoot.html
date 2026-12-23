@@ -1,0 +1,46 @@
+<div
+  id="order-panel"
+  tabindex="0"
+  role="region"
+  aria-label="Order"
+  class="h-72 w-full max-w-md overflow-auto border border-[var(--l-color-divider)] bg-surface p-4 text-secondary"
+>
+  <h4 class="text-base font-semibold text-primary">Order 1042</h4>
+  <p class="mt-2">
+    Alpine valley print, 70 × 40 cm. Placed by Jane Cooper, to be delivered in Lyon.
+  </p>
+  <button
+    id="ship-order"
+    type="button"
+    class="l-button mt-4"
+    data-variant="primary"
+  >
+    Ship the order
+  </button>
+  <p class="mt-6">Paid by card. The invoice was sent on the day of the order.</p>
+  <p class="mt-6">The customer asked for a gift box and a note, without the price.</p>
+  <p class="mt-6">
+    Second order this year. The first one, a frame, was exchanged for a larger one.
+  </p>
+  <p class="mt-6">The parcel leaves from the Lyon workshop and arrives in three working days.</p>
+  <p class="mt-6 pb-16">Call before delivery: the entrance is on the courtyard side.</p>
+
+  <l-sticky-bar
+    for="ship-order"
+    root="order-panel"
+  >
+    <div
+      class="flex items-center justify-between gap-3 border-t border-[var(--l-color-divider)] bg-surface px-4 py-3"
+    >
+      <strong class="font-semibold text-primary">Order 1042</strong>
+      <button
+        type="button"
+        class="l-button"
+        data-variant="primary"
+        data-size="sm"
+      >
+        Ship the order
+      </button>
+    </div>
+  </l-sticky-bar>
+</div>

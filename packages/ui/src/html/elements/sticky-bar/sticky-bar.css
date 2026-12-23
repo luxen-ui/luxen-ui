@@ -3,7 +3,8 @@
   --hide-duration: 200ms;
   --offset: 0px;
 
-  /* Override popover UA defaults. */
+  /* Override popover UA defaults: its own text color, and an `overflow` that
+     would cut the shadow of the content. */
   position: fixed;
   inset: auto;
   inset-inline: 0;
@@ -12,6 +13,10 @@
   border: 0;
   padding: 0;
   background: transparent;
+  color: inherit;
+  overflow: visible;
+  /* Not for scrolling: gives the class `--offset` in pixels, whatever its unit. */
+  scroll-margin-top: var(--offset);
   display: block;
   opacity: 0;
   transition:
@@ -43,6 +48,43 @@
   opacity: 1;
   translate: 0 0;
   transition-duration: var(--show-duration);
+}
+
+/* Docked in the scroll container named by `root`: the class shows the popover
+   with it as source, which the unnamed anchors point at. The bar leaves the screen
+   with the container. Without anchor positioning, the bar stays at the edge of
+   the screen. */
+@supports (position-anchor: auto) and (top: anchor(top)) {
+  :host([root]:not([root=''])) {
+    position-anchor: auto;
+    left: calc(anchor(left, 0px) + var(--_inset-left, 0px));
+    right: auto;
+    width: calc(anchor-size(width, 100%) - var(--_inset-width, 0px));
+  }
+
+  :host([root]:not([root=''])[placement='bottom']) {
+    bottom: calc(anchor(bottom, 0px) + var(--_inset-bottom, 0px) + var(--offset));
+  }
+
+  :host([root]:not([root=''])[placement='top']) {
+    top: calc(anchor(top, 0px) + var(--_inset-top, 0px) + var(--offset));
+  }
+}
+
+/* A window zoomed to 400% is about 256px tall (WCAG 1.4.10): leave half of it
+   to the page, and let a taller bar scroll. */
+@media (height <= 20rem) {
+  :host {
+    max-height: 50dvh;
+    overflow: auto;
+  }
+}
+
+/* A fixed box is printed on every page, over the text. */
+@media print {
+  :host {
+    display: none;
+  }
 }
 
 @starting-style {
