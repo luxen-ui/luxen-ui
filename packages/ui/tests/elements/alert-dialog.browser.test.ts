@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/alert-dialog/index.js';
+import '../../src/html/translations/fr.js';
 import type { AlertDialog } from '../../src/html/elements/alert-dialog/alert-dialog.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
@@ -117,6 +118,94 @@ describe('Confirming and dismissing', () => {
     await settle();
     expect(nativeDialog().open).toBe(true);
   });
+
+  it('a double click on the trigger opens it without pressing the action that appears under the pointer', async () => {
+    await mount(FIXTURE);
+    await open();
+    const { left, top } = nativeDialog().querySelector('[data-confirm]')!.getBoundingClientRect();
+    alert().open = false;
+    await settle();
+    const trigger = host.querySelector<HTMLElement>('#invoker')!;
+    trigger.style.cssText = `position: fixed; left: ${left}px; top: ${top}px`;
+    const intents: string[] = [];
+    alert().addEventListener('confirm', () => intents.push('confirm'));
+    alert().addEventListener('cancel', () => intents.push('cancel'));
+
+    await userEvent.dblClick(trigger);
+    await settle();
+
+    expect(intents).toEqual([]);
+    expect(nativeDialog().open).toBe(true);
+  });
+
+  it('a double click on confirm confirms once', async () => {
+    await mount(FIXTURE);
+    await open();
+    let confirmed = 0;
+    alert().addEventListener('confirm', () => confirmed++);
+    await userEvent.dblClick(page.getByRole('button', { name: 'Delete' }));
+    await settle();
+    expect(confirmed).toBe(1);
+  });
+
+  it('a double click on the trigger does not follow a link that appears under the pointer', async () => {
+    await mount(
+      FIXTURE.replace(
+        '</l-alert-dialog>',
+        '<a slot="confirm" href="#left">Leave</a></l-alert-dialog>',
+      ),
+    );
+    await open();
+    const link = host.querySelector<HTMLElement>('[slot="confirm"]')!;
+    const { left, top } = link.getBoundingClientRect();
+    alert().open = false;
+    await settle();
+    host.querySelector<HTMLElement>('#invoker')!.style.cssText =
+      `position: fixed; left: ${left}px; top: ${top}px`;
+    const followed: boolean[] = [];
+    host.addEventListener('click', (e) => {
+      if (e.target !== link) return;
+      followed.push(!e.defaultPrevented);
+      e.preventDefault(); // Never leave the test page.
+    });
+
+    await userEvent.dblClick(host.querySelector('#invoker'));
+    await settle();
+
+    expect(followed).toEqual([false]);
+    expect(nativeDialog().open).toBe(true);
+  });
+
+  it('dismissing the picker of a file field in the body is not a cancel', async () => {
+    await mount(FIXTURE.replace('This permanently', '<input type="file" /> This permanently'));
+    await open();
+    let canceled = 0;
+    alert().addEventListener('cancel', () => canceled++);
+    // The picker is a window of the system: the event it ends with is the one
+    // thing a test can reproduce.
+    host.querySelector('input')!.dispatchEvent(new Event('cancel', { bubbles: true }));
+    await settle();
+    expect(canceled).toBe(0);
+    expect(nativeDialog().open).toBe(true);
+  });
+});
+
+describe('Default labels', () => {
+  const UNLABELLED = '<l-alert-dialog id="dlg" title="Delete?">Body.</l-alert-dialog>';
+
+  it('reads Cancel and Confirm', async () => {
+    await mount(UNLABELLED);
+    await open();
+    expect(page.getByRole('button', { name: 'Cancel' }).elements()).toHaveLength(1);
+    expect(page.getByRole('button', { name: 'Confirm' }).elements()).toHaveLength(1);
+  });
+
+  it('follows the language of the page', async () => {
+    await mount(`<div lang="fr">${UNLABELLED}</div>`);
+    await open();
+    expect(page.getByRole('button', { name: 'Annuler' }).elements()).toHaveLength(1);
+    expect(page.getByRole('button', { name: 'Confirmer' }).elements()).toHaveLength(1);
+  });
 });
 
 describe('Loading', () => {
@@ -151,7 +240,7 @@ describe('Loading', () => {
     expect(nativeDialog().open).toBe(false);
   });
 
-  it('keeps a slotted confirm action operable while loading (loading only governs the built-in)', async () => {
+  it('fires no confirm from a slotted action while loading', async () => {
     await mount(`
       <l-alert-dialog id="dlg" title="Delete?"
         style="--show-duration: 0ms; --hide-duration: 0ms">
@@ -160,11 +249,41 @@ describe('Loading', () => {
       </l-alert-dialog>
     `);
     await open();
+    let confirmed = 0;
+    alert().addEventListener('confirm', () => confirmed++);
     alert().loading = true;
     await settle();
-    const confirmed = waitForEvent(alert(), 'confirm');
     await userEvent.click(page.getByRole('button', { name: 'Delete' }));
-    await confirmed;
+    expect(confirmed).toBe(0);
+    expect(nativeDialog().open).toBe(true);
+
+    alert().loading = false;
+    await settle();
+    await userEvent.click(page.getByRole('button', { name: 'Delete' }));
+    expect(confirmed).toBe(1);
+  });
+
+  it('does not follow a slotted confirm link while loading', async () => {
+    await mount(`
+      <l-alert-dialog id="dlg" title="Leave?" loading
+        style="--show-duration: 0ms; --hide-duration: 0ms">
+        Body.
+        <a slot="confirm" href="#left">Leave</a>
+      </l-alert-dialog>
+    `);
+    await open();
+    const followed: boolean[] = [];
+    host.addEventListener('click', (e) => {
+      followed.push(!e.defaultPrevented);
+      e.preventDefault(); // Never leave the test page.
+    });
+    await userEvent.click(page.getByRole('link', { name: 'Leave' }));
+    expect(followed).toEqual([false]);
+
+    alert().loading = false;
+    await settle();
+    await userEvent.click(page.getByRole('link', { name: 'Leave' }));
+    expect(followed).toEqual([false, true]);
   });
 });
 
@@ -180,9 +299,9 @@ describe('Interruptive (no outside dismiss)', () => {
   });
 });
 
-describe('Tone', () => {
-  it('tone="danger" renders the confirm action as destructive', async () => {
-    await mount(FIXTURE.replace('id="dlg"', 'id="dlg" tone="danger"'));
+describe('Variant', () => {
+  it('variant="danger" renders the confirm action as destructive', async () => {
+    await mount(FIXTURE.replace('id="dlg"', 'id="dlg" variant="danger"'));
     await open();
     const confirm = nativeDialog().querySelector('[data-confirm]')!;
     expect(confirm.getAttribute('data-variant')).toBe('destructive');
@@ -254,6 +373,20 @@ describe('Accessibility', () => {
       await open();
       expect(nativeDialog().hasAttribute('aria-describedby')).toBe(false);
     });
+
+    it('announces that the action is running, in a region already there (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      await mount(FIXTURE);
+      await open();
+      const status = page.getByRole('status').element();
+      expect(status.textContent?.trim()).toBe('');
+      alert().loading = true;
+      await settle();
+      expect(status.isConnected).toBe(true);
+      expect(status.textContent?.trim()).toBe('Loading');
+      alert().loading = false;
+      await settle();
+      expect(status.textContent?.trim()).toBe('');
+    });
   });
 
   describe('Focus management', () => {
@@ -278,6 +411,22 @@ describe('Accessibility', () => {
       const active = deepActiveElement();
       expect(active?.getAttribute('slot')).toBe('cancel');
       expect(active?.textContent?.trim()).toBe('Keep editing');
+    });
+
+    it('returns to where it was when the page removes the dialog on cancel (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      // Opened from a field: Safari gives a clicked button no focus to return to.
+      await mount(
+        `<input id="invoker" aria-label="Command" />${FIXTURE.replace('id="invoker"', '')}`,
+      );
+      await userEvent.click(page.getByRole('textbox', { name: 'Command' }));
+      await open();
+      // What a framework does with `v-if`: it updates the page in a microtask.
+      const dialog = alert();
+      dialog.addEventListener('cancel', () => queueMicrotask(() => dialog.remove()));
+      await userEvent.keyboard('{Escape}');
+      await new Promise((r) => setTimeout(r, 0));
+      expect(dialog.isConnected).toBe(false);
+      expect(document.activeElement?.id).toBe('invoker');
     });
   });
 });

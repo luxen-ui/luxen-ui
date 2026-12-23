@@ -70,6 +70,13 @@ are not layered: the shadow root already scopes them.
   the built CSS, not only the source.
 - **Never cover something with `--l-color-surface`** to hide it behind a text: the
   patch shows on a dialog in dark mode and on any tinted background.
+- **A panel takes the text settings of the place it is written in**, even in the top
+  layer: in a `nowrap` table cell its text stays on one line. Reset `white-space`,
+  `text-align` and `text-transform` on `:host`, not on the panel, so a page that
+  styles the element itself still wins (`alert-dialog.css`).
+- **`overflow-wrap: anywhere` never goes on a box that holds slotted content**: it
+  is inherited, and lets the columns of a table or a flex row shrink to one
+  letter. Use `break-word`, with `min-inline-size: 0` on the box.
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
 

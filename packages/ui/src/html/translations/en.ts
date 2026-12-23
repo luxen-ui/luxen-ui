@@ -8,6 +8,9 @@ const en: LuxenTranslation = {
   loading: 'Loading',
   close: 'Close',
 
+  confirm: 'Confirm',
+  cancel: 'Cancel',
+
   previousSlide: 'Previous slide',
   nextSlide: 'Next slide',
   toggleFullscreen: 'Toggle fullscreen',

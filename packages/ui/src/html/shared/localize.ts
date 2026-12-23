@@ -43,6 +43,10 @@ export interface LuxenTranslation {
   loading: string;
   close: string;
 
+  // alert-dialog
+  confirm?: string;
+  cancel?: string;
+
   // carousel
   previousSlide: string;
   nextSlide: string;

@@ -92,6 +92,16 @@ src/html/elements/
   references to the nodes they wrote, and throw when one was wrapped or removed.
   Lay the content out where it is, and close with `hidden`, not `remove()`
   (`alert.ts`).
+- **A double click that opens an overlay reaches what appears under the pointer**:
+  on an action that cannot be undone, ignore a click whose `detail` is over 1
+  (`alert-dialog.ts`, `_onFooterClick`).
+- **Ignoring a click on slotted content is not enough**: call `preventDefault()`
+  too, or a slotted link is followed all the same.
+- **Close on Escape yourself, right after the event the page hears**: a page that
+  removes the element in that listener (`v-if`) does it before the native close,
+  and the focus is lost (`alert-dialog.ts`, `_onCancel`).
+- **A file input fires `cancel` when its picker is dismissed, and it bubbles**: a
+  listener on a `<dialog>` that holds one checks `event.target`.
 - **Safari empties `beforeinput`'s `data` once `maxlength` is reached**: to
   replace a character in a full field, select it on `keydown` (`otp-input.ts`).
 - **An icon is `<l-icon>`, never a bare `<iconify-icon>`**, in a template
