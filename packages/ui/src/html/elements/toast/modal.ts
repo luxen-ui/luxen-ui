@@ -1,31 +1,4 @@
-/** `from` and what is around it as displayed, out of shadow roots and slots. */
-function* around(from: Element | null): Generator<Node> {
-  let node: Node | null = from;
-  while (node) {
-    yield node;
-    if (node instanceof ShadowRoot) node = node.host;
-    else node = (node as Element).assignedSlot ?? node.parentNode;
-  }
-}
-
-const isModal = (node: unknown): node is HTMLDialogElement =>
-  node instanceof HTMLDialogElement && node.matches(':modal');
-
-/**
- * The modal dialog the user is in, or null. The browser makes everything else
- * inert, so whatever point of the screen is tested lands in that dialog or on
- * its backdrop.
- */
-export function topModal(): HTMLDialogElement | null {
-  let hit = document.elementFromPoint(0, 0);
-  while (hit?.shadowRoot) {
-    const inner = hit.shadowRoot.elementFromPoint(0, 0);
-    if (!inner || inner === hit) break;
-    hit = inner;
-  }
-  for (const node of around(hit)) if (isModal(node)) return node;
-  return null;
-}
+import { isModal } from '../../shared/top-modal.js';
 
 /**
  * Where to add an element so that it is displayed inside `modal` and still
