@@ -4,11 +4,12 @@
 @layer base {
   /* Hide Shadow-DOM overlay elements until their custom element upgrades.
      Without this, slotted/inner content flashes inline before the upgrade.
-     Popover and tooltip attach to an outside trigger (`for`); dialog and
-     drawer have none: the whole host is content. */
+     Popover and tooltip attach to an outside trigger (`for`); dialog, drawer
+     and sticky bar have none: the whole host is content. */
   l-dialog:not(:defined),
   l-drawer:not(:defined),
   l-popover:not(:defined),
+  l-sticky-bar:not(:defined),
   l-tooltip:not(:defined) {
     display: none;
   }

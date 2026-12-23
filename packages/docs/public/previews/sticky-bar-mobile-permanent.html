@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- A demo frame of the Sticky bar page, not a page of its own. -->
+    <meta
+      name="robots"
+      content="noindex"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1"
+    />
+    <title>Permanent sticky bar</title>
+    <link
+      rel="stylesheet"
+      href="/luxen-cdn/standalone.css"
+    />
+    <link
+      rel="stylesheet"
+      href="/previews/sticky-bar.css"
+    />
+    <style>
+      html {
+        scroll-padding-block: 4rem;
+      }
+      body {
+        padding-block-end: 4rem;
+      }
+    </style>
+    <script
+      type="module"
+      src="/luxen-cdn/elements/sticky-bar/index.js"
+    ></script>
+  </head>
+  <body>
+    <l-sticky-bar
+      id="consent"
+      role="region"
+      aria-label="Cookies"
+    >
+      <div class="bar bottom">
+        <p>We count visits with cookies.</p>
+        <button
+          type="button"
+          class="l-button"
+          data-size="sm"
+          popovertarget="consent"
+          popovertargetaction="hide"
+        >
+          Refuse
+        </button>
+        <button
+          type="button"
+          class="l-button"
+          data-size="sm"
+          popovertarget="consent"
+          popovertargetaction="hide"
+        >
+          Accept
+        </button>
+      </div>
+    </l-sticky-bar>
+    <header>Luxen Store</header>
+    <img
+      class="photo"
+      src="/images/carousel/alpine-valley.webp"
+      alt="Green valley between two mountain ranges"
+    />
+    <main>
+      <h1>Alpine valley</h1>
+      <p class="price">€45</p>
+      <p>
+        A morning in the Alps, printed on matte cotton paper. Each print is made to order in our
+        Lyon workshop and checked by hand.
+      </p>
+      <p>The white margin around the picture leaves room for a frame.</p>
+      <button
+        id="add-to-cart"
+        type="button"
+        class="l-button"
+        data-variant="primary"
+      >
+        Add to cart
+      </button>
+
+      <h2>Details</h2>
+      <p>70 × 40 cm, matte paper of 240 g/m². Delivered rolled, without a frame.</p>
+      <h2>Care</h2>
+      <p>Hang it out of direct sunlight. Dust it with a dry cloth.</p>
+      <h2>Delivery and returns</h2>
+      <p>Free delivery from €60, in three working days. Returns are free for 30 days.</p>
+      <h2>Reviews</h2>
+      <p>“The greens are deeper than on my screen.” Marie L.</p>
+      <p>“It opens up a small living room.” Tom B.</p>
+      <h2>Questions</h2>
+      <p>Does it fit a standard frame? Yes, any frame of 70 × 40 cm.</p>
+      <p>Can I order another size? Yes, up to 140 × 80 cm.</p>
+    </main>
+  </body>
+</html>
