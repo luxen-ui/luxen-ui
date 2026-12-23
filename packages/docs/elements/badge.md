@@ -16,19 +16,7 @@ import badgePill from '../.vitepress/examples/badge/BadgePill.html?raw'
 
 Labels an item with its status, a count or a category.
 
-::: code-group
-
-```html [HTML]
-<l-badge variant="success">Active</l-badge>
-```
-
-:::
-
 <ElementSpec element="badge" />
-
-::: info Badge or tag?
-A badge is a value the user **reads**. When the chip is something the user **operates** — a filter to toggle, a token to remove — use [`<l-tag>`](/elements/tag).
-:::
 
 ## Options
 

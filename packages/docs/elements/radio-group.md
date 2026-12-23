@@ -19,48 +19,6 @@ Picks one option from a set of radios, submitted with a form.
 
 <ElementSpec element="radio-group" />
 
-::: code-group
-
-```html [HTML]
-<fieldset class="l-radio-group">
-  <legend>Billing period</legend>
-  <label>
-    <input
-      type="radio"
-      class="l-radio"
-      name="billing"
-      value="monthly"
-      checked
-    />
-    Monthly
-  </label>
-  <label>
-    <input
-      type="radio"
-      class="l-radio"
-      name="billing"
-      value="yearly"
-    />
-    Yearly
-  </label>
-</fieldset>
-```
-
-:::
-
-The group is a `<fieldset>` captioned by its `<legend>`; each item is a `<label>` wrapping one `<input type="radio">`. That is the platform's own way to group and name a set of radios:
-
-- **No ARIA** to add, and no `for`/`id` pair to keep in sync.
-- **No JavaScript**: radios sharing a `name` already give single selection, arrow-key navigation, form submission, reset and validation. This is a stylesheet, not a component.
-
-Several elements look alike. Choose by what the choice does:
-
-| The user…                                       | Use                                         |
-| ----------------------------------------------- | ------------------------------------------- |
-| picks one of a few options, then submits a form | Radio group                                 |
-| picks one of many options in a form             | [Select](./select.md)                       |
-| picks one option that applies immediately       | [Segmented control](./segmented-control.md) |
-
 ## Options
 
 ### Appearance

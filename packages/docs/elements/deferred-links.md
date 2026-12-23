@@ -10,51 +10,6 @@ Hides link URLs from crawlers, keeping every link accessible.
 
 <ElementSpec element="deferred-links" />
 
-::: code-group
-
-```html [HTML]
-<a
-  href="#"
-  data-deferred-to="aHR0cHM6Ly9naXRodWIuY29tL2x1eGVuLXVpL2x1eGVuLXVp"
->
-  Luxen UI on GitHub
-</a>
-```
-
-```js [JS]
-// Once, in your entry point: every a[data-deferred-to] on the page is handled.
-import 'luxen-ui/deferred-links';
-```
-
-```html [Proposal · custom attribute]
-<!--
-  Not in any browser yet: a possible future, if custom attributes ship.
-  Explainer:  https://github.com/webplatformco/project-custom-attributes
-  Spec draft: https://github.com/whatwg/html/pull/13158
-  Discussion: https://github.com/WICG/webcomponents/issues/1029
--->
-<a
-  href="#"
-  deferred-to="aHR0cHM6Ly9naXRodWIuY29tL2x1eGVuLXVpL2x1eGVuLXVp"
->
-  Luxen UI on GitHub
-</a>
-
-<script type="module">
-  customAttributes.define(
-    'deferred-to',
-    class extends Attr {
-      connectedCallback() {
-        // Listen on this.ownerElement for focusin, pointerover and click,
-        // then move the decoded URL into href.
-      }
-    },
-  );
-</script>
-```
-
-:::
-
 ## Options
 
 ### Deferring links

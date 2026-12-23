@@ -17,14 +17,6 @@ import alertDismissible from '../.vitepress/examples/alert/AlertDismissible.html
 
 Shows a short message inline, such as a warning or a success.
 
-::: code-group
-
-```html [HTML]
-<l-alert variant="info">Your changes have been saved.</l-alert>
-```
-
-:::
-
 <ElementSpec element="alert" />
 
 ## Options

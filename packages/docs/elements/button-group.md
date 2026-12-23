@@ -28,16 +28,6 @@ Groups related actions, such as the formatting buttons of a toolbar.
 
 <ElementSpec element="button-group" />
 
-Several elements look alike. Choose by what the choice does:
-
-| The user…                                          | Use                                         |
-| -------------------------------------------------- | ------------------------------------------- |
-| runs actions, or toggles several options at a time | Button group                                |
-| picks one option that applies immediately          | [Segmented control](./segmented-control.md) |
-| picks one option, then submits a form              | [Radio group](./radio-group.md)             |
-
-In a form, set `type="button"` on the buttons: without it, a click submits the form.
-
 ## Options
 
 ### Label

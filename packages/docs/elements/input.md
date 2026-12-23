@@ -18,24 +18,6 @@ A single-line field for text, numbers, dates and other values.
 
 <ElementSpec element="input" />
 
-::: code-group
-
-```html [HTML]
-<l-form-field>
-  <label>Email</label>
-  <input
-    type="email"
-    placeholder="jane@example.com"
-    autocomplete="email"
-  />
-  <p class="l-hint">We'll never share it.</p>
-</l-form-field>
-```
-
-:::
-
-[`l-form-field`](/elements/form-field) auto-styles a bare text `<input>` and wires the accessibility (label, hint, error, `aria-*`). Standalone, apply `.l-input` to the input yourself.
-
 ## Options
 
 ### Type

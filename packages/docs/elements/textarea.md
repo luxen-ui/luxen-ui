@@ -17,8 +17,6 @@ A field for multi-line text.
 
 <ElementSpec element="textarea" />
 
-[`l-form-field`](/elements/form-field) auto-styles a bare `<textarea>` and wires the accessibility (label, hint, error, `aria-*`). Standalone, apply `.l-textarea` to the textarea yourself.
-
 ## Options
 
 ### Rows

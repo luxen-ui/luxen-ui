@@ -334,7 +334,7 @@
 
 /* Page band — the intro of an element page -------------------------------- */
 
-/* Title, description and hero snippet sit on a band that runs the width of
+/* Title, description and tag card sit on a band that runs the width of
    the page: a faint grid, the type's glow in the corner. */
 .vp-doc .doc-intro {
   position: relative;

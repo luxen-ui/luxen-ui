@@ -17,8 +17,6 @@ import proseEditorForm from '../.vitepress/examples/prose-editor/ProseEditorForm
 
 Lets people write formatted text: headings, lists, links and emoji.
 
-The editable area renders in light DOM, so its content styles ship as a separate stylesheet you import once globally. See [Importing](#importing).
-
 <ElementSpec element="prose-editor" />
 
 ## Options
