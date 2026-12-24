@@ -306,13 +306,16 @@ describe('An icon-only button keeps its icon at 20px', () => {
 });
 
 describe('The press effect answers a usable button only', () => {
-  /** The shift of a button while the pointer is held down on it. */
+  afterEach(() => emulateReducedMotion(false));
+
+  /** The shift and the scale of a button while the pointer is held down on it. */
   async function shiftWhilePressed(button: HTMLElement): Promise<string> {
     let shift = '';
     button.addEventListener(
       'pointerdown',
       () => {
-        shift = getComputedStyle(button).translate;
+        const style = getComputedStyle(button);
+        shift = `${style.translate} / ${style.scale}`;
       },
       { once: true },
     );
@@ -327,8 +330,14 @@ describe('The press effect answers a usable button only', () => {
       <button class="l-button" data-press-effect aria-disabled="true">Saving…</button>
     `);
     const [usable, busy] = host.querySelectorAll('button');
-    expect(await shiftWhilePressed(usable)).toBe('0px 1px');
-    expect(await shiftWhilePressed(busy)).toBe('none');
+    expect(await shiftWhilePressed(usable)).toBe('0px 1px / 0.98');
+    expect(await shiftWhilePressed(busy)).toBe('none / none');
+  });
+
+  it('keeps the button in place under reduced motion (WCAG 2.3.3)', async () => {
+    mount(`<button class="l-button" data-press-effect>Save</button>`);
+    await emulateReducedMotion(true);
+    expect(await shiftWhilePressed(host.querySelector('button')!)).toBe('none / none');
   });
 });
 

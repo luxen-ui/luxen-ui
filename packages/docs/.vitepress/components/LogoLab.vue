@@ -827,16 +827,13 @@ img.icon {
 }
 
 .caret-anim {
-  animation: caret-blink 1s steps(2) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: caret-blink 1s steps(2) infinite;
+  }
 }
 @keyframes caret-blink {
   50% {
     opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .caret-anim {
-    animation: none;
   }
 }
 

@@ -36,30 +36,41 @@ dialog {
   /* EXIT STATE */
   opacity: 0;
 
-  transition-property: opacity, display, overlay;
-  transition-duration: var(--hide-duration);
-  transition-behavior: allow-discrete;
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: opacity, display, overlay;
+    transition-duration: var(--hide-duration);
+    transition-behavior: allow-discrete;
+  }
 
   /* The backdrop does not inherit the dialog's opacity: without its own
      transition it pops in and out at full strength. */
   &::backdrop {
     background: var(--backdrop);
     opacity: 0;
-    transition-property: opacity, display, overlay;
-    transition-duration: var(--hide-duration);
-    transition-behavior: allow-discrete;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: opacity, display, overlay;
+      transition-duration: var(--hide-duration);
+      transition-behavior: allow-discrete;
+    }
   }
 
   /* OPEN STATE */
   &[open] {
     display: grid;
     opacity: 1;
-    transition-duration: var(--show-duration);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition-duration: var(--show-duration);
+    }
   }
 
   &[open]::backdrop {
     opacity: 1;
-    transition-duration: var(--show-duration);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition-duration: var(--show-duration);
+    }
   }
 
   /* BEFORE-OPEN STATE */
@@ -142,12 +153,6 @@ dialog {
   transition-delay: 200ms;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    transition: none;
-  }
-}
-
 /* Shown over the poster when the video cannot be played. */
 .message {
   position: absolute;
@@ -195,7 +200,10 @@ dialog {
   background: var(--progress-color);
   transform: scaleX(var(--p, 0));
   transform-origin: left;
-  transition: transform 80ms linear;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 80ms linear;
+  }
 }
 
 /* `:dir()` inside `:host()`: anywhere else, the build turns it into a list of
@@ -210,21 +218,6 @@ dialog {
 
 .progress-segment[data-state='future'] .progress-fill {
   transform: scaleX(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .progress-fill {
-    transition: none;
-  }
-  /* Set on the panel and its backdrop, not through the duration variables: a page that sets
-     `--show-duration` on the element beats any `:host` rule, and the animation
-     would come back. */
-  dialog,
-  dialog[open],
-  dialog::backdrop,
-  dialog[open]::backdrop {
-    transition-duration: 0s;
-  }
 }
 
 /* Top header — story thumbnail + label (slot fallback) or consumer-supplied content. */

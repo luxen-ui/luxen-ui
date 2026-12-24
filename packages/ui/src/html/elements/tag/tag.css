@@ -294,7 +294,10 @@
 
     flex: none;
     font: inherit;
-    transition-property: background-color, border-color, box-shadow;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: background-color, border-color, box-shadow;
+    }
   }
 
   .checkbox:checked,
@@ -386,19 +389,17 @@
     color: inherit;
     cursor: pointer;
     transition: background-color 120ms ease;
-    /* The press dip goes through a variable so the reduced-motion block can
-       cancel it by re-declaring *this* one line. Pairing the two `:active`
-       selectors instead is a trap: the override only wins on source order while
-       the specificities tie, and adding the `:not(:disabled)` guard below was
-       enough to silently break it. */
-    --_press-scale: 0.86;
 
     &::after {
       content: '';
       inline-size: var(--_remove-glyph);
       block-size: var(--_remove-glyph);
       background-color: currentColor;
-      transition: scale 120ms ease;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale 120ms ease;
+      }
+
       mask: var(--l-icon-close) center / contain no-repeat;
     }
 
@@ -418,7 +419,9 @@
     /* The glyph dips, not the segment: scaling the box would shrink the rule
        and pull it away from the chip's border. */
     &:active:not(:disabled)::after {
-      scale: var(--_press-scale);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.86;
+      }
     }
 
     /* Inset, unlike the library's usual +2px: the segment is flush with the
@@ -461,18 +464,6 @@
        a background: only its empty box would show. */
     @media print {
       display: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .base,
-    .checkbox,
-    .remove,
-    .remove::after {
-      transition-duration: 0ms;
-    }
-    .remove {
-      --_press-scale: 1;
     }
   }
 }

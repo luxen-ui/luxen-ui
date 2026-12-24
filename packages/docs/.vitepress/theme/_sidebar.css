@@ -172,7 +172,10 @@ a.sidebar-link:hover {
 
 .sidebar-caret > .vpi-chevron-right {
   font-size: 1rem;
-  transition: rotate 0.2s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 0.2s;
+  }
 }
 
 .sidebar-caret[aria-expanded='true'] > .vpi-chevron-right {
@@ -254,11 +257,4 @@ a.sidebar-link:hover {
   font-family: var(--vp-font-family-mono);
   font-size: 0.8125rem;
   color: var(--vp-c-brand-1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-row,
-  .sidebar-caret > .vpi-chevron-right {
-    transition: none;
-  }
 }

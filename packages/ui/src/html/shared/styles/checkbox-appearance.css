@@ -158,11 +158,4 @@
       }
     }
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .l-checkbox,
-    :where(l-form-field:not([unstyled])) > input[type='checkbox']:not([role='switch']) {
-      transition-duration: 0ms;
-    }
-  }
 }

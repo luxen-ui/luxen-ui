@@ -309,14 +309,19 @@
       opacity: 0;
       translate: 0 -0.5rem;
 
-      transition-property: opacity, translate, transform;
-      transition-duration: var(--hide-duration);
+      @media (prefers-reduced-motion: no-preference) {
+        transition-property: opacity, translate, transform;
+        transition-duration: var(--hide-duration);
+      }
 
       /* OPEN/SHOWING STATE */
       &[showing] {
         opacity: 1;
         translate: 0 0;
-        transition-duration: var(--show-duration);
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition-duration: var(--show-duration);
+        }
       }
 
       /* BEFORE-OPEN STATE (entry animation) */
@@ -332,16 +337,6 @@
     @media (forced-colors: active) {
       l-toast-item > :is(.l-toast-accent, .l-toast-timer) {
         background: CanvasText;
-      }
-    }
-
-    /* Set on the toast, not through the duration variables: a page that sets
-       `--show-duration` on `l-toast` outranks this layer, and the animation
-       would come back. */
-    @media (prefers-reduced-motion: reduce) {
-      l-toast-item,
-      l-toast-item[showing] {
-        transition-duration: 0s;
       }
     }
   }

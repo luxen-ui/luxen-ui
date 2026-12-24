@@ -108,7 +108,7 @@ function scrollParent(el: Element): Element | null {
  * @cssproperty [--track-thickness=1px] - `line` variant: thickness of the static bottom border.
  * @cssproperty [--hover-color=var(--l-color-bg-state-hover)] - Fill of the pill behind a hovered link.
  * @cssproperty [--hover-inset=4px] - `line` variant: block-axis gap between the hover pill and the link edges.
- * @cssproperty [--duration=150ms] - Duration of the slide, the color change and the hover fill. `0ms` under `prefers-reduced-motion: reduce`.
+ * @cssproperty [--duration=150ms] - Duration of the slide, the color change and the hover fill. The indicator does not slide under `prefers-reduced-motion: reduce`.
  * @cssproperty [--easing=cubic-bezier(0.25, 0.1, 0.25, 1)] - Timing function of the slide.
  *
  * @customElement l-tab-nav

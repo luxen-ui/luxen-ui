@@ -327,8 +327,9 @@ describe('l-tabs honours the system display settings', () => {
     await emulateReducedMotion(true);
 
     expect(indicator().transitionDuration).toBe('0s');
-    expect(getComputedStyle(tab('Account')).transitionDuration).toBe('0s');
-    expect(getComputedStyle(tab('Account'), '::after').transitionDuration).toBe('0s');
+    // The label and the hover fill only fade from one color to the other.
+    expect(getComputedStyle(tab('Account')).transitionProperty).toBe('color');
+    expect(getComputedStyle(tab('Account'), '::after').transitionProperty).toBe('background-color');
   });
 
   // WebKit has no forced colors mode.

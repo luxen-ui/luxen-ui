@@ -50,8 +50,13 @@
     line-height: 1.5;
     /* Default to a vertical handle only — horizontal resize breaks layouts. */
     resize: vertical;
-    transition-property: border-color, box-shadow, background-color;
+    transition-property: border-color, background-color;
     transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: border-color, box-shadow, background-color;
+    }
 
     &::placeholder {
       color: var(--l-form-control-placeholder-color);
@@ -199,13 +204,6 @@
     /* After `data-resize`, which has the same specificity. */
     &:disabled {
       resize: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .l-textarea,
-    :where(l-form-field:not([unstyled])) > textarea {
-      transition-duration: 0ms;
     }
   }
 }

@@ -50,8 +50,13 @@
     font-size: var(--l-form-control-font-size);
     line-height: normal;
     cursor: pointer;
-    transition-property: border-color, box-shadow, background-color;
+    transition-property: border-color, background-color;
     transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: border-color, box-shadow, background-color;
+    }
 
     /* base-select on the control AND its picker unlocks full CSS styling;
        both fall back to the native select where unsupported. */
@@ -200,14 +205,22 @@
         no-repeat;
       /* Forced colors would repaint the fill with Canvas, hiding the glyph. */
       forced-color-adjust: none;
-      transition: rotate 150ms ease;
+
+      /* Safari turns the icon itself, with a `transform` and a transition it
+         keeps under reduced motion. `transform` too, then: a `rotate` would add
+         up with it, and the chevron would point down again. */
+      transition: none;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: transform 150ms ease;
+      }
 
       @media (forced-colors: active) {
         background-color: CanvasText;
       }
     }
     &:open::picker-icon {
-      rotate: 180deg;
+      transform: rotate(180deg);
     }
   }
 
@@ -234,11 +247,14 @@
     /* Off-stage (also the exit state); the entry starts from @starting-style. */
     opacity: 0;
     transform: scale(0.97);
-    transition:
-      opacity 150ms ease,
-      transform 150ms ease,
-      display 150ms allow-discrete,
-      overlay 150ms allow-discrete;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity 150ms ease,
+        transform 150ms ease,
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+    }
   }
 
   :is(.l-select, :where(l-form-field:not([unstyled])) > select):open::picker(select) {
@@ -272,14 +288,6 @@
       @media (forced-colors: active) {
         background-color: CanvasText;
       }
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :is(.l-select, :where(l-form-field:not([unstyled])) > select),
-    :is(.l-select, :where(l-form-field:not([unstyled])) > select)::picker-icon,
-    :is(.l-select, :where(l-form-field:not([unstyled])) > select)::picker(select) {
-      transition-duration: 0ms;
     }
   }
 }

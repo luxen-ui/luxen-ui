@@ -305,7 +305,8 @@ describe('l-tab-nav honours the system display settings', () => {
     await emulateReducedMotion(true);
 
     expect(indicatorStyle().transitionDuration).toBe('0s');
-    expect(getComputedStyle(link('Profile')).transitionDuration).toBe('0s');
+    // The label only fades from one color to the other.
+    expect(getComputedStyle(link('Profile')).transitionProperty).toBe('color');
   });
 
   // WebKit has no forced colors mode.

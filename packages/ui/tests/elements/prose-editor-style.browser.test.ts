@@ -137,17 +137,15 @@ describe('Toolbar buttons', () => {
     expect([width, height]).toEqual([32, 32]);
   });
 
-  it('change color without a transition under reduced motion (WCAG 2.3.3)', async () => {
+  it('fade their colors, and move nothing, under reduced motion (WCAG 2.3.3)', async () => {
     const el = await mount(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
     const frame = el.shadowRoot!.querySelector('[part="editor"]')!;
-    const durations = () =>
-      [button(el, 'bold'), frame].map((node) =>
-        parseFloat(getComputedStyle(node).transitionDuration),
-      );
-    expect(durations()).toEqual([0.15, 0.15]);
     await emulateReducedMotion(true);
     try {
-      expect(durations()).toEqual([0, 0]);
+      expect(getComputedStyle(button(el, 'bold')).transitionProperty).toBe(
+        'background-color, color',
+      );
+      expect(getComputedStyle(frame).transitionProperty).toBe('border-color');
     } finally {
       await emulateReducedMotion(false);
     }

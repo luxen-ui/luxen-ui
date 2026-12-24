@@ -241,9 +241,16 @@ slot[name='expand-icon'] > .expand-glyph {
   animation: spin 700ms linear infinite;
 }
 
+/* Fades in place, like l-spinner: a still ring would no longer say "wait". */
 @media (prefers-reduced-motion: reduce) {
   .spinner {
-    animation: none;
+    animation: pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
   }
 }
 

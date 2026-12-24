@@ -180,7 +180,8 @@ describe('l-segmented-control honours the system display settings', () => {
     await expect.poll(() => reducedMotion.matches, { timeout: 5000 }).toBe(true);
 
     await expect.poll(() => pill().transitionDuration).toBe('0s');
-    expect(getComputedStyle(segment('List')).transitionDuration).toBe('0s');
+    // The label only fades from one color to the other.
+    expect(getComputedStyle(segment('List')).transitionProperty).toBe('color');
   });
 
   // WebKit has no forced colors mode.

@@ -97,11 +97,16 @@
     box-shadow: var(--_ring), var(--_glow);
     vertical-align: middle;
     cursor: pointer;
-    transition:
-      background-color 160ms ease,
-      box-shadow 160ms ease,
-      background-position 320ms var(--_slide-ease),
-      background-size 200ms ease;
+    transition: background-color 160ms ease;
+
+    /* The slide and the squish of the thumb, and the halo, which grows. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color 160ms ease,
+        box-shadow 160ms ease,
+        background-position 320ms var(--_slide-ease),
+        background-size 200ms ease;
+    }
 
     &:checked {
       --_track: var(--accent);
@@ -218,13 +223,6 @@
         --_thumb-color: Canvas;
         opacity: 1;
       }
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .l-switch,
-    :where(l-form-field:not([unstyled])) > input[type='checkbox'][role='switch'] {
-      transition-duration: 0ms;
     }
   }
 }

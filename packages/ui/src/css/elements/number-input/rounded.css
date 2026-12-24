@@ -48,12 +48,9 @@
     :scope button:active:not(:disabled, [aria-disabled='true']) {
       border-color: var(--l-form-control-border-color-hover);
       background-color: var(--_button-bg-active);
-      scale: 0.94;
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      :scope button:active:not(:disabled, [aria-disabled='true']) {
-        scale: none;
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.94;
       }
     }
 

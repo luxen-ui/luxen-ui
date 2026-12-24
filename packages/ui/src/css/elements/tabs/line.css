@@ -103,12 +103,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    l-tabs:is([variant='line'], :not([variant])) > :first-child button::after {
-      transition-duration: 0ms;
-    }
-  }
-
   /* Forced colors repaint every background with Canvas, which would erase the
      underline — the one cue of the selected tab that is not a text color. A
      system color is kept as written, so paint it with the selection color. The

@@ -589,9 +589,3 @@
 .pager-title .sidebar-el-tag {
   display: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .pager-link {
-    transition: none;
-  }
-}

@@ -46,44 +46,31 @@
       transform-origin: 0 60%;
     }
 
-    /* Animations — pulse is default, any other value is still */
+    /* Animations — pulse is default, any other value is still. The sheen is
+       drawn only where it can move: it would stop halfway otherwise. */
 
-    &:not([animation])::before,
-    &[animation='pulse']::before {
-      animation: l-skeleton-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) 0.5s infinite;
-    }
-
-    &[animation='wave']::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      visibility: visible;
-      background-image: linear-gradient(
-        90deg,
-        transparent,
-        var(--l-color-bg-loading-shimmer),
-        transparent
-      );
-      animation: l-skeleton-wave 2s ease-in-out infinite;
-    }
-
-    &[animation='wave']:dir(rtl)::after {
-      animation-direction: reverse;
-    }
-
-    /* Same specificity as the animation rules above, and after them: a bare
-       `&::before` loses to `&:not([animation])::before`. */
-    @media (prefers-reduced-motion: reduce) {
+    @media (prefers-reduced-motion: no-preference) {
       &:not([animation])::before,
-      &[animation]::before {
-        animation: none;
+      &[animation='pulse']::before {
+        animation: l-skeleton-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) 0.5s infinite;
       }
 
-      /* `animation: none` too: WebKit keeps the animation of a pseudo-element
-         running with `display: none` alone. */
-      &[animation]::after {
-        display: none;
-        animation: none;
+      &[animation='wave']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        visibility: visible;
+        background-image: linear-gradient(
+          90deg,
+          transparent,
+          var(--l-color-bg-loading-shimmer),
+          transparent
+        );
+        animation: l-skeleton-wave 2s ease-in-out infinite;
+      }
+
+      &[animation='wave']:dir(rtl)::after {
+        animation-direction: reverse;
       }
     }
 

@@ -16,8 +16,11 @@
 
 @layer components {
   .l-button[data-press-effect]:where(:not(:disabled, [aria-disabled='true'])):active {
-    scale: 0.98;
-    translate: 0 1px;
+    /* The pressed fill answers alone under reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 0.98;
+      translate: 0 1px;
+    }
   }
 
   /*
@@ -84,7 +87,11 @@
       /* Read at the use site, so --caret-icon set on the button or on any
          ancestor (a toolbar, a whole page) re-skins this one chevron. */
       mask: var(--caret-icon, var(--l-icon-chevron-down)) center / contain no-repeat;
-      transition: rotate 150ms ease-out;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: rotate 150ms ease-out;
+      }
+
       /* Forced colors would repaint the fill with Canvas, hiding the glyph.
          `preserve-parent-color` keeps the fill, and makes `currentColor` read
          the system color the label got (ButtonText, GrayText once disabled). */
@@ -112,12 +119,6 @@
       width: auto;
       min-inline-size: var(--height);
       padding-inline: var(--padding-inline);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      &::after {
-        transition: none;
-      }
     }
 
     /* A brand --caret-color would bypass the user's palette: go back to the

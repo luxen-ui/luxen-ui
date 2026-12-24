@@ -43,7 +43,11 @@
   /* Browsers leave backgrounds out of a printed page, and the star is one. */
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
-  transition: scale 0.2s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale 0.2s ease;
+  }
+
   pointer-events: none;
 }
 
@@ -89,12 +93,6 @@
 @media (hover: hover) {
   .icon-wrapper:hover .icon {
     scale: 1.2;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .icon {
-    transition-duration: 0ms;
   }
 }
 
