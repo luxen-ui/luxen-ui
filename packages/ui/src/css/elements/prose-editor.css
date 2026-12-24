@@ -161,7 +161,15 @@
   l-prose-editor .ProseMirror mark {
     border-radius: 0.2em;
     background-color: var(--l-color-bg-fill-warning-subtle);
+    /* The browser writes a <mark> in black, unreadable on the dark fill. Not
+       inherited: the lighter text of a quote is only 3.9:1 on it. */
+    color: var(--l-color-text-primary);
     box-decoration-break: clone;
+  }
+
+  /* A highlighted link still looks like a link. */
+  l-prose-editor .ProseMirror a mark {
+    color: inherit;
   }
 
   /* Links */

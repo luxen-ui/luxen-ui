@@ -13,8 +13,11 @@
       },
       "secondary": {
         "$type": "color",
-        "$value": { "light": "{color.gray.600}", "dark": "{color.gray.400}" },
-        "$description": "Supporting text, descriptions, captions, and medium-emphasis content like helper text beneath form fields."
+        "$value": {
+          "light": "{color.gray.600}",
+          "dark": "color-mix(in oklab, {color.gray.400} 75%, {color.gray.300})"
+        },
+        "$description": "Supporting text, descriptions, captions, and medium-emphasis content like helper text beneath form fields. Keeps 4.5:1 (WCAG 1.4.3) on every neutral background in both modes, down to --l-color-bg-fill-neutral-subtle (the track of the enclosed tabs, the week numbers of a calendar): 4.6:1 there in dark mode, where gray 400 alone gives 4:1."
       },
       "tertiary": {
         "$type": "color",
@@ -22,7 +25,7 @@
           "light": "{color.gray.500}",
           "dark": "color-mix(in oklab, {color.gray.400} 75%, {color.gray.500})"
         },
-        "$description": "Low-emphasis text like timestamps, metadata, dropdown group labels, option suffixes and empty-state messages. Keeps 4.5:1 (WCAG 1.4.3) on both surfaces: 4.8:1 on white in light mode; 5.9:1 on the surface and 4.9:1 on the overlay surface (menus, popovers, dialogs) in dark mode. In dark mode that leaves it only a shade below --l-color-text-secondary — the price of keeping the text readable in an overlay. For placeholder text use --l-color-text-placeholder."
+        "$description": "Low-emphasis text like timestamps, metadata, dropdown group labels, option suffixes and empty-state messages. Keeps 4.5:1 (WCAG 1.4.3) on both surfaces: 4.8:1 on white in light mode; 5.9:1 on the surface and 4.9:1 on the overlay surface (menus, popovers, dialogs) in dark mode. Not for text on --l-color-bg-fill-neutral-subtle, where it falls under 4.5:1: use --l-color-text-secondary there. For placeholder text use --l-color-text-placeholder."
       },
       "placeholder": {
         "$type": "color",

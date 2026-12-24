@@ -70,7 +70,20 @@ const missingFixtures = expectedNames.filter((n) => !coveredNames.has(n));
 // --- Mount / settle ---------------------------------------------------------
 let host: HTMLElement;
 
-afterEach(() => host?.remove());
+afterEach(() => {
+  host?.remove();
+  document.documentElement.style.removeProperty('color-scheme');
+});
+
+// --- Light and dark ---------------------------------------------------------
+// Every state runs in both: a pair of tokens that is readable in one mode may
+// not be in the other. The tokens are `light-dark()` values, so the page's
+// `color-scheme` is all it takes.
+const SCHEMES = ['light', 'dark'] as const;
+
+function useScheme(scheme: (typeof SCHEMES)[number]) {
+  document.documentElement.style.colorScheme = scheme;
+}
 
 async function mount(html: string): Promise<HTMLElement> {
   host = document.createElement('div');
@@ -88,7 +101,13 @@ async function mount(html: string): Promise<HTMLElement> {
   return host;
 }
 
-beforeAll(() => registerTestIcons());
+beforeAll(() => {
+  registerTestIcons();
+  // The page a consumer builds: axe reads a transparent body as white, and would
+  // then measure the dark text of every element against white.
+  document.body.style.backgroundColor = 'var(--l-color-surface)';
+  document.body.style.color = 'var(--l-color-text-primary)';
+});
 
 // --- The suite --------------------------------------------------------------
 
@@ -108,6 +127,17 @@ describe('Element accessibility (axe-core)', () => {
     expect(bg).not.toBe('');
     expect(bg).not.toBe('rgba(0, 0, 0, 0)'); // transparent = tokens didn't apply
     expect(bg).not.toBe('transparent');
+  });
+
+  it('paints the page in light, then in dark', () => {
+    // Otherwise the dark run would measure the light colors twice and pass.
+    const [light, dark] = SCHEMES.map((scheme) => {
+      useScheme(scheme);
+      return getComputedStyle(document.body).backgroundColor;
+    });
+    expect(light).not.toBe('rgba(0, 0, 0, 0)');
+    expect(dark).not.toBe('rgba(0, 0, 0, 0)');
+    expect(dark).not.toBe(light);
   });
 
   it(
@@ -132,14 +162,17 @@ describe('Element accessibility (axe-core)', () => {
         const state = normalizeState(rawState);
         const disabled = [...(fixture.disabledRules ?? []), ...(state.disabledRules ?? [])];
 
-        it(`has no axe violations — ${stateName}`, async () => {
-          await mount(state.html);
-          await state.setup?.(host);
-          // Scan the whole body so top-layer content (popovers, modal dialogs) is
-          // in scope; axe pierces open shadow roots.
-          const { violations } = await runAxe(document.body, disabled);
-          expect(violations, `\n${formatViolations(violations)}\n`).toEqual([]);
-        });
+        for (const scheme of SCHEMES) {
+          it(`has no axe violations — ${stateName} (${scheme})`, async () => {
+            useScheme(scheme);
+            await mount(state.html);
+            await state.setup?.(host);
+            // Scan the whole body so top-layer content (popovers, modal dialogs) is
+            // in scope; axe pierces open shadow roots.
+            const { violations } = await runAxe(document.body, disabled);
+            expect(violations, `\n${formatViolations(violations)}\n`).toEqual([]);
+          });
+        }
       }
     });
   }

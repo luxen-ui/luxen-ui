@@ -8,7 +8,7 @@ export default defineA11yFixture({
   states: {
     open: {
       html: `
-        <button id="tooltip-trigger">Learn more</button>
+        <button id="tooltip-trigger" class="l-button">Learn more</button>
         <l-tooltip for="tooltip-trigger" style="--show-duration: 0; --hide-duration: 0">
           More information about this action.
         </l-tooltip>`,
