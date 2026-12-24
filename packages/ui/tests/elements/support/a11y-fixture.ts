@@ -25,6 +25,19 @@ export interface DisabledRule {
   reason: string;
 }
 
+/**
+ * A result axe could not decide, checked another way. First try to let axe decide:
+ * wait for the end of an animation, or give the fixture a more realistic content.
+ */
+export interface UndecidedResult {
+  /** axe rule id, e.g. 'color-contrast'. */
+  id: string;
+  /** The `cause` the failing test prints, e.g. 'pseudoContent'. Omit it when axe gives none. */
+  cause?: string;
+  /** What makes the result fine, and where it is checked. */
+  reason: string;
+}
+
 /** A single named state of an element. */
 export interface FixtureState {
   /** Markup mounted into the page. */
@@ -33,6 +46,8 @@ export interface FixtureState {
   setup?: (host: HTMLElement) => Promise<void> | void;
   /** Rules disabled for this state only (merged with the fixture-level list). */
   disabledRules?: DisabledRule[];
+  /** Results axe cannot decide in this state (merged with the fixture-level list). */
+  undecided?: UndecidedResult[];
 }
 
 export interface A11yFixture {
@@ -44,6 +59,8 @@ export interface A11yFixture {
   states: Record<string, string | FixtureState>;
   /** Rules disabled for every state of this fixture, each justified. */
   disabledRules?: DisabledRule[];
+  /** Results axe cannot decide in any state of this fixture, each justified. */
+  undecided?: UndecidedResult[];
 }
 
 /** Identity helper that gives fixture files full type-checking and inference. */

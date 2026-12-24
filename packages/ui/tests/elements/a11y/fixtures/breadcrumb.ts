@@ -43,6 +43,13 @@ export default defineA11yFixture({
         </ol>
       </nav>`,
       setup: (host) => openOverlay(host.querySelector('l-popover')!),
+      undecided: [
+        {
+          id: 'label-content-name-mismatch',
+          reason:
+            'The "…" is a symbol, not a label someone would say to their voice control (WCAG 2.5.3).',
+        },
+      ],
     },
   },
 });

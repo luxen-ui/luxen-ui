@@ -40,6 +40,14 @@ const open = (html: string) => ({ html, setup: openPicker });
 
 export default defineA11yFixture({
   name: 'period-picker',
+  undecided: [
+    {
+      id: 'color-contrast',
+      cause: 'pseudoContent',
+      reason:
+        'The pill of the open tab is a ::before, which axe cannot see through. Its text is the primary text color on the surface, and the other tabs the secondary one on the neutral-subtle fill: pairs that the l-tabs `enclosed` fixture measures.',
+    },
+  ],
   states: {
     field: `<l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker>`,
     'field-empty': `<l-period-picker max="2026-12-17"></l-period-picker>`,

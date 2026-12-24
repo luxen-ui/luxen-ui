@@ -15,6 +15,15 @@ export default defineA11yFixture({
     default: field('<input />'),
     filled: field('<input value="384291" />'),
     invalid: field('<input value="384" aria-invalid="true" />'),
-    disabled: field('<input value="384291" disabled />'),
+    disabled: {
+      html: field('<input value="384291" disabled />'),
+      disabledRules: [
+        {
+          id: 'color-contrast',
+          reason:
+            'The digits of a disabled input are greyed on purpose; WCAG 1.4.3 exempts the text of an inactive component, which axe cannot tie to the input over the cells.',
+        },
+      ],
+    },
   },
 });

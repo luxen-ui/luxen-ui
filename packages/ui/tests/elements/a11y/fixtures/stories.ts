@@ -1,4 +1,4 @@
-import { defineA11yFixture } from '../../support/a11y-fixture.js';
+import { defineA11yFixture, type UndecidedResult } from '../../support/a11y-fixture.js';
 import { waitForEvent } from '../../support/events.js';
 import { LONG_VIDEO } from '../../support/video.js';
 
@@ -30,16 +30,36 @@ async function openViewer(host: HTMLElement, index: number) {
   await new Promise((r) => setTimeout(r, 0));
 }
 
+// axe cannot measure text over a video.
+const VIEWER_UNDECIDED: UndecidedResult[] = [
+  {
+    id: 'color-contrast',
+    cause: 'pseudoContent',
+    reason:
+      'White text over the video, on a black layer of its own: over a white video, 5.6:1 for the label and 10:1 for the error. The link has the colors of the page.',
+  },
+  {
+    id: 'video-caption',
+    reason:
+      'The test video is silent. The docs ask authors to draw captions in videos with speech.',
+  },
+];
+
 export default defineA11yFixture({
   name: 'stories',
   covers: ['story', 'stories-viewer'],
   states: {
     thumbnails: MARKUP,
-    'viewer-open': { html: MARKUP, setup: (host) => openViewer(host, 0) },
+    'viewer-open': {
+      html: MARKUP,
+      setup: (host) => openViewer(host, 0),
+      undecided: VIEWER_UNDECIDED,
+    },
     // The last story, whose video cannot be played.
     'viewer-error': {
       html: MARKUP.replace(`"${LONG_VIDEO}" label="Chapter 2"`, '"data:," label="Chapter 2"'),
       setup: (host) => openViewer(host, 1),
+      undecided: VIEWER_UNDECIDED,
     },
   },
 });

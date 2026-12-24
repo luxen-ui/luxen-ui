@@ -36,6 +36,14 @@ export default defineA11yFixture({
         if (body.getAttribute('role') !== 'region')
           throw new Error('the dialog body did not become a scrolling region');
       },
+      undecided: [
+        {
+          id: 'color-contrast',
+          cause: 'elmPartiallyObscured',
+          reason:
+            'The clauses at the edge of the scrolling body; the ones in view have the same colors and are measured.',
+        },
+      ],
     },
   },
 });
