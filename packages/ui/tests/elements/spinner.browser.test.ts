@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/spinner/index.js';
-import type { Spinner } from '../../src/html/elements/spinner/spinner.js';
+import '../../src/elements/spinner/index.js';
+import type { Spinner } from '../../src/elements/spinner/spinner.js';
 
 // l-spinner has no behavior: what is under test is what a screen reader gets
 // (a named progress bar with no value) and what its shadow stylesheet paints.

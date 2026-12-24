@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import cdnConfig from '../vite.config.js';
 
 // The CDN build (`vite.config.ts`, written to `cdn/` by `pnpm build`) turns
-// every runtime file of `src/html` (its `input`) into a module of its own, so
+// every runtime file of `src` (its `input`) into a module of its own, so
 // a page can import any of them by URL. Vite builds it as an app, and an app
 // build drops the exports of an entry that no other module imports:
 // `cdn/elements/toast/index.js` still registered `<l-toast>` but no longer
@@ -23,7 +23,7 @@ import cdnConfig from '../vite.config.js';
 const CDN = fileURLToPath(new URL('../cdn', import.meta.url));
 const BUILT = existsSync(resolve(CDN, 'index.js'));
 
-// `{ 'elements/toast/index': '/…/src/html/elements/toast/index.ts', … }`
+// `{ 'elements/toast/index': '/…/src/elements/toast/index.ts', … }`
 const input = cdnConfig.build?.rolldownOptions?.input;
 if (!input || typeof input !== 'object' || Array.isArray(input)) {
   throw new Error('vite.config.ts: expected `build.rolldownOptions.input` to map names to files');
@@ -101,7 +101,7 @@ const sourceNames = (entry: string) => exportedNames(input[entry], resolveSource
 const builtNames = (entry: string) => {
   const file = resolve(CDN, `${entry}.js`);
   if (!existsSync(file)) {
-    throw new Error(`cdn/${entry}.js is missing: cdn/ is older than src/html, rebuild luxen-ui`);
+    throw new Error(`cdn/${entry}.js is missing: cdn/ is older than src, rebuild luxen-ui`);
   }
   return exportedNames(file, resolveBuilt);
 };

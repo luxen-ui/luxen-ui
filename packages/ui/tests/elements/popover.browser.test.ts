@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/dialog/index.js';
-import '../../src/html/elements/period-picker/index.js';
-import '../../src/html/elements/popover/index.js';
-import type { Popover } from '../../src/html/elements/popover/popover.js';
+import '../../src/elements/dialog/index.js';
+import '../../src/elements/period-picker/index.js';
+import '../../src/elements/popover/index.js';
+import type { Popover } from '../../src/elements/popover/popover.js';
 import { deepActiveElement } from './support/a11y.js';
 import { userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';

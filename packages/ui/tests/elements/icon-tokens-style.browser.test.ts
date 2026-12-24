@@ -8,24 +8,24 @@ import { HAS_BASE_SELECT } from './support/features.js';
 // no CSS, so the tokens and the light-DOM skins are imported here; the
 // shadow-DOM elements carry their own styles.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/checkbox.css';
-import '../../src/css/elements/disclosure.css';
-import '../../src/css/elements/select.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/close-button/ring.css';
-import '../../src/css/elements/number-input/default.css';
-import '../../src/css/elements/file-input.css';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/command/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
-import '../../src/html/elements/tree/index.js';
-import '../../src/html/elements/tree-item/index.js';
-import '../../src/html/elements/number-input/index.js';
-import '../../src/html/elements/input-group/index.js';
-import '../../src/html/elements/file-input/index.js';
-import '../../src/html/elements/tag/index.js';
+import '../../src/elements/button/button.css';
+import '../../src/elements/checkbox/checkbox.css';
+import '../../src/elements/disclosure/disclosure.css';
+import '../../src/elements/select/select.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/close-button/ring.css';
+import '../../src/elements/number-input/default.css';
+import '../../src/elements/file-input/file-input.css';
+import '../../src/elements/select/index.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/command/index.js';
+import '../../src/elements/dropdown-item/index.js';
+import '../../src/elements/tree/index.js';
+import '../../src/elements/tree-item/index.js';
+import '../../src/elements/number-input/index.js';
+import '../../src/elements/input-group/index.js';
+import '../../src/elements/file-input/index.js';
+import '../../src/elements/tag/index.js';
 import type { LitElement } from 'lit';
 
 const SENTINEL = {

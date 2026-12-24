@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import '../../src/html/elements/icon/index.js';
-import { addIcon } from '../../src/html/elements/icon/index.js';
+import '../../src/elements/icon/index.js';
+import { addIcon } from '../../src/elements/icon/index.js';
 import { emulateForcedColors } from './support/media.js';
-import type { Icon } from '../../src/html/elements/icon/icon.js';
+import type { Icon } from '../../src/elements/icon/icon.js';
 
 // Where the glyph lands when a consumer sets `display` on the icon itself — a
 // Tailwind habit (`hidden md:block`, `block size-4`). The glyph must stay a

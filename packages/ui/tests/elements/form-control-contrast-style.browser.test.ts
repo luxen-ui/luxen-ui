@@ -4,17 +4,17 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // measures. It guards what axe cannot: its `color-contrast` rule only compares
 // text to its background, never a control's border to the page around it.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/checkbox.css';
-import '../../src/css/elements/radio.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/textarea.css';
-import '../../src/css/elements/select.css';
-import '../../src/css/elements/prose-editor.css';
-import '../../src/html/elements/prose-editor/index.js';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/period-picker/index.js';
-import '../../src/html/elements/select/index.js';
-import type { Select } from '../../src/html/elements/select/select.js';
+import '../../src/elements/checkbox/checkbox.css';
+import '../../src/elements/radio/radio.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/textarea/textarea.css';
+import '../../src/elements/select/select.css';
+import '../../src/elements/prose-editor/prose-editor.css';
+import '../../src/elements/prose-editor/index.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/period-picker/index.js';
+import '../../src/elements/select/index.js';
+import type { Select } from '../../src/elements/select/select.js';
 
 /** WCAG 1.4.11: what identifies a control keeps 3:1 against adjacent colors. */
 const MIN_BORDER_CONTRAST = 3;

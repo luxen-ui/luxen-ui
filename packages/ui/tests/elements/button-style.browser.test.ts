@@ -8,12 +8,12 @@ import { tabInto, userEvent } from './support/user-event.js';
 // the docs page: sizes, contrast and the edge kept for forced colors. Component
 // suites load no CSS, so the tokens and the skin are imported here.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/input.css';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
-import '../../src/html/elements/alert-dialog/index.js';
-import type { AlertDialog } from '../../src/html/elements/alert-dialog/alert-dialog.js';
+import '../../src/elements/button/button.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/dropdown-item/index.js';
+import '../../src/elements/alert-dialog/index.js';
+import type { AlertDialog } from '../../src/elements/alert-dialog/alert-dialog.js';
 
 // --- color plumbing: composite down to the page surface, then measure -------
 const canvas = document.createElement('canvas');

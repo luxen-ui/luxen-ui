@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/segmented-control/index.js';
-import type { SegmentedControl } from '../../src/html/elements/segmented-control/segmented-control.js';
+import '../../src/elements/segmented-control/index.js';
+import type { SegmentedControl } from '../../src/elements/segmented-control/segmented-control.js';
 import { emulateForcedColors, emulateMoreContrast, emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
@@ -10,7 +10,7 @@ import { tabInto, userEvent } from './support/user-event.js';
 // the skin and asserts what is painted: the pill, the focus ring, and what is
 // left of them under the system's reduced-motion, contrast and forced-colors settings.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/segmented-control.css';
+import '../../src/elements/segmented-control/segmented-control.css';
 
 let host: HTMLElement;
 

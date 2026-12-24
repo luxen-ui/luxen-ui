@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/kbd/index.js';
-import '../../src/html/translations/fr.js';
-import type { Kbd } from '../../src/html/elements/kbd/kbd.js';
+import '../../src/elements/kbd/index.js';
+import '../../src/translations/fr.js';
+import type { Kbd } from '../../src/elements/kbd/kbd.js';
 
 // l-kbd only displays: no key is listened to. What is under test is what a
 // reader sees (the notation of each platform) and what a screen reader hears

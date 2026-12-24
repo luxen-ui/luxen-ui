@@ -1,0 +1,151 @@
+/* Radio — `.l-radio` on a native `<input type="radio">`.
+
+   Mirrors the checkbox primitive (same `--l-form-control-*` tokens, same
+   states) but reads as a single-choice control: the box is round and the
+   selected state paints a centered dot instead of a checkmark. Native radios
+   in the same `name` group already enforce single selection and roving focus,
+   so there is no JS — this is a CSS-only `appearance: none` skin.
+
+   The dot is a `::before` masked by `--dot`, painted with
+   `--l-form-control-activated-content-color`: a radio with `appearance: none`
+   renders its pseudo-elements in Chromium, Firefox and WebKit. Override `--dot`
+   to swap the shape.
+
+   `l-form-field` auto-styles a bare radio via a zero-specificity `:where()`
+   selector, so inside a field no class is needed (`unstyled` opts out). */
+
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  .l-radio,
+  :where(l-form-field:not([unstyled])) > input[type='radio'] {
+    /* Public knobs */
+    --size: var(--l-form-control-toggle-size);
+    --accent: var(--l-form-control-activated-color);
+    --dot: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>');
+    /* Hover-halo tint — neutral when unselected, accent when selected (set
+       below); mirrors the switch so the toggle family shares one hover language. */
+    --_halo: var(--l-form-control-border-color-hover);
+
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    inline-size: var(--size);
+    block-size: var(--size);
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    /* No baseline of its own: the dot would otherwise move the label by a pixel
+       when the radio is selected. */
+    contain: layout;
+    border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-radius: 50%;
+    background-color: var(--l-form-control-background-color);
+    vertical-align: middle;
+    cursor: pointer;
+    transition-property: background-color, border-color;
+    transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: background-color, border-color, box-shadow;
+    }
+
+    /* Before the selected and invalid states, which keep their border color. */
+    @media (hover: hover) {
+      &:hover:where(:not(:disabled)) {
+        border-color: var(--l-form-control-border-color-hover);
+        box-shadow: 0 0 0 calc(var(--size) * var(--l-form-control-toggle-halo-ratio))
+          color-mix(in oklab, var(--_halo), transparent 84%);
+      }
+    }
+
+    &:checked {
+      --_halo: var(--accent);
+      border-color: var(--accent);
+      background-color: var(--accent);
+      /* Browsers drop backgrounds in print, and the choice with them. */
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+
+      &::before {
+        content: '';
+        display: block;
+        block-size: 100%;
+        background-color: var(--l-form-control-activated-content-color);
+        /* The transparent layer keeps `--dot: none` a radio without a dot:
+           `mask: none` alone would show the whole box. */
+        mask:
+          var(--dot) center / 100% no-repeat,
+          linear-gradient(transparent, transparent);
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: var(--l-focus-ring-offset);
+    }
+
+    /* Invalid: only after interaction (`:user-invalid`), or forced via
+       `aria-invalid`, on the radio or on the `<fieldset>` of its group (set by
+       `l-form-field` / server-side validation), but not of a valid group nested
+       in that one. Never on a disabled radio, which the user cannot fix.
+       Overriding `--accent` makes a checked invalid radio fill with the error
+       color too (not just the border). */
+    &:is(
+        :user-invalid,
+        [aria-invalid='true'],
+        :where(
+          fieldset[aria-invalid='true']
+            :not(fieldset[aria-invalid='true'] fieldset:not([aria-invalid='true']) *)
+        )
+      ):where(:not(:disabled)) {
+      --accent: var(--l-form-control-border-color-invalid);
+      border-color: var(--l-form-control-border-color-invalid);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+
+    /* Mirrors the checkbox: unselected takes the text-control tokens (no mark to
+       wash out), selected fades (the fade reads as inactive at a glance, at the
+       cost of a 1.85:1 dot — see checkbox-appearance.css for the full rationale). */
+    &:disabled:not(:checked) {
+      border-color: var(--l-form-control-border-color-disabled);
+      background-color: var(--l-form-control-background-color-disabled);
+    }
+
+    &:disabled:checked {
+      opacity: 0.4;
+    }
+
+    /* High contrast: the selected fill is forced to Canvas, hiding the accent —
+       pin the box and its dot to a pair of system colors, whichever palette the
+       user picked. The fade is dropped here: it would only dim a system color.
+       Placed after the fade so it wins at equal specificity. */
+    @media (forced-colors: active) {
+      &:checked {
+        border-color: Highlight;
+        background-color: Highlight;
+
+        &::before {
+          background-color: HighlightText;
+        }
+      }
+
+      &:disabled {
+        border-color: GrayText;
+      }
+
+      &:disabled:checked {
+        background-color: GrayText;
+        opacity: 1;
+
+        &::before {
+          background-color: Canvas;
+        }
+      }
+    }
+  }
+}

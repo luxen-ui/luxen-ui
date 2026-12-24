@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/alert-dialog/index.js';
-import type { AlertDialog } from '../../src/html/elements/alert-dialog/alert-dialog.js';
+import '../../src/elements/alert-dialog/index.js';
+import type { AlertDialog } from '../../src/elements/alert-dialog/alert-dialog.js';
 import { deepActiveElement } from './support/a11y.js';
 
 // What the reader has in view when the confirmation opens, on a small screen or

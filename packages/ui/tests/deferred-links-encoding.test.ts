@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { decode, decodeSafeUrl, encode } from '../src/html/elements/deferred-links/encoding.js';
+import { decode, decodeSafeUrl, encode } from '../src/elements/deferred-links/encoding.js';
 
 // The encoding runs on a server or at build time to write `data-deferred-to`, and in
 // the browser to read it back, so it is tested here without a DOM.

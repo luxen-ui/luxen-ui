@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/color-scheme-icon/index.js';
+import '../../src/elements/color-scheme-icon/index.js';
 import { emulateReducedMotion } from './support/media.js';
-import type { ColorSchemeIcon } from '../../src/html/elements/color-scheme-icon/color-scheme-icon.js';
+import type { ColorSchemeIcon } from '../../src/elements/color-scheme-icon/color-scheme-icon.js';
 
 // l-color-scheme-icon has no interaction of its own — it is a glyph. So these tests
 // assert what a user and their screen reader actually get from it: which shape

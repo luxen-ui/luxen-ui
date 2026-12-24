@@ -1,0 +1,185 @@
+/* Form field — `l-form-field` wraps a label, a control, and optional
+   `.l-hint` / `.l-error` messages. The element wires ARIA (id/for,
+   aria-describedby, aria-invalid, …) and reflects `layout`,
+   `required` / `optional`, and `invalid`. This file only
+   styles the anatomy; the control keeps its own styling (`.l-checkbox`, …). */
+
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  l-form-field {
+    display: grid;
+    /* One column as wide as the field, never wider. An implicit `auto` column
+       grows to the control's min-content, which for a select is its longest
+       value kept on one line (native `select`, `l-select`): the field — and an
+       `auto` grid track around it — then overflows its container instead of
+       truncating the value. Max-content sizing is unchanged, so a field in a
+       shrink-to-fit context still grows to fit its control. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--l-form-control-label-gap);
+    /* Controls size to their content; text controls (`.l-input`, `.l-textarea`)
+       opt into full width via their own CSS — the field never forces width. */
+    justify-items: start;
+
+    & > label {
+      color: var(--l-form-control-label-color);
+      font-size: var(--l-text-sm);
+      font-weight: var(--l-font-weight-medium);
+      /* `anywhere`, not `break-word`: the label is as wide as its content, so its
+         min-content has to shrink too. */
+      overflow-wrap: anywhere;
+    }
+
+    /* Required indicator on the label, or on the legend of a radio group. The
+       empty alternative text keeps it out of the accessible name: the control
+       itself is announced as required. */
+    &[required] > label::after,
+    &[required] > fieldset > legend::after {
+      content: var(--l-form-control-required-content) / '';
+      margin-inline-start: 0.25ch;
+      color: var(--l-form-control-required-color);
+    }
+
+    /* Inline layout for toggle controls (checkbox / radio / switch):
+       control on the left, label on the right, messages below the label. */
+    &[layout='inline'] > label {
+      cursor: pointer;
+    }
+
+    /* A label that wraps its control is a row of its own: no column for the control. */
+    &[layout='inline']:not(:has(> label :is(input, select, textarea))) {
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: var(--l-form-control-choice-label-gap);
+      align-items: center;
+
+      & > :is(input, select, textarea) {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      & > label {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      /* Centered on the first line of a label that wraps. `1lh` is the label's
+         line only if the control has the label's font size and line height. */
+      & > input:is([type='checkbox'], [type='radio']) {
+        align-self: start;
+        margin-block: max(0px, (1lh - var(--size, 1em)) / 2) 0;
+        font-size: var(--l-text-sm);
+        line-height: inherit;
+      }
+
+      & > :is(.l-hint, .l-error) {
+        grid-column: 2;
+      }
+    }
+  }
+
+  /* A disabled control takes its label, hint and required indicator with it —
+     otherwise a greyed-out control sits under a full-strength label and the
+     field still reads as available. Greying the label alone would invert the
+     hierarchy: `.l-hint` is `text-secondary`, darker than the disabled ink, so
+     the helper text would end up more prominent than the label it explains.
+
+     Matches a native control anywhere in the field, not just a direct child —
+     `l-input-group`, `l-number-input` and `l-otp-input` keep the real `<input>`
+     one level down — plus a radio group or a form-associated element that is
+     disabled, itself or by a `<fieldset>` around the field. A button beside the
+     control, or one radio of a group, says nothing about the field. Placed after
+     the layout block so it outranks the inline label rule at equal specificity. */
+  l-form-field:not(:has(> fieldset)):has(
+      :is(
+        input:not(
+          [type='hidden'],
+          [type='button'],
+          [type='submit'],
+          [type='reset'],
+          [type='image']
+        ),
+        select,
+        textarea
+      ):disabled
+    ),
+  l-form-field:has(> :disabled:not(button, input)) {
+    & > label,
+    & > .l-hint {
+      color: var(--l-form-control-text-color-disabled);
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
+    }
+
+    /* The indicator is decorative once nothing can be submitted; a red asterisk on
+       an inert field reads as an unmet requirement the user could act on. */
+    &[required] > label::after,
+    &[required] > fieldset > legend::after {
+      color: inherit;
+    }
+
+    /* Undo the inline layout's `cursor: pointer` — clicking the label would
+       focus a control that can't be operated. */
+    & > label {
+      cursor: not-allowed;
+    }
+  }
+
+  /* `<fieldset disabled>` is the platform's way to disable a group — the usual
+     shape for a radio set, where the legend is the group's label and each option
+     carries its own. The browser disables the controls inside and Luxen greys
+     them, but none of the surrounding text: the legend, the option labels and
+     the hint all stayed at full strength, so a disabled group read as available.
+     `l-form-field` cannot cover this — the legend lives inside the fieldset, not
+     beside the control — so the rule keys off the fieldset itself and applies
+     wherever the pattern is used, with or without a field wrapper. */
+  fieldset:disabled {
+    & :is(legend, label),
+    & .l-hint {
+      color: var(--l-form-control-text-color-disabled);
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
+    }
+
+    & label {
+      cursor: not-allowed;
+    }
+  }
+
+  .l-hint {
+    display: block;
+    margin: 0;
+    color: var(--l-form-control-hint-color);
+    font-size: var(--l-text-sm);
+  }
+
+  .l-error {
+    display: block;
+    margin: 0;
+    color: var(--l-form-control-error-message-color);
+    font-size: var(--l-text-sm);
+  }
+
+  /* `.l-error` is a standalone message too (e.g. a radio fieldset or a custom
+     control the field can't auto-wire): visible by default, hidden via the
+     `hidden` attribute the author toggles directly. */
+  .l-error[hidden] {
+    display: none;
+  }
+
+  /* Inside a field, the field owns the error's visibility through its reflected
+     `invalid` state — no JS needed for the resting state. Hidden by default, so
+     a `.l-error` never flashes on load (even before the element upgrades, or if
+     its script never runs), and revealed only once the field is invalid. */
+  l-form-field .l-error {
+    display: none;
+  }
+
+  l-form-field[invalid] .l-error {
+    display: block;
+  }
+}

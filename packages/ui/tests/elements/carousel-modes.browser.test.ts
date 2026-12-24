@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/carousel/index.js';
-import '../../src/html/elements/carousel-item/index.js';
-import type { Carousel } from '../../src/html/elements/carousel/carousel.js';
+import '../../src/elements/carousel/index.js';
+import '../../src/elements/carousel-item/index.js';
+import type { Carousel } from '../../src/elements/carousel/carousel.js';
 import { waitUntil } from './support/timing.js';
 import { userEvent } from './support/user-event.js';
 

@@ -1,6 +1,6 @@
 {
   "$schema": "./elements.schema.json",
-  "_doc": "Single source of truth for Luxen elements. Consumed by scripts/prepare-skill-templates.mjs (which feeds the bin/cli.mjs `generate-skill` CLI) and the MOCKUPS.md tag-list updater. When adding/removing an element, edit this file.",
+  "_doc": "Single source of truth for Luxen elements: the registry, the Vite plugin, the metadata, the docs and the generated skill all follow it. After an edit, run `node scripts/generate-element-lists.mjs --write`. `className` is for a class not named after its element (`tab-nav` → `TabNav`); `alsoDefines` lists the tags an element registers that have no folder of their own.",
   "elements": [
     {
       "name": "alert",
@@ -396,6 +396,7 @@
     {
       "name": "stories",
       "displayName": "Stories",
+      "className": "LuxenStories",
       "kind": "element",
       "type": "custom",
       "inSkill": true,
@@ -405,6 +406,7 @@
     {
       "name": "stories-viewer",
       "displayName": "Stories viewer",
+      "className": "LuxenStoriesViewer",
       "kind": "element",
       "type": "shadow",
       "inSkill": true,
@@ -415,6 +417,7 @@
     {
       "name": "story",
       "displayName": "Story",
+      "className": "LuxenStory",
       "kind": "element",
       "type": "custom",
       "inSkill": true,
@@ -485,6 +488,7 @@
     {
       "name": "toast",
       "displayName": "Toast",
+      "alsoDefines": ["toast-item"],
       "kind": "element",
       "type": "custom",
       "inSkill": true,

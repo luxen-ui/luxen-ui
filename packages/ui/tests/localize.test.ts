@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vite-plus/test';
 // Imported in the plain Node test environment (no DOM). This is the SSR-safety
 // guarantee: importing the engine — and a real locale — must not touch
 // document/window at module scope, and term resolution must work with no DOM.
-import { getTranslation, resolveTerm } from '../src/html/shared/localize.js';
-import '../src/html/translations/fr.js';
+import { getTranslation, resolveTerm } from '../src/shared/localize.js';
+import '../src/translations/fr.js';
 
 describe('localize engine (Node / SSR-safe)', () => {
   it('imports without a DOM and resolves the English fallback', () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/drawer/index.js';
-import type { Drawer } from '../../src/html/elements/drawer/drawer.js';
+import '../../src/elements/drawer/index.js';
+import type { Drawer } from '../../src/elements/drawer/drawer.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { waitUntil } from './support/timing.js';

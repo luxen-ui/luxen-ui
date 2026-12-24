@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // would create `components` first and `base` would outrank it. Each browser
 // suite gets its own document, so this one loads an element skin FIRST
 // (component suites load no CSS by default).
-import '../../src/css/elements/button.css';
+import '../../src/elements/button/button.css';
 import '../../src/css/preset.css';
 
 const added: HTMLElement[] = [];

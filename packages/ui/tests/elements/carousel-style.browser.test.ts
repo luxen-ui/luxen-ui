@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // nothing. It guards the dark mode the hard-coded defaults once ignored (a
 // near-black current dot on a near-black page).
 import '../../src/css/tokens.css';
-import '../../src/html/elements/carousel/index.js';
-import '../../src/html/elements/carousel-item/index.js';
-import type { Carousel } from '../../src/html/elements/carousel/carousel.js';
+import '../../src/elements/carousel/index.js';
+import '../../src/elements/carousel-item/index.js';
+import type { Carousel } from '../../src/elements/carousel/carousel.js';
 
 /** WCAG 1.4.11: a control's marks keep 3:1 against the colors around them. */
 const MIN_CONTRAST = 3;

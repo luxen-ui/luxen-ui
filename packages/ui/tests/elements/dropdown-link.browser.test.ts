@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
-import type { Dropdown, DropdownSelectEvent } from '../../src/html/elements/dropdown/dropdown.js';
-import type { DropdownItem } from '../../src/html/elements/dropdown-item/dropdown-item.js';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/dropdown-item/index.js';
+import type { Dropdown, DropdownSelectEvent } from '../../src/elements/dropdown/dropdown.js';
+import type { DropdownItem } from '../../src/elements/dropdown-item/dropdown-item.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitForEvent } from './support/events.js';
 import { NEW_TAB_KEY, NO_TAB_KEY, watchLinks } from './support/links.js';

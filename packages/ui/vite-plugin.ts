@@ -10,18 +10,18 @@ import postcssPrefix from './postcss-plugin-prefix.js';
 /**
  * Map of element base name → class name as exported by `luxen-ui/<name>/element`.
  *
- * Every custom element the library defines must appear here: an element absent
- * from this map emits no typing at all (`emitTypes` consumers get an untyped
- * `Element`), and an entry naming a class that isn't exported at
+ * An element absent from this map emits no typing at all (`emitTypes` consumers
+ * get an untyped `Element`), and an entry naming a class that isn't exported at
  * `<name>/element` emits an import with no file behind it. Neither is
  * observable at runtime, so `scripts/check-metadata.mjs` (check 6) validates
  * both directions against `dist/custom-elements.json` on every build — that is
- * why this map is exported. The same check ties each element back to
- * `ElementBaseName` in `src/html/registry.ts`, so all three stay in step.
+ * why this map is exported.
  *
  * `toast-item` is deliberately absent: it is registered from `toast/index.ts`
- * and has no `dist/elements/toast-item/` module to import a type from.
+ * (`alsoDefines` in elements.json) and has no `dist/elements/toast-item/`
+ * module to import a type from.
  */
+// #region generated from elements.json by packages/ui/scripts/generate-element-lists.mjs
 export const ELEMENT_CLASSES: Record<string, string> = {
   alert: 'Alert',
   'alert-dialog': 'AlertDialog',
@@ -31,7 +31,6 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   calendar: 'Calendar',
   carousel: 'Carousel',
   'carousel-item': 'CarouselItem',
-  'color-scheme-icon': 'ColorSchemeIcon',
   combobox: 'Combobox',
   command: 'Command',
   'command-group': 'CommandGroup',
@@ -67,11 +66,13 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   'tab-nav': 'TabNav',
   tabs: 'Tabs',
   tag: 'Tag',
+  'color-scheme-icon': 'ColorSchemeIcon',
   toast: 'Toast',
   tooltip: 'Tooltip',
   tree: 'Tree',
   'tree-item': 'TreeItem',
 };
+// #endregion generated
 
 const HEADER_MARKER = '// AUTO-GENERATED — prefix-aware element type map';
 
@@ -408,7 +409,7 @@ function bakedModule(file: string, initialisers: readonly Initialiser[]): BakedM
 
 /**
  * Matches the ids of `files` by their path inside the package — compiled as
- * `dist/<file>.js`, or as `src/html/<file>.ts` for a project pointing at the
+ * `dist/<file>.js`, or as `src/<file>.ts` for a project pointing at the
  * source — with or without a Vite query (`?used`, `?import`…).
  *
  * Never by the package's directory name: a linked install (workspace,
@@ -421,7 +422,7 @@ function bakedModule(file: string, initialisers: readonly Initialiser[]): BakedM
 function modulePath(files: readonly string[]): RegExp {
   const names = files.map((file) => file.split('/').map(escapeRegExp).join('[\\\\/]')).join('|');
   return new RegExp(
-    `[\\\\/](?:dist[\\\\/](?:${names})\\.js|src[\\\\/]html[\\\\/](?:${names})\\.ts)(?:\\?.*)?$`,
+    `[\\\\/](?:dist[\\\\/](?:${names})\\.js|src[\\\\/](?:${names})\\.ts)(?:\\?.*)?$`,
   );
 }
 

@@ -1,0 +1,69 @@
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🅲🅻🅾🆂🅴 🅱🆄🆃🆃🅾🅽
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  - https://www.benjystanton.co.uk/blog/accessible-close-buttons/
+  */
+
+  /* `:where()`: every appearance file inlines its own copy of this block, so a
+     copy loaded later must not beat the appearance rules loaded before it. */
+  :where(.l-close) {
+    --size: var(--l-size-control-md); /* 36px */
+    --icon-color: var(--l-color-text-primary);
+    --icon-size: 1.5rem;
+
+    display: grid;
+    place-items: center;
+    width: var(--size);
+    height: var(--size);
+    /* Also keeps a flex row from squeezing the button next to a long title. */
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    appearance: none;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: var(--l-focus-ring-offset);
+    }
+
+    &:is(:disabled, [aria-disabled='true']) {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🆄🅸: close icon
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    &::after {
+      content: '';
+      display: block;
+      height: var(--icon-size);
+      width: var(--icon-size);
+      background-color: var(--icon-color);
+      /* System icon token — re-skin it on :root, for every element at once. */
+      mask: var(--l-icon-close) center / contain no-repeat;
+    }
+
+    /* Forced colors paint `background-color` in Canvas, which would erase a
+       masked glyph: repaint it in the system button text color. */
+    @media (forced-colors: active) {
+      &::after {
+        background-color: ButtonText;
+      }
+
+      &:is(:disabled, [aria-disabled='true'])::after {
+        background-color: GrayText;
+      }
+    }
+  }
+}

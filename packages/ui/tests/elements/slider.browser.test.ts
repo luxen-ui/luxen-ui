@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/slider/index.js';
-import type { Slider } from '../../src/html/elements/slider/slider.js';
+import '../../src/elements/slider/index.js';
+import type { Slider } from '../../src/elements/slider/slider.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { emulateReducedMotion } from './support/media.js';
 import { canTapWithFinger, pressWithFinger } from './support/touch.js';
 import { deepActiveElement } from './support/a11y.js';
-import '../../src/html/translations/ko.js';
+import '../../src/translations/ko.js';
 
 // These tests drive l-slider the way a person would — focusing a thumb and
 // pressing arrow keys — and assert what a user (or their screen reader)

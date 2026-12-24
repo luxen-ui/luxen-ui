@@ -25,7 +25,7 @@ import { configHook } from './helpers/vite-plugin.js';
 // generated manifest; this file covers a tree that has never been built.
 
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const ELEMENTS_SRC = resolve(PKG_ROOT, 'src/html/elements');
+const ELEMENTS_SRC = resolve(PKG_ROOT, 'src/elements');
 
 interface RegistryEntry {
   name: string;
@@ -75,8 +75,8 @@ describe('The declaration file emitTypes writes', () => {
     }));
 
     // `luxen-ui/<name>/element` resolves to `dist/elements/<name>/<name>.d.ts`,
-    // compiled from `src/html/elements/<name>/<name>.ts` (tsconfig.build.json
-    // sets rootDir to src/html). A class exported from a sibling module — as
+    // compiled from `src/elements/<name>/<name>.ts` (tsconfig.build.json
+    // sets rootDir to src). A class exported from a sibling module — as
     // ToastItem is, from toast/toast.ts — has no such path and cannot be
     // imported by the emitted file.
     const unresolvable = imports.filter(({ className, name }) => {

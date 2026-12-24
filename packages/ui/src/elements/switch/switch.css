@@ -1,0 +1,228 @@
+/* Switch — `.l-switch` on a native `<input type="checkbox" role="switch">`.
+
+   A switch is the *same control* as a checkbox (binary on/off, native form
+   participation, Space to toggle) with a different affordance: a sliding thumb
+   in a pill track instead of a tick box. So it stays a CSS-only `appearance:
+   none` skin on a native `<input type="checkbox">` — no JS. The one required
+   addition is `role="switch"`, which makes assistive tech announce it as a
+   switch ("on/off") rather than a checkbox ("checked"), and which `l-form-field`
+   keys on for inline layout. `checkbox.css` excludes `[role='switch']` from its
+   auto-styling so the two skins never collide.
+
+   The thumb is drawn as a `background-image` radial-gradient on the input
+   itself, which can't hold child nodes. That choice shapes the motion: the
+   thumb travels by transitioning `background-position`, and reshapes (the hover
+   swell and the press squish) by transitioning `background-size` of an `ellipse
+   closest-side` gradient. There is no inner node to transform, so the full
+   drag/pill choreography of a JS switch is out of scope by design — what remains
+   is a spring-eased slide plus tactile hover/press cues, which is the "fluid but
+   simple" target.
+
+   Contrast: the thumb is baked with the stable, non-inverting
+   `--l-form-control-activated-content-color` (white). The off-track therefore
+   uses `--l-form-control-track-color-off` (gray-500 in *both* light and dark), which
+   keeps the white thumb at ~5:1 against the off state in either mode — a
+   lighter neutral fill would drop the off-state thumb below 3:1.
+
+   `l-form-field` auto-styles a bare switch via a zero-specificity `:where()`
+   selector, so inside a field no class is needed (`unstyled` opts out). */
+
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  .l-switch,
+  :where(l-form-field:not([unstyled])) > input[type='checkbox'][role='switch'] {
+    /* Public knobs */
+    --size: var(--l-form-control-toggle-size);
+    --accent: var(--l-form-control-activated-color);
+
+    /* Geometry — all derived from the track height so a single `--size`
+       rescales the whole control proportionally. */
+    --_gap: calc(var(--size) * 0.125);
+    --_track-width: calc(var(--size) * 1.75);
+    --_thumb: calc(var(--size) - var(--_gap) * 2);
+
+    /* `--_track` is the live track fill; `:checked` flips it to the accent.
+       The hover halo reads it back so the glow always matches the state. */
+    --_track: var(--l-form-control-track-color-off);
+    --_thumb-color: var(--l-form-control-activated-content-color);
+    --_thumb-img: radial-gradient(ellipse closest-side, var(--_thumb-color) 94%, #0000);
+
+    /* Box-shadow is composed from two independent layers so they coexist: the
+       hover halo (`--_glow`) and the invalid ring (`--_ring`). Each state sets
+       only its own layer; both default to nothing. */
+    --_glow: 0 0 0 0 #0000;
+    --_ring: 0 0 0 0 #0000;
+
+    /* A gentle spring (slight overshoot) for the slide; the ~4% overshoot is a
+       sub-pixel of travel and is clipped to the track, so it reads as a settle,
+       not a bounce. */
+    --_slide-ease: linear(
+      0,
+      0.045 3.7%,
+      0.18 8.5%,
+      0.737 24.3%,
+      0.92 30.6%,
+      1.014 36.1%,
+      1.043 42.4%,
+      1.032 51.6%,
+      1.004 67.7%,
+      0.998 85%,
+      1
+    );
+
+    box-sizing: border-box;
+    /* `--size` is in `em`: without a page reset, the browser gives a control its
+       own small font, which ignores the size of the text around it. */
+    font-size: inherit;
+    flex: 0 0 auto;
+    inline-size: var(--_track-width);
+    block-size: var(--size);
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    border: none;
+    border-radius: 999px;
+    /* Track and thumb are backgrounds, which browsers leave out of a printed page. */
+    print-color-adjust: exact;
+    background-color: var(--_track);
+    background-image: var(--_thumb-img);
+    background-repeat: no-repeat;
+    /* The thumb rests at the inline-start (left in LTR); `:dir(rtl)` flips it. */
+    background-position: var(--_gap) center;
+    background-size: var(--_thumb) var(--_thumb);
+    /* Ring on top (crisp), glow behind (soft) — so an invalid switch keeps its
+       error ring visible through the hover halo. */
+    box-shadow: var(--_ring), var(--_glow);
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color 160ms ease;
+
+    /* The slide and the squish of the thumb, and the halo, which grows. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color 160ms ease,
+        box-shadow 160ms ease,
+        background-position 320ms var(--_slide-ease),
+        background-size 200ms ease;
+    }
+
+    &:checked {
+      --_track: var(--accent);
+      /* `calc(100% - gap)` pins the thumb's right edge a gap in from the track
+         end, mirroring the off state's left inset. */
+      background-position: calc(100% - var(--_gap)) center;
+    }
+
+    /* RTL: the thumb rests at the inline-start (right) and slides to the
+       inline-end (left) when on — `background-position` is physical, so flip it
+       explicitly. */
+    &:dir(rtl) {
+      background-position: calc(100% - var(--_gap)) center;
+
+      &:checked {
+        background-position: var(--_gap) center;
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        /* Soft halo proves interactivity without moving anything; it tints from
+           the current track color, so it's neutral when off and accent when on.
+           The thumb also swells a touch — a quiet "ready" cue. Shares the
+           toggle-family halo ratio with checkbox/radio. The track is pushed
+           toward the text color, away from the page: darker in light mode,
+           lighter in dark mode, so it keeps its 3:1. */
+        background-color: color-mix(in oklab, var(--_track), var(--l-color-text-primary) 6%);
+        background-size: calc(var(--_thumb) * 1.06) var(--_thumb);
+        --_glow: 0 0 0 calc(var(--size) * var(--l-form-control-toggle-halo-ratio))
+          color-mix(in oklab, var(--_track), transparent 84%);
+      }
+    }
+
+    /* Press: the thumb squishes — wider and shorter — anchored to its resting
+       edge (left when off, right when on) thanks to the background-position
+       above. Tactile, and it survives without hover on touch. */
+    &:active:not(:disabled) {
+      background-size: calc(var(--_thumb) * 1.18) calc(var(--_thumb) * 0.9);
+    }
+
+    &:focus-visible {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: var(--l-focus-ring-offset);
+    }
+
+    /* Invalid: after interaction (`:user-invalid`) or forced via `aria-invalid`
+       (set by `l-form-field` / server-side validation). The error ring shows in
+       both states; overriding `--accent` turns an *on* invalid switch red too.
+       Not when disabled: a disabled control never reads as erroring. */
+    &:is(:user-invalid, [aria-invalid='true']):not(:disabled) {
+      --accent: var(--l-form-control-border-color-invalid);
+      /* Sets only the ring layer, so a hovered invalid switch keeps both its
+         error ring and the hover halo. */
+      --_ring: 0 0 0 1.5px var(--l-form-control-border-color-invalid);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+
+    /* Off + disabled: tokens. The track takes the same pale fill as a disabled
+       input and the thumb flips to the muted grey so it stays legible on it —
+       an off switch has no accent fill, so there is nothing a fade would help. */
+    &:disabled:not(:checked) {
+      --_track: var(--l-form-control-background-color-disabled);
+      --_thumb-color: var(--l-form-control-mark-color-disabled);
+    }
+
+    /* On + disabled: faded, like the checked checkbox and radio. The white thumb
+       on an accent track is the same mark-on-a-fill, and the same trade applies —
+       see checkbox-appearance.css. The thumb survives the fade better here than a
+       checkmark does, being a large disc rather than a thin stroke. */
+    &:disabled:checked {
+      opacity: 0.4;
+    }
+
+    /* Forced colors drops a gradient, and the thumb is one: opt out, and paint
+       track and thumb from the system palette. The thumb's side then tells on
+       from off, disabled or not. `:disabled:not(:checked)` is repeated to match
+       the specificity of the rule above. */
+    @media (forced-colors: active) {
+      --_track: Canvas;
+      --_thumb-color: CanvasText;
+      forced-color-adjust: none;
+      border: 1px solid CanvasText;
+      box-shadow: none;
+
+      &:checked {
+        --_track: Highlight;
+        --_thumb-color: HighlightText;
+        border-color: Highlight;
+      }
+
+      &:hover:not(:disabled) {
+        background-color: var(--_track);
+      }
+
+      &:focus-visible {
+        outline-color: CanvasText;
+      }
+
+      &:disabled {
+        border-color: GrayText;
+      }
+
+      &:disabled:not(:checked) {
+        --_track: Canvas;
+        --_thumb-color: GrayText;
+      }
+
+      &:disabled:checked {
+        --_track: GrayText;
+        --_thumb-color: Canvas;
+        opacity: 1;
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/slider/index.js';
-import type { Slider } from '../../src/html/elements/slider/slider.js';
+import '../../src/elements/slider/index.js';
+import type { Slider } from '../../src/elements/slider/slider.js';
 import { emulateForcedColors } from './support/media.js';
 
 // The slider's styles ship in its shadow root, but they read the design tokens,
@@ -9,7 +9,7 @@ import { emulateForcedColors } from './support/media.js';
 // what is left of the rail, the indicator and the disc under forced colors.
 import '../../src/css/tokens.css';
 // The document-level rule that paints a rail before the element upgrades.
-import '../../src/css/elements/slider.css';
+import '../../src/elements/slider/slider.css';
 
 let host: HTMLElement;
 

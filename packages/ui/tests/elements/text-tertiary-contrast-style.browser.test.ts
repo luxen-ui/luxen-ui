@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // fixture renders: an empty-state message or a dropdown group label in a
 // closed overlay never reaches it, and neither does the overlay surface.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/divider.css';
-import '../../src/css/elements/breadcrumb.css';
+import '../../src/elements/divider/divider.css';
+import '../../src/elements/breadcrumb/breadcrumb.css';
 
 /** WCAG 1.4.3: body-size text keeps 4.5:1 against its background. */
 const MIN_TEXT_CONTRAST = 4.5;

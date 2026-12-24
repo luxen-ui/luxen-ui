@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tag/index.js';
-import type { Tag, TagChangeEvent } from '../../src/html/elements/tag/tag.js';
+import '../../src/elements/tag/index.js';
+import type { Tag, TagChangeEvent } from '../../src/elements/tag/tag.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';

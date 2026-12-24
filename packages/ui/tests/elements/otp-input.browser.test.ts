@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import { OtpInput } from '../../src/html/elements/otp-input/index.js';
+import { OtpInput } from '../../src/elements/otp-input/index.js';
 import { userEvent } from './support/user-event.js';
 // Which cell a click lands on depends on the layout: the input covers the row.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/otp-input.css';
+import '../../src/elements/otp-input/otp-input.css';
 
 // These tests drive l-otp-input the way a person would — clicking the input
 // and typing — then assert what a user (or their screen reader, or their CSS)

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/rating/index.js';
-import type { Rating } from '../../src/html/elements/rating/rating.js';
+import '../../src/elements/rating/index.js';
+import type { Rating } from '../../src/elements/rating/rating.js';
 import { emulateForcedColors } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 

@@ -5,8 +5,8 @@ import { page } from 'vite-plus/test/browser/context';
 // component suites load no CSS, so there the outline reads `none` whatever
 // the rule says.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/dialog/index.js';
-import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
+import '../../src/elements/dialog/index.js';
+import type { Dialog } from '../../src/elements/dialog/dialog.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 let host: HTMLElement;

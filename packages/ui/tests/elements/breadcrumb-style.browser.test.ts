@@ -8,7 +8,7 @@ import { tabInto, userEvent } from './support/user-event.js';
 // browser does on its own (the landmark, the list, following a link) is not
 // tested.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/breadcrumb.css';
+import '../../src/elements/breadcrumb/breadcrumb.css';
 
 let host: HTMLElement;
 

@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/alert/index.js';
-import { addCollection, setCustomIconLoader } from '../../src/html/elements/icon/index.js';
-import '../../src/html/translations/fr.js';
-import type { Alert } from '../../src/html/elements/alert/alert.js';
+import '../../src/elements/alert/index.js';
+import { addCollection, setCustomIconLoader } from '../../src/elements/icon/index.js';
+import '../../src/translations/fr.js';
+import type { Alert } from '../../src/elements/alert/alert.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 

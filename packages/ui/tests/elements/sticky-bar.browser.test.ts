@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/sticky-bar/index.js';
-import type { StickyBar } from '../../src/html/elements/sticky-bar/sticky-bar.js';
+import '../../src/elements/sticky-bar/index.js';
+import type { StickyBar } from '../../src/elements/sticky-bar/sticky-bar.js';
 import { deepActiveElement } from './support/a11y.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';

@@ -15,7 +15,7 @@ From `packages/ui`, after the change:
 
 | Changed                                     | Run                                                        |
 | ------------------------------------------- | ---------------------------------------------------------- |
-| Light-DOM element CSS (`src/css/`)          | `pnpm run build:css`                                       |
+| Page CSS (`src/css/`, `<name>.css`)         | `pnpm run build:css`                                       |
 | Element TypeScript or shadow CSS            | `pnpm build`                                               |
 | Token values (`packages/design-tokens/src`) | `vp run @luxen-ui/design-tokens#build`, then the row above |
 

@@ -18,7 +18,7 @@ import { configHook } from './helpers/vite-plugin.js';
 
 /** The plugin's source: Node strips its types, as `scripts/check-metadata.mjs` relies on. */
 const PLUGIN = fileURLToPath(new URL('../vite-plugin.ts', import.meta.url));
-const REGISTRY_PATH = fileURLToPath(new URL('../src/html/registry.ts', import.meta.url));
+const REGISTRY_PATH = fileURLToPath(new URL('../src/registry.ts', import.meta.url));
 const REGISTRY_ID = '/app/node_modules/luxen-ui/dist/registry.js';
 
 let previousCwd: string;

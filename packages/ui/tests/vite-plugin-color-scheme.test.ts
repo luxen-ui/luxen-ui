@@ -9,7 +9,7 @@ import { configHook } from './helpers/vite-plugin.js';
 // rewriting its literal initialisers — there is no runtime config call in a
 // consumer's entry point. So these tests run the transform over the **real
 // module text**, not a hand-written approximation of it: if an initialiser is
-// renamed or reshaped in `src/html/color-scheme.ts`, the pattern stops matching
+// renamed or reshaped in `src/color-scheme.ts`, the pattern stops matching
 // and a project's configuration silently reverts to the defaults, with no build
 // error to notice. A fixture would keep passing through exactly that.
 //
@@ -17,14 +17,14 @@ import { configHook } from './helpers/vite-plugin.js';
 // carries `let _apply = false;`, while a project pointing at the source carries
 // `let _apply: ColorSchemeApply = false;`.
 
-const SOURCE_PATH = fileURLToPath(new URL('../src/html/color-scheme.ts', import.meta.url));
+const SOURCE_PATH = fileURLToPath(new URL('../src/color-scheme.ts', import.meta.url));
 const SOURCE = readFileSync(SOURCE_PATH, 'utf-8');
 
 /** What `tsc` emits for the same two lines, with the annotations stripped. */
 const COMPILED = SOURCE.replace(': ColorSchemeApply = false;', ' = false;');
 
 const DIST_ID = '/node_modules/luxen-ui/dist/color-scheme.js';
-const SRC_ID = '/node_modules/luxen-ui/src/html/color-scheme.ts?used';
+const SRC_ID = '/node_modules/luxen-ui/src/color-scheme.ts?used';
 
 type TransformFn = (code: string, id: string) => { code: string } | null;
 
@@ -93,7 +93,7 @@ describe('A project configuring the color scheme in luxen.config', () => {
   it("bakes the source as Vite's own TypeScript transform hands it over", async () => {
     // A plugin's `transform` runs after Vite's, which drops the annotation and
     // prints `'luxen-color-scheme'` with double quotes.
-    const id = '/work/luxen/packages/ui/src/html/color-scheme.ts';
+    const id = '/work/luxen/packages/ui/src/color-scheme.ts';
     const { code } = await transformWithOxc(SOURCE, id);
     const result = await transformWith(
       { colorScheme: { storageKey: 'acme-scheme', apply: 'root' } },

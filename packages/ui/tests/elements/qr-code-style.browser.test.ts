@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 // follows --size without overflowing, and a logo centred in the square cleared
 // for it. Component suites load no CSS, so the tokens are loaded here.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/icon/index.js';
-import { addIcon } from '../../src/html/elements/icon/index.js';
-import type { Icon } from '../../src/html/elements/icon/icon.js';
-import '../../src/html/elements/qr-code/index.js';
-import type { QrCode } from '../../src/html/elements/qr-code/qr-code.js';
+import '../../src/elements/icon/index.js';
+import { addIcon } from '../../src/elements/icon/index.js';
+import type { Icon } from '../../src/elements/icon/icon.js';
+import '../../src/elements/qr-code/index.js';
+import type { QrCode } from '../../src/elements/qr-code/qr-code.js';
 import { emulateForcedColors, emulateMoreContrast } from './support/media.js';
 
 const BLACK = 'rgb(0, 0, 0)';

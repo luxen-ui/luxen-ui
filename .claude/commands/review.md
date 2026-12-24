@@ -25,20 +25,15 @@ Audit the **$ARGUMENTS** element. **Only report problems — skip anything corre
 Look the element up in `packages/ui/elements.json` for its `type`, then read
 whichever of these exist:
 
-- **Light-DOM CSS**: `packages/ui/src/css/elements/$ARGUMENTS.css`, or the
-  appearance directory `packages/ui/src/css/elements/$ARGUMENTS/`
-- **Element folder**: `packages/ui/src/html/elements/$ARGUMENTS/` — the class
-  (`$ARGUMENTS.ts`), the shadow styles (`$ARGUMENTS.css`), or the native
+- **Element folder**: `packages/ui/src/elements/$ARGUMENTS/` — the class
+  (`$ARGUMENTS.ts`), the page styles (`$ARGUMENTS.css`, or one file per
+  appearance), the shadow styles (`$ARGUMENTS.shadow.css`), or the native
   metadata sidecar (`$ARGUMENTS.meta.ts`)
 - **Docs page**: `packages/docs/elements/$ARGUMENTS.md` — check its prose against
   the Writing Guidelines (lists or tables for enumerations, short sentences, one
   recommended approach); leave the generated API tables out of it
-- **Docs wiring**, which no check catches: the stylesheet import in
-  `packages/docs/.vitepress/theme/tailwind.css` for a light-DOM element —
-  `@import 'luxen-ui/css/$ARGUMENTS'` for a flat file, or one
-  `@import 'luxen-ui/css/$ARGUMENTS/<appearance>'` per appearance file (not
-  `_base.css`) for an appearance directory — the
-  sidebar entry in `packages/docs/.vitepress/config.js`, the element's web
+- **Docs wiring**, which no check catches: the sidebar entry in
+  `packages/docs/.vitepress/config.js`, the element's web
   features in `packages/docs/.vitepress/components/platform.data.js`, and the
   `<CssPropertiesFigure>` under "CSS custom properties" (or the reason the
   figure skill gives for having none)

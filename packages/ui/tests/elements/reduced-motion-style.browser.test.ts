@@ -18,8 +18,10 @@ import { emulateReducedMotion } from './support/media.js';
 // element: what a press or a hover moves, and an animation a script starts
 // after the fixture has settled.
 import '../../src/css/preset.css';
-import.meta.glob('../../src/css/elements/**/[^_]*.css', { eager: true });
-import.meta.glob('../../src/html/elements/*/index.ts', { eager: true });
+import.meta.glob(['../../src/elements/*/[^_]*.css', '!../../src/elements/*/*.shadow.css'], {
+  eager: true,
+});
+import.meta.glob('../../src/elements/*/index.ts', { eager: true });
 
 const fixtures = Object.values(
   import.meta.glob<{ default: A11yFixture }>('./a11y/fixtures/[!_]*.ts', { eager: true }),

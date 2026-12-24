@@ -13,7 +13,7 @@ The remaining gap is TypeScript IntelliSense for the rebranded tags.
 Every element augments `HTMLElementTagNameMap` with the literal `'l-'` prefix:
 
 ```ts
-// packages/ui/src/html/elements/story/index.ts
+// packages/ui/src/elements/story/index.ts
 declare global {
   interface HTMLElementTagNameMap {
     'l-story': Story;

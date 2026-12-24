@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // glyph follows --l-form-control-icon-size. Both elements carry their own
 // (shadow) styles; the tokens they read are loaded here.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/combobox/index.js';
-import type { Select } from '../../src/html/elements/select/select.js';
-import type { Combobox } from '../../src/html/elements/combobox/combobox.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/combobox/index.js';
+import type { Select } from '../../src/elements/select/select.js';
+import type { Combobox } from '../../src/elements/combobox/combobox.js';
 
 let host: HTMLElement;
 

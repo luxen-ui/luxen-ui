@@ -7,7 +7,7 @@ import { userEvent } from './support/user-event.js';
 // What the radio skin paints, measured with the real tokens and stylesheet: the
 // docs page states it under "Built in". Component suites load no CSS.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/radio.css';
+import '../../src/elements/radio/radio.css';
 
 let host: HTMLElement;
 

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/carousel/index.js';
-import '../../src/html/elements/carousel-item/index.js';
-import type { Carousel } from '../../src/html/elements/carousel/carousel.js';
+import '../../src/elements/carousel/index.js';
+import '../../src/elements/carousel-item/index.js';
+import type { Carousel } from '../../src/elements/carousel/carousel.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitForEvent } from './support/events.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';

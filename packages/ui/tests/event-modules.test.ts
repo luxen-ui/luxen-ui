@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vite-plus/test';
 // and while every class is listed in the barrel — neither of which the build,
 // the type check or the component tests would notice breaking.
 
-const HTML = fileURLToPath(new URL('../src/html', import.meta.url));
-const BARREL = resolve(HTML, 'events/index.ts');
+const SRC = fileURLToPath(new URL('../src', import.meta.url));
+const BARREL = resolve(SRC, 'events/index.ts');
 
 /** Classes that are a private contract between two elements, not public API. */
 const INTERNAL = new Set(['DropdownGroupItemsChangeEvent']);
@@ -21,7 +21,7 @@ type Program = ReturnType<typeof parseAst>;
 
 const parse = (file: string): Program => parseAst(readFileSync(file, 'utf-8'), { lang: 'ts' });
 
-const rel = (file: string) => relative(HTML, file);
+const rel = (file: string) => relative(SRC, file);
 
 /** The runtime (non-type) module specifiers a file imports or re-exports. */
 function runtimeSources(file: string): string[] {
@@ -74,12 +74,12 @@ function reexportedNames(file: string): string[] {
   return names;
 }
 
-const lifecycleFiles = globSync('events/*.ts', { cwd: HTML, absolute: true }).filter(
+const lifecycleFiles = globSync('events/*.ts', { cwd: SRC, absolute: true }).filter(
   (file) => file !== BARREL,
 );
-const elementEventFiles = globSync('elements/*/events.ts', { cwd: HTML, absolute: true });
+const elementEventFiles = globSync('elements/*/events.ts', { cwd: SRC, absolute: true });
 const elementFiles = globSync('elements/**/*.ts', {
-  cwd: HTML,
+  cwd: SRC,
   absolute: true,
   ignore: ['**/*.d.ts', '**/events.ts'],
 });
@@ -95,7 +95,7 @@ describe('Element event modules', () => {
   it.each(elementEventFiles.map(rel))(
     '%s imports nothing at runtime but a lifecycle event',
     (file: string) => {
-      const abs = resolve(HTML, file);
+      const abs = resolve(SRC, file);
       const allowed = new Set(lifecycleFiles.map((f) => f.replace(/\.ts$/, '.js')));
       const offending = runtimeSources(abs).filter(
         (source) => !allowed.has(resolve(dirname(abs), source)),
@@ -121,7 +121,7 @@ describe('Element event modules', () => {
   });
 
   it('keeps the library itself off the barrel, which loads every element event module', () => {
-    const users = [...elementFiles, resolve(HTML, 'index.ts')].filter((file) =>
+    const users = [...elementFiles, resolve(SRC, 'index.ts')].filter((file) =>
       runtimeSources(file).some(
         (source) => resolve(dirname(file), source) === BARREL.replace(/\.ts$/, '.js'),
       ),

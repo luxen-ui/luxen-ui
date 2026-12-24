@@ -5,7 +5,7 @@ import {
   inFinder,
   logoZone,
   matrixToPath,
-} from '../src/html/elements/qr-code/qr-path';
+} from '../src/elements/qr-code/qr-path';
 
 const grid = (...rows: string[]) => rows.map((row) => Array.from(row, (c) => c === '#'));
 

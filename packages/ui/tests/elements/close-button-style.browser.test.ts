@@ -9,10 +9,10 @@ import { tabInto, userEvent } from './support/user-event.js';
 // a role query can see. This suite measures what the stylesheet promises on the
 // docs page, with the tokens and the three appearances loaded.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/close-button/ring.css';
-import '../../src/css/elements/close-button/square.css';
-import '../../src/css/elements/close-button/circle.css';
-import '../../src/css/elements/alert.css';
+import '../../src/elements/close-button/ring.css';
+import '../../src/elements/close-button/square.css';
+import '../../src/elements/close-button/circle.css';
+import '../../src/elements/alert/alert.css';
 
 let host: HTMLElement;
 

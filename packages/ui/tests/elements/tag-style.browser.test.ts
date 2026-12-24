@@ -1,14 +1,14 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- ambient *.css module for the side-effect CSS imports below.
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import type { Tag } from '../../src/html/elements/tag/tag.js';
+import type { Tag } from '../../src/elements/tag/tag.js';
 import { emulateForcedColors, emulatePrint } from './support/media.js';
 
 // What the tag paints, measured with the real tokens: the docs page states it
 // under "Built in". The behavior suite (tag.browser.test.ts) loads no tokens.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/tag/index.js';
-import '../../src/html/elements/dialog/index.js';
+import '../../src/elements/tag/index.js';
+import '../../src/elements/dialog/index.js';
 
 let host: HTMLElement;
 

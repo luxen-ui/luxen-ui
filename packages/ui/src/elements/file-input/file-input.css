@@ -1,0 +1,275 @@
+/* File input — `l-file-input` around a native `<input type="file">`.
+
+   Once the element has drawn its zone, the input and the zone share one grid
+   cell: the input sits on top, invisible, so a click, a key or a drop lands on
+   the real control and the picker stays native. The chosen files list below.
+   Before the element upgrades (or without JS), the input shows as is. */
+
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  @scope (l-file-input) {
+    /* Reset — :where() keeps it at (0,0,0) so the rules below win over it. The
+       consumer's <input> is left alone: it keeps its native look before upgrade.
+       So is the content of the zone, which the author may write (a <strong>
+       stays bold). */
+    *:where(:not(img, svg, l-icon, input):not(svg *):not(.l-file-input-zone *)),
+    *::before,
+    *::after {
+      all: unset;
+      display: revert;
+    }
+
+    :scope {
+      --border-color: var(--l-form-control-border-color);
+      --border-radius: var(--l-form-control-border-radius);
+      --min-height: 8rem;
+      --_icon-size: 1.25em;
+      --dragover-color: var(--l-form-control-activated-color);
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--l-spacing-2);
+      /* Full width inside an `l-form-field`, whose grid starts its items. */
+      justify-self: stretch;
+      min-inline-size: 0;
+      color: var(--l-form-control-value-color);
+      font-size: var(--l-form-control-font-size);
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅳🆁🅾🅿 🆉🅾🅽🅴
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    /* `:defined`: before the script, an authored zone is hidden and the input shows. */
+    :scope:defined:has(> .l-file-input-zone) > input[type='file'] {
+      grid-area: 1 / 1;
+      z-index: 1;
+      box-sizing: border-box;
+      inline-size: 100%;
+      block-size: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+
+      /* The native button inside sets its own arrow. */
+      &::file-selector-button {
+        cursor: inherit;
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+      }
+    }
+
+    .l-file-input-zone {
+      grid-area: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--l-spacing-2);
+      box-sizing: border-box;
+      min-block-size: var(--min-height);
+      padding: var(--l-spacing-6) var(--l-spacing-4);
+      border: var(--l-form-control-border-width) dashed var(--border-color);
+      border-radius: var(--border-radius);
+      background-color: var(--l-form-control-background-color);
+      color: var(--l-color-text-secondary);
+      text-align: center;
+      /* Two even lines, not one word left alone when the zone is narrow. */
+      text-wrap: balance;
+
+      & > l-icon {
+        font-size: 1.5rem;
+      }
+    }
+
+    /* An authored zone waits for the script: until then, the native input shows alone. */
+    :scope:not(:defined) > .l-file-input-zone {
+      display: none;
+    }
+
+    @media (hover: hover) {
+      :scope:has(> input:not(:disabled):hover) > .l-file-input-zone {
+        border-color: var(--l-form-control-border-color-hover);
+        background-color: var(--l-color-bg-state-hover);
+      }
+    }
+
+    /* The invisible input takes focus: the zone draws its ring. */
+    :scope:has(> input:focus-visible) > .l-file-input-zone {
+      outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+      outline-offset: var(--l-focus-ring-offset);
+    }
+
+    /* Files dragged over: a solid accent border, not only a tint. */
+    :scope:state(dragover) > .l-file-input-zone {
+      border-style: solid;
+      border-color: var(--dragover-color);
+      background-color: color-mix(
+        in oklab,
+        var(--dragover-color) 8%,
+        var(--l-form-control-background-color)
+      );
+      color: var(--l-form-control-value-color);
+    }
+
+    /* `aria-invalid` is set by `l-form-field` once the field is invalid after interaction. */
+    :scope:has(> input[aria-invalid='true']) > .l-file-input-zone {
+      border-color: var(--l-form-control-border-color-invalid);
+    }
+
+    /* Greyed through the form-control tokens, like a disabled `.l-input`. */
+    :scope:has(> input:disabled) > .l-file-input-zone {
+      border-color: var(--l-form-control-border-color-disabled);
+      background-color: var(--l-form-control-background-color-disabled);
+      color: var(--l-form-control-text-color-disabled);
+
+      /* Forced colors flatten the tokens: only a system color still says disabled. */
+      @media (forced-colors: active) {
+        border-color: GrayText;
+        color: GrayText;
+      }
+    }
+
+    /* What a drop left out, under the zone. Without it, the live region stays
+       in the page for screen readers, out of sight and out of the grid. */
+    .l-file-input-note {
+      color: var(--l-color-text-secondary);
+    }
+
+    .l-file-input-announcement,
+    .l-file-input-status:not(:has(.l-file-input-note)) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅵🅸🅻🅴 🅻🅸🆂🆃
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    .l-file-input-list {
+      display: grid;
+      /* Without it, a long name widens the row past the element. */
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--l-spacing-1);
+      list-style: none;
+    }
+
+    .l-file-input-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--l-spacing-2);
+      padding-block: var(--l-spacing-1);
+      padding-inline: var(--l-spacing-3) var(--l-spacing-1);
+      /* A list row, not a control: the lighter neutral outline, not the
+         form-control border the zone and the buttons beside a field use. */
+      border: var(--l-form-control-border-width) solid var(--l-color-border);
+      border-radius: var(--border-radius);
+
+      & > l-icon {
+        flex: none;
+        font-size: var(--_icon-size);
+        color: var(--l-color-text-secondary);
+      }
+
+      &[data-invalid] {
+        border-color: var(--l-form-control-border-color-invalid);
+
+        & > l-icon {
+          color: var(--l-color-text-danger);
+        }
+      }
+    }
+
+    .l-file-input-name {
+      flex: 1 1 0;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      /* A name keeps its own reading order, on the side the page reads from. */
+      unicode-bidi: plaintext;
+      text-align: match-parent;
+    }
+
+    .l-file-input-size {
+      flex: none;
+      color: var(--l-color-text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Its own line, under the name, after the remove button in the flow. */
+    .l-file-input-error {
+      order: 1;
+      flex-basis: 100%;
+      padding-inline-start: calc(var(--_icon-size) + var(--l-spacing-2));
+      padding-block-end: var(--l-spacing-1);
+      color: var(--l-form-control-error-message-color);
+    }
+
+    .l-file-input-remove {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: var(--l-size-control-xs);
+      block-size: var(--l-size-control-xs);
+      /* Concentric with its row: the row's radius minus the border and the padding between them. */
+      border-radius: max(
+        0px,
+        calc(var(--border-radius) - var(--l-form-control-border-width) - var(--l-spacing-1))
+      );
+      color: var(--l-color-text-secondary);
+      cursor: pointer;
+
+      &::before {
+        content: '';
+        inline-size: 1rem;
+        block-size: 1rem;
+        background-color: currentColor;
+        /* System icon token — re-skin it on :root, for every element at once. */
+        mask: var(--l-icon-close) center / contain no-repeat;
+      }
+
+      @media (hover: hover) {
+        &:not(:disabled):hover {
+          background-color: var(--l-color-bg-state-hover);
+          color: var(--l-color-text-primary);
+        }
+      }
+
+      &:focus-visible {
+        outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+        outline-offset: calc(var(--l-focus-ring-width) * -1);
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.4;
+      }
+
+      /* Forced colors paint `background-color` in Canvas, which would erase the
+         masked glyph: repaint it in the system button text color. */
+      @media (forced-colors: active) {
+        &::before {
+          background-color: ButtonText;
+        }
+
+        &:disabled::before {
+          background-color: GrayText;
+        }
+      }
+    }
+  }
+}

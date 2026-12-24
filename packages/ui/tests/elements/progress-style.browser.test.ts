@@ -8,7 +8,7 @@ import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 // shadow tree, out of reach of getComputedStyle, and each engine paints them
 // from different pseudo-elements: the suite reads the pixels of a screenshot.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/progress.css';
+import '../../src/elements/progress/progress.css';
 
 let host: HTMLElement;
 

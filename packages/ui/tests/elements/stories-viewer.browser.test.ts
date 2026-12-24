@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/stories-viewer/index.js';
-import '../../src/html/elements/stories/index.js';
-import '../../src/html/elements/story/index.js';
-import type { LuxenStoriesViewer } from '../../src/html/elements/stories-viewer/stories-viewer.js';
+import '../../src/elements/stories-viewer/index.js';
+import '../../src/elements/stories/index.js';
+import '../../src/elements/story/index.js';
+import type { LuxenStoriesViewer } from '../../src/elements/stories-viewer/stories-viewer.js';
 import {
   StoryChangeEvent,
   StoryEndEvent,
   MuteChangeEvent,
-} from '../../src/html/elements/stories-viewer/stories-viewer.js';
-import { StoryOpenEvent, type LuxenStories } from '../../src/html/elements/stories/stories.js';
-import type { LuxenStory } from '../../src/html/elements/story/story.js';
+} from '../../src/elements/stories-viewer/stories-viewer.js';
+import { StoryOpenEvent, type LuxenStories } from '../../src/elements/stories/stories.js';
+import type { LuxenStory } from '../../src/elements/story/story.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';
@@ -18,7 +18,7 @@ import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
 import { canTapWithFinger, pressWithFinger } from './support/touch.js';
 import { LONG_VIDEO, SHORT_VIDEO } from './support/video.js';
-import '../../src/html/translations/ko.js';
+import '../../src/translations/ko.js';
 
 // These tests drive l-stories-viewer the way a real user would — interacting via
 // trusted CDP events, querying via accessible roles — and assert what a user,

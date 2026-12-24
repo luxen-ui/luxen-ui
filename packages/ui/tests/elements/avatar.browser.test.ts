@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/avatar/index.js';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
-import type { Avatar } from '../../src/html/elements/avatar/avatar.js';
+import '../../src/elements/avatar/index.js';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/dropdown-item/index.js';
+import type { Avatar } from '../../src/elements/avatar/avatar.js';
 import { deepActiveElement } from './support/a11y.js';
 import { userEvent } from './support/user-event.js';
 

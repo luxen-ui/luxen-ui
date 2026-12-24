@@ -8,7 +8,7 @@ import {
   parseShortcut,
   spokenShortcut,
   typesText,
-} from '../src/html/shared/shortcut.js';
+} from '../src/shared/shortcut.js';
 
 // The `shortcut` format of l-kbd, on both platforms: `Mod` is ⌘ on Apple
 // platforms and Ctrl elsewhere.

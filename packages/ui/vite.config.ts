@@ -1,6 +1,6 @@
 // https://vitejs.dev/config/
 import { defineConfig } from 'vite-plus';
-import { fileURLToPath, URL } from 'url';
+import { fileURLToPath } from 'url';
 import { extname, relative, resolve as pathResolve, dirname } from 'path';
 import { globSync } from 'tinyglobby';
 
@@ -9,11 +9,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // CDN JS only. Its `.d.ts` files are the ones `tsc -p tsconfig.build.json`
 // already emits to `dist/`, mirrored into `cdn/` by scripts/copy-cdn-assets.mjs.
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src/html', import.meta.url)),
-    },
-  },
   build: {
     sourcemap: true,
     outDir: 'cdn',
@@ -25,16 +20,17 @@ export default defineConfig({
     cssTarget: 'esnext',
     rolldownOptions: {
       input: Object.fromEntries(
-        globSync('src/html/**/*.ts', {
+        globSync('src/**/*.ts', {
           cwd: __dirname,
           absolute: false,
           // Ambient declarations, and the JSDoc-only classes that carry a
-          // native element's metadata: no runtime code to serve.
-          ignore: ['**/*.d.ts', '**/*.meta.ts'],
+          // native element's metadata: no runtime code to serve. `_generated`
+          // holds the entry of the standalone bundle (vite.config.cdn-standalone.ts).
+          ignore: ['**/*.d.ts', '**/*.meta.ts', 'src/_generated/**'],
         }).map((file) => [
           // The name of the entry point
-          // src/html/elements/foo/foo.ts becomes elements/foo/foo
-          relative('src/html', file.slice(0, file.length - extname(file).length)),
+          // src/elements/foo/foo.ts becomes elements/foo/foo
+          relative('src', file.slice(0, file.length - extname(file).length)),
           // The absolute path to the entry file
           pathResolve(__dirname, file),
         ]),

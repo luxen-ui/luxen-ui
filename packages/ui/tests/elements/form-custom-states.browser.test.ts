@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/rating/index.js';
-import '../../src/html/elements/segmented-control/index.js';
-import '../../src/html/elements/slider/index.js';
-import type { LuxenFormAssociatedElement } from '../../src/html/shared/luxen-form-associated-element.js';
+import '../../src/elements/rating/index.js';
+import '../../src/elements/segmented-control/index.js';
+import '../../src/elements/slider/index.js';
+import type { LuxenFormAssociatedElement } from '../../src/shared/luxen-form-associated-element.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // The custom states every form element documents in its API reference

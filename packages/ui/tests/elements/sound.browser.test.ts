@@ -1,31 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/alert/index.js';
-import '../../src/html/elements/carousel/index.js';
-import '../../src/html/elements/carousel-item/index.js';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/dialog/index.js';
-import '../../src/html/elements/drawer/index.js';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
-import '../../src/html/elements/rating/index.js';
-import '../../src/html/elements/segmented-control/index.js';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/slider/index.js';
-import '../../src/html/elements/popover/index.js';
-import '../../src/html/elements/sticky-bar/index.js';
-import '../../src/html/elements/tabs/index.js';
-import '../../src/html/elements/tag/index.js';
-import '../../src/html/elements/toast/index.js';
-import '../../src/html/elements/tooltip/index.js';
-import '../../src/html/elements/tree/index.js';
-import '../../src/html/elements/tree-item/index.js';
-import type { Carousel } from '../../src/html/elements/carousel/carousel.js';
-import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
-import type { Drawer } from '../../src/html/elements/drawer/drawer.js';
-import type { Toast } from '../../src/html/elements/toast/toast.js';
-import { presets, sound, type SoundConfig, type SoundName } from '../../src/html/sound/index.js';
-import { close as releaseAudio } from '../../src/html/sound/synth.js';
+import '../../src/elements/alert/index.js';
+import '../../src/elements/carousel/index.js';
+import '../../src/elements/carousel-item/index.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/dialog/index.js';
+import '../../src/elements/drawer/index.js';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/dropdown-item/index.js';
+import '../../src/elements/rating/index.js';
+import '../../src/elements/segmented-control/index.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/slider/index.js';
+import '../../src/elements/popover/index.js';
+import '../../src/elements/sticky-bar/index.js';
+import '../../src/elements/tabs/index.js';
+import '../../src/elements/tag/index.js';
+import '../../src/elements/toast/index.js';
+import '../../src/elements/tooltip/index.js';
+import '../../src/elements/tree/index.js';
+import '../../src/elements/tree-item/index.js';
+import type { Carousel } from '../../src/elements/carousel/carousel.js';
+import type { Dialog } from '../../src/elements/dialog/dialog.js';
+import type { Drawer } from '../../src/elements/drawer/drawer.js';
+import type { Toast } from '../../src/elements/toast/toast.js';
+import { presets, sound, type SoundConfig, type SoundName } from '../../src/sound/index.js';
+import { close as releaseAudio } from '../../src/sound/synth.js';
 import { waitForEvent } from './support/events.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
@@ -130,10 +130,10 @@ const freshStores: (typeof sound)[] = [];
  * for good after each test.
  */
 async function freshStore() {
-  const url = new URL(`../../src/html/sound/index.ts?load=${++loads}`, import.meta.url).href;
+  const url = new URL(`../../src/sound/index.ts?load=${++loads}`, import.meta.url).href;
   const module = (await import(
     /* @vite-ignore */ url
-  )) as typeof import('../../src/html/sound/index.js');
+  )) as typeof import('../../src/sound/index.js');
   const sounds: SoundName[] = [];
   vi.spyOn(module.sound, 'play').mockImplementation((name: SoundName) => {
     sounds.push(name);

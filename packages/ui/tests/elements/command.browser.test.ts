@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/command/index.js';
-import '../../src/html/elements/dialog/index.js';
-import type { Command, CommandSelectEvent } from '../../src/html/elements/command/command.js';
-import type { CommandItem } from '../../src/html/elements/command-item/command-item.js';
-import type { Kbd } from '../../src/html/elements/kbd/kbd.js';
+import '../../src/elements/command/index.js';
+import '../../src/elements/dialog/index.js';
+import type { Command, CommandSelectEvent } from '../../src/elements/command/command.js';
+import type { CommandItem } from '../../src/elements/command-item/command-item.js';
+import type { Kbd } from '../../src/elements/kbd/kbd.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';

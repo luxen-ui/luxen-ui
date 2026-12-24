@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseAst, transformWithOxc } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { presets, type SoundName } from '../src/html/sound/presets.js';
-import type { SoundRecipe } from '../src/html/sound/synth.js';
+import { presets, type SoundName } from '../src/sound/presets.js';
+import type { SoundRecipe } from '../src/sound/synth.js';
 import luxen, { type SoundOptions } from '../vite-plugin.js';
 import { configHook } from './helpers/vite-plugin.js';
 
@@ -14,13 +14,13 @@ import { configHook } from './helpers/vite-plugin.js';
 // project's configuration silently revert to the defaults, with no build error.
 
 const SOURCE = readFileSync(
-  fileURLToPath(new URL('../src/html/sound/index.ts', import.meta.url)),
+  fileURLToPath(new URL('../src/sound/index.ts', import.meta.url)),
   'utf-8',
 );
 const DIST_PATH = fileURLToPath(new URL('../dist/sound/index.js', import.meta.url));
 
 const DIST_ID = '/node_modules/luxen-ui/dist/sound/index.js';
-const SRC_ID = '/node_modules/luxen-ui/src/html/sound/index.ts?used';
+const SRC_ID = '/node_modules/luxen-ui/src/sound/index.ts?used';
 
 const INITIALISERS = [
   "let _storageKey = 'luxen-sound';",
@@ -102,7 +102,7 @@ describe('A project configuring sound in luxen.config', () => {
   it("bakes the source as Vite's own TypeScript transform hands it over", async () => {
     // A plugin's `transform` runs after Vite's, which drops the annotations and
     // prints `'luxen-sound'` with double quotes.
-    const id = '/work/luxen/packages/ui/src/html/sound/index.ts';
+    const id = '/work/luxen/packages/ui/src/sound/index.ts';
     const { code } = await transformWithOxc(SOURCE, id);
     const result = await transformWith(
       { sound: { storageKey: 'acme-sound', clicks: true, presets: { tap: CHIME } } },

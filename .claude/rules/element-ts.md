@@ -1,25 +1,26 @@
 ---
 paths:
-  - 'packages/ui/src/html/**/*.ts'
+  - 'packages/ui/src/**/*.ts'
 ---
 
 # Element TypeScript
 
-How to write the Lit side of an element in `packages/ui/src/html/`. Element
+How to write the Lit side of an element in `packages/ui/src/`. Element
 types and the JSDoc metadata every public API change must keep in sync are in
 `packages/ui/AGENTS.md`; styling rules are in `.claude/rules/element-css.md`.
 
 ## Structure
 
 ```
-src/html/elements/
+src/elements/
   popover/
-    popover.ts     ← the class and its JSDoc metadata; re-exports its event classes
-    events.ts      ← its event classes (when it has some), with no runtime import
-    popover.css    ← shadow styles (shadow elements only), imported `?inline`
-    index.ts       ← define('popover', Popover) + re-export
+    popover.ts          ← the class and its JSDoc metadata; re-exports its event classes
+    events.ts           ← its event classes (when it has some), with no runtime import
+    popover.shadow.css  ← shadow styles (shadow elements only), imported `?inline`
+    index.ts            ← define('popover', Popover) + re-export
   button/
-    button.meta.ts ← native element: JSDoc-only metadata carrier, no class logic
+    button.css          ← page styles (native and light-DOM elements)
+    button.meta.ts      ← native element: JSDoc-only metadata carrier, no class logic
 ```
 
 - **Base class**: extend `LuxenElement` (`shared/luxen-element.ts`), never
@@ -34,7 +35,7 @@ src/html/elements/
   from `shouldUpdate()`: a Lit update leaves a comment in the element, and Vue
   then reports a hydration mismatch (`skeleton.ts`).
 - **Registration**: `index.ts` calls `define(baseName, Class)` from
-  `src/html/define.ts`. No `@customElement()` decorator — the class carries a
+  `src/define.ts`. No `@customElement()` decorator — the class carries a
   `@customElement l-<name>` JSDoc tag for the manifest instead.
 - **Light DOM** (`custom` / `progressive`): `createRenderRoot() { return this; }`.
   An element that renders nothing returns `document.createDocumentFragment()`:
@@ -231,12 +232,12 @@ Conventions:
   `event.index`, `event.story`, `event.toast`.
 - **One class per event semantic.** Shared overlay-lifecycle classes
   (`ShowEvent`, `AfterShowEvent`, `HideEvent`, `AfterHideEvent`) live in
-  `src/html/events/` and are reused by dialog/drawer/dropdown/sticky-bar/
+  `src/events/` and are reused by dialog/drawer/dropdown/sticky-bar/
   stories-viewer/toast (toast subclasses them to add `toast`). Element-specific
   classes live in the element's `events.ts`, which imports nothing at runtime
-  but a shared lifecycle class (`src/html/events/show.ts`…); everything else
+  but a shared lifecycle class (`src/events/show.ts`…); everything else
   is `import type`. The element's `.ts` file imports and re-exports them (so
-  `luxen-ui/<name>` still offers them), and `src/html/events/index.ts`
+  `luxen-ui/<name>` still offers them), and `src/events/index.ts`
   re-exports every public one, so `luxen-ui/events` covers the whole event
   surface without loading any element. Add a new class to both. Internal
   contract events (`DropdownGroupItemsChangeEvent`) stay out of
@@ -313,7 +314,7 @@ string literal or a type.
   There is no tolerated static `class="l-…"` literal. The vite-plugin's
   `transform` hook rewrites **only** the two `_cssPrefix` / `_elementPrefix`
   initialisers in `registry.js` — it never touches template literals in element
-  JS. Meanwhile the CSS carrying the matching selector (`src/css/elements/*.css`
+  JS. Meanwhile the CSS carrying the matching selector (`src/elements/*/*.css`
   for light DOM, `shared/styles/*.css` imported `?inline` for shadow DOM) ships
   to `dist/` as real CSS, so the **consumer's** Vite runs
   `postcss-plugin-prefix` over it and rewrites `.l-checkbox` →
@@ -326,7 +327,7 @@ string literal or a type.
   HTMLElementTagNameMap { 'l-foo': Foo } }` block hardcodes `l-` and is wrong
   under any non-default prefix. Consumer-side typing is emitted **dynamically,
   with the configured prefix**, by the Vite plugin's `emitTypes` option (see
-  `LuxenEmitTypesConfig` in `src/html/config.ts`) — the library must not ship a
+  `LuxenEmitTypesConfig` in `src/config.ts`) — the library must not ship a
   fixed-prefix augmentation. Typed event listeners still use the
   declaration-merged `interface Foo { addEventListener… }` pattern (see
   `segmented-control.ts` / `alert-dialog.ts`); that merge carries no tag-name key, so it's
@@ -348,7 +349,7 @@ Two patterns, picked by reuse:
 // popover.ts
 import { unsafeCSS } from 'lit';
 import hostStyles from '../../shared/styles/host.styles';
-import rawStyles from './popover.css?inline';
+import rawStyles from './popover.shadow.css?inline';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -357,12 +358,12 @@ export class Popover extends LuxenElement {
 }
 ```
 
-**Shared CSS** — the file is imported by 2+ elements (e.g. `host.css`, `dialog.css` shared by `dialog` + `drawer`). Wrap it in a `*.styles.ts` module that calls `unsafeCSS()` once, so all importers share the same `CSSResult` (one constructed `CSSStyleSheet`, not one per importer — avoids [WebAwesome #1812](https://github.com/shoelace-style/webawesome/issues/1812)):
+**Shared CSS** — the file is imported by 2+ elements (e.g. `host.css`, `dialog.shadow.css` shared by `dialog` + `drawer`). Wrap it in a `*.styles.ts` module that calls `unsafeCSS()` once, so all importers share the same `CSSResult` (one constructed `CSSStyleSheet`, not one per importer — avoids [WebAwesome #1812](https://github.com/shoelace-style/webawesome/issues/1812)):
 
 ```ts
 // dialog.styles.ts
 import { unsafeCSS } from 'lit';
-import raw from './dialog.css?inline';
+import raw from './dialog.shadow.css?inline';
 export default unsafeCSS(raw);
 ```
 

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/elements/select/index.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/elements/select/index.js';
 import '../../src/css/tokens.css';
-import '../../src/css/elements/form-field.css';
-import '../../src/css/elements/checkbox.css';
-import '../../src/css/elements/switch.css';
-import '../../src/css/elements/select.css';
+import '../../src/elements/form-field/form-field.css';
+import '../../src/elements/checkbox/checkbox.css';
+import '../../src/elements/switch/switch.css';
+import '../../src/elements/select/select.css';
 import { emulateForcedColors } from './support/media';
 
 let host: HTMLElement;

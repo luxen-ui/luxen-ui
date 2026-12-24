@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/spinner/index.js';
-import '../../src/html/elements/number-input/index.js';
-import '../../src/html/elements/rating/index.js';
-import '../../src/html/translations/fr.js';
+import '../../src/elements/spinner/index.js';
+import '../../src/elements/number-input/index.js';
+import '../../src/elements/rating/index.js';
+import '../../src/translations/fr.js';
 
 // These tests drive the localization controller the way a consumer does: set
 // `<html lang>` (or a scoped `lang`), mount an element, and assert the language

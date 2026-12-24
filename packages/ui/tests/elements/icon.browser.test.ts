@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/icon/index.js';
-import { addCollection, setCustomIconLoader } from '../../src/html/elements/icon/index.js';
-import type { Icon } from '../../src/html/elements/icon/icon.js';
+import '../../src/elements/icon/index.js';
+import { addCollection, setCustomIconLoader } from '../../src/elements/icon/index.js';
+import type { Icon } from '../../src/elements/icon/icon.js';
 
 // What l-icon draws when its name changes, cannot be found or is not a name at
 // all, and what a screen reader gets from it: nothing while it is decoration,

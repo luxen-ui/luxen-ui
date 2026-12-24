@@ -7,8 +7,8 @@ import { userEvent } from './support/user-event.js';
 // Its colors and focus stroke are covered with `.l-input`, in
 // `input-style` and the `form-control-*-style` suites.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/textarea.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/textarea/textarea.css';
 
 let host: HTMLElement;
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import type { LitElement } from 'lit';
-import '../../src/html/elements/skeleton/index.js';
+import '../../src/elements/skeleton/index.js';
 
 afterEach(() => document.body.replaceChildren());
 

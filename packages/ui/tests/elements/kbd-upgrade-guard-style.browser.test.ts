@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test';
 // when the element upgrades. The keys are measured, the element is defined,
 // and they are measured again.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/kbd.css';
+import '../../src/elements/kbd/kbd.css';
 import { emulateForcedColors } from './support/media.js';
 
 type Box = { width: number; height: number; top: number };
@@ -37,7 +37,7 @@ beforeAll(async () => {
   forcedBefore = getComputedStyle(key('shortcut'), '::before').color;
   await emulateForcedColors(false);
 
-  await import('../../src/html/elements/kbd/index.js');
+  await import('../../src/elements/kbd/index.js');
   await Promise.all(
     [...host.querySelectorAll('l-kbd')].map(
       (el) => (el as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete,

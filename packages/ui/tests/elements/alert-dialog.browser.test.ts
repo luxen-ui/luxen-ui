@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/alert-dialog/index.js';
-import '../../src/html/translations/fr.js';
-import type { AlertDialog } from '../../src/html/elements/alert-dialog/alert-dialog.js';
+import '../../src/elements/alert-dialog/index.js';
+import '../../src/translations/fr.js';
+import type { AlertDialog } from '../../src/elements/alert-dialog/alert-dialog.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';

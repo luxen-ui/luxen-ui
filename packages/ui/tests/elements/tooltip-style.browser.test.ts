@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/tooltip/index.js';
-import type { Tooltip } from '../../src/html/elements/tooltip/tooltip.js';
+import '../../src/elements/tooltip/index.js';
+import type { Tooltip } from '../../src/elements/tooltip/tooltip.js';
 import { emulateForcedColors } from './support/media.js';
 import { waitUntil } from './support/timing.js';
 

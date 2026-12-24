@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vite-plus/test';
-import { getPrefix, setPrefix } from '../../src/html/registry.js';
+import { getPrefix, setPrefix } from '../../src/registry.js';
 
 // `setPrefix` mutates module-level state shared by every element, and
 // `staticTag` memoizes against it — so leaving it flipped would make any suite
@@ -15,7 +15,7 @@ afterAll(() => setPrefix(ORIGINAL_PREFIX));
 // exercised.
 //
 // The failure it guards is silent: the stylesheet carrying the matching
-// selector (`shared/styles/*.css` for shadow DOM, `src/css/elements/*.css` for
+// selector (`shared/styles/*.css` for shadow DOM, `src/elements/*/*.css` for
 // light DOM) ships to dist as real CSS, so the CONSUMER's
 // postcss-plugin-prefix rewrites `.l-checkbox` → `.<cssPrefix>-checkbox`. The
 // vite-plugin's `transform` hook only rewrites the `_cssPrefix` initialiser in
@@ -27,15 +27,15 @@ describe('A consumer who rebrands the prefix', () => {
     // Must precede the imports: `index.js` calls `define()` at module scope,
     // and the templates read the prefix at render time.
     setPrefix({ element: 'x', css: 'x' });
-    await import('../../src/html/elements/tree/index.js');
-    await import('../../src/html/elements/tree-item/index.js');
-    await import('../../src/html/elements/story/index.js');
-    await import('../../src/html/elements/alert-dialog/index.js');
-    await import('../../src/html/elements/otp-input/index.js');
-    await import('../../src/html/elements/number-input/index.js');
-    await import('../../src/html/elements/form-field/index.js');
-    await import('../../src/html/elements/stories-viewer/index.js');
-    await import('../../src/html/elements/tag/index.js');
+    await import('../../src/elements/tree/index.js');
+    await import('../../src/elements/tree-item/index.js');
+    await import('../../src/elements/story/index.js');
+    await import('../../src/elements/alert-dialog/index.js');
+    await import('../../src/elements/otp-input/index.js');
+    await import('../../src/elements/number-input/index.js');
+    await import('../../src/elements/form-field/index.js');
+    await import('../../src/elements/stories-viewer/index.js');
+    await import('../../src/elements/tag/index.js');
 
     const host = document.createElement('div');
     host.innerHTML = `
@@ -78,19 +78,19 @@ describe('A consumer who rebrands the prefix', () => {
       expect(dialog.shadowRoot!.querySelector('.x-button')).toBeTruthy();
       expect(dialog.shadowRoot!.querySelector('.l-button')).toBeNull();
 
-      // Light DOM, Lit template: src/css/elements/story.css
+      // Light DOM, Lit template: src/elements/story/story.css
       const story = await settle(host.querySelector('x-story')!);
       expect(story.querySelector('.x-story-trigger')).toBeTruthy();
       expect(story.querySelector('.x-story-thumb')).toBeTruthy();
       expect(story.querySelector('.l-story-trigger')).toBeNull();
 
-      // Light DOM, imperative className: src/css/elements/otp-input.css
+      // Light DOM, imperative className: src/elements/otp-input/otp-input.css
       const otp = await settle(host.querySelector('x-otp-input')!);
       expect(otp.querySelector('.x-otp-input-cells')).toBeTruthy();
       expect(otp.querySelector('.x-otp-input-cell')).toBeTruthy();
       expect(otp.querySelector('.l-otp-input-cells')).toBeNull();
 
-      // Light DOM, imperative className: src/css/elements/number-input/_base.css
+      // Light DOM, imperative className: src/elements/number-input/_base.css
       const numberInput = await settle(host.querySelector('x-number-input')!);
       expect(numberInput.querySelector('.x-number-input-value')).toBeTruthy();
       expect(numberInput.querySelector('.x-number-input-track')).toBeTruthy();

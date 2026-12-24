@@ -5,9 +5,9 @@ import { page } from 'vite-plus/test/browser/context';
 // runs in its own iframe, so the first test to call it does the late upgrade
 // and later ones find the item already defined — every test mounts its own
 // dropdown before awaiting that import, so none depends on the order.
-import '../../src/html/elements/dropdown/index.js';
-import type { Dropdown } from '../../src/html/elements/dropdown/dropdown.js';
-import type { DropdownItem } from '../../src/html/elements/dropdown-item/dropdown-item.js';
+import '../../src/elements/dropdown/index.js';
+import type { Dropdown } from '../../src/elements/dropdown/dropdown.js';
+import type { DropdownItem } from '../../src/elements/dropdown-item/dropdown-item.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 
@@ -37,7 +37,7 @@ async function mountThenDefineItems() {
     </l-dropdown>`;
   document.body.append(host);
   await el().updateComplete;
-  await import('../../src/html/elements/dropdown-item/index.js');
+  await import('../../src/elements/dropdown-item/index.js');
   await Promise.all(
     [
       ...host.querySelectorAll<DropdownItem & { updateComplete: Promise<unknown> }>(

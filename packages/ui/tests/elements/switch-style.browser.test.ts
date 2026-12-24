@@ -8,7 +8,7 @@ import { userEvent } from './support/user-event.js';
 // the docs page states these under "Built in". Component suites load no CSS,
 // so they cannot hold them.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/switch.css';
+import '../../src/elements/switch/switch.css';
 
 let host: HTMLElement;
 

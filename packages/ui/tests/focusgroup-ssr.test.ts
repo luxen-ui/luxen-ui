@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test';
 // Imported in the plain Node test environment (no DOM): `l-tabs` and
 // `l-segmented-control` import this module, so a module-scope DOM read here
 // would break every server render that imports them.
-import { supportsFocusgroup } from '../src/html/shared/controllers/focusgroup.js';
+import { supportsFocusgroup } from '../src/shared/controllers/focusgroup.js';
 
 describe('focusgroup controller (Node / SSR-safe)', () => {
   it('imports without a DOM and reports no native focusgroup', () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tabs/index.js';
-import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
+import '../../src/elements/tabs/index.js';
+import type { Tabs } from '../../src/elements/tabs/tabs.js';
 import { waitForEvent } from './support/events.js';
 import { userEvent } from './support/user-event.js';
 

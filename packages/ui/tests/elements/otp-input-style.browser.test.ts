@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/otp-input/index.js';
+import '../../src/elements/otp-input/index.js';
 import { userEvent } from './support/user-event.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 
@@ -8,7 +8,7 @@ import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 // them. This suite asserts how the cells are painted, so it pulls in the tokens
 // and the skin.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/otp-input.css';
+import '../../src/elements/otp-input/otp-input.css';
 
 let host: HTMLElement;
 

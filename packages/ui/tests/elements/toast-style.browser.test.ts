@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import { addCollection } from 'iconify-icon';
-import '../../src/html/elements/toast/index.js';
-import type { Toast, ToastOptions } from '../../src/html/elements/toast/toast.js';
+import '../../src/elements/toast/index.js';
+import type { Toast, ToastOptions } from '../../src/elements/toast/toast.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { waitUntil } from './support/timing.js';
 import { canTapWithFinger, pressWithFinger } from './support/touch.js';
@@ -12,8 +12,8 @@ import { tabInto, userEvent } from './support/user-event.js';
 // loads no CSS: this one imports the tokens, the skin and the close button it
 // documents as a companion import.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/toast.css';
-import '../../src/css/elements/close-button/ring.css';
+import '../../src/elements/toast/toast.css';
+import '../../src/elements/close-button/ring.css';
 
 let host: HTMLElement;
 

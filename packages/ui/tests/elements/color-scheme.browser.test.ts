@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
-import { colorScheme } from '../../src/html/color-scheme.js';
+import { colorScheme } from '../../src/color-scheme.js';
 
 // The store is where the two-state / three-value model lives, so these tests are
 // mostly about the two rules that make it work: an override is written only when

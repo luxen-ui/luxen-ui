@@ -22,10 +22,10 @@ import { SRC, loadSources } from './helpers/source-files.js';
  * a required dependency of every element, and hold the same values.
  *
  * An element may still expose its own `--spacing` as a public knob (see
- * `divider.css` and `rating.css`). Declaring it makes the reference resolve on
+ * `divider.css` and `rating.shadow.css`). Declaring it makes the reference resolve on
  * its own terms, so those are exempt. The declaration does not have to sit in
  * the same file — `rating.ts` builds inline styles that read the knob its
- * co-located `rating.css` defines — so the exemption is checked across the
+ * co-located `rating.shadow.css` defines — so the exemption is checked across the
  * files an element is made of: same directory, same basename.
  *
  * Comments are stripped before matching (see `helpers/source-files.ts`). The

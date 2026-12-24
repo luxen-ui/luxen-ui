@@ -3,18 +3,18 @@ import { page } from 'vite-plus/test/browser/context';
 import type { UserEvent } from 'vite-plus/test/browser/context';
 // The design tokens the frame reads (focus ring, form-control focus widths…).
 import '../../src/css/tokens.css';
-import '../../src/html/elements/dialog/index.js';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/elements/prose-editor/index.js';
-import '../../src/html/translations/fr.js';
+import '../../src/elements/dialog/index.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/elements/prose-editor/index.js';
+import '../../src/translations/fr.js';
 // The focus indicator lives in the light-DOM stylesheet (it is the only place
 // that can see .ProseMirror's focus state), so load it to assert what a user sees.
-import '../../src/css/elements/prose-editor.css';
-import type { ProseEditor } from '../../src/html/elements/prose-editor/prose-editor.js';
+import '../../src/elements/prose-editor/prose-editor.css';
+import type { ProseEditor } from '../../src/elements/prose-editor/prose-editor.js';
 import {
   EditorChangeEvent,
   EditorInputEvent,
-} from '../../src/html/elements/prose-editor/prose-editor.js';
+} from '../../src/elements/prose-editor/prose-editor.js';
 import { userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitUntil } from './support/timing.js';

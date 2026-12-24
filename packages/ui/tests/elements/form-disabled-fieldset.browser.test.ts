@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/period-picker/index.js';
-import '../../src/html/elements/prose-editor/index.js';
-import '../../src/html/elements/rating/index.js';
-import '../../src/html/elements/segmented-control/index.js';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/slider/index.js';
-import type { LuxenFormAssociatedElement } from '../../src/html/shared/luxen-form-associated-element.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/period-picker/index.js';
+import '../../src/elements/prose-editor/index.js';
+import '../../src/elements/rating/index.js';
+import '../../src/elements/segmented-control/index.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/slider/index.js';
+import type { LuxenFormAssociatedElement } from '../../src/shared/luxen-form-associated-element.js';
 
 // `<fieldset disabled>` disables its controls without writing on them: the
 // shared base class has to follow it both ways, for every form element.

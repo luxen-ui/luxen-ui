@@ -1,5 +1,5 @@
 /* `.l-visually-hidden`: shared with the shadow roots that need it. */
-@import '../../html/shared/styles/visually-hidden.css' layer(base);
+@import '../../shared/styles/visually-hidden.css' layer(base);
 
 @layer base {
   /* Hide Shadow-DOM overlay elements until their custom element upgrades.
@@ -37,7 +37,7 @@
      the box the upgraded `<iconify-icon>` gets. Minimums, not sizes: an
      element rule that sizes the icon itself (`l-story` gives it a width and an
      aspect ratio) keeps control. Once upgraded, the host hugs its
-     `iconify-icon` and the shadow root holds the room (icon.css). An icon
+     `iconify-icon` and the shadow root holds the room (icon.shadow.css). An icon
      with no name takes no room once upgraded, so none here either. */
   l-icon[name]:not(:defined, [name='']) {
     display: inline-block;
@@ -67,7 +67,7 @@
     inline-size: var(--size);
     block-size: var(--size);
 
-    /* The size steps of avatar.css `:host([size])`. */
+    /* The size steps of avatar.shadow.css `:host([size])`. */
     &[size='xs'] {
       --size: 1.5rem;
     }
@@ -87,14 +87,14 @@
     }
   }
 
-  /* The square of qr-code.css `:host`. Its only child is the logo, which the
+  /* The square of qr-code.shadow.css `:host`. Its only child is the logo, which the
      upgraded element lays over the center of the code: until then it would sit
      in the corner at its natural size. */
   l-qr-code:not(:defined) {
     --size: 10rem;
     display: inline-block;
     box-sizing: border-box;
-    /* The same pair as `:host`, not min(): see qr-code.css. */
+    /* The same pair as `:host`, not min(): see qr-code.shadow.css. */
     inline-size: var(--size);
     max-inline-size: 100%;
     aspect-ratio: 1;
@@ -115,7 +115,7 @@
     content-visibility: hidden;
   }
 
-  /* The alignment of spinner.css `:host`, so the text does not move. */
+  /* The alignment of spinner.shadow.css `:host`, so the text does not move. */
   l-spinner:not(:defined) {
     vertical-align: middle;
   }

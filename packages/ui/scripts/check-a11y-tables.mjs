@@ -37,7 +37,7 @@ const CRITERIA = JSON.parse(
 );
 
 const docsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../docs');
-const elementsRoot = join(dirname(fileURLToPath(import.meta.url)), '../src/html/elements');
+const elementsRoot = join(dirname(fileURLToPath(import.meta.url)), '../src/elements');
 const DIRS = ['elements', 'foundations', 'forms'];
 
 const MAX_TITLE = 48;

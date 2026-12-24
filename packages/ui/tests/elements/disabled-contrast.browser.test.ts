@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/slider/index.js';
-import type { Slider } from '../../src/html/elements/slider/slider.js';
+import '../../src/elements/slider/index.js';
+import type { Slider } from '../../src/elements/slider/slider.js';
 
 // The browser config has no setup file, so the light-DOM stylesheets are not
 // loaded by default — every other suite asserts DOM/ARIA and does not need them.
 // This one measures painted colour, so it pulls in the tokens plus each skin.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/checkbox.css';
-import '../../src/css/elements/radio.css';
-import '../../src/css/elements/switch.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/textarea.css';
+import '../../src/elements/checkbox/checkbox.css';
+import '../../src/elements/radio/radio.css';
+import '../../src/elements/switch/switch.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/textarea/textarea.css';
 
 // Disabled controls follow one rule: a mark painted on an accent fill fades with
 // `opacity`; everything else greys out through the `--l-form-control-*-disabled` tokens.

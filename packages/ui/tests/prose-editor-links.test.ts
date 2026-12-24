@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { isSafeHref, normalizeHref } from '../src/html/elements/prose-editor/links.js';
+import { isSafeHref, normalizeHref } from '../src/elements/prose-editor/links.js';
 
 describe('prose editor links', () => {
   it.each([

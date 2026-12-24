@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 // and needs no upgrade, and neither does the `l-icon` used below — the padding
 // correction is a pure selector match.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/badge.css';
+import '../../src/elements/badge/badge.css';
 
 let host: HTMLElement;
 

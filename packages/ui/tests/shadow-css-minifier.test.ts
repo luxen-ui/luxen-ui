@@ -23,7 +23,9 @@ const HOST = /:host\((?:[^()]|\([^()]*\))*\)/g;
 const rewritten = (code: string) => /:dir\(|light-dark\(/.test(code.replace(HOST, ':host'));
 
 const stylesheets = loadSources().filter(
-  ({ path }) => path.startsWith(join(SRC, 'html')) && path.endsWith('.css'),
+  ({ path }) =>
+    path.endsWith('.shadow.css') ||
+    (path.startsWith(join(SRC, 'shared/styles')) && path.endsWith('.css')),
 );
 
 describe('A shadow stylesheet survives the minifier of an app', () => {

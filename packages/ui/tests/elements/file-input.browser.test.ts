@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/file-input/index.js';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/translations/fr.js';
+import '../../src/elements/file-input/index.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/translations/fr.js';
 import {
   type FileInput,
   fileMatchesAccept,
   formatFileSize,
-} from '../../src/html/elements/file-input/index.js';
+} from '../../src/elements/file-input/index.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { deepActiveElement } from './support/a11y.js';
 
@@ -108,7 +108,7 @@ describe('l-file-input keeps the input in place', () => {
     document.body.append(host);
     const frame = document.createElement('iframe');
     host.append(frame);
-    const src = new URL('../../src/html/elements/file-input/index.ts', import.meta.url).href;
+    const src = new URL('../../src/elements/file-input/index.ts', import.meta.url).href;
     const doc = frame.contentDocument!;
     // Written in pieces, the page is parsed the way it comes off the network.
     // `import()`, not `<script type="module" async>`: WebKit holds an async script

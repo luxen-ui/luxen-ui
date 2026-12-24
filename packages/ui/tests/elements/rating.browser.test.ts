@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/rating/index.js';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/translations/fr.js';
-import type { Rating } from '../../src/html/elements/rating/rating.js';
-import { RatingChangeEvent } from '../../src/html/elements/rating/rating.js';
+import '../../src/elements/rating/index.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/translations/fr.js';
+import type { Rating } from '../../src/elements/rating/rating.js';
+import { RatingChangeEvent } from '../../src/elements/rating/rating.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';

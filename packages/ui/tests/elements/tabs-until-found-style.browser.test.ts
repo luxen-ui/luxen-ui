@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tabs/index.js';
-import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
+import '../../src/elements/tabs/index.js';
+import type { Tabs } from '../../src/elements/tabs/tabs.js';
 import { waitForEvent } from './support/events.js';
 
 // The browser config has no setup file, so light-DOM stylesheets are not loaded
 // by default. This suite asserts layout, so it pulls in the tokens and the skin.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/tabs/line.css';
+import '../../src/elements/tabs/line.css';
 
 // `hidden="until-found"` hides a panel's content with `content-visibility`
 // and leaves its box in place: a closed panel with padding would leave a gap

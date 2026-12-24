@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, userEvent } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tabs/index.js';
-import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
+import '../../src/elements/tabs/index.js';
+import type { Tabs } from '../../src/elements/tabs/tabs.js';
 
 // The browser config has no setup file, so light-DOM stylesheets are not loaded
 // by default — `tabs.browser.test.ts` asserts DOM/ARIA and does not need them.
 // This suite asserts what is *painted*, so it pulls in the tokens and the line
 // skin that owns the hover pill.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/tabs/line.css';
+import '../../src/elements/tabs/line.css';
 
 // `:hover` is not gated on `disabled` — the platform still matches it on a
 // disabled button. So the hover pill, which is click feedback, has to opt out

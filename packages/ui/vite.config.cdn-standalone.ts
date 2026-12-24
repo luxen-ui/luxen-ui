@@ -11,11 +11,6 @@ import { defineConfig } from 'vite-plus';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src/html', import.meta.url)),
-    },
-  },
   build: {
     sourcemap: true,
     outDir: 'cdn',

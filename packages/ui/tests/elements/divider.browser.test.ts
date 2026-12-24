@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/divider/index.js';
-import type { Divider } from '../../src/html/elements/divider/divider.js';
+import '../../src/elements/divider/index.js';
+import type { Divider } from '../../src/elements/divider/divider.js';
 
 // l-divider is a light-DOM line with no behavior of its own: what is under test
 // is what a screen reader gets (a separator and its orientation, or the text),

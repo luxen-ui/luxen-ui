@@ -9,21 +9,21 @@ import type { LitElement } from 'lit';
 // no CSS, so the tokens and the light-DOM skins are imported here; the
 // shadow-DOM elements carry their own styles.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/textarea.css';
-import '../../src/css/elements/select.css';
-import '../../src/css/elements/number-input/default.css';
-import '../../src/css/elements/otp-input.css';
-import '../../src/css/elements/file-input.css';
-import '../../src/html/elements/input-group/index.js';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/number-input/index.js';
-import '../../src/html/elements/otp-input/index.js';
-import '../../src/html/elements/file-input/index.js';
-import '../../src/html/elements/data-table/index.js';
-import '../../src/html/elements/period-picker/index.js';
+import '../../src/elements/button/button.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/textarea/textarea.css';
+import '../../src/elements/select/select.css';
+import '../../src/elements/number-input/default.css';
+import '../../src/elements/otp-input/otp-input.css';
+import '../../src/elements/file-input/file-input.css';
+import '../../src/elements/input-group/index.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/number-input/index.js';
+import '../../src/elements/otp-input/index.js';
+import '../../src/elements/file-input/index.js';
+import '../../src/elements/data-table/index.js';
+import '../../src/elements/period-picker/index.js';
 
 /** Each field, and the node that draws its text. */
 const FIELDS: { name: string; markup: string; text: (root: HTMLElement) => Element }[] = [

@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/css/tokens.css';
-import '../../src/css/elements/input.css';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/period-picker/index.js';
-import type { FormField } from '../../src/html/elements/form-field/form-field.js';
-import type { LuxenFormAssociatedElement } from '../../src/html/shared/luxen-form-associated-element.js';
+import '../../src/elements/input/input.css';
+import '../../src/elements/form-field/index.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/period-picker/index.js';
+import type { FormField } from '../../src/elements/form-field/form-field.js';
+import type { LuxenFormAssociatedElement } from '../../src/shared/luxen-form-associated-element.js';
 
 // The three pickers draw their field in a shadow root: an error has to reach it,
 // whether the browser found it or the page did (a server check).

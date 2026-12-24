@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tab-nav/index.js';
-import type { TabNav } from '../../src/html/elements/tab-nav/tab-nav.js';
+import '../../src/elements/tab-nav/index.js';
+import type { TabNav } from '../../src/elements/tab-nav/tab-nav.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // These tests scroll a small page and follow its links the way a reader does,

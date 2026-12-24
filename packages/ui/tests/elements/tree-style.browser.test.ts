@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/tree/index.js';
-import '../../src/html/elements/tree-item/index.js';
-import type { Tree } from '../../src/html/elements/tree/tree.js';
-import type { TreeItem } from '../../src/html/elements/tree-item/tree-item.js';
+import '../../src/elements/tree/index.js';
+import '../../src/elements/tree-item/index.js';
+import type { Tree } from '../../src/elements/tree/tree.js';
+import type { TreeItem } from '../../src/elements/tree-item/tree-item.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { tabInto } from './support/user-event.js';
 

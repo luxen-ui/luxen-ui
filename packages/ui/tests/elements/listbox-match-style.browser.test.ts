@@ -4,10 +4,10 @@ import { page } from 'vite-plus/test/browser/context';
 // default. This suite asserts what is *painted*, so it pulls them in. The
 // elements bring their own shadow CSS.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/select/index.js';
-import type { Combobox } from '../../src/html/elements/combobox/combobox.js';
-import type { Select } from '../../src/html/elements/select/select.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/select/index.js';
+import type { Combobox } from '../../src/elements/combobox/combobox.js';
+import type { Select } from '../../src/elements/select/select.js';
 import { userEvent } from './support/user-event.js';
 
 // The search-query match in the listbox of l-combobox and searchable l-select is
