@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page, server } from 'vite-plus/test/browser/context';
+import { page } from 'vite-plus/test/browser/context';
 import '../../src/elements/drawer/index.js';
 import type { Drawer } from '../../src/elements/drawer/drawer.js';
 import { userEvent } from './support/user-event.js';
@@ -192,9 +192,6 @@ describe('Drawer inset', () => {
 // Motion
 // ---------------------------------------------------------------------------
 
-// Firefox and Safari hide a native dialog as soon as it closes, transition or not.
-const animatesClosing = server.browser === 'chromium';
-
 /** Freezes the running slide, panel and backdrop, `time` ms after its start. */
 function freezeSlideAt(time: number) {
   for (const animation of nativeDialog().getAnimations({ subtree: true })) {
@@ -244,7 +241,6 @@ describe('The drawer enters and leaves by its own edge', () => {
       await afterShowP;
       expect(offScreen()).toBe('none');
 
-      if (!animatesClosing) return;
       drawer().open = false;
       await settle();
       freezeSlideAt(999.9);
@@ -268,7 +264,7 @@ describe('The drawer enters and leaves by its own edge', () => {
   );
 });
 
-describe.runIf(animatesClosing)('Nothing moves inside the drawer while it slides out', () => {
+describe('Nothing moves inside the drawer while it slides out', () => {
   it('keeps the title and the content where they were', async () => {
     await mount(
       `<l-drawer title="Navigation" style="--show-duration: 0ms; --hide-duration: 1000ms"><p>Drawer content</p></l-drawer>`,

@@ -184,7 +184,7 @@ export class AlertDialog extends Dialog {
   private _close() {
     // Close natively rather than via `open = false` so we don't also emit the
     // inherited cancelable `hide` — `confirm` / `cancel` are the intent events.
-    if (this.dialog.open) this.dialog.close();
+    if (this.dialog.open) this._closePanel();
   }
 
   // Activate an action unless its control is disabled.
