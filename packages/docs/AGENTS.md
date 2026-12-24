@@ -277,6 +277,10 @@ Bad:
 
 Keep inline text in one piece inside a sentence: `via <code>open</code>.` stays as written, since a line break there renders as a space before the period. If the formatter still breaks such a tag (no space before it, as in `(<code class="…">…</code>)`), shorten the tag or rephrase the sentence.
 
+### Name every icon-only button
+
+A button, a link or a `<summary>` that holds only an icon takes an `aria-label` that says what it does. The same script fails the commit and the build when one has no name, in the examples, the ` ```html ` blocks and the Vue components of `.vitepress/components/`.
+
 ### Don't give an example element the id of a heading
 
 VitePress turns each heading into an `id` (`### Command palette` → `command-palette`), so an example element with the same `id` makes `getElementById` return the heading. Pick an id no heading on the page produces (`palette-dialog`).

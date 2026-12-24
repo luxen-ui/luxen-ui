@@ -27,6 +27,8 @@ function el(name, tag, link) {
   if (!type) throw new Error(`Sidebar: "${link}" is not in packages/ui/elements.json`);
   ELEMENT_PAGES[link] = { name, tag, type };
   return {
+    // Plain text, for the accessible name of the row's caret.
+    name,
     text:
       `<span class="sidebar-el" data-type="${type}">` +
       `<span class="sidebar-el-name">${name}</span>` +

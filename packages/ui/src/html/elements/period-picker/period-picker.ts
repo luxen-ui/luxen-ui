@@ -701,6 +701,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
   /** An arrow button turns the year; the grid's Tab stop goes to that year's selection, if any. */
   private _onArrowClick(direction: -1 | 1) {
+    if (!this._canStep(direction)) return;
     this._step(direction);
     this._resetPeriodFocus();
   }
@@ -1202,7 +1203,11 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
       .filter((p): p is Extract<Period, { kind: 'rolling' }> => p?.kind === 'rolling');
   }
 
-  /** ‹ year ›: the arrows step a year; over the year list they hide. The calendar has its own. */
+  /**
+   * ‹ year ›: the arrows step a year; over the year list they hide. The calendar
+   * has its own. `aria-disabled` at a limit, not `disabled`: an arrow that
+   * disables itself while focused drops the keyboard focus to the page.
+   */
   private _renderHeader(lang: string): TemplateResult {
     const term = this._localize.term.bind(this._localize);
     const years = this._view === 'years';
@@ -1212,7 +1217,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         class="nav prev"
         ?data-hidden=${years}
         aria-label=${term('previousYear')}
-        ?disabled=${!this._canStep(-1)}
+        aria-disabled=${this._canStep(-1) ? nothing : 'true'}
         @click=${() => this._onArrowClick(-1)}
       >
         <span
@@ -1226,7 +1231,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
         class="nav next"
         ?data-hidden=${years}
         aria-label=${term('nextYear')}
-        ?disabled=${!this._canStep(1)}
+        aria-disabled=${this._canStep(1) ? nothing : 'true'}
         @click=${() => this._onArrowClick(1)}
       >
         <span

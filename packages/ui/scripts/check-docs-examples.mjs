@@ -15,16 +15,23 @@
 // Checked: the example files (`.vitepress/examples/**/*.html`) and the ```html
 // blocks of the docs pages (`**/*.md`), which oxfmt formats the same way.
 //
+// Fails too when a button, a link or a summary holds only an icon and has no
+// accessible name (`unnamed-controls.mjs`): readers copy the examples. This one
+// also reads the templates of `.vitepress/components/**/*.vue`, which draw the
+// larger demos.
+//
 //   node packages/ui/scripts/check-docs-examples.mjs           → every example and page (run by `build`)
 //   node packages/ui/scripts/check-docs-examples.mjs <file>…   → these files, others ignored (run by `vp staged`)
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unnamedControls } from './unnamed-controls.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const docsRoot = join(repoRoot, 'packages/docs');
 const examplesRoot = join(docsRoot, '.vitepress/examples');
+const componentsRoot = join(docsRoot, '.vitepress/components');
 
 // Agent guidance, not docs pages: packages/docs/AGENTS.md shows the broken
 // shape on purpose, as the "Bad" example.
@@ -46,6 +53,10 @@ function isExample(file) {
   return isInside(file, examplesRoot) && file.endsWith('.html');
 }
 
+function isComponent(file) {
+  return isInside(file, componentsRoot) && file.endsWith('.vue');
+}
+
 function isPage(file) {
   if (!isInside(file, docsRoot) || !file.endsWith('.md')) return false;
   const [top] = relative(docsRoot, file).split(/[\\/]/);
@@ -60,7 +71,7 @@ function listFiles(dir, keep) {
   });
 }
 
-/** Line numbers (1-based) of the lines to check: all of an example, the ```html blocks of a page. */
+/** Indexes of the lines to check: all of an example, the ```html blocks of a page. */
 function* htmlLines(file, lines) {
   if (isExample(file)) {
     for (let i = 0; i < lines.length; i++) yield i;
@@ -74,19 +85,63 @@ function* htmlLines(file, lines) {
   }
 }
 
+/** The source with every line outside the markup emptied, so line numbers hold. */
+function markup(file, lines) {
+  let kept;
+  if (isComponent(file)) {
+    const start = lines.findIndex((line) => /^<template\b/.test(line));
+    const end = lines.findLastIndex((line) => line.startsWith('</template>'));
+    kept = (i) => start !== -1 && i > start && i < end;
+  } else {
+    const html = new Set(htmlLines(file, lines));
+    kept = (i) => html.has(i);
+  }
+  return lines.map((line, i) => (kept(i) ? line : '')).join('\n');
+}
+
 const args = process.argv.slice(2).map((file) => resolve(file));
+const isChecked = (file) => isExample(file) || isPage(file) || isComponent(file);
 const files = args.length
-  ? args.filter((file) => isExample(file) || isPage(file))
-  : [...listFiles(examplesRoot, isExample), ...listFiles(docsRoot, isPage)];
+  ? args.filter(isChecked)
+  : [
+      ...listFiles(examplesRoot, isExample),
+      ...listFiles(docsRoot, isPage),
+      ...listFiles(componentsRoot, isComponent),
+    ];
 
 const problems = [];
+const unnamed = [];
 for (const file of files) {
   const lines = readFileSync(file, 'utf8').split('\n');
-  for (const i of htmlLines(file, lines)) {
-    if (BROKEN_CLOSING_TAG.test(lines[i])) {
-      problems.push(`${relative(repoRoot, file)}:${i + 1}  ${lines[i].trim()}`);
+  if (!isComponent(file)) {
+    for (const i of htmlLines(file, lines)) {
+      if (BROKEN_CLOSING_TAG.test(lines[i])) {
+        problems.push(`${relative(repoRoot, file)}:${i + 1}  ${lines[i].trim()}`);
+      }
     }
   }
+  const source = markup(file, lines);
+  for (const { index, tag } of unnamedControls(source)) {
+    const line = source.slice(0, index).split('\n').length;
+    unnamed.push(`${relative(repoRoot, file)}:${line}  <${tag}>`);
+  }
+}
+
+if (unnamed.length) {
+  console.error(
+    [
+      `Docs examples: ${unnamed.length} icon-only control(s) without an accessible name.`,
+      '',
+      ...unnamed.map((control) => `  ${control}`),
+      '',
+      'Add an aria-label that says what the control does:',
+      '',
+      '  <button class="l-button" data-icon-only aria-label="Delete">',
+      '',
+      'See "Name every icon-only button" in packages/docs/AGENTS.md.',
+    ].join('\n'),
+  );
+  process.exitCode = 1;
 }
 
 if (problems.length) {
@@ -112,5 +167,5 @@ if (problems.length) {
       'See "Put an element\'s text on its own line" in packages/docs/AGENTS.md.',
     ].join('\n'),
   );
-  process.exit(1);
+  process.exitCode = 1;
 }

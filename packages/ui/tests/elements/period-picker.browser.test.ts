@@ -202,12 +202,12 @@ describe('Picking a calendar period in the year view', () => {
     await mount(`<l-period-picker min="2026-04-10" max="2026-12-17"></l-period-picker>`);
     expect(cell('March 2026').element().getAttribute('aria-disabled')).toBe('true');
     expect(cell('April 2026').element().hasAttribute('aria-disabled')).toBe(false);
-    expect(button('Previous year').element()).toHaveProperty('disabled', true);
+    expect(button('Previous year').element().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('disables the future by default', async () => {
     await mount(`<l-period-picker></l-period-picker>`);
-    expect(button('Next year').element()).toHaveProperty('disabled', true);
+    expect(button('Next year').element().getAttribute('aria-disabled')).toBe('true');
   });
 });
 
@@ -1167,7 +1167,8 @@ describe('Accessibility', () => {
     async function focusGrid(html: string) {
       const el = await mount(html);
       await click(tab('Calendar'));
-      await press('{Tab}{Tab}{Tab}');
+      // Past the two arrows and the year button.
+      await press('{Tab}{Tab}{Tab}{Tab}');
       return el;
     }
 
@@ -1322,7 +1323,35 @@ describe('Accessibility', () => {
       await press('{Tab}');
       expect(focusedName()).toBe('2026, choose a year');
       await press('{Tab}');
+      expect(focusedName()).toBe('Next year');
+      await press('{Tab}');
       expect(focusedName()).toBe('November 2026');
+    });
+
+    it('keeps focus on an arrow that reaches the last or the first year (WCAG 2.4.3 / RGAA 12.8)', async () => {
+      await mount(
+        `<l-period-picker value="2025-11" min="2025-01-01" max="2026-12-17"></l-period-picker>`,
+      );
+      await click(tab('Calendar'));
+      await press('{Tab}');
+      await press('{Tab}');
+      await press('{Tab}');
+      expect(focusedName()).toBe('Next year');
+      await press('{Enter}');
+      expect(button('2026, choose a year').query()).not.toBeNull();
+      expect(button('Next year').element().getAttribute('aria-disabled')).toBe('true');
+      expect(focusedName()).toBe('Next year');
+      // Pressed again at the limit, it does nothing.
+      await press('{Enter}');
+      expect(button('2026, choose a year').query()).not.toBeNull();
+
+      await press('{Shift>}{Tab}{/Shift}');
+      await press('{Shift>}{Tab}{/Shift}');
+      expect(focusedName()).toBe('Previous year');
+      await press('{Enter}');
+      expect(button('2025, choose a year').query()).not.toBeNull();
+      expect(button('Previous year').element().getAttribute('aria-disabled')).toBe('true');
+      expect(focusedName()).toBe('Previous year');
     });
 
     it('moves focus into the years grid when zooming out (WCAG 2.4.3 / RGAA 12.8)', async () => {

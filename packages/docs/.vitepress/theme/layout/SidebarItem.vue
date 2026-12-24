@@ -92,7 +92,7 @@ const childrenId = useId();
         v-if="collapsible"
         type="button"
         class="sidebar-caret"
-        aria-label="Show the pages under this one"
+        :aria-label="`Show the pages under ${item.name ?? item.text}`"
         :aria-expanded="!collapsed"
         :aria-controls="childrenId"
         @click="collapsed = !collapsed"

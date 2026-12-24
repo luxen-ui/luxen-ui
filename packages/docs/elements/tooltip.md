@@ -198,13 +198,13 @@ The attribute is set once the tooltip is open and removed when it closes, which 
 
 ```html
 <button
-  id="bold"
+  id="archive"
   class="l-button"
-  aria-label="Bold"
+  aria-label="Archive"
 >
-  <l-icon name="lucide:bold"></l-icon>
+  <l-icon name="lucide:archive"></l-icon>
 </button>
-<l-tooltip for="bold">Bold</l-tooltip>
+<l-tooltip for="archive">Archive</l-tooltip>
 ```
 
 </template>
