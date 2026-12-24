@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue';
-import { useData, useRoute, useRouter, withBase } from 'vitepress';
+import { useData, useRoute, withBase } from 'vitepress';
 import Logo from '../../components/Logo.vue';
 import SoundToggle from '../../components/SoundToggle.vue';
 import ThemePicker from '../../components/ThemePicker.vue';
+import { useMenuLinks } from '../support/menu-links.js';
 import SiteSearch from './SiteSearch.vue';
 
 defineProps({
@@ -13,7 +14,7 @@ defineEmits(['toggle-menu']);
 
 const { theme, isDark } = useData();
 const route = useRoute();
-const router = useRouter();
+const onMenuSelect = useMenuLinks();
 
 // `themeConfig.nav`: plain links are the site's sections (Docs, Blocks,
 // Templates…), an entry with `items` becomes a menu. A section is current
@@ -22,13 +23,6 @@ const sections = computed(() => (theme.value.nav ?? []).filter((item) => item.li
 const menus = computed(() => (theme.value.nav ?? []).filter((item) => item.items));
 const isCurrent = (item) => route.path.startsWith(item.activeMatch ?? item.link);
 const github = computed(() => theme.value.socialLinks?.find((link) => link.icon === 'github'));
-
-function onMenuSelect(event) {
-  const href = event.item?.value;
-  if (!href) return;
-  if (/^https?:/.test(href)) window.open(href, '_blank', 'noopener');
-  else router.go(withBase(href));
-}
 </script>
 
 <template>
@@ -74,7 +68,7 @@ function onMenuSelect(event) {
           <l-dropdown-item
             v-for="entry in menu.items"
             :key="entry.link"
-            :value="entry.link"
+            :href="withBase(entry.link)"
           >
             {{ entry.text }}
           </l-dropdown-item>

@@ -90,6 +90,25 @@
     color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
 }
 
+/* Invalid: the pale red field of l-input. `aria-invalid` is on what gets the
+   focus: the button itself, or the input inside the frame. */
+.control:has(.input[aria-invalid='true']),
+.trigger[aria-invalid='true'] {
+  border-color: var(--l-form-control-border-color-invalid);
+  background-color: color-mix(
+    in oklab,
+    var(--l-form-control-border-color-invalid) 4%,
+    var(--l-form-control-background-color)
+  );
+}
+
+.control:has(.input[aria-invalid='true']:focus-visible),
+.trigger[aria-invalid='true']:focus-visible {
+  outline-color: var(--l-form-control-border-color-invalid);
+  box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+    color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+}
+
 /* Forced colors: the system palette overrides border-color and drops the halo.
    A transparent outline is forced to a visible system color: it is the
    indicator there. */

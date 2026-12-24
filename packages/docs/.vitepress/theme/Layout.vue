@@ -4,17 +4,20 @@ import { Content, onContentUpdated, useData, useRoute } from 'vitepress';
 import metadata from 'luxen-ui/metadata' with { type: 'json' };
 import DocFooter from './layout/DocFooter.vue';
 import DocOutline from './layout/DocOutline.vue';
+import DocOutlineMenu from './layout/DocOutlineMenu.vue';
 import NotFound from './layout/NotFound.vue';
 import SiteHeader from './layout/SiteHeader.vue';
 import SiteSidebar from './layout/SiteSidebar.vue';
 import { setupDocQuicknav } from './support/doc-quicknav.js';
+import { useOutline } from './support/outline.js';
 import { resolveSidebar } from './support/sidebar.js';
 
 const { page, frontmatter, theme } = useData();
 const route = useRoute();
 
 // Frontmatter the pages use: `layout: page` (no doc chrome), `sidebar: false`,
-// `aside: false` (no outline column), `navbar: false` (the landing has its own).
+// `aside: false` (no outline column), `navbar: false` (the landing has its own),
+// `tinted: true` (a soft background, for a page of panels).
 const layout = computed(() => frontmatter.value.layout ?? 'doc');
 const sidebar = computed(() =>
   frontmatter.value.sidebar === false ? [] : resolveSidebar(theme.value.sidebar, route.path),
@@ -48,6 +51,8 @@ watch(
   () => route.path,
   () => (menuOpen.value = false),
 );
+
+const { headers, activeId, levels } = useOutline();
 
 // Element pages: the quick nav follows the scroll.
 let stopQuicknav = () => {};
@@ -114,6 +119,7 @@ onBeforeUnmount(() => stopQuicknav());
       <main
         id="main"
         class="site-main"
+        :class="{ 'is-tinted': frontmatter.tinted }"
       >
         <NotFound v-if="page.isNotFound" />
 
@@ -124,6 +130,13 @@ onBeforeUnmount(() => stopQuicknav());
           class="doc-layout"
           :class="{ 'has-aside': hasAside }"
         >
+          <!-- Before the headings are read, the bar holds its place. -->
+          <DocOutlineMenu
+            v-if="hasAside && levels && (!headers || headers.length)"
+            :headers="headers ?? []"
+            :placement="elementType ? 'bottom-end' : 'bottom-start'"
+            :active-id="activeId"
+          />
           <article class="doc-article">
             <Content
               class="vp-doc"
@@ -138,7 +151,12 @@ onBeforeUnmount(() => stopQuicknav());
             v-if="hasAside"
             class="doc-aside"
           >
-            <DocOutline />
+            <DocOutline
+              v-if="headers?.length"
+              :headers="headers"
+              :active-id="activeId"
+              title-id="doc-outline-title"
+            />
           </aside>
         </div>
       </main>

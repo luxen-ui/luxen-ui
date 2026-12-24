@@ -3,6 +3,7 @@ title: 'Form controls overview'
 description: 'Every Luxen UI form control on one page: flip a state to check labels, hints, errors, required, disabled and invalid styling across the whole form system.'
 aside: false
 outline: deep
+tinted: true
 ---
 
 <script setup>

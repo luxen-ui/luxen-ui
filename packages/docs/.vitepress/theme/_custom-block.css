@@ -19,11 +19,18 @@
   margin-top: 0;
 }
 
-/* `::: details Code` — the collapsed code under each preview. It hangs off
-   the preview above it (ComponentWrapper), so it carries no frame of its own. */
+/* The callout's own tint takes some contrast away from the code's orange. */
+.dark .vp-doc .doc-callout {
+  --vp-code-color: var(--vp-c-brand-2);
+}
+
+/* `::: details Code` — the collapsed code under each preview, an
+   `.l-disclosure` (plugins/luxen-markdown.js). It hangs off the preview above
+   it (ComponentWrapper): only the frame that joins them is ours. */
 .vp-doc details.custom-block.details {
+  --marker-size: 1rem;
+
   margin-block: 1rem;
-  padding: 0;
   border: 1px solid var(--vp-c-divider);
   border-radius: 0 0 0.75rem 0.75rem;
   background-color: var(--vp-c-bg-alt);
@@ -31,41 +38,19 @@
 }
 
 .vp-doc details.custom-block.details > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   padding: 0.625rem 1rem;
   font-size: 0.8125rem;
-  font-weight: 600;
   color: var(--vp-c-text-2);
-  cursor: pointer;
-  list-style: none;
   user-select: none;
-}
-
-.vp-doc details.custom-block.details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.vp-doc details.custom-block.details > summary::before {
-  content: '';
-  width: 0.4375rem;
-  height: 0.5rem;
-  background-color: currentColor;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  transition: rotate 0.2s;
 }
 
 .vp-doc details.custom-block.details > summary:hover {
   color: var(--vp-c-text-1);
 }
 
-.vp-doc details.custom-block.details[open] > summary::before {
-  rotate: 90deg;
-}
-
 .vp-doc details.custom-block.details > :not(summary) {
   margin: 0;
+  padding: 0;
 }
 
 .vp-doc details.custom-block.details .vp-code-group,

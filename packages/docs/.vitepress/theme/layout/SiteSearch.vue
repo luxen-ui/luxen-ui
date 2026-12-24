@@ -1,13 +1,17 @@
 <script setup>
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 
-// Our own trigger; the search box itself is VitePress's (local index built
-// from the pages, see `search` in config.js), loaded on first use.
-const SearchBox = defineAsyncComponent(
-  () => import('vitepress/dist/client/theme-default/components/VPLocalSearchBox.vue'),
-);
+// The trigger, and its keys. The dialog and the index are loaded on first use,
+// then the dialog stays in the page, to open and close with its transition.
+const SearchDialog = defineAsyncComponent(() => import('./SearchDialog.vue'));
 
 const open = ref(false);
+const used = ref(false);
+
+function show() {
+  used.value = true;
+  open.value = true;
+}
 
 function onKeydown(event) {
   // The element actually typed in: inside a shadow root (l-prose-editor…),
@@ -19,7 +23,7 @@ function onKeydown(event) {
   const key = event.key?.toLowerCase();
   if ((key === 'k' && (event.metaKey || event.ctrlKey)) || (key === '/' && !editing)) {
     event.preventDefault();
-    open.value = true;
+    show();
   }
 }
 
@@ -30,25 +34,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
-  <button
-    type="button"
-    class="l-button site-search"
-    aria-label="Search"
-    aria-keyshortcuts="Meta+K Control+K /"
-    @click="open = true"
-  >
-    <span
-      class="vpi-search site-search-icon"
-      aria-hidden="true"
-    />
-    <span class="site-search-label">Search</span>
-    <l-kbd
-      shortcut="Mod+K"
-      aria-hidden="true"
-    ></l-kbd>
-  </button>
-  <SearchBox
-    v-if="open"
-    @close="open = false"
+  <!-- The home page draws its own button, in its palette. -->
+  <slot :show="show">
+    <button
+      type="button"
+      class="l-button site-search"
+      aria-label="Search"
+      aria-keyshortcuts="Meta+K Control+K /"
+      @click="show"
+    >
+      <l-icon
+        name="lucide:search"
+        class="site-search-icon"
+      ></l-icon>
+      <span class="site-search-label">Search</span>
+      <l-kbd
+        shortcut="Mod+K"
+        aria-hidden="true"
+      ></l-kbd>
+    </button>
+  </slot>
+  <SearchDialog
+    v-if="used"
+    v-model:open="open"
   />
 </template>

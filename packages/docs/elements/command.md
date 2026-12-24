@@ -65,7 +65,7 @@ A row can lead with an icon.
 
 ### Links
 
-Set `href` to a URL to make a row a link. ⌘ or Ctrl with a click, or a middle click, opens it in a new tab.
+Set `href` to a URL to make a row a link. ⌘ or Ctrl with a click or Enter, or a middle click, opens it in a new tab.
 
 To navigate with your app’s router instead, cancel `select`: an enclosing dialog still closes. A link opened in a new tab fires no `select`.
 
@@ -187,6 +187,7 @@ The input lives in the element’s shadow root and the rows in the page, and an 
   { Key: 'ArrowDown', Description: 'Moves to the next enabled row, across groups; wraps from the last to the first' },
   { Key: 'ArrowUp', Description: 'Moves to the previous enabled row; wraps from the first to the last' },
   { Key: 'Enter', Description: 'Runs the active row: fires `select` on it, closes an enclosing dialog, then goes to the page of a row with `href`' },
+  { Key: '⌘ / Ctrl + Enter', Description: 'Opens the page of an active row with `href` in a new tab, without `select`; the dialog stays open' },
   { Key: 'Any printable character', Description: 'Types in the search input, filters the rows and makes the first match active' },
   { Key: 'Escape', Description: 'Clears the query. On an empty query, does nothing, so an enclosing dialog closes' },
   { Key: 'Home / End', Description: 'Move the text cursor in the input' },

@@ -770,9 +770,9 @@ export class Combobox extends LuxenFormAssociatedElement {
     const filtered = this._filtered;
     const activeId = this._nav.activeDescendant;
     const activeIndex = this._nav.activeIndex;
-    const invalid =
-      this._flaggedInvalid ||
-      (this.hasInteracted && ((this.required && !this.value) || Boolean(this._customError)));
+    const refused = (this.required && !this.value) || Boolean(this._customError);
+    // A disabled field is not validated.
+    const invalid = !this.disabled && (this._flaggedInvalid || (this.hasInteracted && refused));
     // While loading, an empty list is not yet a "no results": announce the
     // fetch instead, then the count once the options arrive.
     const status = !this._open

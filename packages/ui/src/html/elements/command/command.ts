@@ -7,7 +7,14 @@ import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { normalize } from '../../shared/highlight.js';
 import { opensElsewhere } from '../../shared/link-click.js';
-import { behindModal, fromEditable, matchesShortcut, typesText } from '../../shared/shortcut.js';
+import {
+  behindModal,
+  fromEditable,
+  matchesShortcut,
+  parseShortcut,
+  typesText,
+  type Combination,
+} from '../../shared/shortcut.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import hostStyles from '../../shared/styles/host.styles.js';
@@ -114,6 +121,10 @@ export class Command extends LuxenElement {
   // moves the row, the one that takes its place becomes active, so the list
   // does not jump. Cleared once the action's own changes are applied.
   private _heldIndex = -1;
+
+  // Until the user moves the active row, it is the first match, also when the
+  // app's own results arrive later and one of the old rows is among them.
+  private _onFirst = true;
 
   private _nav = new ListboxNavController(this, {
     listboxId: this._listId,
@@ -235,6 +246,13 @@ export class Command extends LuxenElement {
     }
   }
 
+  // A dialog added to the page already open moves focus here before the first
+  // render: without its input, there would be nothing to focus.
+  override focus(options?: FocusOptions) {
+    if (!this.hasUpdated) this.performUpdate();
+    super.focus(options);
+  }
+
   /** Clears the query and makes the first item active again. Called on its own when the enclosing `l-dialog` closes. */
   reset() {
     this.query = '';
@@ -280,13 +298,14 @@ export class Command extends LuxenElement {
 
   /**
    * Apply the filter to every item, hide the groups left empty, and keep the
-   * active item: the same node when it is still shown (results arriving while
-   * the user holds a row), else the first enabled one.
+   * active item: the same node when the user moved to it and it is still shown
+   * (results arriving meanwhile), else the first enabled one.
    */
   private _refresh({ resetActive = false } = {}) {
     const items = this._items();
     const groupTag = tagName('command-group');
-    const previous = resetActive ? undefined : this._visible[this._nav.activeIndex];
+    if (resetActive) this._onFirst = true;
+    const previous = this._onFirst ? undefined : this._visible[this._nav.activeIndex];
 
     for (const item of items) {
       const group = item.parentElement?.closest<CommandGroup>(groupTag);
@@ -313,6 +332,7 @@ export class Command extends LuxenElement {
     if (!resetActive && held >= 0 && keep !== held && visible.length) {
       // The row whose action ran left its place: the next enabled row there.
       this._nav.setActive(nearestEnabled(visible, Math.min(held, visible.length - 1)));
+      this._onFirst = false;
     } else if (keep >= 0 && visible[keep].disabled) {
       // The app disabled the active row: the next enabled row takes over.
       this._nav.setActive(nearestEnabled(visible, keep));
@@ -364,6 +384,20 @@ export class Command extends LuxenElement {
     this._byKey = true;
     item.clickLink();
     this._byKey = false;
+  }
+
+  /**
+   * ⌘ or Ctrl with Enter on a link: a new tab, as on any link. Like a click with
+   * the same key, it fires no `select` and leaves the dialog open. A row whose
+   * `shortcut` is these keys keeps them.
+   */
+  private _openInNewTab(e: KeyboardEvent, item: CommandItem | undefined) {
+    const pressed = (combo: Combination) => matchesShortcut(e, combo);
+    if (!item?.isLink || !parseShortcut('Mod+Enter').some(pressed)) return;
+    if (this._items().some((row) => !row.disabled && row.shortcutCombinations.some(pressed)))
+      return;
+    e.preventDefault();
+    if (!e.repeat) item.openInNewTab(e);
   }
 
   /** While a key clicks a link: the active row stays where it is, as for any row. */
@@ -435,10 +469,16 @@ export class Command extends LuxenElement {
     // With Ctrl, ⌘ or ⌥ held, an arrow or Enter is a row's `shortcut` (or the
     // input's own caret move), never the list's.
     const modified = e.ctrlKey || e.metaKey || e.altKey;
-    if (!modified && this._nav.onKeyDown(e)) return;
+    if (!modified && this._nav.onKeyDown(e)) {
+      this._onFirst = false;
+      return;
+    }
     switch (e.key) {
       case 'Enter':
-        if (modified) break;
+        if (modified) {
+          this._openInNewTab(e, active);
+          break;
+        }
         e.preventDefault();
         // Once per press, also when the key is still held from the button that
         // opened the dialog.
@@ -476,7 +516,10 @@ export class Command extends LuxenElement {
     // The browser opens the link in a new tab: nothing is chosen here, and an
     // app that routes on `select` would open the page a second time.
     if (isLink && opensElsewhere(e)) return;
-    if (!this._byKey) this._nav.setActive(this._visible.indexOf(item));
+    if (!this._byKey) {
+      this._nav.setActive(this._visible.indexOf(item));
+      this._onFirst = false;
+    }
     // The browser follows the link after this listener, unless `select` was canceled.
     if (!this._select(item) && isLink) e.preventDefault();
   };
@@ -510,8 +553,10 @@ export class Command extends LuxenElement {
   private _onListPointerMove = (e: PointerEvent) => {
     this._nav.onPointerMove(e);
     // Touch, and moves off the rows (a heading, a gap), are ignored by the list.
-    if (e.pointerType !== 'touch' && (e.target as Element).closest?.('[role="option"]'))
+    if (e.pointerType !== 'touch' && (e.target as Element).closest?.('[role="option"]')) {
       this._byPointer = true;
+      this._onFirst = false;
+    }
   };
 
   // Keep focus in the search input when a row is pressed, its link included.

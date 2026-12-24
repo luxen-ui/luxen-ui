@@ -66,23 +66,6 @@
   color: var(--l-form-control-placeholder-color);
 }
 
-/* Invalid once the user has left the field or tried to submit: same red border
-   and faint wash as the native `.l-select`. */
-.trigger[aria-invalid='true'] {
-  border-color: var(--l-form-control-border-color-invalid);
-  background-color: color-mix(
-    in oklab,
-    var(--l-form-control-border-color-invalid) 4%,
-    var(--l-form-control-background-color)
-  );
-}
-
-.trigger[aria-invalid='true']:focus-visible {
-  outline-color: var(--l-form-control-border-color-invalid);
-  box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-    color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
-}
-
 /* The clear button is a SIBLING of the trigger (not a child — no nested buttons),
  * overlaid on the trigger's end, square against the chevron's square — which
  * sits flush against the border (picker-core.css). */

@@ -647,7 +647,6 @@ function copy(name) {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--vp-c-text-3);
-  opacity: 0.75;
 }
 .tokens__cell-legend {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -664,7 +663,6 @@ function copy(name) {
    regular text (it names a part of the control, not a value). */
 .tokens__cell-mode--touch {
   color: light-dark(oklch(55% 0.22 295), oklch(72% 0.17 295));
-  opacity: 1;
 }
 .tokens__cell-legend--touch {
   font-family: inherit;

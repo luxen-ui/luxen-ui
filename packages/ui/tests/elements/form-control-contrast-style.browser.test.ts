@@ -11,6 +11,8 @@ import '../../src/css/elements/textarea.css';
 import '../../src/css/elements/select.css';
 import '../../src/css/elements/prose-editor.css';
 import '../../src/html/elements/prose-editor/index.js';
+import '../../src/html/elements/combobox/index.js';
+import '../../src/html/elements/period-picker/index.js';
 import '../../src/html/elements/select/index.js';
 import type { Select } from '../../src/html/elements/select/select.js';
 
@@ -239,6 +241,42 @@ describe('The text of an empty invalid field stays readable on its red backgroun
       select.reportValidity();
       await select.updateComplete;
       const root = select.shadowRoot!;
+      const placeholder = getComputedStyle(root.querySelector('.placeholder')!);
+
+      expect(contrastOnRed(placeholder, root.querySelector('.trigger')!)).toBeGreaterThanOrEqual(
+        MIN_TEXT_CONTRAST,
+      );
+    },
+  );
+
+  it.each(SCHEMES)(
+    'keeps the l-combobox placeholder at 4.5:1 in %s mode (WCAG 1.4.3 / RGAA 3.2)',
+    async (scheme: Scheme) => {
+      const { control } = mount(
+        scheme,
+        '--l-color-surface',
+        `<l-combobox label="Country" placeholder="Search a country" aria-invalid="true"></l-combobox>`,
+      );
+      await (control as Select).updateComplete;
+      const root = control.shadowRoot!;
+      const placeholder = getComputedStyle(root.querySelector('.input')!, '::placeholder');
+
+      expect(contrastOnRed(placeholder, root.querySelector('.control')!)).toBeGreaterThanOrEqual(
+        MIN_TEXT_CONTRAST,
+      );
+    },
+  );
+
+  it.each(SCHEMES)(
+    'keeps the l-period-picker placeholder at 4.5:1 in %s mode (WCAG 1.4.3 / RGAA 3.2)',
+    async (scheme: Scheme) => {
+      const { control } = mount(
+        scheme,
+        '--l-color-surface',
+        `<l-period-picker label="Period" aria-invalid="true"></l-period-picker>`,
+      );
+      await (control as Select).updateComplete;
+      const root = control.shadowRoot!;
       const placeholder = getComputedStyle(root.querySelector('.placeholder')!);
 
       expect(contrastOnRed(placeholder, root.querySelector('.trigger')!)).toBeGreaterThanOrEqual(

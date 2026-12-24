@@ -354,7 +354,8 @@ export class Tooltip extends LuxenElement {
   }
 
   private _anchorOptions() {
-    return { placement: this.placement, distance: this.distance };
+    // Vue assigns `distance="8"` as a property, so it can be a string here.
+    return { placement: this.placement, distance: Number(this.distance) || 0 };
   }
 
   /**

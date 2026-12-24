@@ -1033,7 +1033,9 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
     const icon = staticTag('icon');
     const popover = staticTag('popover');
-    const invalid = this._flaggedInvalid || (this.hasInteracted && this._problem() !== null);
+    // A disabled field is not validated.
+    const invalid =
+      !this.disabled && (this._flaggedInvalid || (this.hasInteracted && this._problem() !== null));
     return staticHtml`
       <button
         class="trigger"

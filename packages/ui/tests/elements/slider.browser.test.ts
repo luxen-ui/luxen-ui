@@ -133,6 +133,33 @@ describe('Range mode exposes two ordered thumbs', () => {
 // ---------------------------------------------------------------------------
 
 describe('The value always sits on a step between the limits', () => {
+  // Vue assigns `value="40"` as a property, so the slider gets a string.
+  it('reads the numbers a framework assigns as text', async () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    const el = Object.assign(document.createElement('l-slider') as Slider, {
+      label: 'Volume',
+      min: '10',
+      max: '60',
+      step: '5',
+      value: '40',
+    });
+    host.append(el);
+    await settle(el);
+    const thumb = page.getByRole('slider', { name: 'Volume' });
+    await expect.element(thumb).toHaveAttribute('aria-valuenow', '40');
+    await expect.element(thumb).toHaveAttribute('aria-valuemin', '10');
+    await expect.element(thumb).toHaveAttribute('aria-valuemax', '60');
+    expect(el.value).toBe(40);
+
+    Object.assign(el, { value: '55' });
+    await settle(el);
+    expect(el.value).toBe(55);
+    Object.assign(el, { value: '' });
+    await settle(el);
+    expect(el.value).toBe(10);
+  });
+
   it('steps by decimals without rounding noise', async () => {
     const el = await mount(`<l-slider label="Rate" max="1" step="0.1" value="0.2"></l-slider>`);
     await tabInto(host);

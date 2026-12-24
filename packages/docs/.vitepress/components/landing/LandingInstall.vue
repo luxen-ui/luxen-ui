@@ -18,7 +18,8 @@ function copy() {
 <template>
   <button
     type="button"
-    class="inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-[9px] border border-[var(--ln-line2)] bg-[var(--ln-panel-2)] py-0 pr-2 pl-3.5 font-mono text-[0.8125rem] font-medium text-[var(--ln-text)] transition-colors hover:border-[var(--ln-stroke)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ln-accent)]"
+    class="l-button gap-2.5 rounded-[9px] pr-2 pl-3.5 font-mono font-medium [--background-color-active:color-mix(in_oklab,var(--ln-text)_6%,var(--ln-panel-2))] [--background-color-hover:var(--ln-panel-2)] [--background-color:var(--ln-panel-2)] [--border-color-hover:var(--ln-stroke)] [--border-color:var(--ln-line2)] [--font-size:0.8125rem] [--l-focus-ring-color:var(--ln-accent)] [--text-color:var(--ln-text)]"
+    data-size="xl"
     @click="copy"
   >
     <span
@@ -33,37 +34,10 @@ function copy() {
       :class="{ 'text-[var(--ln-ok)]': copied }"
       aria-hidden="true"
     >
-      <svg
-        v-if="!copied"
-        class="size-3.5"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <rect
-          x="9"
-          y="9"
-          width="13"
-          height="13"
-          rx="2"
-        />
-        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-      </svg>
-      <svg
-        v-else
-        class="size-3.5"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M20 6 9 17l-5-5" />
-      </svg>
+      <l-icon
+        :name="copied ? 'lucide:check' : 'lucide:copy'"
+        class="text-sm"
+      ></l-icon>
     </span>
     <span class="sr-only">— copy the install command</span>
     <span

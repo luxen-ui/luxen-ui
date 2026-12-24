@@ -44,7 +44,7 @@ const parseInlineMarkdown = (text) => {
 //           type or a return type always sits there.
 // Visual order: the name with what names it (alias, badges), then the
 // description, then the default (or the values), then the type, muted.
-const JS_ONLY = 'No HTML attribute: set it from JavaScript.';
+const JS_ONLY = 'No HTML attribute, set it from JavaScript.';
 const REFLECTS = 'The element writes the property back to the attribute: CSS can select it.';
 const CANCELABLE = 'A listener can call preventDefault() to stop what the event announces.';
 
@@ -88,8 +88,8 @@ function sectionToRows(section, items) {
     if (section === 'properties') {
       name = it.attribute ?? it.name;
       if (it.attribute && it.attribute !== it.name) alias = it.name;
-      if (!it.attribute) badges.push({ text: 'JS only', title: JS_ONLY });
-      if (it.reflects) badges.push({ text: 'reflects', title: REFLECTS });
+      if (!it.attribute) badges.push({ text: 'JS only', meaning: JS_ONLY });
+      if (it.reflects) badges.push({ text: 'reflects', meaning: REFLECTS });
       facts = propertyFacts(it);
     } else if (section === 'attributes') {
       // Every row of this section is an HTML attribute: no badge to say so.
@@ -111,7 +111,7 @@ function sectionToRows(section, items) {
     } else if (section === 'slots') {
       if (name === '') name = '(default)';
     } else if (section === 'events') {
-      if (it.cancelable) badges.push({ text: 'cancelable', title: CANCELABLE });
+      if (it.cancelable) badges.push({ text: 'cancelable', meaning: CANCELABLE });
     }
     return { name, alias, badges, facts, description };
   });
@@ -145,6 +145,13 @@ const rows = computed(() => {
   }
   return [];
 });
+
+// What each badge of the table means, said once under it: a tooltip on every
+// badge would add as many tab stops, and stay out of reach on a touch screen.
+const legend = computed(() => {
+  const badges = rows.value.flatMap((row) => row.badges);
+  return [...new Map(badges.map((badge) => [badge.text, badge])).values()];
+});
 </script>
 
 <template>
@@ -158,16 +165,15 @@ const rows = computed(() => {
         <code>{{ row.name }}</code>
         <span
           v-if="row.alias"
-          title="JavaScript property"
           class="text-xs text-(--vp-c-text-3)"
           >property <span class="font-mono text-(--vp-c-text-2)">{{ row.alias }}</span></span
         >
-        <span
+        <l-badge
           v-for="b in row.badges"
           :key="b.text"
-          :title="b.title"
-          class="rounded-full border border-(--vp-c-divider) px-2 py-px text-xs font-medium text-(--vp-c-text-3)"
-          >{{ b.text }}</span
+          pill
+          class="[--border-color:var(--vp-c-divider)] [--text-color:var(--vp-c-text-2)]"
+          >{{ b.text }}</l-badge
         >
       </dt>
       <dd
@@ -224,4 +230,19 @@ const rows = computed(() => {
       </dd>
     </div>
   </dl>
+  <ul
+    v-if="legend.length"
+    class="vp-raw -mt-1 mb-4 flex list-none flex-col gap-1 p-0 text-xs/relaxed text-(--vp-c-text-3)"
+  >
+    <li
+      v-for="b in legend"
+      :key="b.text"
+    >
+      <l-badge
+        pill
+        class="me-1.5 [--border-color:var(--vp-c-divider)] [--text-color:var(--vp-c-text-2)]"
+        >{{ b.text }}</l-badge
+      >{{ b.meaning }}
+    </li>
+  </ul>
 </template>
