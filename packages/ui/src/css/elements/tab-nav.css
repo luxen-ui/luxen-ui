@@ -181,9 +181,7 @@
   */
 
   l-tab-nav[variant='enclosed'] > nav {
-    /* The ring marks the current link: the pill alone is 1.1:1 against the
-       rail, and WCAG 1.4.11 asks for 3:1 (same as l-tabs enclosed). */
-    --_ring-color: light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+    --_pill-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
 
     & > ul {
       gap: var(--l-spacing-1);
@@ -201,10 +199,7 @@
       block-size: auto;
       background: var(--indicator-color, var(--l-color-surface));
       border-radius: var(--l-radius-md);
-      box-shadow:
-        inset 0 0 0 1px var(--_ring-color),
-        0 1px 3px 0 rgb(0 0 0 / 0.08),
-        0 1px 2px -1px rgb(0 0 0 / 0.08);
+      box-shadow: var(--_pill-shadow);
     }
 
     & a {
@@ -243,10 +238,16 @@
 
     l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
       background: var(--indicator-color, var(--l-color-surface));
-      box-shadow:
-        inset 0 0 0 1px var(--_ring-color),
-        0 1px 3px 0 rgb(0 0 0 / 0.08),
-        0 1px 2px -1px rgb(0 0 0 / 0.08);
+      box-shadow: var(--_pill-shadow);
+    }
+  }
+
+  /* The soft pill is about 1.1:1 against the rail. A ring brings it to 3:1 for
+     readers who ask for more contrast (same as l-tabs enclosed). */
+  @media (prefers-contrast: more) {
+    l-tab-nav[variant='enclosed'] > nav {
+      --_pill-shadow: inset 0 0 0 1px
+        light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
     }
   }
 

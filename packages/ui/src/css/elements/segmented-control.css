@@ -23,10 +23,7 @@
     --_duration: 150ms;
     --_easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 
-    /* The ring marks the selected segment: the pill alone is 1.1:1 against the
-       track, and WCAG 1.4.11 asks for 3:1. The control border only reaches
-       2.1:1 on the dark track. */
-    --_ring-color: light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+    --_pill-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
 
     display: inline-flex;
     position: relative;
@@ -48,8 +45,7 @@
     border-radius: var(--border-radius, var(--l-radius-lg));
     /* A light neutral outline, not the form-control border of the fields and
        buttons beside it: the track has its own fill, so it needs no 3:1 edge to
-       be seen (WCAG 1.4.11 asks it of the pill that shows the selection, not of
-       the track), and the darker border weighed it down. Stronger than the
+       be seen, and the darker border weighed it down. Stronger than the
        --l-color-divider that enclosed tabs use. */
     box-shadow: inset 0 0 0 1px var(--l-color-border);
 
@@ -78,10 +74,7 @@
     inset-block: anchor(self-start, 0px) anchor(self-end, 100%);
     background: var(--indicator-color, var(--l-color-surface));
     border-radius: var(--l-radius-md);
-    box-shadow:
-      inset 0 0 0 1px var(--_ring-color),
-      0 1px 3px 0 rgb(0 0 0 / 0.08),
-      0 1px 2px -1px rgb(0 0 0 / 0.08);
+    box-shadow: var(--_pill-shadow);
     pointer-events: none;
     /* Firefox does not animate anchor() yet: the pill jumps there.
        https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
@@ -182,20 +175,15 @@
    JS also mirrors `aria-disabled` onto each segment, so the rule above covers
    the same ground once upgraded. No opacity fade — fading the group washed the
    surface pill into the track and hid which segment was selected. The pill
-   stays, minus its shadow and with a fainter ring, so the control reads flat but still answers "which
+   stays, minus its shadow, so the control reads flat but still answers "which
    one is on?".
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
   l-segmented-control:is([disabled], :disabled) {
-    --_ring-color: var(--l-color-border);
+    --_pill-shadow: none;
 
     cursor: not-allowed;
-
-    &::before,
-    & > .l-segmented-control-indicator {
-      box-shadow: inset 0 0 0 1px var(--_ring-color);
-    }
   }
 
   l-segmented-control:is([disabled], :disabled) button {
@@ -229,7 +217,21 @@
 
     l-segmented-control button[aria-checked='true'] {
       background: var(--indicator-color, var(--l-color-surface));
-      box-shadow: inset 0 0 0 1px var(--_ring-color);
+      box-shadow: var(--_pill-shadow);
+    }
+  }
+
+  /* The soft pill is about 1.1:1 against the track. A ring brings it to 3:1 for
+     readers who ask for more contrast. The control border only reaches 2.1:1 on
+     the dark track. */
+  @media (prefers-contrast: more) {
+    l-segmented-control {
+      --_pill-shadow: inset 0 0 0 1px
+        light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+    }
+
+    l-segmented-control:is([disabled], :disabled) {
+      --_pill-shadow: inset 0 0 0 1px var(--l-color-border);
     }
   }
 
