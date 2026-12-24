@@ -3,6 +3,9 @@ import { cdp, page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/form-field/index.js';
 import '../../src/html/elements/slider/index.js';
 import '../../src/html/elements/select/index.js';
+import '../../src/html/elements/combobox/index.js';
+import '../../src/html/elements/rating/index.js';
+import '../../src/html/elements/period-picker/index.js';
 // l-select sizes its end actions from the form-control tokens.
 import '../../src/css/tokens.css';
 // The field owns its error's visibility through CSS keyed on the reflected
@@ -703,6 +706,163 @@ describe('Accessibility', () => {
       await mount(EMAIL_FIELD);
       const names = await axNames('textbox');
       expect(names).toEqual(['Email']);
+    });
+  });
+
+  describe('A control that keeps its focused part in a shadow root', () => {
+    const OPTIONS = '<datalist><option value="fr">France</option></datalist>';
+    const CONTROLS = [
+      { name: 'l-select', role: 'combobox', html: `<l-select>${OPTIONS}</l-select>` },
+      {
+        name: 'l-select multiple',
+        role: 'combobox',
+        html: `<l-select multiple>${OPTIONS}</l-select>`,
+      },
+      { name: 'l-combobox', role: 'combobox', html: `<l-combobox>${OPTIONS}</l-combobox>` },
+      { name: 'l-period-picker', role: 'combobox', html: '<l-period-picker></l-period-picker>' },
+      { name: 'l-rating', role: 'radiogroup', html: '<l-rating edit-mode></l-rating>' },
+      { name: 'l-slider', role: 'slider', html: '<l-slider label="Answer"></l-slider>' },
+      {
+        name: 'l-slider range',
+        role: 'slider',
+        html: '<l-slider label="Answer" range></l-slider>',
+      },
+    ];
+
+    /** What a screen reader gets from each part that takes the focus. */
+    const announced = (role: string) =>
+      page
+        .getByRole(role)
+        .elements()
+        .map((el: Element) => ({
+          invalid: el.getAttribute('aria-invalid') === 'true',
+          description: el.ariaDescribedByElements?.map((node: Element) => node.textContent) ?? [],
+        }));
+
+    it.each(CONTROLS)(
+      '$name is read with its hint, then flagged and read with a server error (WCAG 3.3.1 / RGAA 11.10)',
+      async ({ name, role, html }: (typeof CONTROLS)[number]) => {
+        const parts = name === 'l-slider range' ? 2 : 1;
+        const field = await mount(`
+          <l-form-field>
+            <label>Answer</label>
+            ${html}
+            <p class="l-hint">Shown on your profile.</p>
+            <p class="l-error">Already taken.</p>
+          </l-form-field>`);
+        const atRest = { invalid: false, description: ['Shown on your profile.'] };
+        expect(announced(role)).toEqual(Array(parts).fill(atRest));
+
+        field.toggleAttribute('invalid', true);
+        await settle(field);
+        expect(announced(role)).toEqual(
+          Array(parts).fill({
+            invalid: true,
+            description: ['Shown on your profile.', 'Already taken.'],
+          }),
+        );
+
+        field.removeAttribute('invalid');
+        await settle(field);
+        expect(announced(role)).toEqual(Array(parts).fill(atRest));
+      },
+    );
+  });
+
+  describe('A required radio group', () => {
+    const GROUP = (fieldset = '', radio = 'required') => `
+      <l-form-field>
+        <fieldset ${fieldset}>
+          <legend>Plan</legend>
+          <label><input type="radio" name="plan" value="free" ${radio} /> Free</label>
+          <label><input type="radio" name="plan" value="pro" /> Pro</label>
+        </fieldset>
+      </l-form-field>`;
+    const required = () =>
+      host.querySelector('l-form-field > fieldset')!.getAttribute('aria-required');
+
+    it('is announced as required, for as long as it is (WCAG 3.3.2 / RGAA 11.10)', async () => {
+      const field = await mount(GROUP());
+      expect(page.getByRole('radiogroup', { name: /^Plan/ }).query()).not.toBeNull();
+      expect(required()).toBe('true');
+
+      field.querySelector('input')!.required = false;
+      await settle(field);
+      expect(required()).toBeNull();
+    });
+
+    it('keeps the aria-required the page wrote', async () => {
+      await mount(GROUP('aria-required="true"', ''));
+      expect(required()).toBe('true');
+    });
+
+    it('leaves a fieldset with another role alone: only a radiogroup can be required', async () => {
+      await mount(GROUP('role="group"'));
+      expect(required()).toBeNull();
+    });
+  });
+
+  describe('Announcing the errors of a refused submit (WCAG 4.1.3 / RGAA 7.5)', () => {
+    const FORM = `
+      <form onsubmit="return false">
+        ${['Name', 'City']
+          .map(
+            (label) => `
+        <l-form-field>
+          <label>${label}</label>
+          <input required />
+          <p class="l-error">Enter your ${label.toLowerCase()}.</p>
+        </l-form-field>`,
+          )
+          .join('')}
+        <button>Send</button>
+      </form>`;
+    const alerts = () =>
+      page
+        .getByRole('alert')
+        .elements()
+        .map((el: Element) => el.textContent);
+    const shown = () =>
+      [...host.querySelectorAll<HTMLElement>('.l-error')]
+        .filter((el) => displayOf(el) !== 'none')
+        .map((el) => el.textContent);
+    const ALL = ['Enter your name.', 'Enter your city.'];
+
+    it('leaves it to the focus, which goes to the first control with an error', async () => {
+      const field = await mount(FORM);
+      await click('Send');
+      await settle(field);
+      expect(shown()).toEqual(ALL);
+      expect(document.activeElement).toBe(field.querySelector('input'));
+      expect(alerts()).toEqual([]);
+    });
+
+    it('announces the error of a control that already has the focus, and only that one', async () => {
+      const field = await mount(FORM);
+      await tabInto(host);
+      await userEvent.keyboard('{Enter}');
+      await settle(field);
+      expect(shown()).toEqual(ALL);
+      expect(alerts()).toEqual(['Enter your name.']);
+    });
+
+    it('announces an error that comes back after the user corrected it', async () => {
+      const field = await mount(FORM);
+      await click('Send');
+      await userEvent.keyboard('a');
+      await settle(field);
+      expect(shown()).toEqual(['Enter your city.']);
+      await userEvent.keyboard('{Backspace}');
+      await settle(field);
+      expect(shown()).toEqual(ALL);
+      expect(alerts()).toEqual(['Enter your name.']);
+    });
+
+    it('announces every error when a script asks, as the focus does not move', async () => {
+      const field = await mount(FORM);
+      host.querySelector('form')!.requestSubmit();
+      await settle(field);
+      expect(alerts()).toEqual(ALL);
     });
   });
 

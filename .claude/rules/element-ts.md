@@ -26,7 +26,10 @@ src/html/elements/
   `LitElement` directly. A form control extends `LuxenFormAssociatedElement`
   (`shared/luxen-form-associated-element.ts`), which owns `ElementInternals`,
   the validity API, the form callbacks and the `:state()` custom states — call
-  `_syncFormValue()` whenever the value changes.
+  `_syncFormValue()` whenever the value changes. When the part that takes the
+  focus is in a shadow root, call `_describe(part)` in `updated()` and render its
+  `aria-invalid` from `_flaggedInvalid` too: an `l-form-field` writes its hint, its
+  error and a server error on the host, which is not what a screen reader reads.
 - **A light-DOM element with no property and nothing to render** returns `false`
   from `shouldUpdate()`: a Lit update leaves a comment in the element, and Vue
   then reports a hydration mismatch (`skeleton.ts`).
@@ -207,6 +210,8 @@ change) goes through a live region. Reference: `data-table.ts`
 - **A container of messages** carries the role itself instead of an inner
   region: `l-toast` is `role="log"` with `aria-relevant="additions"`, and
   `l-form-field` gives its error `role="alert"`.
+- **Several alerts shown at once are all read in a row**: when the focus goes to
+  one of them, take the role off the others (`form-field.ts`, `_syncAlert`).
 
 ## Events
 

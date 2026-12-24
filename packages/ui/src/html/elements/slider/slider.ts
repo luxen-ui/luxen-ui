@@ -166,6 +166,7 @@ export class Slider extends LuxenFormAssociatedElement {
 
   override updated() {
     this._syncForm();
+    this._describe(...(this.shadowRoot?.querySelectorAll('.thumb') ?? []));
   }
 
   override formResetCallback() {
@@ -450,6 +451,7 @@ export class Slider extends LuxenFormAssociatedElement {
       aria-valuetext=${this.valueFormatter ? this._format(v) : nothing}
       aria-orientation=${this.orientation}
       aria-disabled=${this.disabled ? 'true' : nothing}
+      aria-invalid=${this._flaggedInvalid ? 'true' : nothing}
       ?data-active=${this._drag?.thumb === thumb}
       style="--pos:${this._ratio(v)}"
       @keydown=${(e: KeyboardEvent) => this._onKeyDown(thumb, e)}
