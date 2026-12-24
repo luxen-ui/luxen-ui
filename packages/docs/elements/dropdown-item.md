@@ -23,7 +23,7 @@ import 'luxen-ui/dropdown-item';
 
 ### Attributes & Properties
 
-An item is an action by default. Set `type` to make it a [checkbox](/elements/dropdown#checkbox-items) or a [radio](/elements/dropdown#radio-items) item, and `variant="destructive"` for a [destructive action](/elements/dropdown#destructive-items). `<l-dropdown>` sets `submenu-open` itself: read it, don’t set it.
+An item is an action by default. Set `href` to make it a [link](/elements/dropdown#links), `type` to make it a [checkbox](/elements/dropdown#checkbox-items) or a [radio](/elements/dropdown#radio-items) item, and `variant="destructive"` for a [destructive action](/elements/dropdown#destructive-items). `<l-dropdown>` sets `submenu-open` itself: read it, don’t set it.
 
 <ApiTable element="dropdown-item" section="properties" />
 

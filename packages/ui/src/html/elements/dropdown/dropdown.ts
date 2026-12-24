@@ -5,6 +5,7 @@ import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { behindModal, fromEditable, matchesShortcut, typesText } from '../../shared/shortcut.js';
+import { opensElsewhere, replayClick } from '../../shared/link-click.js';
 import { tagName } from '../../registry.js';
 import {
   levelItems,
@@ -208,7 +209,7 @@ interface FocusOnOpen {
  * @event after-show - Fired after the open animation completes.
  * @event hide - Fired before the dropdown closes. Cancelable.
  * @event after-hide - Fired after the close animation completes.
- * @event select - Fired on the selected `l-dropdown-item`, submenu items included, and heard here as it bubbles. Bubbles. Cancelable: `preventDefault()` keeps the menu open. Properties: `item: DropdownItem`, `value: string`.
+ * @event select - Fired on the selected `l-dropdown-item`, submenu items included, and heard here as it bubbles. Bubbles. Cancelable: `preventDefault()` keeps the menu open; on an item with `href`, it stops the navigation instead, and the menu closes. Properties: `item: DropdownItem`, `value: string`.
  *
  * @customElement l-dropdown
  */
@@ -793,7 +794,7 @@ export class Dropdown extends LuxenElement {
     const item = this._shortcutItem(e);
     if (!item) return false;
     e.preventDefault();
-    this._selectItem(item);
+    this._activate(item);
     return true;
   }
 
@@ -1155,6 +1156,10 @@ export class Dropdown extends LuxenElement {
       // once it has left the panel — see `_onPanelFocusOut`.
       case 'Enter':
       case ' ':
+        // ⌘ or Ctrl with Enter on a link: the browser opens a new tab itself.
+        if (e.key === 'Enter' && opensElsewhere(e) && !e.repeat && this._getCurrentItem()?._link) {
+          break;
+        }
         e.preventDefault();
         // Held since it opened the menu, or a submenu: not a choice of the item.
         if (e.repeat) break;
@@ -1175,7 +1180,7 @@ export class Dropdown extends LuxenElement {
     }
   };
 
-  private _onItemClick = (e: Event) => {
+  private _onItemClick = (e: MouseEvent) => {
     const item = this._itemFromEvent(e);
     if (!item || item.disabled) return;
     // The arrow keys go on from the clicked item when the menu stays open.
@@ -1187,7 +1192,38 @@ export class Dropdown extends LuxenElement {
       else void this._openSubmenu(item);
       return;
     }
-    this._selectItem(item);
+    const link = item._link;
+    // The browser opens the link in a new tab: nothing is selected here, and an
+    // app that routes on `select` would open the page a second time. The menu
+    // stays open, with the clicked item as its Tab stop.
+    if (link && opensElsewhere(e)) {
+      this._setActiveItem(item);
+      return;
+    }
+    // The browser follows the link after this listener, unless `select` was canceled.
+    if (!this._selectItem(item) && link) e.preventDefault();
+  };
+
+  /** A middle click opens a link in a new tab, a right click its context menu: the menu stays open. */
+  private _onItemAuxClick = (e: MouseEvent) => {
+    const item = this._itemFromEvent(e);
+    if (item?._link) this._setActiveItem(item);
+  };
+
+  /**
+   * A click that missed the link of its item, made by a script on the item
+   * itself, is replaced by one on the link. In the capture phase, before any
+   * listener on the item: the page hears a single click.
+   */
+  private _onMenuClickCapture = {
+    capture: true,
+    handleEvent: (e: MouseEvent) => {
+      const link = this._itemFromEvent(e)?._link;
+      if (!link || e.composedPath().includes(link)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      replayClick(link, e);
+    },
   };
 
   /** Open submenus on hover after a short intent delay; hovering a sibling closes them. */
@@ -1298,11 +1334,21 @@ export class Dropdown extends LuxenElement {
     if (current.hasSubmenu) {
       void this._openSubmenu(current, { focus: true });
     } else {
-      this._selectItem(current, opts);
+      this._activate(current, opts);
     }
   }
 
-  private _selectItem(item: DropdownItem, { close = false }: { close?: boolean } = {}) {
+  /**
+   * Selects the item for a key. A link is clicked instead, as the mouse would:
+   * only a click makes the browser follow it, and `_onItemClick` selects it.
+   */
+  private _activate(item: DropdownItem, opts: { close?: boolean } = {}) {
+    if (item._link) item._link.click();
+    else this._selectItem(item, opts);
+  }
+
+  /** Returns whether the app let `select` through. */
+  private _selectItem(item: DropdownItem, { close = false }: { close?: boolean } = {}): boolean {
     if (item.type === 'checkbox') {
       item.checked = !item.checked;
     } else if (item.type === 'radio') {
@@ -1313,16 +1359,19 @@ export class Dropdown extends LuxenElement {
     // A click or Space on a checkable item keeps the menu open so the new
     // state is visible; Enter closes it like any other item.
     if (!close && item._checkable) {
-      item.dispatchEvent(new DropdownSelectEvent(item));
-      return;
+      return item.dispatchEvent(new DropdownSelectEvent(item));
     }
     // Focus leaves the menu before the event: a listener may move it (a field to
     // rename), or open a dialog, which gives it back to the element that had it.
     const moved = this._restoreFocus();
     const returned = deepActiveElement();
-    if (item.dispatchEvent(new DropdownSelectEvent(item))) this.hide();
+    const isLink = Boolean(item._link);
+    const accepted = item.dispatchEvent(new DropdownSelectEvent(item));
+    // A canceled link still goes to its page, through the app's router.
+    if (accepted || isLink) this.hide();
     // Kept open by the app: back to the item, unless the app moved focus.
     if (moved && this.open && deepActiveElement() === returned) this._setActiveItem(item);
+    return accepted;
   }
 
   /**
@@ -1382,6 +1431,7 @@ export class Dropdown extends LuxenElement {
         @keydown=${this._onPanelKeyDown}
         @focusout=${this._onPanelFocusOut}
         @click=${this._onItemClick}
+        @auxclick=${this._onItemAuxClick}
         @pointerover=${this._onPanelPointerOver}
         @pointermove=${this._onPanelPointerMove}
         @pointerout=${this._onPanelPointerOut}
@@ -1389,7 +1439,10 @@ export class Dropdown extends LuxenElement {
         @select=${this._onSelect}
       >
         <slot name="header"></slot>
-        <div role="menu">
+        <div
+          role="menu"
+          @click=${this._onMenuClickCapture}
+        >
           <slot @slotchange=${this._onMenuSlotChange}></slot>
         </div>
         <slot name="footer"></slot>

@@ -4,6 +4,7 @@ import type { CommandItem } from '../command-item/command-item.js';
  * Fired on an `l-command-item` when it is chosen (Enter on the active item, or
  * a click). Bubbles, so one listener on `l-command` hears every item; not
  * composed. Cancelable: `preventDefault()` keeps the enclosing `l-dialog` open.
+ * On a row with `href`, it stops the navigation instead, and the dialog closes.
  */
 export class CommandSelectEvent extends Event {
   /** The chosen item. */

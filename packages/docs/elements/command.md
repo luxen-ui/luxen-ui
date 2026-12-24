@@ -10,6 +10,7 @@ import { commandPalette } from '../.vitepress/examples/command/command-palette.j
 import commandHero from '../.vitepress/examples/command/CommandHero.html?raw'
 import commandBasic from '../.vitepress/examples/command/CommandBasic.html?raw'
 import commandGroups from '../.vitepress/examples/command/CommandGroups.html?raw'
+import commandLinks from '../.vitepress/examples/command/CommandLinks.html?raw'
 import commandShortcuts from '../.vitepress/examples/command/CommandShortcuts.html?raw'
 import commandKeywords from '../.vitepress/examples/command/CommandKeywords.html?raw'
 import commandScrollable from '../.vitepress/examples/command/CommandScrollable.html?raw'
@@ -60,6 +61,28 @@ A row can lead with an icon.
 
 ::: details Code
 <<< @/.vitepress/examples/command/CommandGroups.html
+:::
+
+### Links
+
+Set `href` to a URL to make a row a link. ⌘ or Ctrl with a click, or a middle click, opens it in a new tab.
+
+To navigate with your app’s router instead, cancel `select`: an enclosing dialog still closes. A link opened in a new tab fires no `select`.
+
+<ComponentWrapper :html="commandLinks" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/command/CommandLinks.html [HTML]
+
+```js [Router]
+command.addEventListener('select', (event) => {
+  if (!event.item.href) return;
+  event.preventDefault();
+  router.push(event.item.href);
+});
+```
+
 :::
 
 ### Shortcuts
@@ -126,6 +149,7 @@ A row can carry a second action, drawn as an icon button: a click or its key on 
   { Category: 'Roles and names', Check: 'Disabled rows exposed', Description: 'A `disabled` row carries `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Loading state exposed', Description: 'With `loading`, the list carries `aria-busy=&quot;true&quot;` and a “Loading” row shows; the spinner is hidden from assistive tech', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Row shortcuts exposed', Description: 'A row’s `shortcut` sets `aria-keyshortcuts`, `Mod` resolved for the platform; the keys drawn in the row are hidden from assistive tech, so the row’s name stays its label' },
+  { Category: 'Roles and names', Check: 'Link rows exposed as options', Description: 'A row with `href` keeps `role=&quot;option&quot;` and its label as name; it holds a link only while a pointer is over it, hidden from assistive tech and out of the tab order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Row action described', Description: 'A row’s `slot=&quot;action&quot;` element is left out of the row’s name, and its text describes the row', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Focus and keyboard', Check: 'Focus stays in the search input', Description: 'The arrow keys and a click on a row move the active row; DOM focus never leaves the input', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Every enabled row reachable by keyboard', Description: '`ArrowDown` and `ArrowUp` move through every shown row, across groups, wrapping at the ends and skipping disabled rows; `Enter` runs the active one', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
@@ -162,7 +186,7 @@ The input lives in the element’s shadow root and the rows in the page, and an 
 <KeyboardTable :data="[
   { Key: 'ArrowDown', Description: 'Moves to the next enabled row, across groups; wraps from the last to the first' },
   { Key: 'ArrowUp', Description: 'Moves to the previous enabled row; wraps from the first to the last' },
-  { Key: 'Enter', Description: 'Runs the active row: fires `select` on it, then closes an enclosing dialog' },
+  { Key: 'Enter', Description: 'Runs the active row: fires `select` on it, closes an enclosing dialog, then goes to the page of a row with `href`' },
   { Key: 'Any printable character', Description: 'Types in the search input, filters the rows and makes the first match active' },
   { Key: 'Escape', Description: 'Clears the query. On an empty query, does nothing, so an enclosing dialog closes' },
   { Key: 'Home / End', Description: 'Move the text cursor in the input' },

@@ -24,6 +24,7 @@
   /* A fallback, not a default on :host: slotted content (an l-avatar) reads a
      `--color` of its own and must not inherit the text color. */
   color: var(--color, var(--l-color-text-primary));
+  text-decoration: none;
   overflow-wrap: anywhere;
   text-align: start;
 }

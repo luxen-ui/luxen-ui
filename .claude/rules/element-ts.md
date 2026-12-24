@@ -122,6 +122,21 @@ src/html/elements/
   (`alert-dialog.ts`, `_onFooterClick`).
 - **Ignoring a click on slotted content is not enough**: call `preventDefault()`
   too, or a slotted link is followed all the same.
+- **A row that goes to a page is a real `<a href>`**, never `location.href` in a
+  handler: ⌘ click, a middle click and the browser's menu only work on a link.
+  Every other way in (Enter, a `shortcut`, `item.click()`) calls `click()` on that
+  link, so that one listener fires `select` and the browser navigates once. Leave
+  a click that opens a tab to the browser, without `select`: an app that routes on
+  it would open the page twice. The key that does so depends on the platform
+  (`link-click.ts`, `opensElsewhere`; `dropdown.ts`, `_onItemClick`).
+- **A click passed on to another node is stopped first, in the capture phase**:
+  else the page hears two (`dropdown.ts`, `_onMenuClickCapture`). Never pass on a
+  user's own click on a link: WebKit ignores the ⌘ of a click made by script.
+- **A `role="option"` holds no link at rest**: axe reports one even with
+  `aria-hidden` and `tabindex="-1"`, as assistive tech could focus it. Render it
+  while a pointer is over the row, laid over it and not around the label, and for
+  the time of a `click()` for a key (`command-item.ts`, `clickLink`). A finger
+  leaves the row before its click: keep the link a moment longer.
 - **Close on Escape yourself, right after the event the page hears**: a page that
   removes the element in that listener (`v-if`) does it before the native close,
   and the focus is lost (`alert-dialog.ts`, `_onCancel`).

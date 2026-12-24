@@ -6,6 +6,7 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { normalize } from '../../shared/highlight.js';
+import { opensElsewhere } from '../../shared/link-click.js';
 import { behindModal, fromEditable, matchesShortcut, typesText } from '../../shared/shortcut.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
@@ -76,7 +77,7 @@ const WATCHED_ATTRIBUTES = ['disabled', 'hidden', 'keywords', 'label', 'no-filte
  * @slot empty - Shown when no item matches the query. Defaults to a localized "No results".
  *
  * @event input - Fired as the user types in the search input. Bubbles. Not cancelable. Properties: `query: string`, `isComposing: boolean` (text still being composed, IME).
- * @event select - Fired on the chosen `l-command-item`, and heard here as it bubbles. Bubbles. Cancelable: `preventDefault()` keeps the enclosing `l-dialog` open. Properties: `item: CommandItem`, `value: string`.
+ * @event select - Fired on the chosen `l-command-item`, and heard here as it bubbles. Bubbles. Cancelable: `preventDefault()` keeps the enclosing `l-dialog` open; on a row with `href`, it stops the navigation instead, and the dialog closes. Properties: `item: CommandItem`, `value: string`.
  *
  * @csspart panel - The frame around the search row and the list: border, radius, background.
  * @csspart search - The search field: the glyph and the input.
@@ -350,10 +351,32 @@ export class Command extends LuxenElement {
     setTimeout(() => (this._heldIndex = -1));
   }
 
-  private _select(item: CommandItem | undefined) {
+  /**
+   * Chooses the row for a key. A link is clicked instead, as the mouse would:
+   * only a click makes the browser follow it, and `_onListClick` chooses it.
+   */
+  private _activate(item: CommandItem | undefined) {
     if (!item || item.disabled) return;
+    if (!item.isLink) {
+      this._select(item);
+      return;
+    }
+    this._byKey = true;
+    item.clickLink();
+    this._byKey = false;
+  }
+
+  /** While a key clicks a link: the active row stays where it is, as for any row. */
+  private _byKey = false;
+
+  /** Returns whether the app let `select` through. */
+  private _select(item: CommandItem): boolean {
+    const { isLink } = item;
+    const accepted = item.dispatchEvent(new CommandSelectEvent(item));
     // Like a `<form method="dialog">`, a chosen row closes the dialog it sits in.
-    if (item.dispatchEvent(new CommandSelectEvent(item)) && this._dialog) this._dialog.open = false;
+    // A canceled link still goes to its page, through the app's router.
+    if ((accepted || isLink) && this._dialog) this._dialog.open = false;
+    return accepted;
   }
 
   // A row's `shortcut` runs it from anywhere on the page, menu open or closed,
@@ -370,7 +393,7 @@ export class Command extends LuxenElement {
       if (!combo) continue;
       if (typesText(combo) && fromEditable(e)) return;
       e.preventDefault();
-      this._select(item);
+      this._activate(item);
       return;
     }
   };
@@ -419,7 +442,7 @@ export class Command extends LuxenElement {
         e.preventDefault();
         // Once per press, also when the key is still held from the button that
         // opened the dialog.
-        if (!e.repeat) this._select(this._visible[this._nav.activeIndex]);
+        if (!e.repeat) this._activate(this._visible[this._nav.activeIndex]);
         break;
       case 'Escape':
         // First Escape clears the query; on an empty query it is left alone,
@@ -449,25 +472,36 @@ export class Command extends LuxenElement {
       .slice(0, path.indexOf(item))
       .some((node) => node instanceof Element && node.slot === 'action');
     if (inAction || item.disabled) return;
-    this._nav.setActive(this._visible.indexOf(item));
-    this._select(item);
+    const { isLink } = item;
+    // The browser opens the link in a new tab: nothing is chosen here, and an
+    // app that routes on `select` would open the page a second time.
+    if (isLink && opensElsewhere(e)) return;
+    if (!this._byKey) this._nav.setActive(this._visible.indexOf(item));
+    // The browser follows the link after this listener, unless `select` was canceled.
+    if (!this._select(item) && isLink) e.preventDefault();
   };
 
-  // A disabled row runs nothing, its action included: its click stops here, in
-  // the capture phase, before any listener on the action or around the list.
+  // In the capture phase, before any listener on the row, its action or around
+  // the list:
+  // - a disabled row runs nothing, its action included: its click stops here;
+  // - a click that missed the row's link, made by a script on the row itself, is
+  //   replaced by one on the link: the page hears a single click.
   private _onListClickCapture = {
     capture: true,
     handleEvent: (e: MouseEvent) => {
       const itemTag = tagName('command-item').toUpperCase();
       const path = e.composedPath();
       const at = path.findIndex((node) => node instanceof Element && node.tagName === itemTag);
-      if (at < 0 || !(path[at] as CommandItem).disabled) return;
+      if (at < 0) return;
+      const item = path[at] as CommandItem;
       const inAction = path
         .slice(0, at)
         .some((node) => node instanceof Element && node.slot === 'action');
-      if (!inAction) return;
+      const missed = item.isLink && !inAction && !(item.link && path.includes(item.link));
+      if (!missed && !(item.disabled && inAction)) return;
       e.preventDefault();
       e.stopPropagation();
+      if (missed) item.clickLink(e);
     },
   };
 
@@ -480,7 +514,7 @@ export class Command extends LuxenElement {
       this._byPointer = true;
   };
 
-  // Keep focus in the search input when a row is pressed.
+  // Keep focus in the search input when a row is pressed, its link included.
   private _onListPointerDown = (e: PointerEvent) => {
     const option = (e.target as Element).closest?.('[role="option"]');
     if (!option) return;

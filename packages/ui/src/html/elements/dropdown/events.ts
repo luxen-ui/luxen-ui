@@ -3,7 +3,8 @@ import type { DropdownItem } from '../dropdown-item/dropdown-item.js';
 /**
  * Fired on the `l-dropdown-item` that is selected. Bubbles, so one listener on
  * `l-dropdown` hears every item; not composed. Cancelable: `preventDefault()`
- * keeps the menu open.
+ * keeps the menu open. On an item with `href`, it stops the navigation instead,
+ * and the menu closes.
  */
 export class DropdownSelectEvent extends Event {
   /** The selected item. */

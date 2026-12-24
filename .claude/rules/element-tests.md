@@ -59,6 +59,10 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   ends. Load the module with `import()` (`file-input.browser.test.ts`).
 - **A box measured during a transition is rounded** (20.0000019 for 20): compare
   it with `toBeCloseTo`.
+- **Test a link with `watchLinks()`** (`support/links.ts`) and `#hash` URLs: it
+  records what the browser follows and stops the clicks that would open a tab.
+  Going to a `#hash` whose element exists moves the focus: don't assert focus
+  after it.
 - **No timer in a test for what the page does "later"**: on CI a key press can
   outlast it, and the assertion meant to come before comes after. Let the test do
   the step itself, once it has asserted the state before.
