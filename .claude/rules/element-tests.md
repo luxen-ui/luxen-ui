@@ -63,6 +63,11 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   that waits for this event takes it for the end of whatever the test does next:
   a toast dismissed too soon left with no exit animation, in WebKit, now and
   then. Wait for the element's own event (`after-show`) before the next step.
+- **WebKit reveals a focused control just after its `focus` event**, which undoes
+  a `scrollTop` set at that moment. Set it again inside the `waitUntil()` that
+  waits for its effect.
+- **`waitUntil()` gives up without failing.** Assert the state it waited for, or
+  the test may pass having checked nothing.
 - **Test a link with `watchLinks()`** (`support/links.ts`) and `#hash` URLs: it
   records what the browser follows and stops the clicks that would open a tab.
   Going to a `#hash` whose element exists moves the focus: don't assert focus

@@ -1072,9 +1072,13 @@ describe('Accessibility', () => {
       modal.showModal();
       await tabInto(cell('list'));
       await waitUntil(() => isPainted());
-      cell('list').scrollTop = 200;
       const body = tip('tip').shadowRoot!.querySelector('[popover]')!;
-      await waitUntil(() => getComputedStyle(body).visibility === 'hidden');
+      // Scrolled again until it holds: WebKit reveals a focused control just
+      // after its `focus` event, which may bring the list back to the top.
+      await waitUntil(() => {
+        cell('list').scrollTop = 200;
+        return getComputedStyle(body).visibility === 'hidden';
+      });
 
       await userEvent.keyboard('{Escape}');
       await waitUntil(() => !modal.open);

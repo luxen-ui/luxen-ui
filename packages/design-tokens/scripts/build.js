@@ -107,11 +107,6 @@ StyleDictionary.registerFormat({
     const selector = options?.selector ?? ':root';
     const header = options?.header ?? '';
     const subset = options?.subset ?? 'all';
-    // Optional source-file narrowing: when set, only tokens whose source file
-    // path contains this substring are emitted. Lets several files share the
-    // `components` subset while still producing one CSS file per component
-    // (forms.css, tooltip.css, …).
-    const fileMatch = options?.fileMatch ?? null;
     // Color emission policy:
     //   subset='primitives': keep only colors referenced by aliases (core 5 families)
     //   subset='palette-extended': emit ONLY the colors NOT in the core (21 families)
@@ -129,7 +124,6 @@ StyleDictionary.registerFormat({
         if (core.has(token.name)) continue;
       } else {
         if (!tokenSubset(token, subset)) continue;
-        if (fileMatch && !token.filePath.includes(fileMatch)) continue;
         if (core && token.path[0] === 'color' && !core.has(token.name)) continue;
       }
       const v = renderValue(token.original.$value, dictionary);
@@ -540,64 +534,14 @@ const sd = new StyleDictionary({
               '/* Luxen design-tokens — extended palette.\n   The 21 Tailwind families not used by Luxen aliases, opt-in via\n   `@import "luxen-ui/css/tokens/palette"` for consumers who want the full set. */\n\n',
           },
         },
+        // Every family of 3-components/, so a new one ships with no line to add.
         {
-          destination: 'forms.css',
+          destination: 'components.css',
           format: 'css/luxen',
           options: {
             subset: 'components',
-            fileMatch: 'forms',
             header:
-              '/* Luxen design-tokens — form component tokens.\n   Part of `luxen-ui/css/tokens/components` (already bundled in\n   `luxen-ui/css/tokens`). Reference semantic aliases, so dark mode is inherited. */\n\n',
-          },
-        },
-        {
-          destination: 'tooltip.css',
-          format: 'css/luxen',
-          options: {
-            subset: 'components',
-            fileMatch: 'tooltip',
-            header:
-              '/* Luxen design-tokens — tooltip component token.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. A neutral inverse\n   surface, decoupled from the brand fill so re-theming primary does not\n   recolor tooltips. */\n\n',
-          },
-        },
-        {
-          destination: 'qr-code.css',
-          format: 'css/luxen',
-          options: {
-            subset: 'components',
-            fileMatch: 'qr-code',
-            header:
-              '/* Luxen design-tokens — QR code component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. Single values, not\n   light/dark pairs: a QR code stays dark on light in every theme, because\n   many scanners do not read an inverted code. */\n\n',
-          },
-        },
-        {
-          destination: 'rating.css',
-          format: 'css/luxen',
-          options: {
-            subset: 'components',
-            fileMatch: 'rating',
-            header:
-              '/* Luxen design-tokens — rating component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. The fill of the\n   rated and empty icons of <l-rating>, kept apart from the warning and\n   border semantics so re-theming those leaves the stars untouched. */\n\n',
-          },
-        },
-        {
-          destination: 'popover.css',
-          format: 'css/luxen',
-          options: {
-            subset: 'components',
-            fileMatch: 'popover',
-            header:
-              '/* Luxen design-tokens — popover and menu-item component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. Geometry and type of\n   the panels anchored to a trigger (dropdown, popover, listbox, select picker)\n   and of the rows inside them. */\n\n',
-          },
-        },
-        {
-          destination: 'button.css',
-          format: 'css/luxen',
-          options: {
-            subset: 'components',
-            fileMatch: 'button',
-            header:
-              '/* Luxen design-tokens — button component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. The shape of every\n   `.l-button` (radius, border width), so a theme reaches buttons through\n   tokens alone. */\n\n',
+              '/* Luxen design-tokens — component tokens.\n   Part of `luxen-ui/css/tokens/components`. Reference semantic aliases, so\n   dark mode is inherited. */\n\n',
           },
         },
       ],
