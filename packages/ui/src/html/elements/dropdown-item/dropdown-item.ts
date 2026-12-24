@@ -41,7 +41,7 @@ export type DropdownItemCheckPlacement = 'start' | 'end';
  *
  * @cssproperty [--color=var(--l-color-text-primary)] - Text color; `var(--l-color-text-danger)` on a `destructive` item. Not passed on to its submenu.
  *
- * @event select - Fired when the item is selected, or an item of its submenu. Bubbles. Cancelable: `preventDefault()` keeps the menu open. Properties: `item: DropdownItem`, `value: string`.
+ * @event select - Fired when the item is selected, or an item of its submenu. Bubbles. Cancelable: `preventDefault()` keeps the menu open; on an item with `href`, it stops the navigation instead, and the menu closes. Properties: `item: DropdownItem`, `value: string`.
  *
  * @customElement l-dropdown-item
  */
@@ -58,6 +58,15 @@ export class DropdownItem extends LuxenElement {
   /** The value associated with this item. */
   @property()
   accessor value = '';
+
+  /**
+   * URL of the page the item goes to, which makes the row a real link: ⌘ or
+   * Ctrl with a click, a middle click and the browser's own menu open it in a
+   * new tab, without a `select` event. A `checkbox` or `radio` item and an item
+   * with a submenu ignore it.
+   */
+  @property()
+  accessor href = '';
 
   /** Disables the item. */
   @property({ type: Boolean, reflect: true })
@@ -132,6 +141,11 @@ export class DropdownItem extends LuxenElement {
   /** @internal Whether the item carries a checked state: a `checkbox` or `radio` item. */
   get _checkable(): boolean {
     return this.type === 'checkbox' || this.type === 'radio';
+  }
+
+  /** @internal The row when it is a link the user can follow, else null. Clicked by `l-dropdown`. */
+  get _link(): HTMLAnchorElement | null {
+    return this.shadowRoot?.querySelector<HTMLAnchorElement>('.item[href]') ?? null;
   }
 
   /** Whether this item has nested `slot="submenu"` items. */
@@ -323,11 +337,15 @@ export class DropdownItem extends LuxenElement {
     const leadingCheck = checkable && this.checkPlacement === 'start';
     const combos = this._shortcutCombinations;
     const kbd = staticTag('kbd');
+    const linked = this.href && !checkable && !this._hasSubmenu && !this.disabled;
 
+    // An `<a>` without `href` is a plain box, like a `<div>`. One tag for every
+    // item, so an item that gains or loses its link keeps its row, and focus.
     return html`
-      <div
+      <a
         class="item"
         part="item"
+        href=${linked ? this.href : nothing}
         role=${isCheckbox ? 'menuitemcheckbox' : isRadio ? 'menuitemradio' : 'menuitem'}
         aria-checked=${checkable ? String(this.checked) : nothing}
         aria-disabled=${this.disabled ? 'true' : nothing}
@@ -373,7 +391,7 @@ export class DropdownItem extends LuxenElement {
               ></span>`
             : nothing
         }
-      </div>
+      </a>
       <div
         class="submenu"
         part="submenu"

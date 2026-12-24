@@ -1,8 +1,9 @@
 import { html, nothing, unsafeCSS, type PropertyValues } from 'lit';
-import { property } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
 import { toggleState } from '../../shared/custom-states.js';
+import { replayClick } from '../../shared/link-click.js';
 import { html as staticHtml } from 'lit/static-html.js';
 import { ariaKeyShortcuts, parseShortcut, type Combination } from '../../shared/shortcut.js';
 import { tagName } from '../../registry.js';
@@ -15,6 +16,9 @@ import type { Command } from '../command/command.js';
 import type { CommandSelectEvent } from '../command/events.js';
 
 const styles = unsafeCSS(rawStyles);
+
+/** How long after a finger leaves the row its click may still arrive, in ms. */
+const TAP_CLICK_MS = 500;
 
 interface CommandItemEventMap {
   select: CommandSelectEvent;
@@ -44,7 +48,7 @@ interface CommandItemEventMap {
  * @cssstate filtered - The item does not match the query and is hidden.
  * @cssstate focus-visible - The item is active while the search input has focus and the keyboard drives the list: it draws the focus ring.
  *
- * @event select - Fired when the item is chosen. Bubbles. Cancelable: `preventDefault()` keeps the enclosing `l-dialog` open. Properties: `item: CommandItem`, `value: string`.
+ * @event select - Fired when the item is chosen. Bubbles. Cancelable: `preventDefault()` keeps the enclosing `l-dialog` open; on a row with `href`, it stops the navigation instead, and the dialog closes. Properties: `item: CommandItem`, `value: string`.
  *
  * @customElement l-command-item
  */
@@ -66,6 +70,14 @@ export class CommandItem extends LuxenElement {
     this._value = value;
     this.requestUpdate('value', old);
   }
+
+  /**
+   * URL of the page the row goes to, which makes the row a real link: ⌘ or Ctrl
+   * with a click, a middle click and the browser's own menu open it in a new
+   * tab, without a `select` event. The row's action is not part of the link.
+   */
+  @property()
+  accessor href = '';
 
   /** Extra words the filter also matches, separated by spaces ("night mode" finds "Dark mode"). Never shown. */
   @property()
@@ -91,6 +103,34 @@ export class CommandItem extends LuxenElement {
     return this._combos;
   }
   private _combos: Combination[] = [];
+
+  /** @internal Whether the row goes to a page: it has an `href` and is not disabled. */
+  get isLink(): boolean {
+    return Boolean(this.href) && !this.disabled;
+  }
+
+  /** @internal The row's link, there while a pointer is over the row. */
+  get link(): HTMLAnchorElement | null {
+    return this.shadowRoot?.querySelector<HTMLAnchorElement>('.link') ?? null;
+  }
+
+  // An option cannot hold a control: assistive tech could focus it, even hidden.
+  // Only a pointer needs the link, so the row holds one only under a pointer.
+  @state()
+  private accessor _pointed = false;
+
+  /**
+   * @internal Clicks the row's link for a key or a script, which find none in
+   * the row: in place of `missed`, if it comes from a click.
+   */
+  clickLink(missed?: MouseEvent) {
+    const pointed = this._pointed;
+    this._pointed = true;
+    if (this.isUpdatePending) this.performUpdate();
+    if (missed && this.link) replayClick(this.link, missed);
+    else this.link?.click();
+    this._pointed = pointed;
+  }
 
   /** @internal The element in the `action` slot, if any. Clicked by `l-command`. */
   get actionElement(): HTMLElement | null {
@@ -157,7 +197,30 @@ export class CommandItem extends LuxenElement {
     // it. Attributes, not ElementInternals defaults: a consumer-set role wins,
     // and accessibility-tree tools that ignore internals still see it.
     if (!this.hasAttribute('role')) this.setAttribute('role', 'option');
+    this.addEventListener('pointerenter', this._onPointerEnter);
+    this.addEventListener('pointerleave', this._onPointerLeave);
   }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this._leaveTimer);
+    this._pointed = false;
+  }
+
+  private _leaveTimer?: ReturnType<typeof setTimeout>;
+
+  private _onPointerEnter = () => {
+    clearTimeout(this._leaveTimer);
+    this._pointed = true;
+  };
+
+  // A finger leaves the row when it lifts, before its click: the link stays for
+  // that click, so that the browser follows it itself, with the keys held.
+  private _onPointerLeave = (e: Event) => {
+    clearTimeout(this._leaveTimer);
+    if ((e as PointerEvent).pointerType === 'mouse') this._pointed = false;
+    else this._leaveTimer = setTimeout(() => (this._pointed = false), TAP_CLICK_MS);
+  };
 
   override willUpdate(changed: PropertyValues<this>) {
     // Lit sets a property to null when its attribute is removed.
@@ -206,6 +269,18 @@ export class CommandItem extends LuxenElement {
                 shortcut=${this.shortcut}
                 aria-hidden="true"
               ></${kbd}>`
+            : nothing
+        }
+        ${
+          this.isLink && this._pointed
+            ? // Laid over the row, not around the label: `aria-hidden` would
+              // then take the row's name with it.
+              html`<a
+                class="link"
+                href=${this.href}
+                tabindex="-1"
+                aria-hidden="true"
+              ></a>`
             : nothing
         }
         <span

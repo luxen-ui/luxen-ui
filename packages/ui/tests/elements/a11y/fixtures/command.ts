@@ -10,6 +10,10 @@ const ITEMS = `
       <span slot="action" data-shortcut="Shift+Backspace">Remove from history</span>
     </l-command-item>
     <l-command-item value="invoices" disabled>Invoices</l-command-item>
+    <l-command-item href="#contacts">
+      Contacts
+      <span slot="action" data-shortcut="Shift+Backspace">Remove from history</span>
+    </l-command-item>
   </l-command-group>
   <l-command-group label="Theme">
     <l-command-item value="dark" keywords="night" shortcut="Mod+Shift+D">
@@ -25,7 +29,7 @@ async function typed(host: HTMLElement, query: string) {
 }
 
 // The list is always shown: scan it at rest (groups, an icon, a disabled row,
-// a row action, a shortcut), filtered to nothing (the empty state), and loading.
+// a row action, a link, a shortcut), filtered to nothing (the empty state), and loading.
 export default defineA11yFixture({
   name: 'command',
   covers: ['command-group', 'command-item'],

@@ -17,6 +17,7 @@ import dropdownCheckPlacement from '../.vitepress/examples/dropdown/DropdownChec
 import dropdownShortcuts from '../.vitepress/examples/dropdown/DropdownShortcuts.html?raw'
 import dropdownSuffix from '../.vitepress/examples/dropdown/DropdownSuffix.html?raw'
 import dropdownSelect from '../.vitepress/examples/dropdown/DropdownSelect.html?raw'
+import dropdownLinks from '../.vitepress/examples/dropdown/DropdownLinks.html?raw'
 import dropdownDestructive from '../.vitepress/examples/dropdown/DropdownDestructive.html?raw'
 import dropdownSections from '../.vitepress/examples/dropdown/DropdownSections.html?raw'
 import dropdownSubmenu from '../.vitepress/examples/dropdown/DropdownSubmenu.html?raw'
@@ -66,6 +67,28 @@ Listen to `select` on the dropdown to run the chosen action: `event.value` is th
 ::: code-group
 <<< @/.vitepress/examples/dropdown/DropdownSelect.html [HTML]
 <<< @/.vitepress/examples/dropdown/report-menu.js [JS]
+:::
+
+### Links
+
+Set `href` to a URL to make an item a link. ⌘ or Ctrl with a click, or a middle click, opens it in a new tab.
+
+To navigate with your app’s router instead, cancel `select`: the menu still closes. A link opened in a new tab fires no `select`.
+
+<ComponentWrapper :html="dropdownLinks" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/dropdown/DropdownLinks.html [HTML]
+
+```js [Router]
+dropdown.addEventListener('select', (event) => {
+  if (!event.item.href) return;
+  event.preventDefault();
+  router.push(event.item.href);
+});
+```
+
 :::
 
 ### Disabled items
@@ -263,7 +286,7 @@ Use the `header` slot for a profile row, the `prefix` slot on each `<l-dropdown-
 
 <ApgPattern :data="[
   { Pattern: '[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)', Description: 'The trigger opens the menu, and `aria-expanded` says whether it is open' },
-  { Pattern: '[Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)', Description: 'The panel, its items and its submenus', Difference: 'The arrow keys skip disabled items' },
+  { Pattern: '[Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)', Description: 'The panel, its items and its submenus; an item with `href` is a link with the role of a menu item, as in the [navigation menu example](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/)', Difference: 'The arrow keys skip disabled items' },
 ]" />
 
 <AccessibilityTable :data="[
@@ -273,6 +296,7 @@ Use the `header` slot for a profile row, the `prefix` slot on each `<l-dropdown-
   { Category: 'Roles and names', Check: 'No menu-button state on a context-menu area', Description: 'With `trigger=&quot;contextmenu&quot;` the area gets no `aria-haspopup` or `aria-expanded`; its `aria-label`, if any, names the menu, never its text', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Submenu state exposed', Description: 'An item with a submenu carries `aria-haspopup=&quot;menu&quot;` and `aria-controls`, and its `aria-expanded` follows the submenu', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Checked state exposed', Description: 'Checkbox and radio items carry `aria-checked`; checking a radio item unchecks the others of its group', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Link items exposed as menu items', Description: 'An item with `href` is an `<a>` with `role=&quot;menuitem&quot;`, named by its text; `disabled` removes its link', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled state exposed', Description: 'A disabled item carries `aria-disabled=&quot;true&quot;`', Note: 'The arrow keys and typeahead skip it, where the [APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) keeps a disabled menu item focusable', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Item shortcuts exposed', Description: 'An item’s `shortcut` sets `aria-keyshortcuts`, `Mod` resolved for the platform; the keys drawn in the row are hidden from assistive tech, so the item’s name stays its label', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Groups named', Description: 'An `<l-dropdown-group>` has `role=&quot;group&quot;` and takes its `label` as `aria-label`; its visible heading is hidden from assistive tech, so it is read once', Note: 'An `aria-label` or `aria-labelledby` set on the group is kept', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'group' },
@@ -368,7 +392,8 @@ The panel is at most as wide as the screen, less a margin of 8px on each side. O
 ### Keyboard interactions
 
 <KeyboardTable :data="[
-  { Key: 'Enter', Description: 'On the trigger, opens the menu and focuses the first item. On an item, selects it and closes the menu, or opens its submenu' },
+  { Key: 'Enter', Description: 'On the trigger, opens the menu and focuses the first item. On an item, selects it and closes the menu, or opens its submenu; an item with `href` goes to its page' },
+  { Key: 'Ctrl + Enter', Description: 'On an item with `href`, opens its page in a new tab (⌘ + Enter on a Mac), as the browser does for any link' },
   { Key: 'Space', Description: 'On the trigger, opens the menu and focuses the first item. On an item, selects it and closes the menu, or opens its submenu; a checkbox or radio item is checked and the menu stays open' },
   { Key: 'ArrowDown', Description: 'On the trigger, opens the menu and focuses the first item. In the menu, moves focus to the next item of the current level (wraps)' },
   { Key: 'ArrowUp', Description: 'On the trigger, opens the menu and focuses the last item. In the menu, moves focus to the previous item of the current level (wraps)' },

@@ -29,6 +29,8 @@ export default defineA11yFixture({
             <l-dropdown-item>Banana</l-dropdown-item>
             <l-dropdown-item disabled shortcut="Mod+Shift+D">Cherry</l-dropdown-item>
           </l-dropdown-group>
+          <l-dropdown-item href="#orchard">Orchard</l-dropdown-item>
+          <l-dropdown-item href="#archive" disabled>Archive</l-dropdown-item>
           <l-dropdown-item type="checkbox">Notifications</l-dropdown-item>
           <l-divider></l-divider>
           <l-dropdown-group label="Density">

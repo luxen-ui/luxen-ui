@@ -16,6 +16,7 @@
 /* The row's box is .row, not :host, so that a page reset (Tailwind's preflight
    sets every element's padding to 0) cannot outrank it. */
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--l-menu-item-gap);
@@ -71,11 +72,25 @@
   white-space: nowrap;
 }
 
+/* The link of a row with `href`: over the whole row but its action, so that a
+   click, a middle click or the browser's menu lands on it. */
+.link {
+  position: absolute;
+  inset: 0;
+}
+
+/* Content the app raises with a `z-index` stays under the link. */
+.prefix,
+.label {
+  isolation: isolate;
+}
+
 /* The action: an icon button in look. A <button> cannot sit in an option
    (its role is dropped, and it stays focusable), so the app's element fills
    this box and takes its clicks; the key on the active row is the keyboard's
    way to it. */
 .action {
+  position: relative;
   justify-content: center;
   inline-size: 1.5rem;
   block-size: 1.5rem;

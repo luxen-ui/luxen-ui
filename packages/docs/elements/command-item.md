@@ -23,6 +23,8 @@ import 'luxen-ui/command';
 
 ### Attributes & Properties
 
+Set `href` to make the row a [link](/elements/command#links).
+
 <ApiTable element="command-item" section="properties" />
 
 ### Events
