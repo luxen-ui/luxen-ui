@@ -37,8 +37,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG_ROOT = resolve(HERE, '..');
 const MANIFEST_PATH = resolve(PKG_ROOT, 'dist/custom-elements.json');
 const REGISTRY_PATH = resolve(PKG_ROOT, 'elements.json');
-const CSS_DIR = resolve(PKG_ROOT, 'src/css/elements');
-const ELEMENTS_DIR = resolve(PKG_ROOT, 'src/html/elements');
+const ELEMENTS_DIR = resolve(PKG_ROOT, 'src/elements');
 const OUT_DIR = resolve(PKG_ROOT, 'dist/metadata');
 
 const ELEMENT_PREFIX = 'l';
@@ -209,9 +208,10 @@ function findDeclaration(manifest, entry) {
 }
 
 async function buildImport(entry, isCustomElement) {
-  // Consumer CSS exists as a flat file or an appearance directory.
-  const hasCss =
-    (await exists(join(CSS_DIR, `${entry.name}.css`))) || (await exists(join(CSS_DIR, entry.name)));
+  // The page stylesheet: one file named after the element, or one per
+  // appearance (`tabs/line.css`…). `<name>.shadow.css` is not one.
+  const pageCss = `${entry.appearances?.[0] ?? entry.name}.css`;
+  const hasCss = await exists(join(ELEMENTS_DIR, entry.name, pageCss));
   const css = hasCss
     ? entry.appearances?.length
       ? `luxen-ui/css/${entry.name}/${entry.appearances[0]}`

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/dialog/index.js';
-import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
+import '../../src/elements/dialog/index.js';
+import type { Dialog } from '../../src/elements/dialog/dialog.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { waitUntil } from './support/timing.js';

@@ -9,11 +9,11 @@ import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 // must match comes from each element's own shadow CSS, applied to a plain
 // shadow host, so the suite follows any change to that CSS.
 import '../../src/css/base/_base.css';
-import hostCss from '../../src/html/shared/styles/host.css?inline';
-import avatarCss from '../../src/html/elements/avatar/avatar.css?inline';
-import spinnerCss from '../../src/html/elements/spinner/spinner.css?inline';
-import colorSchemeIconCss from '../../src/html/elements/color-scheme-icon/color-scheme-icon.css?inline';
-import qrCodeCss from '../../src/html/elements/qr-code/qr-code.css?inline';
+import hostCss from '../../src/shared/styles/host.css?inline';
+import avatarCss from '../../src/elements/avatar/avatar.shadow.css?inline';
+import spinnerCss from '../../src/elements/spinner/spinner.shadow.css?inline';
+import colorSchemeIconCss from '../../src/elements/color-scheme-icon/color-scheme-icon.shadow.css?inline';
+import qrCodeCss from '../../src/elements/qr-code/qr-code.shadow.css?inline';
 
 const SHADOW_CSS: Record<string, string> = {
   'l-avatar': avatarCss,
@@ -22,7 +22,7 @@ const SHADOW_CSS: Record<string, string> = {
   'l-qr-code': qrCodeCss,
 };
 
-/** Every `size` step avatar.css defines, so a new or changed step is covered. */
+/** Every `size` step avatar.shadow.css defines, so a new or changed step is covered. */
 const AVATAR_SIZES = [...avatarCss.matchAll(/:host\(\[size='([\w-]+)'\]\)/g)].map(
   ([, size]) => size,
 );
@@ -97,7 +97,7 @@ function expectUpgradedBox(markup: string, rowStyle = '') {
 }
 
 describe('An avatar whose script has not loaded yet', () => {
-  it('reads its size steps from avatar.css', () => {
+  it('reads its size steps from avatar.shadow.css', () => {
     expect(AVATAR_SIZES).toEqual(expect.arrayContaining(['xs', 'sm', 'lg', 'xl']));
   });
 

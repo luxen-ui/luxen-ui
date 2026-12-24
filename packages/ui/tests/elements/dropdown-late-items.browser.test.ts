@@ -7,8 +7,8 @@ import { page } from 'vite-plus/test/browser/context';
 // this registry is not shared with the other suites. The late-upgrade flow
 // lives in `dropdown-late-items-upgrade.browser.test.ts`, which does import
 // the item; keeping it out of this file keeps these tests order-independent.
-import '../../src/html/elements/dropdown/index.js';
-import type { Dropdown } from '../../src/html/elements/dropdown/dropdown.js';
+import '../../src/elements/dropdown/index.js';
+import type { Dropdown } from '../../src/elements/dropdown/dropdown.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 let host: HTMLElement;

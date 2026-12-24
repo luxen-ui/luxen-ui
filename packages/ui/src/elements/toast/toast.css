@@ -1,0 +1,347 @@
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@keyframes l-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@layer components {
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   🆃🅾🅰🆂🆃
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  - Container element using the Popover API
+  - Toast items are <l-toast-item> custom elements generated programmatically
+  - Positioned via margin auto on the fixed popover
+
+  @scope keeps these rules from leaking OUT, and the reset below strips UA default
+  chrome off the programmatically built internals (accent bar, content/text wrappers,
+  timer bar) so the component styles from a clean slate. Caveat: this lives in
+  @layer components, so it only shields the internals from UA defaults and lower-layer
+  rules — *unlayered* host-page rules (a CSS reset, Tailwind preflight, naked
+  `button {}`) still outrank every cascade layer and are NOT neutralized here.
+  */
+
+  @scope (l-toast) {
+    /* Reset — :where() keeps specificity at (0,0,0) so the component rules below win
+       over it. Strips UA default styling off the generated internals for a clean
+       slate. Custom properties are NOT affected by `all` — design tokens cascade
+       through.
+       Exclusions:
+       - img / svg / iconify-icon / l-icon carry their own intrinsic content/sizing.
+       - what the `html` option puts in .l-toast-message is the page's own markup.
+       - .l-close is a self-contained styled sub-component (shared with dialog /
+         drawer) that paints its X icon via `::after { mask }`; resetting it — or
+         its pseudo — would wipe that icon, so both the element and its pseudos
+         are kept out of the reset.
+       :scope (the host) is excluded too. */
+    *:where(:not(img, svg, iconify-icon, l-icon, .l-close, svg *, .l-close *, .l-toast-message *)),
+    *:where(:not(.l-close, .l-toast-message *))::before,
+    *:where(:not(.l-close, .l-toast-message *))::after {
+      all: unset;
+      display: revert;
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅲🅾🅽🆃🅰🅸🅽🅴🆁: l-toast element
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    :scope {
+      --gap: 0.5rem;
+      --width: 28rem;
+      --show-duration: 200ms;
+      --hide-duration: 200ms;
+      /* Where a toast comes from and leaves to: the edge the stack sits on. */
+      --_hidden-translate: 0 -0.5rem;
+
+      /* Empty, the stack stays rendered, out of sight: screen readers only
+         follow a live region that was there before its first message. */
+      &:not(:popover-open) {
+        display: block;
+        position: fixed;
+        inset: 0 auto auto 0;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      &:popover-open {
+        overflow-x: clip;
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap);
+        width: var(--width);
+        max-width: 100%;
+        /* More toasts than the screen holds: the stack scrolls. */
+        max-height: 100%;
+        padding: 1rem;
+        box-sizing: border-box;
+        border: 0;
+        background: transparent;
+        pointer-events: none;
+      }
+
+      > l-toast-item {
+        flex-shrink: 0;
+        pointer-events: auto;
+      }
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🅿🅻🅰🅲🅴🅼🅴🅽🆃: margin auto on fixed popover
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    :scope[placement='top-start'] {
+      margin-block: 0 auto;
+      margin-inline: 0 auto;
+    }
+    :scope[placement='top-center'] {
+      margin-block: 0 auto;
+      margin-inline: auto;
+    }
+    :scope[placement='top-end'] {
+      margin-block: 0 auto;
+      margin-inline: auto 0;
+    }
+    :scope[placement='bottom-start'] {
+      margin-block: auto 0;
+      margin-inline: 0 auto;
+    }
+    :scope[placement='bottom-center'] {
+      margin-block: auto 0;
+      margin-inline: auto;
+    }
+    :scope[placement='bottom-end'] {
+      margin-block: auto 0;
+      margin-inline: auto 0;
+    }
+
+    :scope[placement*='bottom'] {
+      --_hidden-translate: 0 0.5rem;
+
+      flex-direction: column-reverse;
+    }
+
+    @media (max-width: 480px) {
+      :scope:popover-open {
+        width: 100%;
+        margin-inline: 0;
+      }
+    }
+
+    /*
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+     🆃🅾🅰🆂🆃 🅸🆃🅴🅼: l-toast-item
+    ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+    */
+
+    l-toast-item {
+      --_accent-color: var(--l-color-text-neutral);
+      --_shadow-color: oklch(0 0 0 / 3.5%);
+
+      position: relative;
+      touch-action: pan-y;
+      display: flex;
+      align-items: stretch;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      overflow: hidden;
+      background: var(--l-color-surface-overlay);
+      border-radius: 6px;
+      box-shadow:
+        0 1px 1px var(--_shadow-color),
+        0 2px 2px var(--_shadow-color),
+        0 4px 4px var(--_shadow-color),
+        0 8px 8px var(--_shadow-color);
+      border: 1px solid light-dark(oklch(0 0 0 / 7%), oklch(100% 0 0 / 10%));
+      color: var(--l-color-text-primary);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      /* A long reference breaks instead of running under the close button. */
+      overflow-wrap: anywhere;
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🆅🅰🆁🅸🅰🅽🆃🆂
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      &[variant='info'] {
+        --_accent-color: var(--l-color-text-info);
+        --_bg: var(--l-color-bg-fill-info-soft);
+      }
+      &[variant='success'] {
+        --_accent-color: var(--l-color-text-success);
+        --_bg: var(--l-color-bg-fill-success-soft);
+      }
+      &[variant='warning'] {
+        --_accent-color: var(--l-color-text-warning);
+        --_bg: var(--l-color-bg-fill-warning-soft);
+      }
+      &[variant='danger'] {
+        --_accent-color: var(--l-color-text-danger);
+        --_bg: var(--l-color-bg-fill-danger-soft);
+      }
+
+      &:is([variant='info'], [variant='success'], [variant='warning'], [variant='danger']) {
+        --_shadow-color: color-mix(in oklab, var(--_accent-color) 8%, transparent);
+        background: var(--_bg);
+        color: var(--_accent-color);
+      }
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🆄🅸: accent bar
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      > .l-toast-accent {
+        width: 4px;
+        flex-shrink: 0;
+        border-radius: 2px;
+        background: var(--_accent-color);
+      }
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🆄🅸: icon
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      &:has(> .l-toast-icon) {
+        align-items: start;
+      }
+
+      > .l-toast-icon {
+        flex-shrink: 0;
+        /* A fixed box: a wide icon does not push the text of its toast. */
+        width: 1em;
+        height: 1em;
+        margin-top: 1px;
+        font-size: 1.25rem;
+        color: var(--_accent-color);
+      }
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🆄🅸: content
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      > .l-toast-content {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .l-toast-heading {
+        font-weight: var(--l-font-weight-medium);
+      }
+
+      .l-toast-message {
+        :where(p, ul, ol) {
+          margin: 0;
+        }
+
+        :where(a:not(.l-button)) {
+          color: inherit;
+          text-decoration: underline;
+
+          &:focus-visible {
+            outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+            outline-offset: var(--l-focus-ring-offset);
+          }
+        }
+      }
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🆄🅸: close button override
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      > .l-close {
+        --size: 28px;
+        --icon-size: 14px;
+        --ring-color: color-mix(in oklab, var(--_accent-color) 40%, transparent);
+
+        align-self: center;
+        flex-shrink: 0;
+      }
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🆄🅸: timer bar
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      > .l-toast-timer {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: color-mix(in oklab, var(--_accent-color) 30%, transparent);
+        transform-origin: left;
+        animation: l-toast-countdown var(--_timer-duration) linear forwards;
+
+        &:dir(rtl) {
+          transform-origin: right;
+        }
+      }
+
+      /*
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+       🅰🅽🅸🅼🅰🆃🅸🅾🅽: show / hide transitions
+      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+      */
+
+      /* EXIT STATE */
+      opacity: 0;
+      translate: var(--_hidden-translate);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition-property: opacity, translate, transform;
+        transition-duration: var(--hide-duration);
+      }
+
+      /* OPEN/SHOWING STATE */
+      &[showing] {
+        opacity: 1;
+        translate: 0 0;
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition-duration: var(--show-duration);
+        }
+      }
+
+      /* BEFORE-OPEN STATE (entry animation) */
+      @starting-style {
+        &[showing] {
+          opacity: 0;
+          translate: var(--_hidden-translate);
+        }
+      }
+    }
+
+    /* Backgrounds are repainted in Canvas: the bars would disappear. */
+    @media (forced-colors: active) {
+      l-toast-item > :is(.l-toast-accent, .l-toast-timer) {
+        background: CanvasText;
+      }
+    }
+  }
+}

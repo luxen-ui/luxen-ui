@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/css/tokens.css';
-import '../../src/css/elements/kbd.css';
-import kbdStyles from '../../src/html/shared/styles/kbd.styles.js';
-import '../../src/html/elements/kbd/index.js';
-import '../../src/html/elements/tooltip/index.js';
-import type { Kbd } from '../../src/html/elements/kbd/kbd.js';
+import '../../src/elements/kbd/kbd.css';
+import kbdStyles from '../../src/shared/styles/kbd.styles.js';
+import '../../src/elements/kbd/index.js';
+import '../../src/elements/tooltip/index.js';
+import type { Kbd } from '../../src/elements/kbd/kbd.js';
 
 // The key of l-kbd is drawn on the element by the page stylesheet
 // `luxen-ui/css/kbd`, which reads the design tokens: this suite loads both,

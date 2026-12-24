@@ -11,6 +11,6 @@ import { describe, expect, it } from 'vite-plus/test';
 describe('deferred links (Node / SSR-safe)', () => {
   it('imports without a DOM', async () => {
     expect(typeof globalThis.document).toBe('undefined'); // proves we are DOM-less
-    await expect(import('../src/html/elements/deferred-links/index.js')).resolves.toBeDefined();
+    await expect(import('../src/elements/deferred-links/index.js')).resolves.toBeDefined();
   });
 });

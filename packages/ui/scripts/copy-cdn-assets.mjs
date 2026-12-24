@@ -12,7 +12,7 @@ async function exists(path) {
   }
 }
 
-// The CDN modules mirror `dist/`'s layout (src/html/** → **), so the type
+// The CDN modules mirror `dist/`'s layout (src/** → **), so the type
 // declarations `tsc` emits there describe them as-is. Copy one only when the
 // CDN build emitted its module: dist/ also holds declarations for files that
 // have none (the build-time plugins, the metadata-only `*.meta.ts` classes),

@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/calendar/index.js';
-import '../../src/html/translations/fr.js';
-import type { Calendar } from '../../src/html/elements/calendar/calendar.js';
+import '../../src/elements/calendar/index.js';
+import '../../src/translations/fr.js';
+import type { Calendar } from '../../src/elements/calendar/calendar.js';
 import {
   CalendarChangeEvent,
   CalendarMonthChangeEvent,
   CalendarSelectEvent,
-} from '../../src/html/elements/calendar/calendar.js';
+} from '../../src/elements/calendar/calendar.js';
 import { deepActiveElement } from './support/a11y.js';
 import { waitForEvent } from './support/events.js';
 import { tabInto, userEvent } from './support/user-event.js';

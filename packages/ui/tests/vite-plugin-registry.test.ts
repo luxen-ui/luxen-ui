@@ -10,13 +10,10 @@ import { configHook } from './helpers/vite-plugin.js';
 // text**, as `vite-plugin-color-scheme.test.ts` does for the color scheme: a
 // renamed or reshaped initialiser would silently bring back the `l` prefix.
 //
-// The registry declares the same two lines in `src/html/registry.ts` and in
+// The registry declares the same two lines in `src/registry.ts` and in
 // `dist/registry.js`, so the source stands in for both.
 
-const SOURCE = readFileSync(
-  fileURLToPath(new URL('../src/html/registry.ts', import.meta.url)),
-  'utf-8',
-);
+const SOURCE = readFileSync(fileURLToPath(new URL('../src/registry.ts', import.meta.url)), 'utf-8');
 
 type TransformFn = (code: string, id: string) => { code: string } | null;
 
@@ -47,7 +44,7 @@ describe('A project renaming the prefixes in luxen.config', () => {
     // `"pulse-ui": "npm:luxen-ui@…"` installs the package under its alias.
     'an npm alias': '/app/node_modules/pulse-ui/dist/registry.js',
     Windows: 'C:\\app\\node_modules\\luxen-ui\\dist\\registry.js',
-    'the TypeScript source': '/work/luxen/packages/ui/src/html/registry.ts?used',
+    'the TypeScript source': '/work/luxen/packages/ui/src/registry.ts?used',
   };
 
   for (const [install, id] of Object.entries(INSTALLS)) {
@@ -62,7 +59,7 @@ describe('A project renaming the prefixes in luxen.config', () => {
   it("bakes the source as Vite's own TypeScript transform hands it over", async () => {
     // A plugin's `transform` runs after Vite's, which prints `'l'` as `"l"`:
     // a project pointing Vite at the source only ever shows the plugin that.
-    const id = '/work/luxen/packages/ui/src/html/registry.ts';
+    const id = '/work/luxen/packages/ui/src/registry.ts';
     const { code } = await transformWithOxc(SOURCE, id);
     const result = await transformWith({ elementPrefix: 'pulse', cssPrefix: 'p' }, id, code);
 

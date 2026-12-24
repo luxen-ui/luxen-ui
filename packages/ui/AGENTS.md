@@ -3,11 +3,11 @@
 Guidance for the `luxen-ui` package. This file holds what applies to every
 change; the detailed rules are split by the files they govern:
 
-| Working on                                 | Read                             |
-| ------------------------------------------ | -------------------------------- |
-| Element CSS (`src/css/`, `src/html/*.css`) | `.claude/rules/element-css.md`   |
-| Element TypeScript (`src/html/`)           | `.claude/rules/element-ts.md`    |
-| Tests (`tests/`)                           | `.claude/rules/element-tests.md` |
+| Working on                         | Read                             |
+| ---------------------------------- | -------------------------------- |
+| Element CSS (`src/**/*.css`)       | `.claude/rules/element-css.md`   |
+| Element TypeScript (`src/**/*.ts`) | `.claude/rules/element-ts.md`    |
+| Tests (`tests/`)                   | `.claude/rules/element-tests.md` |
 
 Paths are from the repository root. Claude Code loads each rule automatically
 when it touches a matching file; other agents must open it.
@@ -43,7 +43,7 @@ Maintain the JSDoc block above the `export class …` declaration. The class **m
 - `@cssproperty [--name=default] - description` — public CSS custom property (bracket-default syntax; never document `--_private` ones)
 - `@event name - description` — every event the element emits (write "Not cancelable" / "Cancelable" — the word is parsed)
 - `@slot name - description`, `@csspart name - description`
-- `@cssstate name - description` — a custom state the element sets on itself (`:state(name)`). A shared base class outside `src/html/elements/` (e.g. `LuxenFormAssociatedElement`) documents its states on its own class; `scripts/cem-plugins/inherited-css-states.js` copies them into every subclass
+- `@cssstate name - description` — a custom state the element sets on itself (`:state(name)`). A shared base class outside `src/elements/` (e.g. `LuxenFormAssociatedElement`) documents its states on its own class; `scripts/cem-plugins/inherited-css-states.js` copies them into every subclass
 - `@attribute name - a | b — description` — public `data-*` or HTML attributes (reactive `@property` fields are picked up automatically; use `@attribute` only for non-property attributes)
 - `@cssClass .l-<name>-<child> - description` — internal light-DOM classes (custom/progressive only)
 - `@command --name - description` — Invoker commands (e.g. dialog/drawer)
@@ -52,7 +52,7 @@ Maintain the JSDoc block above the `export class …` declaration. The class **m
 
 ### Native elements (`native` — CSS only, no Lit class)
 
-A CSS-only native element has no class for the analyzer to read, so it **must** ship a sidecar `src/html/elements/<name>/<name>.meta.ts` — a JSDoc-only class. **When you create a new native element, create its `.meta.ts`. When you change a native element's CSS API, update its `.meta.ts`.** For `inSkill` native elements this is enforced: `check-metadata.mjs` fails the build if the sidecar is missing. See `src/html/elements/button/button.meta.ts` for the template:
+A CSS-only native element has no class for the analyzer to read, so it **must** ship a sidecar `src/elements/<name>/<name>.meta.ts` — a JSDoc-only class. **When you create a new native element, create its `.meta.ts`. When you change a native element's CSS API, update its `.meta.ts`.** For `inSkill` native elements this is enforced: `check-metadata.mjs` fails the build if the sidecar is missing. See `src/elements/button/button.meta.ts` for the template:
 
 ```ts
 /**
@@ -77,18 +77,16 @@ Every element has an entry in `elements.json` with a `type` field (`native` | `p
 
 Every step below is needed; the ones marked ⛔ fail the build or CI when skipped, the others fail silently.
 
-1. **Registry** — add the entry to `elements.json` (`name`, `displayName`, `kind`, `type`, `inSkill`, `inMockups`). A custom element also joins the `ElementBaseName` union in `src/html/registry.ts`.
-2. **Source** — per the element type: CSS in `src/css/elements/<name>.css` (light DOM) or co-located in `src/html/elements/<name>/` (shadow), the class plus `index.ts` calling `define()`, or the `<name>.meta.ts` sidecar for a native element. Rules: `.claude/rules/element-css.md`, `.claude/rules/element-ts.md`.
+1. **Source** — per the element type: everything in `src/elements/<name>/`: the CSS, `<name>.css` (light DOM) or `<name>.shadow.css` (shadow), the class plus `index.ts` calling `define()`, or the `<name>.meta.ts` sidecar for a native element. Rules: `.claude/rules/element-css.md`, `.claude/rules/element-ts.md`.
+2. **Registry** ⛔ — add the entry to `elements.json` (`name`, `displayName`, `kind`, `type`, `inSkill`, `inMockups`), then run `node scripts/generate-element-lists.mjs --write`: it adds the element to `ElementBaseName` (`src/registry.ts`), to the types of the Vite plugin (`vite-plugin.ts`) and to the scripts and styles the docs load. Never edit these `#region generated` lists by hand. Two optional fields: `className`, for a class not named after its element, and `alsoDefines`, for a tag registered by its parent's `index.ts` with no folder of its own (`toast-item`).
 3. **Metadata** ⛔ — JSDoc on the class or the `.meta.ts`, then `pnpm run metadata` (see above).
 4. **Accessibility fixture** ⛔ — `tests/elements/a11y/fixtures/<name>.ts` with `defineA11yFixture({ name, states })`, one state per variant that changes colors, roles or structure. The suite's completeness guard fails for any `elements.json` entry without a fixture (or not listed in another fixture's `covers`, for sub-items). Run `pnpm test:components a11y`.
 5. **Component tests** — `tests/elements/<name>.browser.test.ts` for anything with behavior. Rules: `.claude/rules/element-tests.md`. Its `Accessibility` block backs every **Built in** row of the docs page.
 6. **Docs page** — `packages/docs/elements/<name>.md`, following `packages/docs/AGENTS.md`. Its Accessibility section comes from an audit of the element (`.claude/rules/docs-accessibility.md` → "Auditing an element"), not from a neighbouring page; `node scripts/check-a11y-tables.mjs <name>` ⛔ checks its shape and its references. Then, in `packages/docs`:
-   - add `@import 'luxen-ui/css/<name>';` to `.vitepress/theme/tailwind.css` for a light-DOM element — without it the page renders the element unstyled, and nothing fails;
-   - add `void import('luxen-ui/<name>');` to `.vitepress/theme/index.js` for a custom element — without it the tag never upgrades on its page, and nothing fails;
    - add the sidebar entry in `.vitepress/config.js` (`el('Name', 'l-name', 'name')`);
    - add the element to the list in `overview/introduction.md`.
    - add the CSS custom properties figure with the `css-properties-figure` skill (`.claude/skills/css-properties-figure/SKILL.md`) when two or more properties style a visible part — a reviewer looks for it, nothing fails without it.
 7. **README tables** ⛔ — `node scripts/generate-readme-tables.mjs --write` (root `README.md` and `packages/ui/README.md`; never edit them by hand).
 8. **Changeset** — `minor` for `luxen-ui`.
 
-Check the result in a browser: the docs page is the only place where a missing stylesheet import or a broken `:data` attribute shows.
+Check the result in a browser: the docs page is the only place where a broken `:data` attribute shows.

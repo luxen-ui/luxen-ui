@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/command/index.js';
-import '../../src/html/elements/dialog/index.js';
-import type { Command, CommandSelectEvent } from '../../src/html/elements/command/command.js';
-import type { CommandItem } from '../../src/html/elements/command-item/command-item.js';
-import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
+import '../../src/elements/command/index.js';
+import '../../src/elements/dialog/index.js';
+import type { Command, CommandSelectEvent } from '../../src/elements/command/command.js';
+import type { CommandItem } from '../../src/elements/command-item/command-item.js';
+import type { Dialog } from '../../src/elements/dialog/dialog.js';
 import { deepActiveElement } from './support/a11y.js';
 import { NEW_TAB_KEY, NO_TAB_KEY, watchLinks } from './support/links.js';
 import { canTapWithFinger, tapWithFinger } from './support/touch.js';

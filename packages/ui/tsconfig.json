@@ -21,11 +21,11 @@
     "useDefineForClassFields": false
   },
   "include": [
-    "src/html/**/*",
+    "src/**/*",
     "tests/**/*",
     "*.config.ts",
     "vite-plugin.ts",
     "postcss-plugin-prefix.d.ts"
   ],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["node_modules", "dist", "src/_generated"]
 }

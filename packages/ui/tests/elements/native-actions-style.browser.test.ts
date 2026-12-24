@@ -14,8 +14,8 @@ import {
 // and measures the glyph's ink: its centre tells where the action's square
 // sits, its width tells the glyph size.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/select.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/select/select.css';
 
 let host: HTMLElement;
 

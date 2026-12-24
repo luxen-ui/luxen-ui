@@ -1,0 +1,257 @@
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  /**
+   * Visually joins a set of `.l-button` elements into a single unit.
+   * Pure CSS, so it works without JavaScript: `<l-button-group>` only adds the
+   * group role and its name on top.
+   *
+   * A segment is a child of the group: a `.l-button`, or the wrapper it sits
+   * directly in (the `l-dropdown` of a split button). The children that take no
+   * room in the row are not segments: the `:not()` list below names them, three
+   * times. They can sit anywhere in the group, and the buttons in a popover or
+   * a dialog keep their own look.
+   *
+   * - https://webawesome.com/docs/components/button-group/
+   * - https://ui.shadcn.com/docs/components/button-group
+   */
+
+  l-button-group {
+    display: inline-flex;
+    align-items: stretch;
+    /* The segments are raised over each other, not over the page: without this,
+       a pressed button covers a sticky header. */
+    isolation: isolate;
+  }
+
+  /* A group in the group: its focus ring has to clear the outer segments too. */
+  l-button-group > l-button-group {
+    isolation: auto;
+  }
+
+  l-button-group[orientation='vertical'] {
+    flex-direction: column;
+  }
+
+  /* The `display` above would beat the browser's own `[hidden]` rule. */
+  l-button-group[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
+  l-button-group
+    > :not(
+      [hidden],
+      [popover],
+      template,
+      dialog,
+      l-tooltip,
+      l-popover,
+      l-dialog,
+      l-alert-dialog,
+      l-drawer
+    ) {
+    /* A wrapper takes the size of its button, whatever the line height, and
+       gives it the width of the column in a vertical group. A group in the group
+       keeps its own direction. */
+    &:not(.l-button, l-button-group):has(> .l-button) {
+      display: flex;
+      flex-direction: inherit;
+    }
+
+    /* Each segment knows its four sides. A side turned to another segment sets
+       its `--_*-corner` to 0, which squares both corners it touches, and takes
+       the color of a seam. The sides add up in a group in the group: a row in a
+       column is squared by both. */
+    &.l-button,
+    & > .l-button {
+      position: relative;
+      --_inline-start-corner: initial;
+      --_inline-end-corner: initial;
+      --_block-start-corner: initial;
+      --_block-end-corner: initial;
+      --_edge-color: var(--border-color);
+      --_inline-start-color: var(--_edge-color);
+      --_inline-end-color: var(--_edge-color);
+      --_block-start-color: var(--_edge-color);
+      --_block-end-color: var(--_edge-color);
+      /* Halfway between the segment's border and its own fill. The group keeps
+         the form-control edge outside and lighter divisions inside, still
+         visible in dark mode (less, and the segments merge into one block; more,
+         and the group reads as a grid). On a filled variant (transparent border)
+         it is the fill itself, so no line shows. */
+      --_seam-color: color-mix(in oklab, var(--border-color) 50%, var(--background-color));
+
+      /* Two filled segments in a row, such as a primary split button. */
+      &[data-variant] {
+        --_filled-seam-color: color-mix(in oklab, var(--text-color) 35%, var(--background-color));
+
+        /* Pressed, the button is painted with the system's selection pair. */
+        @media (forced-colors: active) {
+          &[aria-pressed='true'] {
+            --_edge-color: Highlight;
+            --_seam-color: Highlight;
+            --_filled-seam-color: HighlightText;
+          }
+        }
+      }
+
+      &:not(:disabled, [aria-disabled='true']):is(:hover, :active) {
+        --_edge-color: var(--border-color-hover);
+      }
+
+      /* Segments overlap their neighbour's border, so raise the interacted one
+         to keep its border and focus ring from being clipped. A filled one has
+         no border to show, and would cover the line after it. */
+      &:not([data-variant]):is(
+          :not(:disabled, [aria-disabled='true']):is(:hover, :active),
+          [aria-pressed='true']
+        ) {
+        z-index: 1;
+      }
+
+      &:focus-visible {
+        z-index: 2;
+      }
+    }
+
+    /* After another segment. */
+    :not(
+        [hidden],
+        [popover],
+        template,
+        dialog,
+        l-tooltip,
+        l-popover,
+        l-dialog,
+        l-alert-dialog,
+        l-drawer
+      )
+      ~ & {
+      /* Overlap the shared border. The margin sits on the flex item: the button
+         itself, or the wrapper around it. */
+      &:is(.l-button, :has(> .l-button)) {
+        :not([orientation='vertical']) > & {
+          margin-inline-start: calc(var(--l-button-border-width) * -1);
+        }
+
+        [orientation='vertical'] > & {
+          margin-block-start: calc(var(--l-button-border-width) * -1);
+        }
+      }
+
+      :not([orientation='vertical']) > & {
+        &.l-button,
+        & > .l-button {
+          --_inline-start-corner: 0;
+          --_inline-start-color: var(--_seam-color);
+        }
+      }
+
+      [orientation='vertical'] > & {
+        &.l-button,
+        & > .l-button {
+          --_block-start-corner: 0;
+          --_block-start-color: var(--_seam-color);
+        }
+      }
+    }
+
+    /* Before another segment. */
+    &:has(
+      ~ :not(
+        [hidden],
+        [popover],
+        template,
+        dialog,
+        l-tooltip,
+        l-popover,
+        l-dialog,
+        l-alert-dialog,
+        l-drawer
+      )
+    ) {
+      :not([orientation='vertical']) > & {
+        &.l-button,
+        & > .l-button {
+          --_inline-end-corner: 0;
+          --_inline-end-color: var(--_seam-color);
+        }
+      }
+
+      [orientation='vertical'] > & {
+        &.l-button,
+        & > .l-button {
+          --_block-end-corner: 0;
+          --_block-end-color: var(--_seam-color);
+        }
+      }
+    }
+
+    /* After a filled segment, next to it or past children that are not segments
+       (a tooltip): the second selector drops the segments that have one with no
+       fill in between. */
+    &:is([data-variant], :has(> [data-variant])) + &,
+    &:is([data-variant], :has(> [data-variant]))
+      ~ &:not(
+        &:is([data-variant], :has(> [data-variant]))
+          ~ &:not([data-variant], :has(> [data-variant]))
+          ~ &
+      ) {
+      :not([orientation='vertical']) > & {
+        &[data-variant],
+        & > [data-variant] {
+          --_inline-start-color: var(--_filled-seam-color);
+        }
+      }
+
+      [orientation='vertical'] > & {
+        &[data-variant],
+        & > [data-variant] {
+          --_block-start-color: var(--_filled-seam-color);
+        }
+      }
+    }
+
+    &.l-button,
+    & > .l-button {
+      border-start-start-radius: var(
+        --_block-start-corner,
+        var(--_inline-start-corner, var(--l-button-border-radius))
+      );
+      border-start-end-radius: var(
+        --_block-start-corner,
+        var(--_inline-end-corner, var(--l-button-border-radius))
+      );
+      border-end-start-radius: var(
+        --_block-end-corner,
+        var(--_inline-start-corner, var(--l-button-border-radius))
+      );
+      border-end-end-radius: var(
+        --_block-end-corner,
+        var(--_inline-end-corner, var(--l-button-border-radius))
+      );
+
+      /* At rest only: a segment the user acts on, or a pressed one, keeps its
+         full border. A filled one has none to keep, so its line stays. */
+      &:not(
+        :not(:disabled, [aria-disabled='true']):is(:hover, :active),
+        :focus-visible,
+        [aria-pressed='true']
+      ),
+      &[data-variant] {
+        border-block-color: var(--_block-start-color) var(--_block-end-color);
+        border-inline-color: var(--_inline-start-color) var(--_inline-end-color);
+      }
+    }
+
+    /* A column has one width: a square button would leave a hole in it. */
+    [orientation='vertical'] > & {
+      &.l-button[data-icon-only],
+      & > .l-button[data-icon-only] {
+        width: auto;
+        min-inline-size: var(--height);
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ import { tabInto, userEvent } from './support/user-event.js';
 // computed style, so this suite loads the tokens and the stylesheet. What the
 // browser does on its own (toggling, the expanded state) is not tested.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/disclosure.css';
+import '../../src/elements/disclosure/disclosure.css';
 
 let host: HTMLElement;
 

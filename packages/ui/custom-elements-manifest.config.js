@@ -1,6 +1,6 @@
 // Custom Elements Manifest analyzer config.
 //
-// Source of truth = the element source under src/html/elements (NOT the built
+// Source of truth = the element source under src/elements (NOT the built
 // `dist/`/`cdn/` output — that strips JSDoc and minifies). The analyzer reads
 // the JSDoc on each element class (@property/@event/@slot/@csspart/@cssproperty/
 // @cssstate) plus our custom tags (@command, @nativeElement, @cssClass, @omit) via the plugins below.
@@ -20,7 +20,7 @@ import { unionValuesPlugin } from './scripts/cem-plugins/union-values.js';
 import { filterPrivatePlugin } from './scripts/cem-plugins/filter-private.js';
 
 export default {
-  globs: ['src/html/elements/**/*.ts'],
+  globs: ['src/elements/**/*.ts'],
   // *.styles.ts wrap CSS strings (no public API); *.meta.ts are the native
   // sidecars and are picked up explicitly by nativeMetaPlugin, not as classes.
   exclude: ['**/*.styles.ts', '**/*.test.ts', '**/*.spec.ts'],

@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/dialog/index.js';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/elements/period-picker/index.js';
-import '../../src/html/elements/popover/index.js';
-import { registerTranslation } from '../../src/html/shared/localize.js';
-import en from '../../src/html/translations/en.js';
-import '../../src/html/translations/fr.js';
-import '../../src/html/translations/ko.js';
-import type { PeriodPicker } from '../../src/html/elements/period-picker/period-picker.js';
-import type { Popover } from '../../src/html/elements/popover/popover.js';
+import '../../src/elements/dialog/index.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/elements/period-picker/index.js';
+import '../../src/elements/popover/index.js';
+import { registerTranslation } from '../../src/shared/localize.js';
+import en from '../../src/translations/en.js';
+import '../../src/translations/fr.js';
+import '../../src/translations/ko.js';
+import type { PeriodPicker } from '../../src/elements/period-picker/period-picker.js';
+import type { Popover } from '../../src/elements/popover/popover.js';
 import {
   PeriodChangeEvent,
   resolvePeriod,
-} from '../../src/html/elements/period-picker/period-picker.js';
+} from '../../src/elements/period-picker/period-picker.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';

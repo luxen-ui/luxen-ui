@@ -9,13 +9,13 @@ import { HAS_BASE_SELECT } from './support/features.js';
 // the native `.l-select` skin and the badge skin. l-select / l-combobox carry
 // their own (shadow) styles.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/select.css';
-import '../../src/css/elements/badge.css';
-import '../../src/html/elements/badge/index.js';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/combobox/index.js';
-import type { Select } from '../../src/html/elements/select/select.js';
-import type { Combobox } from '../../src/html/elements/combobox/combobox.js';
+import '../../src/elements/select/select.css';
+import '../../src/elements/badge/badge.css';
+import '../../src/elements/badge/index.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/combobox/index.js';
+import type { Select } from '../../src/elements/select/select.js';
+import type { Combobox } from '../../src/elements/combobox/combobox.js';
 
 let host: HTMLElement;
 

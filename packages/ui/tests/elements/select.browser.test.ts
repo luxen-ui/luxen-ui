@@ -3,10 +3,10 @@ import { page, server } from 'vite-plus/test/browser/context';
 // The end actions (clear, chevron) are sized from the form-control tokens — a
 // required stylesheet — so without it they collapse and cannot be clicked.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/elements/select/index.js';
-import { Select as SelectClass } from '../../src/html/elements/select/select.js';
-import type { Select } from '../../src/html/elements/select/select.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/elements/select/index.js';
+import { Select as SelectClass } from '../../src/elements/select/select.js';
+import type { Select } from '../../src/elements/select/select.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 import { deepActiveElement } from './support/a11y.js';

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/css/elements/prose-editor.css';
-import '../../src/html/elements/prose-editor/index.js';
-import type { ProseEditor } from '../../src/html/elements/prose-editor/prose-editor.js';
+import '../../src/elements/prose-editor/prose-editor.css';
+import '../../src/elements/prose-editor/index.js';
+import type { ProseEditor } from '../../src/elements/prose-editor/prose-editor.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 

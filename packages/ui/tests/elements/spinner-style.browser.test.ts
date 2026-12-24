@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/spinner/index.js';
-import type { Spinner } from '../../src/html/elements/spinner/spinner.js';
+import '../../src/elements/spinner/index.js';
+import type { Spinner } from '../../src/elements/spinner/spinner.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 
 // What l-spinner paints next to a text and under the user's display settings.

@@ -1,7 +1,7 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- ambient *.css module for the side-effect CSS imports below.
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/input-group/index.js';
+import '../../src/elements/input-group/index.js';
 import { emulateForcedColors } from './support/media.js';
 import { tabInto } from './support/user-event.js';
 
@@ -10,8 +10,8 @@ import { tabInto } from './support/user-event.js';
 // pages state these numbers under "Built in". Component suites load no CSS, so
 // they cannot hold them.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/input.css';
-import '../../src/css/elements/textarea.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/textarea/textarea.css';
 
 let host: HTMLElement;
 

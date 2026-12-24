@@ -9,9 +9,9 @@ import { userEvent } from './support/user-event.js';
 // disabled look, and how the options fit a narrow screen. No CSS reset here, so
 // the group is checked as a page without one shows it.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/radio.css';
-import '../../src/css/elements/radio-group.css';
+import '../../src/elements/button/button.css';
+import '../../src/elements/radio/radio.css';
+import '../../src/elements/radio-group/radio-group.css';
 
 let host: HTMLElement;
 

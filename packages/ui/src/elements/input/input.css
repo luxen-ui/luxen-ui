@@ -1,0 +1,657 @@
+/* Input — `.l-input` on a native text-like `<input>` (text, search, number,
+   password, email, url, tel, date, time, …).
+
+   Like `.l-checkbox`, the class is the canonical primitive and works anywhere.
+   Two contexts auto-style a bare text input with no class needed:
+   - `:where(l-form-field:not([unstyled])) > input` (type-filtered to text-like
+     types so `range`/`color`/`file`/buttons keep their native look);
+   - `:where(l-input-group) > input` — see the group block below.
+
+   Adornments (leading icon, trailing unit, buttons) can't live inside a
+   replaced `<input>`, so wrap the control in `<l-input-group>`: the group owns
+   the border and the inner input becomes borderless. Layout is pure CSS (DOM
+   order = visual order); the element's JS only adds behavior on top
+   (the search clear button, `password-toggle`, click-to-focus).
+
+   Native date/time pickers and the search clear button are restyled in place:
+   the `::-webkit-calendar-picker-indicator` and `::-webkit-search-cancel-button`
+   are recolored and masked with a Lucide glyph (overridable via
+   `--calendar-icon` / `--clock-icon` / `--clear-icon`). This is CSS-only —
+   Firefox simply keeps its default native controls. */
+
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  .l-input,
+  :where(l-form-field:not([unstyled]))
+    > input:where(
+      :not([type]),
+      [type='text'],
+      [type='search'],
+      [type='email'],
+      [type='url'],
+      [type='tel'],
+      [type='password'],
+      [type='number'],
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    ),
+  :where(l-input-group) > input {
+    /* Public knobs */
+    --height: var(--l-form-control-height);
+    --border-radius: var(--l-form-control-border-radius);
+    /* The native end actions (date/time picker, search clear) each take a
+       square as tall as the field inside its borders — same box as the
+       l-select / l-combobox chevron and clear. */
+    --_action-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
+    /* The system calendar icon: a brand re-skins it once, on :root. */
+    --calendar-icon: var(--l-icon-calendar);
+    /* https://lucide.dev/icons/clock */
+    --clock-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>');
+    /* The system clear icon, shared with l-select and l-combobox. */
+    --clear-icon: var(--l-icon-clear);
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--height);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--l-form-control-padding-inline);
+    appearance: none;
+    border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-radius: var(--border-radius);
+    background-color: var(--l-form-control-background-color);
+    color: var(--l-form-control-value-color);
+    /* The page's font family, the form-control text size: 14px like a button
+       label, 16px on a touch screen (see the token). */
+    font: inherit;
+    font-size: var(--l-form-control-font-size);
+    line-height: normal;
+    transition-property: border-color, background-color;
+    transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: border-color, box-shadow, background-color;
+    }
+
+    &::placeholder {
+      color: var(--l-form-control-placeholder-color);
+      opacity: 1; /* Firefox dims placeholders by default */
+    }
+
+    /* `:where()` keeps the disabled guard at zero specificity so the focus and
+       invalid rules below (equal specificity, later in source) win over hover. */
+    @media (hover: hover) {
+      &:hover:where(:not(:disabled)) {
+        border-color: var(--l-form-control-border-color-hover);
+      }
+    }
+
+    /* Focus: the border takes the focus-ring color, plus a stroke of
+       --l-form-control-focus-border-width as an outline drawn inward from the outer edge, over the border. One painted
+       ring, so rounded corners carry no seam, and the box, the padding and the
+       text never move. An outline, not an inset box-shadow: it paints above the
+       content (a native picker indicator cannot cover it) and leaves box-shadow
+       to the halo below. The group's inner input resets the outline: the group
+       draws the stroke on its wrapper. The other text controls (textarea,
+       native select, input group, l-select / l-combobox, l-prose-editor) reuse
+       this recipe. */
+    &:focus-visible {
+      border-color: var(--l-focus-ring-color);
+      outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
+      outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
+
+      /* Forced colors: the system palette overrides border-color, so the
+         border no longer reads as a state change, and the halo is dropped. A
+         transparent outline is forced to a visible system color: it is the
+         indicator there. */
+      @media (forced-colors: active) {
+        outline: var(--l-focus-ring-width) solid transparent;
+        outline-offset: var(--l-focus-ring-offset);
+      }
+    }
+
+    /* Invalid: red border + a faint danger wash. After interaction
+       (`:user-invalid`) or forced via `aria-invalid` (set by `l-form-field` /
+       server-side validation). Ordered after `:focus-visible` so the red border
+       wins when a field is both focused and invalid. */
+    &:user-invalid,
+    &[aria-invalid='true'] {
+      border-color: var(--l-form-control-border-color-invalid);
+      background-color: color-mix(
+        in oklab,
+        var(--l-form-control-border-color-invalid) 4%,
+        var(--l-form-control-background-color)
+      );
+    }
+
+    /* The focus stroke follows the invalid border. */
+    &:is(:user-invalid, [aria-invalid='true']):focus-visible {
+      outline-color: var(--l-form-control-border-color-invalid);
+    }
+
+    /* Disabled: a solid greyed-out fill (shadcn-style) rather than fading the
+       whole control with opacity. `-webkit-text-fill-color` overrides WebKit's
+       forced grey on disabled inputs so the token color actually applies. */
+    &:disabled {
+      cursor: not-allowed;
+      border-color: var(--l-form-control-border-color-disabled);
+      background-color: var(--l-form-control-background-color-disabled);
+      color: var(--l-form-control-text-color-disabled);
+      -webkit-text-fill-color: var(--l-form-control-text-color-disabled);
+    }
+
+    &:disabled::placeholder {
+      color: var(--l-form-control-text-color-disabled);
+    }
+  }
+
+  /* Soft focus halo — on the standalone `.l-input` and a field-styled input
+     only. NOT on a group's inner input: nesting `&` inside the base selector
+     inflates its specificity (via `:is(.l-input, …)`), which would beat the
+     group's reset and paint a halo around the inner input. The group renders
+     its own halo on the wrapper instead. 0 wide
+     (--l-form-control-focus-halo-width: 0) paints nothing. */
+  :is(.l-input, :where(l-form-field:not([unstyled])) > input):focus-visible {
+    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+  }
+
+  :is(.l-input, :where(l-form-field:not([unstyled])) > input):is(
+      :user-invalid,
+      [aria-invalid='true']
+    ):focus-visible {
+    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+  }
+
+  /* Size — `data-size` maps the control height to the shared `--l-size-control-*`
+     scale (default `md`). Only the height changes; the label and hint/error are
+     unaffected. The group's inner input is excluded — `l-input-group[size]` sizes
+     the wrapper instead. */
+  :is(.l-input, :where(l-form-field:not([unstyled])) > input) {
+    &[data-size='xs'] {
+      --height: var(--l-size-control-xs);
+    }
+    &[data-size='sm'] {
+      --height: var(--l-size-control-sm);
+    }
+    &[data-size='md'] {
+      --height: var(--l-size-control-md);
+    }
+    &[data-size='lg'] {
+      --height: var(--l-size-control-lg);
+    }
+    &[data-size='xl'] {
+      --height: var(--l-size-control-xl);
+    }
+  }
+
+  /*
+   * Native picker / clear icons — recolored + masked. Overridable glyphs; the
+   * color comes from `background-color: currentColor`, not the image. Applied
+   * in every text-control context (class, field, group).
+   */
+  :is(
+    .l-input,
+    :where(l-form-field:not([unstyled]), l-input-group) > input
+  )::-webkit-calendar-picker-indicator {
+    /* Same end-action box as the l-select / l-combobox chevron and clear: a
+       square as tall as the field inside its borders, bleeding over the end
+       padding so it sits flush against the border. Its hit area follows
+       `--height`; only the glyph is masked down to
+       `--l-form-control-icon-size` (default 1em, the size of an `<l-icon>`
+       affix). The mask covers the whole box, so a native indicator gets a
+       color change on hover but no wash. */
+    box-sizing: border-box;
+    inline-size: var(--_action-size);
+    block-size: var(--_action-size);
+    margin: 0;
+    margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
+    padding: 0;
+    color: var(--l-form-control-placeholder-color);
+    background-color: currentColor;
+    background-image: none;
+    cursor: pointer;
+    mask: var(--calendar-icon) center / var(--l-form-control-icon-size) no-repeat;
+  }
+
+  :is(
+      .l-input,
+      :where(l-form-field:not([unstyled]), l-input-group) > input
+    )[type='time']::-webkit-calendar-picker-indicator {
+    mask-image: var(--clock-icon);
+  }
+
+  @media (hover: hover) {
+    :is(
+        .l-input,
+        :where(l-form-field:not([unstyled]), l-input-group) > input
+      )::-webkit-calendar-picker-indicator:hover {
+      color: var(--l-form-control-value-color);
+    }
+  }
+
+  /* Keep the editable date/time segments in the value color. */
+  :is(.l-input, :where(l-form-field:not([unstyled]), l-input-group) > input):is(
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    )::-webkit-datetime-edit {
+    color: var(--l-form-control-value-color);
+  }
+
+  :is(
+      .l-input,
+      :where(l-form-field:not([unstyled]), l-input-group) > input
+    ):disabled::-webkit-datetime-edit {
+    color: var(--l-form-control-text-color-disabled);
+  }
+
+  /* Native search clear — clears the field with zero JS (WebKit/Blink; Firefox
+     has no cancel button but Escape clears the field natively). The type sits
+     in `:where()`: only a search input has this button anyway, and counting it
+     would outrank l-input-group's reset of the end-padding bleed below — the
+     clear would then slide past the inner input's edge and get clipped. */
+  :is(.l-input, :where(l-form-field:not([unstyled]), l-input-group) > input):where(
+      [type='search']
+    )::-webkit-search-cancel-button {
+    /* Same end-action box as the date/time picker icon above. */
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: var(--_action-size);
+    block-size: var(--_action-size);
+    margin: 0;
+    margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
+    color: var(--l-form-control-placeholder-color);
+    background-color: currentColor;
+    cursor: pointer;
+    mask: var(--clear-icon) center / var(--l-form-control-icon-size) no-repeat;
+  }
+
+  @media (hover: hover) {
+    :is(.l-input, :where(l-form-field:not([unstyled]), l-input-group) > input):where(
+        [type='search']
+      )::-webkit-search-cancel-button:hover {
+      color: var(--l-form-control-value-color);
+    }
+  }
+
+  /* Forced colors would repaint these fills with the background color and erase
+     the masked glyphs: paint them in the system button text color instead. */
+  @media (forced-colors: active) {
+    :is(
+      .l-input,
+      :where(l-form-field:not([unstyled]), l-input-group) > input
+    )::-webkit-calendar-picker-indicator {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+    }
+    :is(.l-input, :where(l-form-field:not([unstyled]), l-input-group) > input):where(
+        [type='search']
+      )::-webkit-search-cancel-button {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+    }
+  }
+
+  /*
+   * Input group — `<l-input-group>` wraps one text input plus leading/trailing
+   * adornments. The group owns the border + chrome; the inner input is reset to
+   * a bare field. Layout is DOM order: a child before the input is a leading
+   * adornment, after is trailing. Any non-input child (an `<l-icon>`, a unit
+   * `<span>`, a `<button>`) is styled as an adornment — no class needed.
+   */
+  l-input-group {
+    /* Public knobs (mirror the input) */
+    --height: var(--l-form-control-height);
+    --border-radius: var(--l-form-control-border-radius);
+    /* The system clear icon: the injected clear button and the inner input's
+       native search clear both read it. */
+    --clear-icon: var(--l-icon-clear);
+    /* The password toggle, masked then shown.
+       https://lucide.dev/icons/eye, https://lucide.dev/icons/eye-off */
+    --show-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>');
+    --hide-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>');
+
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    /* The space between an adornment and the text: a step of the spacing
+       scale, so a leading icon does not sit closer to the text than to the
+       border (0.5ch left it at 5px against the 12px padding). */
+    gap: var(--l-spacing-2);
+    inline-size: 100%;
+    block-size: var(--height);
+    padding-inline: var(--l-form-control-padding-inline);
+    border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-radius: var(--border-radius);
+    background-color: var(--l-form-control-background-color);
+    color: var(--l-form-control-value-color);
+    /* The adornment text (a unit, a prefix) matches the value beside it. */
+    font-size: var(--l-form-control-font-size);
+    transition-property: border-color, background-color;
+    transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: border-color, box-shadow, background-color;
+    }
+
+    /* Size — `size` (reflected) maps the height to the shared scale, like the
+       other custom controls (`l-number-input`, `l-otp-input`). */
+    &[size='xs'] {
+      --height: var(--l-size-control-xs);
+    }
+    &[size='sm'] {
+      --height: var(--l-size-control-sm);
+    }
+    &[size='md'] {
+      --height: var(--l-size-control-md);
+    }
+    &[size='lg'] {
+      --height: var(--l-size-control-lg);
+    }
+    &[size='xl'] {
+      --height: var(--l-size-control-xl);
+    }
+
+    /* The control inside drops its own chrome — the group provides it.
+       `:is(input, .l-input)` outranks the `.l-input` base rule. */
+    & > :is(input, .l-input) {
+      /* Follow the group's height (its `size` or `--height`), not the input
+         default: the native date/search action is sized from it. */
+      --height: inherit;
+      --clear-icon: inherit;
+      /* Room for a few characters, whatever the adornments. The same basis, so
+         the text beside it is cut only once the input is down to that. */
+      flex: 1 1 8ch;
+      min-inline-size: 8ch;
+      inline-size: auto;
+      block-size: 100%;
+      padding-inline: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    /* The inner input has no end padding to bleed over (the group owns it), so
+       its native date/search action stays inside the input box. */
+    & > :is(input, .l-input)::-webkit-calendar-picker-indicator,
+    & > :is(input, .l-input)::-webkit-search-cancel-button {
+      margin-inline-end: 0;
+    }
+
+    /* A date/time input that ends the group always shows its picker icon:
+       drop the group's end padding so that square sits flush against the
+       border, like a trailing button adornment or a picker's chevron. Gated on
+       the WebKit indicator — elsewhere the browser draws its own control. The
+       search clear only shows on hover or focus, so a search input keeps the
+       padding. */
+    @supports selector(::-webkit-calendar-picker-indicator) {
+      &:has(
+        > :is(input, .l-input):last-child:is(
+            [type='date'],
+            [type='time'],
+            [type='datetime-local'],
+            [type='month'],
+            [type='week']
+          )
+      ) {
+        padding-inline-end: 0;
+      }
+    }
+
+    /* The group owns the state visuals (focus halo, invalid wash); keep the
+       inner input neutral so they don't render twice. */
+    & > :is(input, .l-input):focus-visible {
+      outline: 0;
+      box-shadow: none;
+    }
+    & > :is(input, .l-input):is(:user-invalid, [aria-invalid='true'], :disabled) {
+      background: transparent;
+    }
+
+    /* Stepping UI inside a group is the adornments' job (`l-number-input`
+       exists for that) — native spinners would sit between value and unit. */
+    & > input[type='number'] {
+      appearance: textfield;
+    }
+
+    /* Adornment — any non-input child: icon, unit text, or button. Not the
+       children that show nothing in the field: `display` would reveal them. */
+    & > :not(input, :where(datalist, template, style, script, [popover])) {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      color: var(--l-form-control-placeholder-color);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    /* Text adornment: a long one ends with an ellipsis rather than push the
+       input out. A block, as `text-overflow` does nothing on a flex box. */
+    & > span {
+      display: block;
+      flex-shrink: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & > [hidden]:not([hidden='until-found' i]) {
+      display: none;
+    }
+
+    /* Interactive adornment (authored or the injected password toggle): a
+       full-height square hit area, wider when its text needs it, with a hover
+       wash, bleeding into the group's inline padding so it sits flush against the edge — mirrors the
+       number input's buttons. */
+    & > button {
+      align-self: stretch;
+      box-sizing: border-box;
+      min-inline-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0 var(--l-spacing-1);
+      appearance: none;
+      border: 0;
+      border-radius: calc(var(--border-radius) - var(--l-form-control-border-width));
+      background: none;
+      color: var(--l-form-control-placeholder-color);
+      font: inherit;
+      cursor: pointer;
+      transition-property: background-color, color;
+      transition-duration: 150ms;
+
+      /* Bleed over the group padding and square off the inner corners so the
+         hover wash follows the group's rounded edge. */
+      &:first-child {
+        margin-inline-start: calc(var(--l-form-control-padding-inline) * -1);
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+      }
+      &:last-child {
+        margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          color: var(--l-form-control-value-color);
+          background-color: var(--l-color-bg-fill-neutral-soft);
+        }
+      }
+
+      &:active:not(:disabled) {
+        background-color: var(--l-color-bg-fill-neutral-subtle);
+      }
+
+      &:focus-visible {
+        outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
+        outline-offset: calc(var(--l-focus-ring-width) * -1);
+        z-index: 1;
+      }
+
+      /* A bare adornment carries nothing but a currentColor icon (no fill, no
+         border), so the disabled ink token is the whole treatment — same as the
+         number input's buttons. `l-input-group` mirrors the input's `disabled` onto
+         the injected toggle, so this fires exactly when the group around it
+         greys out; an opacity fade there left a token-greyed field wrapping an
+         opacity-faded icon. Note this rule does NOT reach an authored
+         `.l-button` adornment: that selector outranks this one and keeps its own
+         secondary skin, disabled state included. */
+      &:disabled {
+        cursor: not-allowed;
+        color: var(--l-form-control-text-color-disabled);
+      }
+    }
+
+    /* The injected buttons: the box is the shared square adornment above (as
+       tall as the field inside its borders, like the l-select / l-combobox
+       clear), the glyph is masked at --l-form-control-icon-size, like theirs. */
+    & > .l-input-group-clear {
+      --_glyph: var(--clear-icon);
+    }
+    & > .l-input-group-toggle {
+      --_glyph: var(--show-icon);
+
+      &[aria-pressed='true'] {
+        --_glyph: var(--hide-icon);
+      }
+    }
+    & > :is(.l-input-group-clear, .l-input-group-toggle)::before {
+      content: '';
+      inline-size: var(--l-form-control-icon-size);
+      block-size: var(--l-form-control-icon-size);
+      background-color: currentColor;
+      mask: var(--_glyph) center / contain no-repeat;
+
+      /* Forced colors would repaint the fill with the background color and
+         erase the glyph: paint it in the system button text color instead. */
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: ButtonText;
+      }
+    }
+    @media (forced-colors: active) {
+      & > .l-input-group-toggle:disabled::before {
+        background-color: GrayText;
+      }
+    }
+
+    /* With nothing to clear (the script sets `inert` while the field is
+       empty, disabled or read-only), the clear button is invisible but keeps
+       its square, as the native search clear does: the field never changes
+       width when a value appears, in a shrink-to-fit container too (a flex
+       toolbar). A click on the blank square reaches the group, which focuses
+       the input. The `:has()` also covers a `<fieldset disabled>`, which sets
+       no attribute the script sees. */
+    & > .l-input-group-clear[inert],
+    &:has(> input:is(:disabled, [readonly])) > .l-input-group-clear {
+      visibility: hidden;
+    }
+
+    @media (hover: hover) {
+      &:hover:where(:not(:has(> input:disabled))) {
+        border-color: var(--l-form-control-border-color-hover);
+      }
+    }
+
+    /* Focus: the group border takes the focus-ring color + soft halo, plus the
+       focus stroke width as an inner outline — same recipe as `.l-input`. An
+       outline paints above the adornments, so a button bleeding to the border
+       cannot hide it (an inset box-shadow would sit under them).
+       `:has(> input:focus-visible)`, not `:focus-within` — a focused adornment
+       button shows its own ring, not the group's. */
+    &:has(> input:focus-visible) {
+      border-color: var(--l-focus-ring-color);
+      outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
+      outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
+      box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+
+      @media (forced-colors: active) {
+        outline: var(--l-focus-ring-width) solid transparent;
+        outline-offset: var(--l-focus-ring-offset);
+      }
+    }
+
+    /* Autofilled: the browser paints the input alone, a patch inside the
+       field. Its fill can't be overridden, so clip it to the text and paint
+       the group with the same color (Chrome's, which no system color gives). */
+    &:has(> input:autofill) {
+      background-color: light-dark(rgb(232 240 254), rgb(70 90 126 / 0.4));
+    }
+    & > :is(input, .l-input):autofill {
+      background-clip: text;
+    }
+
+    /* Invalid: red border + faint danger wash. Ordered after focus so the red
+       border wins when the field is both focused and invalid. */
+    &:has(> input:user-invalid),
+    &:has(> input[aria-invalid='true']) {
+      border-color: var(--l-form-control-border-color-invalid);
+      background-color: color-mix(
+        in oklab,
+        var(--l-form-control-border-color-invalid) 4%,
+        var(--l-form-control-background-color)
+      );
+    }
+
+    &:has(> input:user-invalid):has(> input:focus-visible),
+    &:has(> input[aria-invalid='true']):has(> input:focus-visible) {
+      outline-color: var(--l-form-control-border-color-invalid);
+      box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+    }
+
+    &:has(> input:disabled) {
+      cursor: not-allowed;
+      border-color: var(--l-form-control-border-color-disabled);
+      background-color: var(--l-form-control-background-color-disabled);
+      color: var(--l-form-control-text-color-disabled);
+
+      /* Static adornments (icons, unit text) set their own colour above, so the
+         `color` on the group never reaches them — a disabled group ended up with
+         an adornment DARKER than the value beside it (tertiary grey against the
+         lighter disabled ink). Buttons are excluded: an authored action can stay
+         live next to a disabled field, and the injected toggle already mirrors
+         the input's `disabled` and greys through its own rule. */
+      & > :not(input, button) {
+        color: var(--l-form-control-text-color-disabled);
+      }
+    }
+  }
+
+  /* Hide native spinners / Edge's reveal inside a group — kept top-level
+     because Safari ignores some `::-webkit-*` pseudos in nested rules. */
+  l-input-group > input[type='number']::-webkit-inner-spin-button,
+  l-input-group > input[type='number']::-webkit-outer-spin-button {
+    appearance: none;
+    display: none;
+    margin: 0;
+  }
+
+  /* Once the script has injected the clear button, the native search clear
+     would duplicate it. Without the script, the native one stays. */
+  l-input-group:has(> .l-input-group-clear) > input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  /* Edge's native password reveal would duplicate the injected toggle. */
+  l-input-group > input::-ms-reveal,
+  l-input-group > input::-ms-clear {
+    display: none;
+  }
+}

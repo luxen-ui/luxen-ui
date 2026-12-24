@@ -1,15 +1,21 @@
 ---
 paths:
-  - 'packages/ui/src/css/**/*.css'
-  - 'packages/ui/src/html/**/*.css'
+  - 'packages/ui/src/**/*.css'
 ---
 
 # Element CSS
 
-How to write element CSS: the light-DOM stylesheets in
-`packages/ui/src/css/elements/` and the shadow-DOM stylesheets co-located with
-their element in `packages/ui/src/html/` (imported `?inline`, see
-`.claude/rules/element-ts.md` → "Element Styles").
+How to write element CSS. Both kinds sit in the element's folder,
+`packages/ui/src/elements/<name>/`:
+
+- `<name>.css` — the page loads it (`luxen-ui/css/<name>`): native elements, and
+  the light DOM of the others. One file per appearance instead when there are
+  several (`ring.css`, `square.css`…).
+- `<name>.shadow.css` — goes into the shadow root, imported `?inline` (see
+  `.claude/rules/element-ts.md` → "Element Styles").
+
+An element can have both (`kbd`, `avatar`, `select`…). The suffix is what the
+build sorts on: without it, a shadow stylesheet is published as a page one.
 
 Element types (`native` / `progressive` / `custom` / `shadow`) and the metadata
 a CSS API change must keep in sync are in `packages/ui/AGENTS.md`.
@@ -55,7 +61,7 @@ are not layered: the shadow root already scopes them.
   `cursor: not-allowed; opacity: 0.4`. An `aria-disabled` control keeps the
   focus, and `opacity` fades its ring too: on `:focus-visible`, set `opacity: 1`
   and dim the colors instead (`button-core.css`). When the control is only a
-  glyph, put the `opacity` on the glyph (`.nav` of `calendar.css`).
+  glyph, put the `opacity` on the glyph (`.nav` of `calendar.shadow.css`).
 - **A `display` on a light-DOM element hides the browser's `[hidden]` rule**:
   restore it (`&[hidden]:not([hidden='until-found' i]) { display: none; }`).
 - **`:first-child` and `:last-child` count what is not drawn**: a tooltip, a
@@ -64,7 +70,7 @@ are not layered: the shadow root already scopes them.
 - **`height: 100%` is 0 in a flex row with no height of its own**: to be as tall
   as the row, use `align-self: stretch` (`divider.css`).
 - **`text-overflow` draws no ellipsis on a flex container**: the text is cut
-  sharp. Put it on a block with `min-inline-size: 0` (`tag.css`, `.content`).
+  sharp. Put it on a block with `min-inline-size: 0` (`tag.shadow.css`, `.content`).
 - **`height: stretch` breaks Firefox once built**: the build adds
   `-moz-available`, which Firefox takes, then treats as `auto`, even inside
   `@supports (height: stretch)`. Leave Firefox out (`progress.css`), and check
@@ -74,7 +80,7 @@ are not layered: the shadow root already scopes them.
 - **A panel takes the text settings of the place it is written in**, even in the top
   layer: in a `nowrap` table cell its text stays on one line. Reset `white-space`,
   `text-align` and `text-transform` on `:host`, not on the panel, so a page that
-  styles the element itself still wins (`alert-dialog.css`).
+  styles the element itself still wins (`alert-dialog.shadow.css`).
 - **`overflow-wrap: anywhere` never goes on a box that holds slotted content**: it
   is inherited, and lets the columns of a table or a flex row shrink to one
   letter. Use `break-word`, with `min-inline-size: 0` on the box.
@@ -102,11 +108,11 @@ are not layered: the shadow root already scopes them.
   The form-control halo (`--l-form-control-focus-halo-width`) is a `box-shadow`
   added **on top of** the indicator, never in place of it.
 - Off-screen text for screen readers uses `.l-visually-hidden`
-  (`src/html/shared/styles/visually-hidden.css`). It is `position: absolute`:
+  (`src/shared/styles/visually-hidden.css`). It is `position: absolute`:
   in a shadow root with no positioned box around it, it leaves a list that
   scrolls and stretches the page. Wrap it in a `position: relative` span, not
   selectable when the text doubles what is drawn, or it is copied too
-  (`.spoken` in `kbd.css`).
+  (`.spoken` in `kbd.shadow.css`).
 
 ## Forced colors
 
@@ -127,7 +133,7 @@ are not layered: the shadow root already scopes them.
 - **A glyph drawn as a mask over `currentColor` inside someone else’s shadow
   root** is reached by inheritance: `forced-color-adjust: preserve-parent-color`
   on the host keeps it visible, and `print-color-adjust: exact` prints it
-  (`icon.css`).
+  (`icon.shadow.css`).
 
 ## Animation
 
@@ -140,12 +146,12 @@ are not layered: the shadow root already scopes them.
   of a native `<dialog>`: Firefox and Safari hide it at once.
 - **Layout goes on the base rule**, never under `[open]` alone: that attribute is
   gone from the first frame of the exit while the element is still drawn, so the
-  content would jump (`grid-template-rows` in `dialog.css`).
+  content would jump (`grid-template-rows` in `dialog.shadow.css`).
 - **An open panel ends on `translate: none` and `scale: none`**, not `0 0` or
   `1`: any other value makes it the containing block of the `position: fixed`
   content inside it.
 - **`translate` is physical**: a slide from an inline edge needs its own value
-  under `:dir(rtl)` (`drawer.css`).
+  under `:dir(rtl)` (`drawer.shadow.css`).
 - Durations are public custom properties (`--show-duration`, `--hide-duration`).
 - **No space before the pseudo-element of the element itself**:
   `& ::details-content` matches its descendants only, and fails silently.
@@ -172,7 +178,7 @@ are not layered: the shadow root already scopes them.
     `select::picker-icon` with one. Declare `transition: none` outside the query
     there, and move the same property as the browser (`select.css`).
   - `@media (prefers-reduced-motion: reduce)` is only for a loading indicator
-    that swaps its movement for a fade (`spinner.css`, `progress.css`): still,
+    that swaps its movement for a fade (`spinner.shadow.css`, `progress.css`): still,
     it would no longer say "wait".
   - `reduced-motion-style.browser.test.ts` checks every accessibility fixture.
     It does not see a press or a hover: test those with the element.
@@ -183,9 +189,9 @@ are not layered: the shadow root already scopes them.
   Keyframes stay for looping indicators (spinner, indeterminate progress,
   caret, skeleton) and for one-off sequences. Overlays animate show and hide
   with the Web Animations API in the overlay controller
-  (`src/html/shared/controllers/overlay.ts`), not with CSS.
+  (`src/shared/controllers/overlay.ts`), not with CSS.
 
-Reference: the show/hide block in `src/css/elements/toast.css`.
+Reference: the show/hide block in `src/elements/toast/toast.css`.
 
 ## Visual details
 
@@ -285,7 +291,7 @@ A shape or a layout that changes with the mode follows the `color-scheme` that
 applies where the element sits, never `prefers-color-scheme` nor a script: a page
 may be light on a dark OS, or hold a dark section. Set a private property to
 `light-dark(white, black)`, register it as a `<color>` from the script, and
-compare it in `@container style()` (`color-scheme-icon.css`).
+compare it in `@container style()` (`color-scheme-icon.shadow.css`).
 
 **Never write `light-dark()` or `.part:dir(rtl)` in a shadow stylesheet.** The npm
 package ships these `.css` files as they are, and the production build of an app
@@ -297,10 +303,10 @@ work, so only `tests/shadow-css-minifier.test.ts` sees it.
 - For `light-dark()`, read a token instead, or write the declaration in a Lit
   `css` template, which no minifier touches (`color-scheme-icon.ts`, `avatar.ts`).
 - For the direction, write `:host(:dir(rtl)) .part`, which the minifier leaves
-  alone (`calendar.css`). With another condition on the host:
-  `:host([placement='end']:dir(rtl)) dialog` (`drawer.css`).
+  alone (`calendar.shadow.css`). With another condition on the host:
+  `:host([placement='end']:dir(rtl)) dialog` (`drawer.shadow.css`).
 
-In `src/css`, both are fine to write: a light DOM rule has no host to carry the
+In a page stylesheet, both are fine to write: a light DOM rule has no host to carry the
 direction, so the Vite plugin raises `build.cssTarget` instead (`CSS_TARGET` in
 `vite-plugin.ts`). An app without the plugin, or with its own target, still
 rewrites them.
@@ -346,7 +352,7 @@ color: rgb(from var(--color) var(--_on) var(--_on) var(--_on));
 }
 ```
 
-Reference implementation: `<l-avatar>` — `src/html/elements/avatar/avatar.css`.
+Reference implementation: `<l-avatar>` — `src/elements/avatar/avatar.shadow.css`.
 Measured WCAG contrast of the fallback across 27 saturated + pastel backgrounds:
 25/27 reach AA (4.5:1), all 27 clear the 3:1 large-text floor (worst case 4.48);
 `contrast-color()` reaches the per-color optimum where supported. An
@@ -445,16 +451,17 @@ Some elements support multiple **appearances** — different visual themes for t
 
 ### File structure
 
-Elements with appearances use a directory instead of a flat file:
+An element with appearances has one page stylesheet per appearance, instead of one named after it:
 
 ```
-src/css/elements/
+src/elements/
   close-button/              ← element with appearances
     _base.css                ← structural CSS only (layout, sizing, icon, states)
     ring.css                 ← @import './_base.css'; + ring visual skin
     square.css               ← @import './_base.css'; + square visual skin
     circle.css               ← @import './_base.css'; + circle visual skin
-  button.css                 ← element without appearances (flat file)
+  button/
+    button.css               ← element without appearances
 ```
 
 ### How it works
@@ -526,9 +533,9 @@ Never write inline `<svg>` / `<path>` markup in an element template. Pick the te
 
   **The URL is a system icon token, never a local copy.** `--l-icon-chevron-down`, `-chevron-right`, `-check`, `-close`, `-clear`, `-increment`, `-decrement`, `-calendar` (`packages/design-tokens/src/tokens/2-aliases/icons.json`) are the one source: a brand re-skins one on `:root` and every element follows, shadow DOM included (custom properties inherit across the boundary). A public per-element glyph property defaults to the token (`--chevron-icon: var(--l-icon-chevron-down)`). Need a glyph the set lacks and that two elements share? Add a token rather than a second data URI. A single-use glyph (the input clock, the table sort arrows) may stay local. `tests/elements/icon-tokens-style.browser.test.ts` checks that each site reads its token.
 
-  Drive the color through `color`, never through `background-color: var(--some-color)`. When the element exposes a public color knob, map it onto `color` (`color: var(--caret-color)`) so both work. Reference: `.submenu-indicator` in `dropdown-item.css`.
+  Drive the color through `color`, never through `background-color: var(--some-color)`. When the element exposes a public color knob, map it onto `color` (`color: var(--caret-color)`) so both work. Reference: `.submenu-indicator` in `dropdown-item.shadow.css`.
 
-  When the glyph sits on a **clickable action at the end of a form control** (a picker's clear and chevron, a native date/search action), the box is the hit area and the glyph moves to a `::before` (or the native pseudo-element's own mask size): the box is a square of the control height inside its borders, the glyph is sized by `--l-form-control-icon-size`, and its URL is a **public** custom property (`--chevron-icon`, `--clear-icon`, `--calendar-icon`) so consumers re-skin it without styling the box. References: `.chevron` / `.clear-button` in `shared/styles/picker-core.css` (l-select, l-combobox), the native pickers in `src/css/elements/input.css`.
+  When the glyph sits on a **clickable action at the end of a form control** (a picker's clear and chevron, a native date/search action), the box is the hit area and the glyph moves to a `::before` (or the native pseudo-element's own mask size): the box is a square of the control height inside its borders, the glyph is sized by `--l-form-control-icon-size`, and its URL is a **public** custom property (`--chevron-icon`, `--clear-icon`, `--calendar-icon`) so consumers re-skin it without styling the box. References: `.chevron` / `.clear-button` in `shared/styles/picker-core.css` (l-select, l-combobox), the native pickers in `src/elements/input/input.css`.
 
 - **Content icons** — media controls, actions, anything that reads as content rather than as the element's own affordance: `<l-icon name="set:icon">` from an Iconify collection, rendered through the registry tag (see `stories-viewer`), sized with `font-size` and colored with `color`.
 

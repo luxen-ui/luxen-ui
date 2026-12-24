@@ -1,8 +1,8 @@
 import decodeQR from 'qr/decode.js';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/qr-code/index.js';
-import type { QrCode } from '../../src/html/elements/qr-code/qr-code.js';
+import '../../src/elements/qr-code/index.js';
+import type { QrCode } from '../../src/elements/qr-code/qr-code.js';
 
 // Treats l-qr-code the way its two audiences do. A phone camera: the drawn SVG
 // is rasterised and read back by a real QR decoder, with and without the area

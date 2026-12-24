@@ -20,7 +20,7 @@ import { configHook } from './helpers/vite-plugin.js';
 // rather than `dist`, so the suite does not depend on a build having run. The
 // plugin accepts both, and the optimizer bundles both.
 
-const SOURCE_DIR = fileURLToPath(new URL('../src/html/', import.meta.url));
+const SOURCE_DIR = fileURLToPath(new URL('../src/', import.meta.url));
 
 /**
  * A project with the package installed as a plain directory in `node_modules`,
@@ -30,9 +30,9 @@ const SOURCE_DIR = fileURLToPath(new URL('../src/html/', import.meta.url));
 function createProject(name = 'luxen-ui'): string {
   const root = mkdtempSync(join(tmpdir(), 'luxen-optimize-deps-'));
   const pkg = join(root, 'node_modules', name);
-  mkdirSync(join(pkg, 'src', 'html'), { recursive: true });
+  mkdirSync(join(pkg, 'src'), { recursive: true });
   for (const file of ['registry.ts', 'color-scheme.ts']) {
-    cpSync(join(SOURCE_DIR, file), join(pkg, 'src', 'html', file));
+    cpSync(join(SOURCE_DIR, file), join(pkg, 'src', file));
   }
   writeFileSync(
     join(pkg, 'package.json'),
@@ -40,8 +40,8 @@ function createProject(name = 'luxen-ui'): string {
       name: 'luxen-ui',
       type: 'module',
       exports: {
-        '.': './src/html/registry.ts',
-        './color-scheme': './src/html/color-scheme.ts',
+        '.': './src/registry.ts',
+        './color-scheme': './src/color-scheme.ts',
       },
     }),
   );
@@ -193,7 +193,7 @@ describe('The optimizer the plugin configures', () => {
   });
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-  const moduleOf = (file: string) => join(root, 'node_modules', 'luxen-ui', 'src', 'html', file);
+  const moduleOf = (file: string) => join(root, 'node_modules', 'luxen-ui', 'src', file);
 
   it('stays out of the optimizer when nothing is configured', async () => {
     expect(await optimizerOptions({}, VITE_8)).toBeUndefined();

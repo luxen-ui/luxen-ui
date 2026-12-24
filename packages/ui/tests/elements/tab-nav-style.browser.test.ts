@@ -11,7 +11,7 @@ import { tabInto } from './support/user-event.js';
 // of it under the system's display settings. It does not assert the slide
 // itself: an animation is timing, and Firefox does not animate `anchor()`.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/tab-nav.css';
+import '../../src/elements/tab-nav/tab-nav.css';
 
 let host: HTMLElement;
 

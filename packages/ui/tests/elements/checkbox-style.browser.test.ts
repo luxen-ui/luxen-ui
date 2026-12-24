@@ -3,14 +3,14 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';
-import '../../src/html/elements/tree/index.js';
-import '../../src/html/elements/tree-item/index.js';
+import '../../src/elements/tree/index.js';
+import '../../src/elements/tree-item/index.js';
 
 // What the checkbox skin paints, measured with the real tokens and stylesheet:
 // the docs page states these under "Built in". Component suites load no CSS, so
 // they cannot hold them. The radio has its own suite, `radio-style`.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/checkbox.css';
+import '../../src/elements/checkbox/checkbox.css';
 
 let host: HTMLElement;
 

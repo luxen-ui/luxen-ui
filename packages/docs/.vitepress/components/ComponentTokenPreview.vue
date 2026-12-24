@@ -12,7 +12,7 @@ import { COMPONENT_TOKEN_SPEC } from './component-token-spec.js';
  * - The menu is real `l-dropdown-item`s in a static panel that copies the
  *   l-dropdown panel recipe (shared/styles/menu-panel.css): l-dropdown itself
  *   renders its panel in the top layer, which can't sit inside a cell.
- * - The tooltip copies the l-tooltip bubble (tooltip/tooltip.css) for the same
+ * - The tooltip copies the l-tooltip bubble (tooltip/tooltip.shadow.css) for the same
  *   reason.
  */
 const props = defineProps({
@@ -72,7 +72,7 @@ const iconMenuStyle = {
   background: 'var(--l-color-surface-overlay)',
 };
 
-/** Copies the l-tooltip bubble (tooltip.css). Text: white on the dark default and on the violet highlight, near-black on the light dark-mode default. */
+/** Copies the l-tooltip bubble (tooltip.shadow.css). Text: white on the dark default and on the violet highlight, near-black on the light dark-mode default. */
 const bubbleStyle = computed(() => ({
   padding: '3px 7px',
   border: '1px solid var(--l-tooltip-border-color)',

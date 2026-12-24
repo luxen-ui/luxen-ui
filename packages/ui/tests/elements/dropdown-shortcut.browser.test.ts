@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
-import '../../src/html/elements/dropdown-group/index.js';
-import '../../src/html/elements/dialog/index.js';
-import type { Dropdown } from '../../src/html/elements/dropdown/dropdown.js';
-import type { DropdownItem } from '../../src/html/elements/dropdown-item/dropdown-item.js';
-import type { Kbd } from '../../src/html/elements/kbd/kbd.js';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/dropdown-item/index.js';
+import '../../src/elements/dropdown-group/index.js';
+import '../../src/elements/dialog/index.js';
+import type { Dropdown } from '../../src/elements/dropdown/dropdown.js';
+import type { DropdownItem } from '../../src/elements/dropdown-item/dropdown-item.js';
+import type { Kbd } from '../../src/elements/kbd/kbd.js';
 import { userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 

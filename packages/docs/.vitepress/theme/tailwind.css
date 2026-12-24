@@ -22,6 +22,7 @@
 }
 
 @import 'luxen-ui/css/preset';
+/* #region generated from elements.json by packages/ui/scripts/generate-element-lists.mjs */
 @import 'luxen-ui/css/alert';
 @import 'luxen-ui/css/avatar';
 @import 'luxen-ui/css/badge';
@@ -29,36 +30,37 @@
 @import 'luxen-ui/css/button';
 @import 'luxen-ui/css/button-group';
 @import 'luxen-ui/css/checkbox';
-@import 'luxen-ui/css/radio';
-@import 'luxen-ui/css/radio-group';
-@import 'luxen-ui/css/form-field';
-@import 'luxen-ui/css/input';
 @import 'luxen-ui/css/close-button/ring';
 @import 'luxen-ui/css/close-button/square';
 @import 'luxen-ui/css/close-button/circle';
+@import 'luxen-ui/css/disclosure';
 @import 'luxen-ui/css/divider';
 @import 'luxen-ui/css/file-input';
-@import 'luxen-ui/css/disclosure';
+@import 'luxen-ui/css/form-field';
+@import 'luxen-ui/css/input';
 @import 'luxen-ui/css/kbd';
-@import 'luxen-ui/css/otp-input';
 @import 'luxen-ui/css/number-input/default';
 @import 'luxen-ui/css/number-input/rounded';
 @import 'luxen-ui/css/number-input/pill';
-@import 'luxen-ui/css/segmented-control';
-@import 'luxen-ui/css/select';
-@import 'luxen-ui/css/switch';
-@import 'luxen-ui/css/tab-nav';
-@import 'luxen-ui/css/table';
-@import 'luxen-ui/css/textarea';
+@import 'luxen-ui/css/otp-input';
 @import 'luxen-ui/css/progress';
 @import 'luxen-ui/css/prose-editor';
+@import 'luxen-ui/css/radio';
+@import 'luxen-ui/css/radio-group';
+@import 'luxen-ui/css/segmented-control';
+@import 'luxen-ui/css/select';
 @import 'luxen-ui/css/skeleton';
 @import 'luxen-ui/css/slider';
 @import 'luxen-ui/css/stories';
 @import 'luxen-ui/css/story';
-@import 'luxen-ui/css/tabs/enclosed';
+@import 'luxen-ui/css/switch';
+@import 'luxen-ui/css/tab-nav';
+@import 'luxen-ui/css/table';
 @import 'luxen-ui/css/tabs/line';
+@import 'luxen-ui/css/tabs/enclosed';
+@import 'luxen-ui/css/textarea';
 @import 'luxen-ui/css/toast';
+/* #endregion generated */
 
 /* The copy-button glyphs used by VitePress's markdown output. The rest of the
    theme is ours. */

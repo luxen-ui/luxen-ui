@@ -8,18 +8,21 @@ import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 // --- Real CSS, through the package's own PostCSS pipeline -------------------
 // preset.css pulls in base.css + the design tokens; the glob adds every
 // document-level element stylesheet (flat files + appearance skins, `_`-prefixed
-// partials excluded to mirror the build). Without the tokens, contrast checks
+// partials and `*.shadow.css` excluded to mirror the build). Without the tokens, contrast checks
 // would silently evaluate the browser's default black-on-white — see the
 // "resolves the real design tokens" guard below. Vitest browser mode isolates
 // each test file in its own iframe, so this CSS does NOT leak into the
 // behavioral suites.
 import '../../../src/css/preset.css';
-const elementCss = import.meta.glob('../../../src/css/elements/**/[^_]*.css', { eager: true });
+const elementCss = import.meta.glob(
+  ['../../../src/elements/*/[^_]*.css', '!../../../src/elements/*/*.shadow.css'],
+  { eager: true },
+);
 
 // Register every custom element (the 29 dirs with an index.ts). The 7 native
 // CSS-only elements have no index.ts and need no registration — only their CSS,
 // loaded above.
-import.meta.glob('../../../src/html/elements/*/index.ts', { eager: true });
+import.meta.glob('../../../src/elements/*/index.ts', { eager: true });
 
 // elements.json is the single source of truth for what ships — the completeness
 // guard derives the expected element list from it (NOT from globbing index.ts,

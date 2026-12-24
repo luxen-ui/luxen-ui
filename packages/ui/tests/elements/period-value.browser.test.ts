@@ -7,8 +7,8 @@ import {
   formatPeriod,
   parsePeriod,
   resolvePeriod,
-} from '../../src/html/elements/period-picker/period.js';
-import '../../src/html/translations/fr.js';
+} from '../../src/elements/period-picker/period.js';
+import '../../src/translations/fr.js';
 
 const max = '2026-12-17';
 

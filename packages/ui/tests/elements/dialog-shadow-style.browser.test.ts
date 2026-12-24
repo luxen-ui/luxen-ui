@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // inset drawer that lost its default shadow would look the same as one that
 // kept it.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/dialog/index.js';
-import '../../src/html/elements/drawer/index.js';
+import '../../src/elements/dialog/index.js';
+import '../../src/elements/drawer/index.js';
 
 let host: HTMLElement;
 

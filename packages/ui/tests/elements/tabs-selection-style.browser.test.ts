@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tabs/index.js';
-import type { Tabs } from '../../src/html/elements/tabs/tabs.js';
+import '../../src/elements/tabs/index.js';
+import type { Tabs } from '../../src/elements/tabs/tabs.js';
 import { emulateForcedColors, emulateMoreContrast, emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
@@ -10,8 +10,8 @@ import { tabInto, userEvent } from './support/user-event.js';
 // asserts what is painted: the indicator, the focus ring, and what is left of
 // them under the system's reduced-motion and forced-colors settings.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/tabs/line.css';
-import '../../src/css/elements/tabs/enclosed.css';
+import '../../src/elements/tabs/line.css';
+import '../../src/elements/tabs/enclosed.css';
 
 let host: HTMLElement;
 

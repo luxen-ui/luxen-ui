@@ -40,9 +40,9 @@ Claude Code loads the `.claude/rules/` files automatically when it touches a mat
 The repository contains three packages under `packages/` and demo apps under `demos/`:
 
 1. **`luxen-ui`** (`packages/ui`) - Unified CSS + web components package
-   - CSS source in `src/css/` — token entry points, base styles, per-element CSS (flat files or appearance directories)
-   - TypeScript + Lit custom elements in `src/html/elements/`
-   - Shared base classes, controllers and styles in `src/html/shared/`
+   - One folder per element in `src/elements/<name>/`, native ones included: its class, its page CSS (`<name>.css`), its shadow CSS (`<name>.shadow.css`), its metadata
+   - Page-wide CSS in `src/css/` — token entry points, base styles, Tailwind preset
+   - Shared base classes, controllers and styles in `src/shared/`
    - `elements.json` — the element registry (name and type of every element)
    - Builds to `dist/` (npm: ESM + types + CSS + metadata) and `cdn/` (CDN-ready modules)
    - Exports: `luxen-ui` (JS), `luxen-ui/css` (CSS bundle), `luxen-ui/css/*` (per-element CSS), `luxen-ui/css/element/appearance` (per-appearance CSS), `luxen-ui/*` (per-element JS), `luxen-ui/metadata` (element reference data)
@@ -74,7 +74,7 @@ vp run @luxen-ui/docs#build:docs
 
 The `luxen-ui` build is one long chain (`packages/ui/package.json` → `build`): CSS, TypeScript, CDN bundles, then the element metadata and several **checks that fail the build** — metadata gaps, README element tables out of date, malformed docs Accessibility tables, docs examples with a tag broken mid-way — and finally the skill templates. When a build fails, read which script failed before touching the code.
 
-- CSS build scans `src/css/**/[^_]*.css` (files prefixed with `_` are partials) and uses the PostCSS transformer, not Lightning CSS.
+- CSS build scans `src/css/**/[^_]*.css` and `src/elements/*/[^_]*.css` into `dist/css/`, except `*.shadow.css` (files prefixed with `_` are partials), and uses the PostCSS transformer, not Lightning CSS.
 
 ### Development
 

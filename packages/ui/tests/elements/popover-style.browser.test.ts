@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/html/elements/popover/index.js';
+import '../../src/elements/popover/index.js';
 import { userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 

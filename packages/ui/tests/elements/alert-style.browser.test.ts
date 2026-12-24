@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/alert/index.js';
+import '../../src/elements/alert/index.js';
 import { formatViolations, runAxe } from './support/axe.js';
 import { emulateReducedMotion } from './support/media.js';
 
@@ -8,9 +8,9 @@ import { emulateReducedMotion } from './support/media.js';
 // loads no CSS: this one imports the tokens, the skin and the close button it
 // documents as a companion import.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/alert.css';
-import '../../src/css/elements/close-button/ring.css';
-import '../../src/css/elements/button.css';
+import '../../src/elements/alert/alert.css';
+import '../../src/elements/close-button/ring.css';
+import '../../src/elements/button/button.css';
 
 let host: HTMLElement;
 

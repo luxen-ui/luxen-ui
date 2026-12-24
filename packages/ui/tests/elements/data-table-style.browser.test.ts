@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // Component suites load no CSS, so this one pulls in the tokens. axe only
 // compares text to its background, never a glyph drawn as a mask.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/data-table/index.js';
-import type { DataTable } from '../../src/html/elements/data-table/index.js';
+import '../../src/elements/data-table/index.js';
+import type { DataTable } from '../../src/elements/data-table/index.js';
 
 /** WCAG 1.4.11: a glyph that tells a control keeps 3:1 against its background. */
 const MIN_GLYPH_CONTRAST = 3;

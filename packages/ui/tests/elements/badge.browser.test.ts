@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/badge/index.js';
-import type { Badge } from '../../src/html/elements/badge/index.js';
+import '../../src/elements/badge/index.js';
+import type { Badge } from '../../src/elements/badge/index.js';
 
 let host: HTMLElement;
 

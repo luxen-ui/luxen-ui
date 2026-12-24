@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/segmented-control/index.js';
-import type { SegmentedControl } from '../../src/html/elements/segmented-control/segmented-control.js';
+import '../../src/elements/segmented-control/index.js';
+import type { SegmentedControl } from '../../src/elements/segmented-control/segmented-control.js';
 import { waitForEvent } from './support/events.js';
 import { userEvent } from './support/user-event.js';
 

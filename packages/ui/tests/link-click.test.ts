@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { opensElsewhere } from '../src/html/shared/link-click.js';
+import { opensElsewhere } from '../src/shared/link-click.js';
 
 // The keys that open a link elsewhere differ by platform: a test browser runs
 // on one of them only.

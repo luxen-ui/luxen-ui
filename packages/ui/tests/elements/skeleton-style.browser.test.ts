@@ -7,7 +7,7 @@ import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 // `l-skeleton` is styled by a type selector, so there is no element import:
 // what is under test is what the stylesheet does, script or not.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/skeleton.css';
+import '../../src/elements/skeleton/skeleton.css';
 
 let host: HTMLElement;
 

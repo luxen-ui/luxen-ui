@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { cdp, page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/form-field/index.js';
-import '../../src/html/elements/slider/index.js';
-import '../../src/html/elements/select/index.js';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/rating/index.js';
-import '../../src/html/elements/period-picker/index.js';
+import '../../src/elements/form-field/index.js';
+import '../../src/elements/slider/index.js';
+import '../../src/elements/select/index.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/rating/index.js';
+import '../../src/elements/period-picker/index.js';
 // l-select sizes its end actions from the form-control tokens.
 import '../../src/css/tokens.css';
 // The field owns its error's visibility through CSS keyed on the reflected
 // `invalid` state, so load the real stylesheet and assert what a user sees.
-import '../../src/css/elements/form-field.css';
+import '../../src/elements/form-field/form-field.css';
 import { tabInto, userEvent } from './support/user-event';
 
 // l-form-field wires id/for/aria-describedby/aria-invalid around its control and

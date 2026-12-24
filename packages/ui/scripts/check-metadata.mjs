@@ -12,9 +12,8 @@
  *      whose section name is invalid, or whose section resolves to an EMPTY
  *      array (the section would render blank — i.e. a mis-route or a real gap).
  *   5. A doc `<ElementSpec element="x" />` whose element is unknown.
- *   6. An element the Vite plugin's `emitTypes` cannot type — missing from
- *      `ELEMENT_CLASSES`, mapped to a class the manifest doesn't declare, or
- *      missing from `ElementBaseName` in `src/html/registry.ts`.
+ *   6. An element the Vite plugin's `emitTypes` cannot type: missing from
+ *      elements.json, or named there after a class the manifest doesn't declare.
  *   7. A doc whose `## API reference` headings are out of the canonical order,
  *      misspelled, or labelled differently from the table they hold.
  *   8. A documented element whose docs never render one of its non-empty
@@ -38,8 +37,7 @@ const PKG_ROOT = resolve(HERE, '..');
 const META_PATH = resolve(PKG_ROOT, 'dist/metadata/index.json');
 const MANIFEST_PATH = resolve(PKG_ROOT, 'dist/custom-elements.json');
 const REGISTRY_PATH = resolve(PKG_ROOT, 'elements.json');
-const ELEMENTS_SRC = resolve(PKG_ROOT, 'src/html/elements');
-const REGISTRY_SRC = resolve(PKG_ROOT, 'src/html/registry.ts');
+const ELEMENTS_SRC = resolve(PKG_ROOT, 'src/elements');
 const DOCS_DIR = resolve(PKG_ROOT, '..', 'docs', 'elements');
 
 const VALID_SECTIONS = new Set([
@@ -314,18 +312,8 @@ async function main() {
   // resolves to `dist/elements/<name>/<name>.d.ts`, so the directory IS the
   // importable name, and reading it here keeps the check free of any
   // assumption about the `l-` prefix the manifest happens to be built with.
-  // `ElementBaseName` is a type — erased at runtime, so the union is read from
-  // the source rather than imported.
-  const registrySrc = await readFile(REGISTRY_SRC, 'utf-8');
-  const union = /export type ElementBaseName =([\s\S]*?);/.exec(registrySrc)?.[1] ?? '';
-  const baseNames = new Set([...union.matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]));
-  if (baseNames.size === 0) {
-    errors.push(
-      'registry.ts: could not read the ElementBaseName union — check 6 cannot verify element names against it',
-    );
-  }
-
-  const CANONICAL_MODULE = /^src\/html\/elements\/([^/]+)\/([^/]+)\.ts$/;
+  // `ELEMENT_CLASSES` itself is generated (scripts/generate-element-lists.mjs).
+  const CANONICAL_MODULE = /^src\/elements\/([^/]+)\/([^/]+)\.ts$/;
   const declared = new Map();
   const misplaced = new Map();
   for (const mod of manifest.modules) {
@@ -343,23 +331,18 @@ async function main() {
     const mapped = Object.hasOwn(ELEMENT_CLASSES, name) ? ELEMENT_CLASSES[name] : undefined;
     if (!mapped) {
       errors.push(
-        `${name}: missing from ELEMENT_CLASSES in vite-plugin.ts — emitTypes consumers get no typing for it; add '${name}': '${className}'`,
+        `${name}: missing from elements.json — add its entry, then run scripts/generate-element-lists.mjs --write`,
       );
     } else if (mapped !== className) {
       errors.push(
-        `${name}: ELEMENT_CLASSES in vite-plugin.ts maps to "${mapped}", but the manifest declares "${className}" — emitTypes would emit an unresolvable import`,
-      );
-    }
-    if (baseNames.size > 0 && !baseNames.has(name)) {
-      errors.push(
-        `${name}: missing from ElementBaseName in src/html/registry.ts — tagName()/cls() cannot be called for it`,
+        `${name}: its class is "${className}", not "${mapped}" — set "className": "${className}" in elements.json`,
       );
     }
   }
   for (const name of Object.keys(ELEMENT_CLASSES)) {
     if (!declared.has(name)) {
       errors.push(
-        `${name}: in ELEMENT_CLASSES in vite-plugin.ts but has no <name>/<name>.ts custom element in the manifest — emitTypes would emit an import from '<pkg>/${name}/element', which has no module behind it`,
+        `${name}: in elements.json but has no <name>/<name>.ts custom element in the manifest — emitTypes would emit an import from '<pkg>/${name}/element', which has no module behind it`,
       );
     }
   }

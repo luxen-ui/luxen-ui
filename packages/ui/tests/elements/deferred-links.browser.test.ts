@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/deferred-links/index.js';
-import { encode } from '../../src/html/elements/deferred-links/encoding.js';
+import '../../src/elements/deferred-links/index.js';
+import { encode } from '../../src/elements/deferred-links/encoding.js';
 import { canTapWithFinger, tapWithFinger } from './support/touch.js';
 import { tabInto, userEvent } from './support/user-event.js';
 

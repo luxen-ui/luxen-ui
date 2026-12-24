@@ -1,0 +1,102 @@
+/* Layer order (theme < base < components), declared once in _layers.css. */
+@import '../../css/_layers.css';
+
+@layer components {
+  /* The line is a border, not a background: a background is dropped in print and
+     in forced colors. With text, it is cut in two, one half on each side, so
+     nothing has to be painted behind the text. */
+  l-divider {
+    --color: var(--l-color-divider);
+    --thickness: 1px;
+    --spacing: var(--l-spacing-4);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--l-spacing-2);
+    font-size: var(--l-text-sm);
+    line-height: var(--l-text-sm--line-height);
+    font-weight: var(--l-font-weight-semibold);
+    color: var(--l-color-text-tertiary);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  l-divider[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
+  l-divider::before,
+  l-divider::after {
+    flex: 1;
+    content: '';
+    border: 0 solid var(--color);
+  }
+
+  /* No text: a single line. */
+  l-divider:empty::after {
+    content: none;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   horizontal (default)
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  l-divider:not([orientation='vertical']) {
+    margin-block: var(--spacing);
+    width: 100%;
+  }
+
+  /* Unlike `100%`, leaves room for a margin set on the sides. */
+  @supports (width: stretch) {
+    l-divider:not([orientation='vertical']) {
+      width: stretch;
+    }
+  }
+
+  /* The minimum keeps a piece of line beside a text that wraps. */
+  l-divider:not([orientation='vertical'])::before,
+  l-divider:not([orientation='vertical'])::after {
+    min-width: var(--l-spacing-4);
+    border-block-start-width: var(--thickness);
+  }
+
+  /* Compact form when slotted into <l-dropdown>: bleed to panel edges, tighten
+     spacing, and take the panel separator color (half the panel border). */
+  l-dropdown l-divider:not([orientation='vertical']) {
+    --color: var(--l-popover-divider-color);
+
+    margin-block: var(--padding, var(--l-popover-padding));
+    margin-inline: calc(var(--padding, var(--l-popover-padding)) * -1);
+    width: auto;
+  }
+
+  /*
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+   vertical
+  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+  */
+
+  /* Stretched, not `height: 100%`, which is 0 in a row with no height of its
+     own. Outside a row it sits in the text, one letter tall. */
+  l-divider[orientation='vertical'] {
+    display: inline-flex;
+    flex-direction: column;
+    align-self: stretch;
+    margin-inline: var(--spacing);
+    min-height: 1em;
+    vertical-align: middle;
+  }
+
+  l-divider[orientation='vertical']::before,
+  l-divider[orientation='vertical']::after {
+    border-inline-start-width: var(--thickness);
+  }
+
+  l-divider[orientation='vertical']:not(:empty)::before,
+  l-divider[orientation='vertical']:not(:empty)::after {
+    min-height: var(--l-spacing-2);
+  }
+}

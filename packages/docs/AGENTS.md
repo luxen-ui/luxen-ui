@@ -295,8 +295,7 @@ Don't write "as of v0.2" or "will be added in the next release". Use an "old pat
 
 The full checklist (registry, metadata, accessibility fixture, tests, README tables) is in `packages/ui/AGENTS.md` → "Adding an element". The steps that belong to this package:
 
-- `.vitepress/theme/tailwind.css` — add `@import 'luxen-ui/css/<name>';` for a light-DOM element. Without it the element renders unstyled on its page, and no check fails.
-- `.vitepress/theme/index.js` — add `void import('luxen-ui/<name>');` for a custom element (any type but native). Without it the tag never upgrades on its page: the examples show bare text, the figure's audit finds no target, and no check fails.
+- `.vitepress/theme/index.js` and `tailwind.css` — nothing to write: `node packages/ui/scripts/generate-element-lists.mjs --write` adds the element's script and styles to them, from `packages/ui/elements.json`.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
 - `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
 - `.vitepress/components/waiting-on.data.js` — only for an element held back by a feature that is not Baseline yet: list the feature there, and pass it to the page's `<ElementSpec :waiting-on>` (see `tooltip.md`).

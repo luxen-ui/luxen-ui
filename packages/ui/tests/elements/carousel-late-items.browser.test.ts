@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // has set itself up, as when the page loads the two from separate module
 // scripts. Each browser test file runs in its own iframe, so the item is still
 // undefined when this file's one test mounts the carousel.
-import '../../src/html/elements/carousel/index.js';
-import type { Carousel } from '../../src/html/elements/carousel/carousel.js';
+import '../../src/elements/carousel/index.js';
+import type { Carousel } from '../../src/elements/carousel/carousel.js';
 import { waitUntil } from './support/timing.js';
 
 let host: HTMLElement;
@@ -29,7 +29,7 @@ describe('A carousel whose slides are defined after it', () => {
     await waitUntil(() => el.embla.slideNodes().length === 5);
     expect(customElements.get('l-carousel-item')).toBeUndefined();
 
-    await import('../../src/html/elements/carousel-item/index.js');
+    await import('../../src/elements/carousel-item/index.js');
     const slides = [...el.querySelectorAll('l-carousel-item')];
     await waitUntil(() => slides[0].matches(':state(fully-visible)'));
 

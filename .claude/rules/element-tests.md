@@ -18,7 +18,7 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   `tests/elements/<name>.browser.test.ts` passes whatever the stylesheet says.
   Style behavior goes in its own `*-style.browser.test.ts` suite that imports
   the tokens and the skin it tests (`src/css/tokens.css`,
-  `src/css/elements/<name>.css`). Reference:
+  `src/elements/<name>/<name>.css`). Reference:
   `tests/elements/focus-ring-style.browser.test.ts`.
 - **Prove the test can fail.** Run a new test against the code before the fix
   (set the change aside, do not weaken the test) and watch it fail. Polling

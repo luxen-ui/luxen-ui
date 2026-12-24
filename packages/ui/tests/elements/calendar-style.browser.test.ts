@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/calendar/index.js';
-import type { Calendar } from '../../src/html/elements/calendar/calendar.js';
+import '../../src/elements/calendar/index.js';
+import type { Calendar } from '../../src/elements/calendar/calendar.js';
 import { emulateForcedColors } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 

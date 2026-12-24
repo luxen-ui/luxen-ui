@@ -6,7 +6,7 @@ import { emulateForcedColors } from './support/media.js';
 // What the stylesheet draws, read from the boxes a visitor sees. No element
 // import: `l-divider` is styled by a type selector, before its script loads.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/divider.css';
+import '../../src/elements/divider/divider.css';
 
 let host: HTMLElement;
 

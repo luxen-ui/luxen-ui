@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import '../../src/html/elements/period-picker/index.js';
-import type { PeriodPicker } from '../../src/html/elements/period-picker/period-picker.js';
+import '../../src/elements/period-picker/index.js';
+import type { PeriodPicker } from '../../src/elements/period-picker/period-picker.js';
 import { emulateForcedColors } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 

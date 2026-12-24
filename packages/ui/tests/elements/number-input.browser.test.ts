@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/number-input/index.js';
+import '../../src/elements/number-input/index.js';
 import {
   type NumberInput,
   NumberInputChangeEvent,
-} from '../../src/html/elements/number-input/number-input.js';
-import '../../src/html/elements/form-field/index.js';
+} from '../../src/elements/number-input/number-input.js';
+import '../../src/elements/form-field/index.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitForEvent } from './support/events.js';
 

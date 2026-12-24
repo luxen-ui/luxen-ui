@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
 // Component suites load no CSS: the tokens give the shadow styles their values.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/command/index.js';
-import type { Command } from '../../src/html/elements/command/command.js';
+import '../../src/elements/command/index.js';
+import type { Command } from '../../src/elements/command/command.js';
 import { userEvent } from './support/user-event.js';
 import { emulateForcedColors } from './support/media.js';
 

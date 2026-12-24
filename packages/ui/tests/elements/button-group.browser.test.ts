@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/button-group/index.js';
-import type { ButtonGroup } from '../../src/html/elements/button-group/button-group.js';
+import '../../src/elements/button-group/index.js';
+import type { ButtonGroup } from '../../src/elements/button-group/button-group.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // l-button-group only adds group semantics around native buttons: the joined

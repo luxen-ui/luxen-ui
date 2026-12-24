@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/sticky-bar/index.js';
-import type { StickyBar } from '../../src/html/elements/sticky-bar/sticky-bar.js';
+import '../../src/elements/sticky-bar/index.js';
+import type { StickyBar } from '../../src/elements/sticky-bar/sticky-bar.js';
 import { emulatePrint } from './support/media.js';
 import { waitUntil } from './support/timing.js';
 
@@ -130,7 +130,7 @@ describe('A bar in an iframe', () => {
     document.body.append(host);
     const frame = host.querySelector('iframe')!;
     // The frame defines the tag itself: a shadow root cannot move between documents.
-    const src = new URL('../../src/html/elements/sticky-bar/index.ts', import.meta.url).href;
+    const src = new URL('../../src/elements/sticky-bar/index.ts', import.meta.url).href;
     frame.srcdoc = `<button id="buy">Buy</button><l-sticky-bar for="buy">Buy</l-sticky-bar>
       <div style="height: 2000px"></div><script type="module" src="${src}"></script>`;
     const find = () => frame.contentDocument?.querySelector<StickyBar>('l-sticky-bar[popover]');

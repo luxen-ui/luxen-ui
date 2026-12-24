@@ -8,12 +8,12 @@ import { tabInto, userEvent } from './support/user-event.js';
 // import. Segments overlap by one border: the focused one has to come on top,
 // or its neighbour would paint over its ring.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/button-group.css';
-import '../../src/css/elements/radio-group.css';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/popover/index.js';
-import '../../src/html/elements/tooltip/index.js';
+import '../../src/elements/button/button.css';
+import '../../src/elements/button-group/button-group.css';
+import '../../src/elements/radio-group/radio-group.css';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/popover/index.js';
+import '../../src/elements/tooltip/index.js';
 
 let host: HTMLElement;
 

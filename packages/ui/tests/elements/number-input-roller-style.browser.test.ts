@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/number-input/index.js';
+import '../../src/elements/number-input/index.js';
 import { userEvent } from './support/user-event.js';
 import { emulateReducedMotion } from './support/media.js';
 
@@ -11,9 +11,9 @@ import { emulateReducedMotion } from './support/media.js';
 // with, and `rounded` and `pill` are the ones that used to carry their own copy
 // of the rule and now lean on the base for it.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/number-input/default.css';
-import '../../src/css/elements/number-input/rounded.css';
-import '../../src/css/elements/number-input/pill.css';
+import '../../src/elements/number-input/default.css';
+import '../../src/elements/number-input/rounded.css';
+import '../../src/elements/number-input/pill.css';
 
 // The roller replaces the input's digits rather than masking them behind an
 // opaque fill. Two invariants hold that together, and neither is visible in the

@@ -17,9 +17,9 @@ import { userEvent } from './support/user-event.js';
 // These tests are the guard on that one decision, which is why the real
 // stylesheet is loaded rather than mocked.
 import '../../src/css/preset.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/radio.css';
-import '../../src/css/elements/radio-group.css';
+import '../../src/elements/button/button.css';
+import '../../src/elements/radio/radio.css';
+import '../../src/elements/radio-group/radio-group.css';
 
 let host: HTMLElement;
 

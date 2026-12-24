@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 // the light scheme only and a handful of pairs; this one measures every
 // variant of every appearance, in both schemes.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/badge.css';
-import '../../src/css/elements/button.css';
+import '../../src/elements/badge/badge.css';
+import '../../src/elements/button/button.css';
 
 // --- color plumbing: composite down to the page surface, then measure -------
 const canvas = document.createElement('canvas');

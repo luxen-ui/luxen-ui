@@ -11,8 +11,8 @@ import { waitUntil } from './support/timing.js';
 // once the stylesheet is applied — so the real stylesheet is loaded, and
 // assertions read the painted result.
 import '../../src/css/preset.css';
-import '../../src/css/elements/button.css';
-import '../../src/css/elements/table.css';
+import '../../src/elements/button/button.css';
+import '../../src/elements/table/table.css';
 
 let host: HTMLElement;
 

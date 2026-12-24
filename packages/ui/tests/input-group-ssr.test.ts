@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vite-plus/test';
 describe('l-input-group (Node / SSR-safe)', () => {
   it('imports without a DOM', async () => {
     expect(typeof globalThis.HTMLInputElement).toBe('undefined'); // proves we are DOM-less
-    const module = await import('../src/html/elements/input-group/input-group.js');
+    const module = await import('../src/elements/input-group/input-group.js');
     expect(typeof module.InputGroup).toBe('function');
   });
 });

@@ -4,8 +4,8 @@
  * Custom states (`:state(name)`) are documented with the standard `@cssstate`
  * JSDoc tag, which CEM reads into `declaration.cssStates` on its own. CEM also
  * copies them down to subclasses — but only from classes it analyzed, and the
- * analyzer globs `src/html/elements/` alone. Shared base classes such as
- * `LuxenFormAssociatedElement` (`src/html/shared/`) stay out on purpose:
+ * analyzer globs `src/elements/` alone. Shared base classes such as
+ * `LuxenFormAssociatedElement` (`src/shared/`) stay out on purpose:
  * pulling them in would also copy every inherited member into each element's
  * reference.
  *
@@ -38,7 +38,7 @@ const { parse } = require(analyzer.resolve('comment-parser'));
 // The TypeScript instance the analyzer itself runs, handed to analyzePhase.
 let ts;
 
-/** `/src/html/shared/x.js` (a manifest module path) → the `.ts` source, if any. */
+/** `/src/shared/x.js` (a manifest module path) → the `.ts` source, if any. */
 function sourceOf(modulePath) {
   const file = resolve(PKG_ROOT, `.${modulePath}`).replace(/\.js$/, '.ts');
   return existsSync(file) ? file : null;

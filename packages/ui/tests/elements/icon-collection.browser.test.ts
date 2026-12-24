@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import '../../src/html/elements/icon/index.js';
-import { addCollection, addIcon, setCustomIconLoader } from '../../src/html/elements/icon/index.js';
-import type { Icon } from '../../src/html/elements/icon/icon.js';
+import '../../src/elements/icon/index.js';
+import { addCollection, addIcon, setCustomIconLoader } from '../../src/elements/icon/index.js';
+import type { Icon } from '../../src/elements/icon/icon.js';
 
 // A prefix that is deliberately not an Iconify collection: if this renders, it
 // rendered from local storage and not from the CDN. The whole point of the

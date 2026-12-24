@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { server } from 'vite-plus/test/browser/context';
 import '../../src/css/tokens.css';
-import '../../src/css/elements/avatar.css';
-import '../../src/html/elements/avatar/index.js';
-import type { Avatar } from '../../src/html/elements/avatar/avatar.js';
+import '../../src/elements/avatar/avatar.css';
+import '../../src/elements/avatar/index.js';
+import type { Avatar } from '../../src/elements/avatar/avatar.js';
 import { deepActiveElement } from './support/a11y.js';
 import { emulateForcedColors } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';

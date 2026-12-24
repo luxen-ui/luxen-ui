@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/tooltip/index.js';
-import type { Tooltip } from '../../src/html/elements/tooltip/tooltip.js';
+import '../../src/elements/tooltip/index.js';
+import type { Tooltip } from '../../src/elements/tooltip/tooltip.js';
 import { deepActiveElement } from './support/a11y.js';
 import { tabInto, userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
 import { canTapWithFinger, pressWithFinger, tapWithFinger } from './support/touch.js';
-import '../../src/html/elements/number-input/index.js';
-import '../../src/html/elements/dropdown/index.js';
-import '../../src/html/elements/dropdown-item/index.js';
+import '../../src/elements/number-input/index.js';
+import '../../src/elements/dropdown/index.js';
+import '../../src/elements/dropdown-item/index.js';
 
 // These tests drive l-tooltip the way a person would — hovering triggers with a
 // real (CDP) pointer, tabbing, pressing Escape — and assert what a user or

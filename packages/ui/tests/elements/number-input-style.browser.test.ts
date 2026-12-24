@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { server } from 'vite-plus/test/browser/context';
-import '../../src/html/elements/number-input/index.js';
+import '../../src/elements/number-input/index.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // Loads the real skins: the component suite loads no CSS, so an assertion on a
 // computed style there would pass whatever the stylesheet says.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/number-input/default.css';
-import '../../src/css/elements/number-input/rounded.css';
-import '../../src/css/elements/number-input/pill.css';
+import '../../src/elements/number-input/default.css';
+import '../../src/elements/number-input/rounded.css';
+import '../../src/elements/number-input/pill.css';
 
 const APPEARANCES = ['default', 'rounded', 'pill'];
 

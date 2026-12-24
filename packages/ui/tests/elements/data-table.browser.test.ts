@@ -10,12 +10,12 @@ import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 // The design tokens: sizes, spacing and the checkbox skin resolve against them,
 // as on a real page (the table's own CSS lives in its shadow root).
 import '../../src/css/preset.css';
-import '../../src/html/elements/data-table/index.js';
+import '../../src/elements/data-table/index.js';
 import {
   DataTable,
   type DataTableColumn,
   type DataTableRow,
-} from '../../src/html/elements/data-table/data-table.js';
+} from '../../src/elements/data-table/data-table.js';
 
 interface Product {
   sku: string;

@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 // guard. No element script is imported on purpose: every `l-*` tag in this
 // suite stays undefined.
 import '../../src/css/base/_base.css';
-import '../../src/css/elements/divider.css';
+import '../../src/elements/divider/divider.css';
 
 let host: HTMLElement;
 

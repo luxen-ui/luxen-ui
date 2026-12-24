@@ -3,9 +3,9 @@ import { page } from 'vite-plus/test/browser/context';
 // The end actions (clear, chevron) are sized from the form-control tokens — a
 // required stylesheet — so without it they collapse and cannot be clicked.
 import '../../src/css/tokens.css';
-import '../../src/html/elements/combobox/index.js';
-import '../../src/html/elements/form-field/index.js';
-import type { Combobox } from '../../src/html/elements/combobox/combobox.js';
+import '../../src/elements/combobox/index.js';
+import '../../src/elements/form-field/index.js';
+import type { Combobox } from '../../src/elements/combobox/combobox.js';
 import { deepActiveElement } from './support/a11y.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { userEvent } from './support/user-event.js';

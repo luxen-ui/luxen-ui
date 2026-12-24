@@ -11,9 +11,9 @@ import { tabInto } from './support/user-event.js';
 // Dragging is dispatched as a DragEvent: no automation protocol drags a file
 // from the OS into a page.
 import '../../src/css/tokens.css';
-import '../../src/css/elements/file-input.css';
-import '../../src/html/elements/file-input/index.js';
-import type { FileInput } from '../../src/html/elements/file-input/index.js';
+import '../../src/elements/file-input/file-input.css';
+import '../../src/elements/file-input/index.js';
+import type { FileInput } from '../../src/elements/file-input/index.js';
 
 let host: HTMLElement;
 

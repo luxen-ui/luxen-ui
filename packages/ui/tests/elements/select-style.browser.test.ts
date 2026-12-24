@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/css/tokens.css';
-import '../../src/css/elements/select.css';
-import '../../src/html/elements/select/index.js';
-import type { Select } from '../../src/html/elements/select/select.js';
+import '../../src/elements/select/select.css';
+import '../../src/elements/select/index.js';
+import type { Select } from '../../src/elements/select/select.js';
 import { emulateForcedColors } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 
