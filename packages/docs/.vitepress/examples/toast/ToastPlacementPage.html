@@ -1,0 +1,24 @@
+<header class="border-b border-default px-6 py-3 font-semibold text-primary">Settings</header>
+<main class="px-6 py-8">
+  <h1 class="text-lg font-semibold text-primary">Notifications</h1>
+  <p class="mt-1 mb-4 text-sm text-secondary">Choose where messages appear on the screen.</p>
+  <!-- example -->
+</main>
+<l-toast class="[--width:18rem]"></l-toast>
+<script type="module">
+  import { toast } from '/luxen-cdn/elements/toast/index.js';
+
+  const stack = document.querySelector('l-toast');
+  let last;
+
+  // For the `onclick` attributes of the example. One toast at a time: a stack
+  // would soon cover the buttons in a window this small. The one replaced goes
+  // at once: fading out, it would move against the new one.
+  window.toast = (options) => {
+    stack.style.setProperty('--hide-duration', '0ms');
+    last?.hide();
+    stack.style.removeProperty('--hide-duration');
+    last = toast(options);
+    return last;
+  };
+</script>

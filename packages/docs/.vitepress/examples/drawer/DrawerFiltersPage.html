@@ -1,0 +1,83 @@
+<!-- Only the trips scroll: the drawer locks the scroll of the page, and its
+     scroll bar, gone then back, would shift the photos. -->
+<div class="flex h-screen flex-col">
+  <header class="border-b border-default px-6 py-3 font-semibold text-primary">Luxen Travel</header>
+  <main class="flex min-h-0 flex-1 flex-col">
+    <div class="flex items-center justify-between gap-4 px-6 py-4">
+      <div>
+        <h1 class="text-lg font-semibold text-primary">Volcano trips</h1>
+        <p class="text-sm text-secondary">6 trips</p>
+      </div>
+      <!-- example -->
+    </div>
+    <div
+      class="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6"
+      tabindex="0"
+      role="region"
+      aria-label="Trips"
+    >
+      <ul class="grid grid-cols-2 gap-4 min-[480px]:grid-cols-3">
+        <li>
+          <img
+            class="aspect-square w-full rounded-lg object-cover"
+            src="/images/volcanoes/fagradalsfjall.webp"
+            alt=""
+          />
+          <p class="mt-2 text-sm font-medium text-primary">Fagradalsfjall</p>
+          <p class="text-sm text-secondary">Iceland</p>
+          <p class="text-sm text-secondary">From $1,900</p>
+        </li>
+        <li>
+          <img
+            class="aspect-square w-full rounded-lg object-cover"
+            src="/images/volcanoes/bromo.webp"
+            alt=""
+          />
+          <p class="mt-2 text-sm font-medium text-primary">Bromo</p>
+          <p class="text-sm text-secondary">Indonesia</p>
+          <p class="text-sm text-secondary">From $1,450</p>
+        </li>
+        <li>
+          <img
+            class="aspect-square w-full rounded-lg object-cover"
+            src="/images/volcanoes/fuji.webp"
+            alt=""
+          />
+          <p class="mt-2 text-sm font-medium text-primary">Fuji</p>
+          <p class="text-sm text-secondary">Japan</p>
+          <p class="text-sm text-secondary">From $2,300</p>
+        </li>
+        <li>
+          <img
+            class="aspect-square w-full rounded-lg object-cover"
+            src="/images/volcanoes/etna.webp"
+            alt=""
+          />
+          <p class="mt-2 text-sm font-medium text-primary">Etna</p>
+          <p class="text-sm text-secondary">Italy</p>
+          <p class="text-sm text-secondary">From $780</p>
+        </li>
+        <li>
+          <img
+            class="aspect-square w-full rounded-lg object-cover"
+            src="/images/volcanoes/arenal.webp"
+            alt=""
+          />
+          <p class="mt-2 text-sm font-medium text-primary">Arenal</p>
+          <p class="text-sm text-secondary">Costa Rica</p>
+          <p class="text-sm text-secondary">From $1,650</p>
+        </li>
+        <li>
+          <img
+            class="aspect-square w-full rounded-lg object-cover"
+            src="/images/volcanoes/osorno.webp"
+            alt=""
+          />
+          <p class="mt-2 text-sm font-medium text-primary">Osorno</p>
+          <p class="text-sm text-secondary">Chile</p>
+          <p class="text-sm text-secondary">From $2,150</p>
+        </li>
+      </ul>
+    </div>
+  </main>
+</div>

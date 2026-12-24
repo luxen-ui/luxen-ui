@@ -100,7 +100,7 @@ const opened = ref('start');
          `inset="false"`, which counts as set. -->
     <l-drawer
       :id="drawerId"
-      title="Your cart"
+      title="Your trip"
       :placement="opened"
       :inset="inset || null"
     >
@@ -113,7 +113,7 @@ const opened = ref('start');
         command="--hide"
         :commandfor="drawerId"
       ></button>
-      <p>1 leather tote, $240. Delivery is calculated at checkout.</p>
+      <p>Bromo, 2 travelers, $2,900. You pay the balance 30 days before you leave.</p>
     </l-drawer>
   </div>
 </template>

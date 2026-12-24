@@ -11,6 +11,7 @@ import popoverBasic from '../.vitepress/examples/popover/PopoverBasic.html?raw'
 import popoverWithoutArrow from '../.vitepress/examples/popover/PopoverWithoutArrow.html?raw'
 import popoverHover from '../.vitepress/examples/popover/PopoverHover.html?raw'
 import popoverMegaMenu from '../.vitepress/examples/popover/PopoverMegaMenu.html?raw'
+import popoverMegaMenuPage from '../.vitepress/examples/popover/PopoverMegaMenuPage.html?raw'
 import popoverForm from '../.vitepress/examples/popover/PopoverForm.html?raw'
 import popoverManual from '../.vitepress/examples/popover/PopoverManual.html?raw'
 
@@ -110,7 +111,9 @@ A short form next to what it changes: it opens on its first field, and closes on
 
 Add `full-width` to stretch the popover to the viewport, and set the durations to `0ms` to switch from one menu to the next at once.
 
-<ComponentWrapper :html="popoverMegaMenu" vertical />
+<ComponentWrapper vertical>
+  <BrowserFrame :html="popoverMegaMenu" :page="popoverMegaMenuPage" element="popover" title="Travel page with a mega menu" />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
