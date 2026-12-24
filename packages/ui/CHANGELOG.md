@@ -1,5 +1,19 @@
 # luxen-ui
 
+## 0.37.0
+
+### Minor Changes
+
+- d4665c9: **Breaking:** `l-tabs`: `active` replaces `value` to open a tab
+  
+  `active` on `l-tabs` holds the `name` of the active tab: write `<l-tabs active="billing">` instead of `<l-tabs value="billing">`, and `tabs.active` instead of `tabs.value`. A tab without a `name` still answers to its index, `active="0"`. The `name` of a tab and the `change` event do not change.
+
+### Patch Changes
+
+- 5df76fa: `l-dialog`, `l-drawer`, `l-alert-dialog`: the closing is animated in Firefox and Safari
+  
+  The panel disappeared at once there, and only Chrome played `--hide-duration`. It now fades or slides out in every browser, with its backdrop. The focus still returns to the trigger and the page is usable right away, without waiting for the end of the animation.
+
 ## 0.36.0
 
 ### Minor Changes
