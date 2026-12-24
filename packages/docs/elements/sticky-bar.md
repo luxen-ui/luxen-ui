@@ -23,7 +23,7 @@ Set `for` to the id of an element: the bar shows while that element is out of vi
   <iframe
     class="mx-auto h-[600px] w-[340px] max-w-full rounded-3xl border-8 border-gray-800"
     src="/previews/sticky-bar-mobile-bottom.html"
-    title="Product page with a bar at the bottom"
+    title="Travel page with a bar at the bottom"
     loading="lazy"
   ></iframe>
 </ComponentWrapper>
@@ -41,7 +41,7 @@ Set `placement` to the edge of the screen, `bottom` (default) or `top`. Under a 
   <iframe
     class="mx-auto h-[600px] w-[340px] max-w-full rounded-3xl border-8 border-gray-800"
     src="/previews/sticky-bar-mobile-top.html"
-    title="Product page with a bar under its header"
+    title="Travel page with a bar under its header"
     loading="lazy"
   ></iframe>
 </ComponentWrapper>
@@ -61,7 +61,7 @@ Leave `for` out: the bar stays in view until a button with `popovertarget` close
   <iframe
     class="mx-auto h-[600px] w-[340px] max-w-full rounded-3xl border-8 border-gray-800"
     src="/previews/sticky-bar-mobile-permanent.html"
-    title="Product page with a cookie notice"
+    title="Travel page with a cookie notice"
     loading="lazy"
   ></iframe>
 </ComponentWrapper>

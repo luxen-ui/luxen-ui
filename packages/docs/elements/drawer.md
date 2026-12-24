@@ -10,6 +10,7 @@ import drawerSize from '../.vitepress/examples/drawer/DrawerSize.html?raw'
 import drawerWithoutHeader from '../.vitepress/examples/drawer/DrawerWithoutHeader.html?raw'
 import drawerNavigation from '../.vitepress/examples/drawer/DrawerNavigation.html?raw'
 import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
+import drawerFiltersPage from '../.vitepress/examples/drawer/DrawerFiltersPage.html?raw'
 </script>
 
 # Drawer <Badge type="tip">&lt;l-drawer&gt;</Badge>
@@ -96,7 +97,9 @@ A menu of links, with the current page marked.
 
 A form in the body, submitted and reset from the footer: `form` links each button to it.
 
-<ComponentWrapper :html="drawerFilters" />
+<ComponentWrapper vertical>
+  <BrowserFrame :html="drawerFilters" :page="drawerFiltersPage" element="drawer" title="Travel page with a filter drawer" />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group

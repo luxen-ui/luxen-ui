@@ -12,6 +12,7 @@ import toastIcon from '../.vitepress/examples/toast/ToastIcon.html?raw'
 import toastHtml from '../.vitepress/examples/toast/ToastHtml.html?raw'
 import toastHide from '../.vitepress/examples/toast/ToastHide.html?raw'
 import toastPlacement from '../.vitepress/examples/toast/ToastPlacement.html?raw'
+import toastPlacementPage from '../.vitepress/examples/toast/ToastPlacementPage.html?raw'
 </script>
 
 # Toast <Badge type="tip">&lt;l-toast&gt;</Badge>
@@ -100,7 +101,9 @@ Pass `duration` in milliseconds, or `0` to keep the toast until it is dismissed.
 
 Set `placement` on `<l-toast>` to an edge and a side, such as `bottom-center`.
 
-<ComponentWrapper :html="toastPlacement" />
+<ComponentWrapper vertical>
+  <BrowserFrame :html="toastPlacement" :page="toastPlacementPage" element="toast" title="Settings page with toasts" />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
