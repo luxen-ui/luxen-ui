@@ -87,7 +87,8 @@
     mask: var(--l-icon-chevron-right) center / contain no-repeat;
   }
 
-  &[aria-disabled='true'] {
+  /* The chevron, not the button: `opacity` would fade the focus ring too. */
+  &[aria-disabled='true']::before {
     opacity: 0.4;
   }
 }

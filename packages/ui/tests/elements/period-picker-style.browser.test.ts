@@ -81,14 +81,24 @@ describe('Period picker styles', () => {
       `<l-period-picker value="2026-Q4" max="2026-12-17"></l-period-picker>`,
     );
     await userEvent.click(root.querySelector<HTMLElement>('[role="tab"]')!);
-    await userEvent.tab();
-    await userEvent.tab();
-    await userEvent.tab();
+    // Past the two arrows and the year button.
+    await userEvent.keyboard('{Tab}{Tab}{Tab}{Tab}');
     const cell = root.activeElement as HTMLElement;
     expect(cell.getAttribute('role')).toBe('gridcell');
     const style = getComputedStyle(cell);
     expect(style.outlineStyle).toBe('solid');
     expect(parseFloat(style.outlineWidth)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps the focus ring at full strength on an arrow at its limit (WCAG 1.4.11)', async () => {
+    const root = await mount(`<l-period-picker value="2026" max="2026-12-17"></l-period-picker>`);
+    const next = root.querySelector<HTMLElement>('.nav.next')!;
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    next.focus({ focusVisible: true });
+    expect(getComputedStyle(next).outlineStyle).toBe('solid');
+    // `opacity` on the button would fade its ring too: only the chevron is dimmed.
+    expect(getComputedStyle(next).opacity).toBe('1');
+    expect(getComputedStyle(next.querySelector('.glyph')!).opacity).toBe('0.4');
   });
 
   it('keeps the name of the period whole before “to date” in a narrow field', async () => {

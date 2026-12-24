@@ -229,9 +229,13 @@ button:focus-visible {
   inline-size: 32px;
   cursor: pointer;
 
-  &:disabled {
+  /* The chevron, not the button: `opacity` would fade the focus ring too. */
+  &[aria-disabled='true'] {
     cursor: not-allowed;
-    opacity: 0.4;
+
+    .glyph {
+      opacity: 0.4;
+    }
   }
 }
 
@@ -248,7 +252,7 @@ button:focus-visible {
 }
 
 @media (hover: hover) {
-  .nav:not(:disabled):hover,
+  .nav:not([aria-disabled='true']):hover,
   .zoom:hover {
     background: var(--l-color-bg-state-hover);
   }

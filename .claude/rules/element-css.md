@@ -54,7 +54,8 @@ are not layered: the shadow root already scopes them.
 - **Disabled**: `:disabled` and `[aria-disabled='true']` read the same —
   `cursor: not-allowed; opacity: 0.4`. An `aria-disabled` control keeps the
   focus, and `opacity` fades its ring too: on `:focus-visible`, set `opacity: 1`
-  and dim the colors instead (`button-core.css`).
+  and dim the colors instead (`button-core.css`). When the control is only a
+  glyph, put the `opacity` on the glyph (`.nav` of `calendar.css`).
 - **A `display` on a light-DOM element hides the browser's `[hidden]` rule**:
   restore it (`&[hidden]:not([hidden='until-found' i]) { display: none; }`).
 - **`:first-child` and `:last-child` count what is not drawn**: a tooltip, a

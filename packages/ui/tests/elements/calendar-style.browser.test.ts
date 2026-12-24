@@ -86,6 +86,17 @@ describe('Days and header buttons are large enough to hit', () => {
 });
 
 describe('Keyboard focus is visible', () => {
+  it('keeps the ring at full strength on an arrow at its limit (WCAG 1.4.11)', async () => {
+    const el = await mount(`<l-calendar value="2026-12-17" max="2026-12-31"></l-calendar>`);
+    const next = el.shadowRoot!.querySelector<HTMLElement>('.nav.next')!;
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    next.focus({ focusVisible: true });
+    expect(getComputedStyle(next).outlineStyle).toBe('solid');
+    // `opacity` on the button would fade its ring too: only the chevron is dimmed.
+    expect(getComputedStyle(next).opacity).toBe('1');
+    expect(getComputedStyle(next, '::before').opacity).toBe('0.4');
+  });
+
   it('draws the focus ring on the focused day (WCAG 2.4.7)', async () => {
     const el = await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
     await tabInto(host); // previous month
