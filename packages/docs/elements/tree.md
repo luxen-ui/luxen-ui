@@ -129,7 +129,7 @@ Add `lazy` to a branch whose items are fetched when it opens. On `lazy-load`, se
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/TreeLazyDemo.vue [TreeLazyDemo.vue]
+<<< @/.vitepress/examples/tree/TreeLazyDemo.vue [TreeLazyDemo.vue]
 :::
 
 ## Examples
@@ -142,8 +142,8 @@ A button, a link or a menu at the end of a row acts without selecting the row or
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/TreeActionsDemo.vue [TreeActionsDemo.vue]
-<<< @/.vitepress/components/TreeActionsNode.vue [TreeActionsNode.vue]
+<<< @/.vitepress/examples/tree/TreeActionsDemo.vue [TreeActionsDemo.vue]
+<<< @/.vitepress/examples/tree/TreeActionsNode.vue [TreeActionsNode.vue]
 :::
 
 ### Project roadmap
@@ -154,7 +154,7 @@ A block of text belongs to each item, below its row. It wraps, and folds away wi
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/TreeRoadmapDemo.vue [TreeRoadmapDemo.vue]
+<<< @/.vitepress/examples/tree/TreeRoadmapDemo.vue [TreeRoadmapDemo.vue]
 :::
 
 ## Accessibility

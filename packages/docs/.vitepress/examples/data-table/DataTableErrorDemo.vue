@@ -1,5 +1,5 @@
 <script setup>
-import { products } from './data-table/products.js';
+import { products } from './products.js';
 
 const columns = [
   { accessorKey: 'sku', header: 'SKU', meta: { rowHeader: true } },

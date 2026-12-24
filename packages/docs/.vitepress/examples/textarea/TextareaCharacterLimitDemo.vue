@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import html from '../examples/textarea/CharacterLimit.html?raw';
+import html from './CharacterLimit.html?raw';
 
 const root = ref(null);
 let timer;

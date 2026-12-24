@@ -17,11 +17,11 @@
 //
 // Fails too when a button, a link or a summary holds only an icon and has no
 // accessible name (`unnamed-controls.mjs`): readers copy the examples. This one
-// also reads the templates of `.vitepress/components/**/*.vue`, which draw the
-// larger demos.
+// also reads the templates of the Vue files, in `.vitepress/examples/` (demos)
+// and `.vitepress/components/`.
 //
-//   node packages/ui/scripts/check-docs-examples.mjs           → every example and page (run by `build`)
-//   node packages/ui/scripts/check-docs-examples.mjs <file>…   → these files, others ignored (run by `vp staged`)
+//   node packages/docs/scripts/check-docs-examples.mjs           → every example and page (run by `check`)
+//   node packages/docs/scripts/check-docs-examples.mjs <file>…   → these files, others ignored (run by `vp staged`)
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -54,7 +54,7 @@ function isExample(file) {
 }
 
 function isComponent(file) {
-  return isInside(file, componentsRoot) && file.endsWith('.vue');
+  return (isInside(file, componentsRoot) || isInside(file, examplesRoot)) && file.endsWith('.vue');
 }
 
 function isPage(file) {
@@ -107,6 +107,7 @@ const files = args.length
       ...listFiles(examplesRoot, isExample),
       ...listFiles(docsRoot, isPage),
       ...listFiles(componentsRoot, isComponent),
+      ...listFiles(examplesRoot, isComponent),
     ];
 
 const problems = [];

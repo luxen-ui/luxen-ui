@@ -9,9 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const criteriaPath = fileURLToPath(
-  new URL('../../../ui/scripts/a11y-criteria.json', import.meta.url),
-);
+const criteriaPath = fileURLToPath(new URL('../../scripts/a11y-criteria.json', import.meta.url));
 
 export default {
   watch: [criteriaPath],

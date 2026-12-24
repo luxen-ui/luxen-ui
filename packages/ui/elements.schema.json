@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Luxen element registry",
+  "description": "Checks elements.json as you edit it, in editors that read $schema.",
+  "type": "object",
+  "required": ["elements"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "_doc": { "type": "string" },
+    "elements": { "type": "array", "items": { "$ref": "#/definitions/element" } }
+  },
+  "definitions": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "element": {
+      "type": "object",
+      "required": ["name", "displayName", "kind", "type", "inSkill", "inMockups"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/name",
+          "description": "Folder in src/elements/ and tag name without its prefix."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Name shown in the docs and the README tables."
+        },
+        "className": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$",
+          "description": "Exported class, when it is not the name in PascalCase (`story` → `LuxenStory`)."
+        },
+        "alsoDefines": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/name" },
+          "description": "Tags its index.ts also registers, which have no folder of their own."
+        },
+        "kind": {
+          "enum": ["element", "native"],
+          "description": "A custom element, or a standard HTML element styled with CSS."
+        },
+        "type": {
+          "enum": ["native", "progressive", "custom", "shadow"],
+          "description": "How it renders: see \"Element Types\" in AGENTS.md."
+        },
+        "inSkill": {
+          "type": "boolean",
+          "description": "Listed in the generated Agent Skill."
+        },
+        "inMockups": {
+          "type": "boolean",
+          "description": "Listed in MOCKUPS.md; a custom element also joins the standalone CDN bundle."
+        },
+        "selector": {
+          "type": "string",
+          "description": "Selector of a native element, when it is not `.l-<name>`."
+        },
+        "subItemOf": {
+          "$ref": "#/definitions/name",
+          "description": "Parent element, for one used only inside another (`carousel-item`)."
+        },
+        "appearances": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/name" },
+          "description": "One stylesheet per appearance in its folder, the default one first."
+        },
+        "status": { "enum": ["experimental"] }
+      },
+      "if": { "properties": { "kind": { "const": "native" } } },
+      "then": { "properties": { "type": { "const": "native" } } },
+      "else": { "properties": { "type": { "not": { "const": "native" } } } }
+    }
+  }
+}

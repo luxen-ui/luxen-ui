@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "vitepress dev",
     "build:docs": "vitepress build",
-    "preview": "vitepress preview"
+    "preview": "vitepress preview",
+    "check": "node scripts/check-a11y-tables.mjs --strict && node scripts/check-docs-examples.mjs && node scripts/check-api-reference.mjs",
+    "test": "vp test run"
   },
   "dependencies": {
     "iconify-icon": "catalog:",

@@ -7,7 +7,10 @@ import 'virtual:luxen-theme-scope.css';
 import 'iconify-icon';
 import Layout from './Layout.vue';
 
-const components = import.meta.glob('../components/**/*.vue', { eager: true });
+// The demos written in Vue live with the HTML examples of their element.
+const components = import.meta.glob(['../components/**/*.vue', '../examples/**/*.vue'], {
+  eager: true,
+});
 
 export default {
   Layout,

@@ -219,9 +219,8 @@ pnpm build
 
 ```bash
 # Dev servers
-cd packages/ui && pnpm dev           # CSS watch
-cd packages/ui && pnpm dev:elements  # Vite dev server
-cd packages/docs && pnpm dev         # Docs (VitePress)
+cd packages/ui && pnpm dev    # CSS watch
+cd packages/docs && pnpm dev  # Docs (VitePress)
 ```
 
 ## License

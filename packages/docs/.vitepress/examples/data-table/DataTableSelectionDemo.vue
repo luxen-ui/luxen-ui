@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { products } from './data-table/products.js';
+import { products } from './products.js';
 
 const data = products.slice(0, 6);
 const columns = [

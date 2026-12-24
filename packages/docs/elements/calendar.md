@@ -102,7 +102,7 @@ calendar.isDateDisabled = (date) => Temporal.PlainDate.from(date).dayOfWeek >= 6
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/CalendarWeekdaysDemo.vue [CalendarWeekdaysDemo.vue]
+<<< @/.vitepress/examples/calendar/CalendarWeekdaysDemo.vue [CalendarWeekdaysDemo.vue]
 :::
 
 ### Marks
@@ -179,7 +179,7 @@ A button opens the calendar in a popover, and a pick closes it. The calendar sub
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/CalendarDeliveryDemo.vue [CalendarDeliveryDemo.vue]
+<<< @/.vitepress/examples/calendar/CalendarDeliveryDemo.vue [CalendarDeliveryDemo.vue]
 :::
 
 ### Meter readings
@@ -190,7 +190,7 @@ Days with a reading are marked, the others disabled. Each month’s readings loa
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/CalendarReadingsDemo.vue [CalendarReadingsDemo.vue]
+<<< @/.vitepress/examples/calendar/CalendarReadingsDemo.vue [CalendarReadingsDemo.vue]
 :::
 
 ### Presets
@@ -208,7 +208,7 @@ calendar.month = inAWeek.slice(0, 7);
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/CalendarPresetsDemo.vue [CalendarPresetsDemo.vue]
+<<< @/.vitepress/examples/calendar/CalendarPresetsDemo.vue [CalendarPresetsDemo.vue]
 :::
 
 ## Accessibility

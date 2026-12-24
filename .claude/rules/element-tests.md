@@ -59,6 +59,10 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   ends. Load the module with `import()` (`file-input.browser.test.ts`).
 - **A box measured during a transition is rounded** (20.0000019 for 20): compare
   it with `toBeCloseTo`.
+- **`animation.finish()` leaves `transitionend` for the next frame.** An element
+  that waits for this event takes it for the end of whatever the test does next:
+  a toast dismissed too soon left with no exit animation, in WebKit, now and
+  then. Wait for the element's own event (`after-show`) before the next step.
 - **Test a link with `watchLinks()`** (`support/links.ts`) and `#hash` URLs: it
   records what the browser follows and stops the clicks that would open a tab.
   Going to a `#hash` whose element exists moves the focus: don't assert focus

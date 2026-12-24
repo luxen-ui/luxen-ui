@@ -1,5 +1,5 @@
 // The icon of each APG pattern the docs name, by the last part of the pattern's
-// URL. `packages/ui/scripts/check-a11y-tables.mjs` fails on a pattern without one.
+// URL. `packages/docs/scripts/check-a11y-tables.mjs` fails on a pattern without one.
 export const APG_PATTERN_ICONS = {
   alert: 'lucide:bell-ring',
   alertdialog: 'lucide:message-square-warning',

@@ -1,7 +1,7 @@
 <script setup>
 import { shallowRef } from 'vue';
-import { products } from './data-table/products.js';
-import './data-table/inventory.css';
+import { products } from './products.js';
+import './inventory.css';
 
 const WAREHOUSES = ['Lyon', 'Nantes', 'Lille'];
 const CAPACITY = 9000;

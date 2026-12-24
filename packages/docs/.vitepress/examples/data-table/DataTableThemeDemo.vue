@@ -1,5 +1,6 @@
 <script setup>
-import { products } from './data-table/products.js';
+import { products } from './products.js';
+import './midnight.css';
 
 const data = products.slice(0, 6);
 const columns = [
@@ -14,14 +15,19 @@ const columns = [
     cell: (ctx) => `$${ctx.getValue().toFixed(2)}`,
   },
 ];
+const sorting = [{ id: 'category', desc: false }];
+const rowSelection = { 'SKU-1038': true };
 </script>
 
 <template>
   <l-data-table
     label="Products"
     row-key="sku"
+    selection="multiple"
     :data.prop="data"
     :columns.prop="columns"
-    class="w-full"
+    :sorting.prop="sorting"
+    :rowSelection.prop="rowSelection"
+    class="midnight-table w-full"
   />
 </template>

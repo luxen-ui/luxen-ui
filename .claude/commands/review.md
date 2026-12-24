@@ -56,7 +56,7 @@ selectors, typos, references to tokens that do not exist).
 Audit the element, not only the wording of its page. Follow "Auditing an
 element" in `.claude/rules/docs-accessibility.md`:
 
-- Run `node packages/ui/scripts/check-a11y-tables.mjs $ARGUMENTS` and report
+- Run `node packages/docs/scripts/check-a11y-tables.mjs $ARGUMENTS` and report
   what it prints.
 - Check every **Built in** row against the source. Report a row the source does
   not back (FAIL), and a row no test backs (WARN).
@@ -64,7 +64,7 @@ element" in `.claude/rules/docs-accessibility.md`:
   and walk the audit list. Report what the element should guarantee and does
   not (FAIL), what the page leaves out although the source does it (WARN), and
   a key missing from the keyboard table (WARN).
-- Check each reference in `packages/ui/scripts/a11y-criteria.json`: report an
+- Check each reference in `packages/docs/scripts/a11y-criteria.json`: report an
   RGAA criterion whose title is not about the row's subject (WARN).
 - Report a title or description a non-expert could not follow (WARN).
 

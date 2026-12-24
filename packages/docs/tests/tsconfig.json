@@ -1,0 +1,7 @@
+{
+  // For `vp check`: the type shim of `vite-plus/test` lives in packages/ui.
+  "extends": "../../ui/tsconfig.json",
+  "compilerOptions": { "rootDir": "../.." },
+  "include": ["**/*"],
+  "exclude": []
+}

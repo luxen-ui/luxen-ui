@@ -13,7 +13,7 @@ human scanning the page and an agent generating markup.
 
 Reference pages: `dialog.md`, `dropdown.md` and `badge.md` in `packages/docs/elements/`.
 
-Check your work: `node packages/ui/scripts/check-a11y-tables.mjs <page>`.
+Check your work: `node packages/docs/scripts/check-a11y-tables.mjs <page>`.
 
 ## Shape
 
@@ -70,10 +70,10 @@ same place everywhere:
   in the lead or in `:references`.
 - Each pattern shows an icon, set in
   `packages/docs/.vitepress/components/apg-pattern-icons.js`. The first page to
-  name a pattern adds its icon there; the build fails without one.
+  name a pattern adds its icon there; the docs check fails without one.
 - No pattern fits: add the element to `WITHOUT_PATTERN` in
-  `packages/ui/scripts/check-a11y-tables.mjs`. The build fails on an element
-  page that has neither.
+  `packages/docs/scripts/check-a11y-tables.mjs`. The docs check fails on an
+  element page that has neither.
 
 ## What belongs here
 
@@ -265,7 +265,7 @@ rows in block order at any length, so that the two never disagree.
   only the element's name ("Title names the dialog" / "Title names the drawer")
   and, where it differs, the `Description`.
 - A child that overrides a behavior states it under its own title: declare the
-  pair in `REPLACED` in `packages/ui/scripts/check-a11y-tables.mjs`.
+  pair in `REPLACED` in `packages/docs/scripts/check-a11y-tables.mjs`.
 - Rows of its own go anywhere among the inherited ones. **Your part** rows are
   not compared: a child may not share the parent's slots.
 
@@ -283,7 +283,7 @@ rows in block order at any length, so that the two never disagree.
 - Give both a WCAG and an RGAA criterion where both apply.
 - A row with no matching criterion takes none — don't stretch one to fit.
 - Never cite a criterion from memory. Look it up in
-  `packages/ui/scripts/a11y-criteria.json`: every WCAG 2.2 success criterion
+  `packages/docs/scripts/a11y-criteria.json`: every WCAG 2.2 success criterion
   (number, title, the slug of its Understanding page) and every RGAA 4.1.2
   criterion (number, title, the success criteria it implements).
 - Read the RGAA title before citing it: the subject must be the row's subject.
@@ -512,6 +512,6 @@ audit of the element, not a copy of a neighbouring page.
 - [ ] WCAG and RGAA given where both apply, looked up in `a11y-criteria.json`,
       and the RGAA title matches the row’s subject
 - [ ] Snippets only where shorter than prose, 8 formatted lines at most
-- [ ] `node packages/ui/scripts/check-a11y-tables.mjs <page>` passes
+- [ ] `node packages/docs/scripts/check-a11y-tables.mjs <page>` passes
 - [ ] `cd packages/ui && node scripts/prepare-skill-templates.mjs`, then read
       the page's output in `dist/templates/elements/`

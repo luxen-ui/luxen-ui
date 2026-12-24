@@ -13,7 +13,7 @@ import postcssPrefix from './postcss-plugin-prefix.js';
  * An element absent from this map emits no typing at all (`emitTypes` consumers
  * get an untyped `Element`), and an entry naming a class that isn't exported at
  * `<name>/element` emits an import with no file behind it. Neither is
- * observable at runtime, so `scripts/check-metadata.mjs` (check 6) validates
+ * observable at runtime, so `scripts/check-metadata.mjs` (check 5) validates
  * both directions against `dist/custom-elements.json` on every build — that is
  * why this map is exported.
  *

@@ -34,7 +34,7 @@ import {
   evaluateArray,
   readAccessibilityTable,
   unescapeEntities,
-} from './a11y-table.mjs';
+} from '../../docs/scripts/a11y-table.mjs';
 import { absolutizeDocsUrls } from './absolutize-docs-urls.mjs';
 import { componentTag } from './component-tag.mjs';
 import { dropEmptySections } from './drop-empty-sections.mjs';

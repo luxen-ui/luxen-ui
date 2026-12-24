@@ -11,10 +11,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Full build of every package (CSS → TypeScript → CDN → metadata, docs
-  # included), then format, lint and type checks on the built tree. Lint lives
-  # here rather than in its own job so the repository is built once per
+  # Build of the packages (CSS → TypeScript → CDN → metadata), then format, lint
+  # and type checks on the built tree, and the checks of the docs pages. They
+  # live here rather than in their own job so the repository is built once per
   # workflow: the tests build only luxen-ui, from the same warm vp cache.
+  # The docs site itself is built by Netlify, for its deploy preview.
   build:
     name: Format, lint & types
     runs-on: ubuntu-latest
@@ -33,3 +34,8 @@ jobs:
       # Type checking reads the built design tokens and element types.
       - name: Check format, lint and types
         run: vp check
+      # Accessibility tables, examples and API reference. It reads the element
+      # metadata, and runs even when the step above fails.
+      - name: Check the docs pages
+        if: ${{ !cancelled() }}
+        run: vp run @luxen-ui/docs#check

@@ -600,10 +600,6 @@ const sd = new StyleDictionary({
               '/* Luxen design-tokens — button component tokens.\n   Bundled in the Luxen preset via `luxen-ui/css/tokens`. The shape of every\n   `.l-button` (radius, border width), so a theme reaches buttons through\n   tokens alone. */\n\n',
           },
         },
-        {
-          destination: 'index.css',
-          format: 'css/luxen-index',
-        },
       ],
     },
     tailwind: {
@@ -629,19 +625,6 @@ const sd = new StyleDictionary({
       ],
     },
   },
-});
-
-// The `index.css` for the CSS platform is a tiny stitcher; defining as a
-// format that ignores the dictionary keeps everything inside Style Dictionary.
-StyleDictionary.registerFormat({
-  name: 'css/luxen-index',
-  format: async () =>
-    [
-      '/* Luxen design-tokens entry — imports primitives + semantic aliases. */',
-      "@import './primitives.css';",
-      "@import './aliases.css';",
-      '',
-    ].join('\n'),
 });
 
 await sd.hasInitialized;

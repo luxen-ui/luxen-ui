@@ -1,12 +1,13 @@
 <script setup>
 import { shallowRef } from 'vue';
-import { products } from './data-table/products.js';
+import { products } from './products.js';
 
-const data = products.slice(0, 4);
+const data = products.slice(0, 6);
 const columns = [
   { accessorKey: 'sku', header: 'SKU', meta: { rowHeader: true } },
   { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'category', header: 'Category' },
+  // Filled through the cell:status:<row id> slots below.
+  { accessorKey: 'status', header: 'Status' },
   { accessorKey: 'stock', header: 'In stock', meta: { align: 'end' } },
   {
     accessorKey: 'price',
@@ -15,6 +16,8 @@ const columns = [
     cell: (ctx) => `$${ctx.getValue().toFixed(2)}`,
   },
 ];
+
+// The rows on screen: render a cell only for these.
 const rows = shallowRef([]);
 </script>
 
@@ -22,19 +25,18 @@ const rows = shallowRef([]);
   <l-data-table
     label="Products"
     row-key="sku"
-    row-detail
     :data.prop="data"
     :columns.prop="columns"
     class="w-full"
     @rows-change="rows = $event.rows"
   >
-    <p
+    <l-badge
       v-for="row in rows"
       :key="row.id"
-      :slot="`row-detail:${row.id}`"
-      class="m-0 text-sm"
+      :slot="`cell:status:${row.id}`"
+      :variant="row.original.status === 'active' ? 'success' : undefined"
     >
-      {{ row.original.name }} ships from the {{ row.original.category.toLowerCase() }} warehouse.
-    </p>
+      {{ row.original.status === 'active' ? 'Active' : 'Archived' }}
+    </l-badge>
   </l-data-table>
 </template>

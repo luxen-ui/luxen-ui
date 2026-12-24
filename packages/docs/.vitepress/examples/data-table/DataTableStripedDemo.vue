@@ -1,11 +1,18 @@
 <script setup>
-import { products } from './data-table/products.js';
+import { products } from './products.js';
 
+const data = products.slice(0, 8);
 const columns = [
   { accessorKey: 'sku', header: 'SKU', meta: { rowHeader: true } },
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'category', header: 'Category' },
-  { accessorKey: 'stock', header: 'In stock', meta: { align: 'end' } },
+  { accessorKey: 'status', header: 'Status' },
+  {
+    accessorKey: 'stock',
+    header: 'In stock',
+    meta: { align: 'end' },
+    cell: (ctx) => ctx.getValue().toLocaleString('en-US'),
+  },
   {
     accessorKey: 'price',
     header: 'Price',
@@ -19,9 +26,8 @@ const columns = [
   <l-data-table
     label="Products"
     row-key="sku"
-    page-size="8"
-    :data.prop="products"
+    :data.prop="data"
     :columns.prop="columns"
-    class="w-full"
+    class="w-full [--row-stripe-color:var(--l-color-bg-fill-neutral-subtle)]"
   />
 </template>
