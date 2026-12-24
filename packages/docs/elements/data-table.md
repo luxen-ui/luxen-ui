@@ -338,12 +338,14 @@ Every cell is a slot filled with Luxen elements: an `l-avatar` and two lines for
 
 ## Accessibility
 
-### Criteria
+### APG patterns
 
 <ApgPattern :data="[
   { Pattern: '[Table](https://www.w3.org/WAI/ARIA/apg/patterns/table/)', Description: 'A native `<table>` with sort buttons in its headers and `aria-sort` on the sorted one, as in the [APG sortable table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)' },
   { Pattern: '[Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)', Description: 'A `select` filter is a button that opens a menu of values' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Table roles exposed', Description: 'A native `<table>`: `<th scope=&quot;col&quot;>` heads each column, and the `meta.rowHeader` column gives each row its `<th scope=&quot;row&quot;>`. A header over several columns is a `<th scope=&quot;colgroup&quot;>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 5.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.6), [RGAA 5.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.7)' },

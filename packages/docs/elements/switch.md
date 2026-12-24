@@ -133,11 +133,13 @@ In a `dir="rtl"` context the thumb rests at the inline-start (right) and slides 
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Switch](https://www.w3.org/WAI/ARIA/apg/patterns/switch/)', Description: 'A native checkbox with `role=&quot;switch&quot;`, turned on or off with Space' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline, 2px off the track, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },

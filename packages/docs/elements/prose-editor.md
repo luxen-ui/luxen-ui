@@ -136,11 +136,13 @@ editor.value = '<p>Thanks for your order.</p>';
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)', Description: 'The formatting buttons are one Tab stop, and the arrow keys move between them' },
 ]" />
+
+### Criteria
 
 The editable area is a multi-line [textbox](https://www.w3.org/TR/wai-aria-1.2/#textbox) driven by [Tiptap](https://tiptap.dev/docs/editor/core-concepts/keyboard-shortcuts), which provides the editing shortcuts.
 

@@ -154,11 +154,13 @@ dialog.addEventListener('cancel', () => {
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Alert and Message Dialogs](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/)', Description: 'A native modal `<dialog>` with `role=&quot;alertdialog&quot;`, named from its title and described by its body', Difference: 'From the last control, `Tab` can go on to the browser’s own controls instead of looping back to the first' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Alert dialog role and name exposed', Description: 'A native modal `<dialog>` with `role=&quot;alertdialog&quot;`, named from `title`, which renders as an `<h2>`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'role' },

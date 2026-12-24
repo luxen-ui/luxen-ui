@@ -136,11 +136,13 @@ The viewer shows a copy of it. A click on the copy reaches the `click` listeners
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)', Description: 'The viewer is a native modal `<dialog>`: focus moves in on open, `Escape` closes it, and focus returns to a thumbnail', Difference: 'From the last control, `Tab` can go on to the browser’s own controls instead of looping back to the first' },
 ]" />
+
+### Criteria
 
 This section covers the three elements that work together: the row (`<l-stories>`), its thumbnails ([`<l-story>`](/elements/story)) and the viewer ([`<l-stories-viewer>`](/elements/stories-viewer)).
 

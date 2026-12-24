@@ -156,11 +156,13 @@ Put the input and its text in a `<label>`. The box stays beside the first line o
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Checkbox](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)', Description: 'A native checkbox, checked or unchecked with Space, partially checked when `indeterminate` is set' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline, 2px off the box, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },

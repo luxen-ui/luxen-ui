@@ -114,11 +114,13 @@ Keep the header, and say what will show in one cell across the columns.
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Table](https://www.w3.org/WAI/ARIA/apg/patterns/table/)', Description: 'A native `<table>`, with a button in each sortable header and `aria-sort` on the sorted one, as in the [APG sortable table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'Sort buttons, sort links and `.l-table-scroller` draw a 2px outline in `--l-focus-ring-color` on `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },

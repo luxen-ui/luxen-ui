@@ -1,53 +1,53 @@
 <script setup>
-import { computed, useId } from 'vue';
+import { APG_PATTERN_ICONS } from './apg-pattern-icons.js';
 import { parseInlineMarkdown } from './inline-markdown.js';
 
-// The patterns of the ARIA Authoring Practices Guide an element follows, first
-// thing under "### Criteria" on every page that has one. Each row:
+// The patterns of the ARIA Authoring Practices Guide an element follows, under
+// their own "### APG pattern" heading, before "### Criteria". The rows share the
+// grid of <AccessibilityTable>: an icon stands where the criteria have a ring.
+// Each row:
 // `Pattern`     the pattern, as a link to its page: '[Tooltip](https://…/tooltip/)'
 // `Description` what in the element follows it
 // `Difference`  (optional) where the element departs from it
-const props = defineProps({
+defineProps({
   data: {
     type: Array,
     required: true,
   },
 });
 
-const labelId = useId();
-const label = computed(() => (props.data.length > 1 ? 'APG patterns' : 'APG pattern'));
+const iconOf = (row) => APG_PATTERN_ICONS[row.Pattern.match(/\/patterns\/([^/)]+)/)?.[1]];
 </script>
 
 <template>
   <div
-    role="group"
-    :aria-labelledby="labelId"
-    class="my-4 grid gap-x-6 gap-y-2 rounded-lg border border-(--vp-c-divider) bg-(--vp-c-bg-soft) px-4 py-3.5 text-sm/normal text-pretty sm:grid-cols-[6rem_minmax(0,1fr)]"
+    class="mt-1 divide-y divide-(--vp-c-divider) text-sm/normal text-pretty text-(--vp-c-text-2)"
   >
     <div
-      :id="labelId"
-      class="text-xs/[1.3125rem] font-semibold text-(--vp-c-text-3)"
+      v-for="row in data"
+      :key="row.Pattern"
+      class="grid grid-cols-[22px_minmax(0,1fr)] gap-x-3 py-3"
     >
-      {{ label }}
-    </div>
-    <div class="grid gap-3">
-      <div
-        v-for="row in data"
-        :key="row.Pattern"
+      <span
+        class="grid h-[22px] place-items-center text-xl/none text-(--vp-c-brand-1)"
+        aria-hidden="true"
       >
+        <l-icon :name="iconOf(row)"></l-icon>
+      </span>
+      <div>
         <div
-          class="font-semibold"
+          class="leading-[22px] font-semibold"
           v-html="parseInlineMarkdown(row.Pattern)"
         />
         <div
-          class="mt-0.5 text-(--vp-c-text-2)"
+          class="mt-0.5"
           v-html="parseInlineMarkdown(row.Description)"
         />
         <div
           v-if="row.Difference"
-          class="mt-1 text-(--vp-c-text-2)"
+          class="mt-1"
         >
-          <span class="font-semibold text-(--vp-c-text-1)">Difference:</span>{{ ' ' }}
+          <span class="font-semibold text-(--vp-c-yellow-1)">Difference:</span>{{ ' ' }}
           <span v-html="parseInlineMarkdown(row.Difference)" />
         </div>
       </div>

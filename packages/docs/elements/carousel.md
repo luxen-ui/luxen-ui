@@ -182,11 +182,13 @@ Make the slides narrower than the carousel with `--slide-size`, and center them 
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Carousel](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)', Description: 'The roles of the carousel and its slides, and the rules for automatic rotation' },
 ]" />
+
+### Criteria
 
 The controls, the roles and the autoplay behavior are built in; the names are yours.
 

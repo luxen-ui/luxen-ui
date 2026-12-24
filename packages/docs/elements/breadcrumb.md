@@ -140,11 +140,13 @@ Render each crumb with the link component of your router. Only the last crumb ta
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Breadcrumb](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)', Description: 'A named navigation landmark, links in an ordered list, and `aria-current=&quot;page&quot;` on the current page' },
 ]" />
+
+### Criteria
 
 The markup is yours; the stylesheet adds the rest.
 

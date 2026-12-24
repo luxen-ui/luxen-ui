@@ -100,11 +100,13 @@ The alert waits in the page with `hidden`, inside a `role="status"` container th
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)', Description: 'Only with `role=&quot;alert&quot;`, which you add to an error shown after the page has loaded: the element sets no role' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Static alerts read in reading order', Description: 'The element sets no role and no live region: an alert in the markup is read where it stands, and a `role` you add is kept' },
