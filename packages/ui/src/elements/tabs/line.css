@@ -52,7 +52,7 @@
         transition: background-color var(--_duration) var(--_easing);
       }
 
-      /* Applies to the selected tab too — the fill is click feedback, not a
+      /* Applies to the active tab too — the fill is click feedback, not a
          selection cue (the underline carries that), so it would read as dead
          if the active tab were the one place it stopped responding. A disabled
          tab is the exception: `:hover` still matches it (the platform does not
@@ -104,7 +104,7 @@
   }
 
   /* Forced colors repaint every background with Canvas, which would erase the
-     underline — the one cue of the selected tab that is not a text color. A
+     underline — the one cue of the active tab that is not a text color. A
      system color is kept as written, so paint it with the selection color. The
      track is a shadow, which forced colors remove: a border stands in. */
   @media (forced-colors: active) {

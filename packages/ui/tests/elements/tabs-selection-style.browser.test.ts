@@ -130,7 +130,7 @@ describe('The selected tab is marked by more than its text color', () => {
   });
 
   it('follows the selected tab when a label before it grows', async () => {
-    await mount('line', 'value="1"');
+    await mount('line', 'active="1"');
     const before = box(indicatorEl()).left;
     tab('Account').textContent = 'Account and preferences';
     await slide();
@@ -243,20 +243,20 @@ describe('The tabs fit the room they get', () => {
   );
 
   it('brings the selected tab into view, on load and when the app changes it', async () => {
-    await mountHtml(many('value="7"'));
+    await mountHtml(many('active="7"'));
     const inView = (name: string) => {
       const [t, l] = [box(tab(name)), box(tablist())];
       return t.left >= l.left - 1 && t.right <= l.right + 1;
     };
     expect(inView('Section 8')).toBe(true);
 
-    host.querySelector<Tabs>('l-tabs')!.value = '0';
+    host.querySelector<Tabs>('l-tabs')!.active = '0';
     await slide();
     expect(inView('Section 1')).toBe(true);
   });
 
   it('brings the selected tab into view when the tabs are shown later', async () => {
-    await mountHtml(`<div hidden>${many('value="7"')}</div>`);
+    await mountHtml(`<div hidden>${many('active="7"')}</div>`);
     expect(tablist().scrollLeft).toBe(0);
     host.firstElementChild!.removeAttribute('hidden');
     await slide();

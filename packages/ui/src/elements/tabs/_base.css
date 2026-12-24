@@ -41,11 +41,11 @@
   /*
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
    Indicator
-   Anchored to the selected tab, it slides when `aria-selected` moves. The
+   Anchored to the active tab, it slides when `aria-selected` moves. The
    tablist's ::before draws it until the script adds the span: Safari drops the
    transition of an anchored pseudo-element some of the time.
    https://bugs.webkit.org/show_bug.cgi?id=332060
-   With no selected tab, the fallbacks give an empty box.
+   With no active tab, the fallbacks give an empty box.
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
@@ -68,7 +68,7 @@
     content: none;
   }
 
-  /* No anchor positioning: each variant puts a static mark on the selected tab. */
+  /* No anchor positioning: each variant puts a static mark on the active tab. */
   @supports not (anchor-name: --tabs-selected) {
     l-tabs > :first-child::before,
     l-tabs > :first-child > .l-tabs-indicator {

@@ -333,7 +333,7 @@ describe('A keyboard user can navigate tabs with arrow keys', () => {
 // A natively-disabled button cannot take focus. If selection lands on one, the
 // roving tabindex entry point moves to an unfocusable element and the whole
 // tablist drops out of the tab sequence — so a disabled tab must never be
-// reachable by arrow keys, Home/End, a click, or the `value` property.
+// reachable by arrow keys, Home/End, a click, or the `active` property.
 
 const DISABLED_MIDDLE = `
   <l-tabs>
@@ -505,9 +505,9 @@ describe('A disabled tab cannot be selected', () => {
   // for both `disabled` and `aria-disabled`. The click path is still guarded in
   // the element — a real pointer can reach an `aria-disabled` button.
 
-  it('falls back to the first enabled tab when the initial value points at a disabled one', async () => {
+  it('falls back to the first enabled tab when the initial active points at a disabled one', async () => {
     await mount(`
-      <l-tabs value="0">
+      <l-tabs active="0">
         <div>
           <button disabled>Tab 1</button>
           <button>Tab 2</button>
@@ -522,13 +522,13 @@ describe('A disabled tab cannot be selected', () => {
     expect(panels[1].hidden).toBe(false);
   });
 
-  it('leaves the selection untouched when value is set to a disabled index', async () => {
+  it('leaves the selection untouched when active is set to a disabled index', async () => {
     await mount(DISABLED_MIDDLE);
-    el().value = '1';
+    el().active = '1';
     await settle();
     expect(tab('Tab 1', { selected: true }).elements()).toHaveLength(1);
     // The property must not keep lying about a selection that never happened.
-    expect(el().value).toBe('0');
+    expect(el().active).toBe('0');
   });
 
   it('keeps each tab wired to its own panel when a middle tab is disabled', async () => {
@@ -542,11 +542,11 @@ describe('A disabled tab cannot be selected', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Selection by value, and tabs that change at runtime
+// Selection by name, and tabs that change at runtime
 // ---------------------------------------------------------------------------
 
 const NAMED = `
-  <l-tabs value="billing">
+  <l-tabs active="billing">
     <div>
       <button name="account">Account</button>
       <button name="billing">Billing</button>
@@ -591,64 +591,64 @@ function recordChanges() {
 }
 
 describe('An app selects a tab by its name', () => {
-  it('opens the tab named by the value attribute', async () => {
+  it('opens the tab named by the active attribute', async () => {
     await mount(NAMED);
     expect(selected()).toEqual(['Billing']);
     expect(openPanels()).toEqual(['Your invoices.']);
   });
 
-  it('reports the name of the tab the user picks, and holds it in value', async () => {
+  it('reports the name of the tab the user picks, and holds it in active', async () => {
     await mount(NAMED);
     const events = recordChanges();
     await userEvent.click(tab('Team'));
     expect(events).toEqual([['team', 2]]);
-    expect(el().value).toBe('team');
+    expect(el().active).toBe('team');
   });
 
-  it('follows value silently when the app sets it', async () => {
+  it('follows active silently when the app sets it', async () => {
     await mount(NAMED);
     const events = recordChanges();
-    el().value = 'account';
+    el().active = 'account';
     await settle();
     expect(selected()).toEqual(['Account']);
     expect(events).toEqual([]);
   });
 
-  it('starts on the tab marked aria-selected when there is no value', async () => {
+  it('starts on the tab marked aria-selected when active is not set', async () => {
     await mount(
-      NAMED.replace(' value="billing"', '').replace('name="team"', '$& aria-selected="true"'),
+      NAMED.replace(' active="billing"', '').replace('name="team"', '$& aria-selected="true"'),
     );
     expect(selected()).toEqual(['Team']);
   });
 
-  it('selects a tab rendered after its value was set', async () => {
-    await mount(TABS.replace('<l-tabs>', '<l-tabs value="2">'));
+  it('selects a tab rendered after active asked for it', async () => {
+    await mount(TABS.replace('<l-tabs>', '<l-tabs active="2">'));
     expect(selected()).toEqual(['Tab 1']);
     addTab('Tab 3', 2);
     await settle();
     expect(selected()).toEqual(['Tab 3']);
-    expect(el().value).toBe('2');
+    expect(el().active).toBe('2');
   });
 
-  it('selects a new tab whether value is set before or after adding it', async () => {
+  it('selects a new tab whether active is set before or after adding it', async () => {
     await mount(NAMED);
-    el().value = 'orders';
+    el().active = 'orders';
     addTab('Orders', 3, 'name="orders"');
     await settle();
     expect(selected()).toEqual(['Orders']);
 
     addTab('Reports', 4, 'name="reports"');
-    el().value = 'reports';
+    el().active = 'reports';
     await settle();
     expect(selected()).toEqual(['Reports']);
-    expect(el().value).toBe('reports');
+    expect(el().active).toBe('reports');
   });
 
-  it('forgets a value that matched no tab once the user picks one', async () => {
+  it('forgets a name that matched no tab once the user picks one', async () => {
     await mount(NAMED);
-    el().value = 'orders';
+    el().active = 'orders';
     await settle();
-    expect(el().value).toBe('billing');
+    expect(el().active).toBe('billing');
     await userEvent.click(tab('Account'));
     addTab('Orders', 3, 'name="orders"');
     await settle();
@@ -656,12 +656,12 @@ describe('An app selects a tab by its name', () => {
   });
 });
 
-describe('A value that waits for its tab can be cancelled', () => {
-  it('when the app sets the current value again', async () => {
+describe('A name that waits for its tab can be cancelled', () => {
+  it('when the app sets the current name again', async () => {
     await mount(NAMED);
-    el().value = 'orders';
+    el().active = 'orders';
     await settle();
-    el().value = 'billing';
+    el().active = 'billing';
     addTab('Orders', 3, 'name="orders"');
     await settle();
     expect(selected()).toEqual(['Billing']);
@@ -669,14 +669,14 @@ describe('A value that waits for its tab can be cancelled', () => {
 
   it('when the app then asks for a disabled tab', async () => {
     await mount(NAMED.replace('name="team"', '$& disabled'));
-    el().value = 'orders';
+    el().active = 'orders';
     await settle();
-    el().value = 'team';
+    el().active = 'team';
     await settle();
     addTab('Orders', 3, 'name="orders"');
     await settle();
     expect(selected()).toEqual(['Billing']);
-    expect(el().value).toBe('billing');
+    expect(el().active).toBe('billing');
   });
 });
 
@@ -701,7 +701,7 @@ describe('The selected tab stays selected when the tabs around it change', () =>
     await settle();
     expect(selected()).toEqual(['Billing']);
     expect(openPanels()).toEqual(['Your invoices.']);
-    expect(el().value).toBe('billing');
+    expect(el().active).toBe('billing');
     expect(events).toEqual([]);
   });
 
@@ -716,7 +716,7 @@ describe('The selected tab stays selected when the tabs around it change', () =>
 
   it('hands over to the next tab when a tab before it is removed as well', async () => {
     await mount(`
-      <l-tabs value="c">
+      <l-tabs active="c">
         <div>${['a', 'b', 'c', 'd', 'e'].map((v) => `<button name="${v}">${v}</button>`).join('')}</div>
         ${'<div>Content</div>'.repeat(5)}
       </l-tabs>
@@ -735,7 +735,7 @@ describe('The selected tab stays selected when the tabs around it change', () =>
     await settle();
     expect(selected()).toEqual(['Tab 3']);
     expect(openPanels()).toEqual(['Content 3']);
-    expect(el().value).toBe('1');
+    expect(el().active).toBe('1');
     expect(events).toEqual([]);
   });
 
@@ -1398,7 +1398,7 @@ describe.runIf(supportsUntilFound)('A reader can find text in a closed tab', () 
     expect(event.index).toBe(1);
     expect(tab('Billing', { selected: true }).elements()).toHaveLength(1);
     expect(tab('Account', { selected: false }).elements()).toHaveLength(1);
-    expect(el().value).toBe('1');
+    expect(el().active).toBe('1');
     expect(panelsOf().map((p) => p.getAttribute('hidden'))).toEqual(['until-found', null]);
   });
 
@@ -1722,7 +1722,7 @@ describe('Accessibility', () => {
       await mount(FRAMED);
       await userEvent.click(tab('Tab 1'));
       await settle();
-      el().value = '2';
+      el().active = '2';
       await settle();
       await userEvent.click(before());
       await userEvent.tab();
