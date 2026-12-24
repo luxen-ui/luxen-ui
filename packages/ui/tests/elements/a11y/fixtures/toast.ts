@@ -38,7 +38,10 @@ export default defineA11yFixture({
         await container.updateComplete;
         await new Promise((r) => setTimeout(r, 0));
         await container.updateComplete;
-        await new Promise((r) => setTimeout(r, 0));
+        // Each new toast slides the others down. Until they stop, "warning" covers
+        // "danger", and axe cannot measure the text under it.
+        const slides = [...container.children].flatMap((toast) => toast.getAnimations());
+        await Promise.all(slides.map((slide) => slide.finished));
       },
     },
   },

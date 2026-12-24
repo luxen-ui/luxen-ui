@@ -28,7 +28,7 @@ import.meta.glob('../../../src/html/elements/*/index.ts', { eager: true });
 import registry from '../../../elements.json';
 
 import { type A11yFixture, normalizeState } from '../support/a11y-fixture.js';
-import { formatViolations, runAxe } from '../support/axe.js';
+import { formatUndecided, formatViolations, runAxe, unexplained } from '../support/axe.js';
 
 // Eagerly load every fixture file (`_`-prefixed files are shared helpers, not
 // fixtures — excluded, mirroring the CSS build's `[^_]*` convention).
@@ -140,6 +140,20 @@ describe('Element accessibility (axe-core)', () => {
     expect(dark).not.toBe(light);
   });
 
+  it('reports what axe cannot decide, unless the fixture explains that cause', async () => {
+    // Text over a pseudo-element: axe neither passes nor fails it.
+    await mount(`
+      <style>.pill::before { content: ''; position: absolute; inset: 0; background: white; }</style>
+      <p class="pill" style="position: relative"><span style="position: relative">Day</span></p>`);
+    const { violations, incomplete } = await runAxe(host);
+    expect(violations).toEqual([]);
+    expect(unexplained(incomplete).map((r) => r.id)).toEqual(['color-contrast']);
+
+    const explain = (cause: string) => [{ id: 'color-contrast', cause, reason: 'test' }];
+    expect(unexplained(incomplete, explain('bgOverlap'))).toHaveLength(1);
+    expect(unexplained(incomplete, explain('pseudoContent'))).toEqual([]);
+  });
+
   it(
     ENFORCE_COMPLETENESS
       ? 'every registered element has an a11y fixture'
@@ -161,6 +175,7 @@ describe('Element accessibility (axe-core)', () => {
       for (const [stateName, rawState] of Object.entries(fixture.states)) {
         const state = normalizeState(rawState);
         const disabled = [...(fixture.disabledRules ?? []), ...(state.disabledRules ?? [])];
+        const undecided = [...(fixture.undecided ?? []), ...(state.undecided ?? [])];
 
         for (const scheme of SCHEMES) {
           it(`has no axe violations — ${stateName} (${scheme})`, async () => {
@@ -169,8 +184,11 @@ describe('Element accessibility (axe-core)', () => {
             await state.setup?.(host);
             // Scan the whole body so top-layer content (popovers, modal dialogs) is
             // in scope; axe pierces open shadow roots.
-            const { violations } = await runAxe(document.body, disabled);
+            const { violations, incomplete } = await runAxe(document.body, disabled);
             expect(violations, `\n${formatViolations(violations)}\n`).toEqual([]);
+            // What axe could not decide is not a pass: each needs a reason in the fixture.
+            const unchecked = unexplained(incomplete, undecided);
+            expect(unchecked, `\n${formatUndecided(unchecked)}\n`).toEqual([]);
           });
         }
       }

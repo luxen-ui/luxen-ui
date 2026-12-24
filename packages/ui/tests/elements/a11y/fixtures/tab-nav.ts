@@ -40,7 +40,8 @@ export default defineA11yFixture({
           </ul>
         </nav>
       </l-tab-nav>`,
-    overflowing: `
+    overflowing: {
+      html: `
       <l-tab-nav style="width: 16rem">
         <nav aria-label="Project">
           <ul>
@@ -53,5 +54,14 @@ export default defineA11yFixture({
           </ul>
         </nav>
       </l-tab-nav>`,
+      undecided: [
+        {
+          id: 'color-contrast',
+          cause: 'elmPartiallyObscured',
+          reason:
+            'A link scrolled out of the nav; the ones in view have the same colors and are measured.',
+        },
+      ],
+    },
   },
 });

@@ -1,7 +1,16 @@
-import { defineA11yFixture } from '../../support/a11y-fixture.js';
+import { defineA11yFixture, type UndecidedResult } from '../../support/a11y-fixture.js';
 
 // l-carousel wraps embla; slides are l-carousel-item (role="group"). Always
 // visible — no open state. Images carry alt text.
+// The box that places the arrows covers the slides. It paints nothing and lets
+// clicks through, but axe takes it for something in front of the text.
+const COVERED_BY_ARROWS_BOX: UndecidedResult = {
+  id: 'color-contrast',
+  cause: 'bgOverlap',
+  reason:
+    'Page text under the transparent box of the arrows: the carousel sets neither its color nor its background.',
+};
+
 export default defineA11yFixture({
   name: 'carousel',
   covers: ['carousel-item'],
@@ -35,21 +44,37 @@ export default defineA11yFixture({
         </l-carousel-item>
       </l-carousel>`,
     // The rotation button, and slides that take their default names.
-    autoplay: `
+    autoplay: {
+      html: `
       <l-carousel autoplay="10000" aria-label="Customer reviews">
         <l-carousel-item><p>Fast delivery.</p></l-carousel-item>
         <l-carousel-item><p>Great quality.</p></l-carousel-item>
       </l-carousel>`,
-    vertical: `
+      undecided: [COVERED_BY_ARROWS_BOX],
+    },
+    vertical: {
+      html: `
       <l-carousel orientation="vertical" aria-label="Customer reviews" style="--slide-height: 200px">
         <l-carousel-item><p>Fast delivery.</p></l-carousel-item>
         <l-carousel-item><p>Great quality.</p></l-carousel-item>
       </l-carousel>`,
+      undecided: [COVERED_BY_ARROWS_BOX],
+    },
     // The slides hold a link each: a scrolling area must be reachable by keyboard.
-    scrollbar: `
+    scrollbar: {
+      html: `
       <l-carousel with-scrollbar scroll-buttons-position="outside" aria-label="Bags">
         <l-carousel-item><a href="#tote">Leather tote</a></l-carousel-item>
         <l-carousel-item><a href="#backpack">Canvas backpack</a></l-carousel-item>
       </l-carousel>`,
+      undecided: [
+        {
+          id: 'color-contrast',
+          cause: 'elmPartiallyObscured',
+          reason:
+            'The second link is scrolled out of the carousel; the first one has the same colors and is measured.',
+        },
+      ],
+    },
   },
 });

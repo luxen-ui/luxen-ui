@@ -1,3 +1,4 @@
+import { server } from 'vite-plus/test/browser/context';
 import { defineA11yFixture } from '../../support/a11y-fixture.js';
 
 // l-data-table renders a native <table> in its shadow root (APG table +
@@ -70,6 +71,17 @@ const HTML = '<l-data-table label="Products"></l-data-table>';
 
 export default defineA11yFixture({
   name: 'data-table',
+  undecided:
+    server.browser === 'chromium'
+      ? []
+      : [
+          {
+            id: 'color-contrast',
+            cause: 'elmPartiallyObscured',
+            reason:
+              'The last cell sticks out of the table by a rounding error: up to 0.03px in WebKit, less than 0.0001px in Firefox, where it depends on the font. Chromium lays cells out on whole pixels and measures them all.',
+          },
+        ],
   states: {
     sorted: { html: HTML, setup: setUp({ sorting: [{ id: 'stock', desc: true }] }) },
     caption: {

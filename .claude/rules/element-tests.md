@@ -71,6 +71,11 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   runs every fixture state with the real CSS, in light and in dark, and fails on
   contrast and on interactive targets under 24px, and it needs a fixture for
   every element — see `packages/ui/AGENTS.md` → "Adding an element".
+- **A result axe cannot decide fails the suite too** (text over a pseudo-element, a
+  video, a moving toast): it is a check nobody made. First let axe decide: wait for
+  the animations to finish, or give the fixture a more realistic content. If it
+  still can't, add an `undecided` entry to the fixture, with the `cause` the failure
+  prints and a `reason` that says where the point is checked.
 
 ## Writing component tests
 
