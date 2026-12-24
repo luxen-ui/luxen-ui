@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
-import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
+import { page, server } from 'vite-plus/test/browser/context';
+import { emulateForcedColors, emulateMoreContrast, emulateReducedMotion } from './support/media.js';
 import { tabInto } from './support/user-event.js';
 
 // What `l-tab-nav` draws is a computed style. This suite loads the tokens and
@@ -19,6 +19,7 @@ afterEach(async () => {
   host?.remove();
   await emulateReducedMotion(false);
   await emulateForcedColors(false);
+  await emulateMoreContrast(false);
 });
 
 interface Options {
@@ -135,13 +136,19 @@ describe('The current link is marked by more than its text color', () => {
     expect(pill.top).toBeCloseTo(target.top, 0);
     expect(pill.height).toBeCloseTo(target.height, 0);
     expect(indicatorStyle().boxShadow).not.toBe('none');
+    // Soft by default: the ring is for `prefers-contrast: more`.
+    expect(indicatorStyle().boxShadow).not.toContain('inset');
   });
 
-  it.each(['light', 'dark'])(
-    'rings the enclosed pill at 3:1 against the rail in the %s theme (WCAG 1.4.11 / RGAA 3.3)',
-    (scheme: string) => {
+  // Playwright's Firefox reports the emulated contrast to `matchMedia` but does
+  // not apply it to the stylesheets already in the page.
+  it.skipIf(server.browser === 'firefox').each(['light', 'dark'])(
+    'rings the enclosed pill at 3:1 against the rail in the %s theme when more contrast is asked for (WCAG 1.4.11 / RGAA 3.3)',
+    async (scheme: string) => {
       mount({ variant: 'enclosed' });
       host.style.colorScheme = scheme;
+      await emulateMoreContrast(true);
+      await expect.poll(() => indicatorStyle().boxShadow).toContain('inset');
       const ring = indicatorStyle().boxShadow.match(/^(.+?\)) 0px 0px 0px 1px inset/)?.[1];
       const rail = getComputedStyle(navs()[0].querySelector('ul')!).backgroundColor;
 

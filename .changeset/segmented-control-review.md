@@ -10,7 +10,7 @@ Changed:
 - A disabled segment can no longer be selected, not even with `value`.
 - When the selected segment is removed or disabled, the nearest one takes over and `change` fires.
 - Segments that do not fit scroll sideways instead of widening the page.
-- The selected segment has a ring that meets the 3:1 contrast.
+- The selected segment gains a ring at 3:1 contrast for readers who ask their system for more contrast.
 - The height includes the padding, so the control lines up with buttons and fields on a page without a CSS reset.
 
 Fixed:

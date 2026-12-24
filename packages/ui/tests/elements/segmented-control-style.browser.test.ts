@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page } from 'vite-plus/test/browser/context';
+import { page, server } from 'vite-plus/test/browser/context';
 import '../../src/html/elements/segmented-control/index.js';
 import type { SegmentedControl } from '../../src/html/elements/segmented-control/segmented-control.js';
-import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
+import { emulateForcedColors, emulateMoreContrast, emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // `segmented-control.browser.test.ts` loads no stylesheet, so it cannot see
 // what marks the selected segment on screen. This suite loads the tokens and
 // the skin and asserts what is painted: the pill, the focus ring, and what is
-// left of them under the system's reduced-motion and forced-colors settings.
+// left of them under the system's reduced-motion, contrast and forced-colors settings.
 import '../../src/css/tokens.css';
 import '../../src/css/elements/segmented-control.css';
 
@@ -22,6 +22,7 @@ afterEach(async () => {
   host?.remove();
   await emulateReducedMotion(false);
   await emulateForcedColors(false);
+  await emulateMoreContrast(false);
 });
 
 const VIEWS = `
@@ -93,6 +94,8 @@ describe('The selected segment is marked by more than its text color', () => {
     expect(pillOffset('List')).toEqual([0, 0, 0]);
     expect(pill().backgroundColor).not.toBe(getComputedStyle(control()).backgroundColor);
     expect(pill().boxShadow).not.toBe('none');
+    // Soft by default: the ring is for `prefers-contrast: more`.
+    expect(pill().boxShadow).not.toContain('inset');
   });
 
   it('slides the pill to the segment the user selects', async () => {
@@ -110,19 +113,29 @@ describe('The selected segment is marked by more than its text color', () => {
   });
 
   for (const scheme of ['light', 'dark']) {
-    it(`keeps the pill and the labels readable in ${scheme} mode (WCAG 1.4.3, 1.4.11 / RGAA 3.2, 3.3)`, async () => {
+    it(`keeps the labels readable in ${scheme} mode (WCAG 1.4.3 / RGAA 3.2)`, async () => {
       await mount(`<div style="color-scheme: ${scheme}">${VIEWS}</div>`);
       const track = getComputedStyle(control()).backgroundColor;
-      const ring = document.createElement('span');
-      ring.style.color = 'var(--_ring-color)';
-      control().append(ring);
 
-      expect(contrast(getComputedStyle(ring).color, track)).toBeGreaterThanOrEqual(3);
       expect(contrast(getComputedStyle(segment('Board')).color, track)).toBeGreaterThanOrEqual(4.5);
       expect(
         contrast(getComputedStyle(segment('List')).color, pill().backgroundColor),
       ).toBeGreaterThanOrEqual(4.5);
     });
+
+    // Playwright's Firefox reports the emulated contrast to `matchMedia` but does
+    // not apply it to the stylesheets already in the page.
+    it.skipIf(server.browser === 'firefox')(
+      `rings the pill at 3:1 on the track in ${scheme} mode when more contrast is asked for (WCAG 1.4.11 / RGAA 3.3)`,
+      async () => {
+        await mount(`<div style="color-scheme: ${scheme}">${VIEWS}</div>`);
+        await emulateMoreContrast(true);
+        await expect.poll(() => pill().boxShadow).toContain('inset');
+        const ring = pill().boxShadow.match(/[a-z]+\([^)]*\)/)![0];
+        const track = getComputedStyle(control()).backgroundColor;
+        expect(contrast(ring, track)).toBeGreaterThanOrEqual(3);
+      },
+    );
   }
 });
 
