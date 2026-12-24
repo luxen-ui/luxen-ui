@@ -81,11 +81,13 @@ Make each option its own [`l-form-field`](./form-field.md) to give it a `.l-hint
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)', Description: 'Radios that share a `name` are one group, and the browser provides its keys' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Focus ring on keyboard focus', Description: 'A 2px outline, 2px off the box, via `:focus-visible`', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },

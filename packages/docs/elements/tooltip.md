@@ -153,11 +153,13 @@ Say why a button can’t be used. Set `aria-disabled="true"` rather than `disabl
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/)', Description: 'Focus stays on the trigger, which the tooltip describes, and `Escape` hides it' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Tooltip role exposed', Description: 'The bubble has `role=&quot;tooltip&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

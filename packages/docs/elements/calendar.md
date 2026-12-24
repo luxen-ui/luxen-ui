@@ -213,11 +213,13 @@ calendar.month = inAWeek.slice(0, 7);
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/)', Description: 'The days are one Tab stop, and the arrow keys move between them, as in the [APG date picker dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Grid role exposed', Description: 'The days sit in a `role=&quot;grid&quot;` named by the month in view; in range mode it is `aria-multiselectable`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

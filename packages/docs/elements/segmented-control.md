@@ -108,11 +108,13 @@ Put several controls in one filter bar, at the same `size` as the fields beside 
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)', Description: 'One group of radio buttons: the arrow keys move focus and check the segment in one step' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Radio group roles exposed', Description: 'The host gets `role=&quot;radiogroup&quot;`; each `<button>` in it gets `role=&quot;radio&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

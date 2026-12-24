@@ -149,13 +149,15 @@ Join a comparison [`<l-dropdown>`](./dropdown.md) to the picker: `comparisonPeri
 
 ## Accessibility
 
-### Criteria
+### APG patterns
 
 <ApgPattern :data="[
   { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: 'The field opens a dialog, and the period it shows is read as its value, as in the [APG date picker combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/)' },
   { Pattern: '[Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)', Description: 'The three kinds of period in the panel' },
   { Pattern: '[Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/)', Description: 'The months and the years, each a grid with one Tab stop' },
 ]" />
+
+### Criteria
 
 The exact dates are two native date fields, From and To, above an [`<l-calendar>`](./calendar.md) where a click sets the highlighted one; the calendar’s page lists its own criteria and keys.
 

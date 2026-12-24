@@ -344,12 +344,14 @@ The error shows once the field is left empty or the form is submitted, and goes 
 
 ## Accessibility
 
-### Criteria
+### APG patterns
 
 <ApgPattern :data="[
   { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: '`<l-select>` takes its roles from the [APG select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)', Difference: 'Focus moves into the open list, or into the search box with `searchable`' },
   { Pattern: '[Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)', Description: 'The open list of `<l-select>`' },
 ]" />
+
+### Criteria
 
 The native tier is a `<select>`: the browser provides its role, its states and its keyboard. The **Built in** rows below describe the `<l-select>` custom element.
 

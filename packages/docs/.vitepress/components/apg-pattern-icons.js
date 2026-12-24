@@ -1,0 +1,28 @@
+// The icon of each APG pattern the docs name, by the last part of the pattern's
+// URL. `packages/ui/scripts/check-a11y-tables.mjs` fails on a pattern without one.
+export const APG_PATTERN_ICONS = {
+  alert: 'lucide:bell-ring',
+  alertdialog: 'lucide:message-square-warning',
+  breadcrumb: 'lucide:chevrons-right',
+  button: 'lucide:square-mouse-pointer',
+  carousel: 'lucide:gallery-horizontal',
+  checkbox: 'lucide:square-check',
+  combobox: 'lucide:text-cursor-input',
+  'dialog-modal': 'lucide:app-window',
+  disclosure: 'lucide:list-collapse',
+  grid: 'lucide:grid-3x3',
+  link: 'lucide:link',
+  listbox: 'lucide:list',
+  menubar: 'lucide:square-menu',
+  'menu-button': 'lucide:square-chevron-down',
+  radio: 'lucide:circle-dot',
+  slider: 'lucide:git-commit-horizontal',
+  'slider-multithumb': 'lucide:settings-2',
+  spinbutton: 'lucide:chevrons-up-down',
+  switch: 'lucide:toggle-right',
+  table: 'lucide:table',
+  tabs: 'lucide:panel-top',
+  toolbar: 'lucide:wrench',
+  tooltip: 'lucide:message-square-text',
+  treeview: 'lucide:list-tree',
+};

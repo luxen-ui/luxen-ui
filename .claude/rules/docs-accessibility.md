@@ -20,9 +20,11 @@ Check your work: `node packages/ui/scripts/check-a11y-tables.mjs <page>`.
 ```md
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[…]" />
+
+### Criteria
 
 Optional one-sentence lead.
 
@@ -48,8 +50,9 @@ not rendered — never invent a row to fill one.
 
 `<ApgPattern>` names the [APG patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)
 the element follows. It is required on every element page whose element has one,
-a native element included, and always comes first under `### Criteria`, so that
-the reader finds it at the same place everywhere:
+a native element included, and always comes first in the section, under its own
+heading (`### APG patterns` for two or more), so that the reader finds it at the
+same place everywhere:
 
 ```md
 <ApgPattern :data="[
@@ -65,6 +68,9 @@ the reader finds it at the same place everywhere:
   does not; never leave a known difference unsaid.
 - One row per pattern, all in one `<ApgPattern>`. Don't name the pattern again
   in the lead or in `:references`.
+- Each pattern shows an icon, set in
+  `packages/docs/.vitepress/components/apg-pattern-icons.js`. The first page to
+  name a pattern adds its icon there; the build fails without one.
 - No pattern fits: add the element to `WITHOUT_PATTERN` in
   `packages/ui/scripts/check-a11y-tables.mjs`. The build fails on an element
   page that has neither.
@@ -497,7 +503,7 @@ audit of the element, not a copy of a neighbouring page.
 
 - [ ] Every Built in row checked against the source, and backed by a test
 - [ ] The APG pattern or the HTML definition read, every key listed
-- [ ] `<ApgPattern>` first under `### Criteria`, differences stated
+- [ ] `<ApgPattern>` under `### APG pattern`, before `### Criteria`, differences stated
 - [ ] The audit list walked; gaps fixed or reported, none ticked
 - [ ] Titles read as a to-do list on their own, clear to a non-expert
 - [ ] No consumer obligation under **Built in**, no duplicate across groups

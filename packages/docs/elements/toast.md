@@ -120,11 +120,13 @@ Keep the toast that `toast()` returns and call `hide()` on it, to replace a pend
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/)', Description: 'A `danger` toast has `role=&quot;alert&quot;`: it is announced at once, without taking focus. The other variants are a `status`' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Toast named from its heading', Description: '`aria-labelledby` points at the heading and `aria-describedby` at the message; without a heading, the message is the name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

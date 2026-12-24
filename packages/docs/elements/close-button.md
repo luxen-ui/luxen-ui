@@ -115,11 +115,13 @@ The cross does not follow the text color around it: set `--icon-color`, `--ring-
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/)', Description: 'A native `<button>`, pressed with Enter or Space, whose name comes from the `aria-label` you write' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Decorative icons hidden', Description: 'The cross is a CSS mask painted by `::after`: it holds no text for a screen reader to read', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.2)' },

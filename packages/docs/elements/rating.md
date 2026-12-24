@@ -168,11 +168,13 @@ With `required`, the form is not sent until a star is picked. In an [`<l-form-fi
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)', Description: 'In edit mode, the stars are a native radio group, as in the [APG rating radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/examples/radio-rating/)' },
 ]" />
+
+### Criteria
 
 A read-only rating is an image.
 

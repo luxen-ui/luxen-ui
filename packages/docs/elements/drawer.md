@@ -105,11 +105,13 @@ A form in the body, submitted and reset from the footer: `form` links each butto
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)', Description: 'A native modal `<dialog>`: focus moves in on open, `Escape` closes it, and focus returns to the trigger', Difference: 'From the last control, `Tab` can go on to the browser’s own controls instead of looping back to the first' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Dialog role and name exposed', Description: 'A native modal `<dialog>`, named from `title`: an `<h2>` in the header, or an `aria-label` with `without-header`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'role' },

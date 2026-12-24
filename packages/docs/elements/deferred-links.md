@@ -169,11 +169,13 @@ Disallow: /go/
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Link](https://www.w3.org/WAI/ARIA/apg/patterns/link/)', Description: 'The links stay native `<a href>`: Tab reaches them and Enter follows them' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Check: 'Link role kept', Description: 'Links stay native `<a href>`: the module only changes their `href` and adds no role', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },

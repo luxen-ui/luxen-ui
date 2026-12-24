@@ -30,6 +30,7 @@ import {
   evaluateArray,
   readAccessibilityTable,
 } from './a11y-table.mjs';
+import { APG_PATTERN_ICONS } from '../../docs/.vitepress/components/apg-pattern-icons.js';
 
 const CRITERIA = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'a11y-criteria.json'), 'utf8'),
@@ -361,7 +362,7 @@ function checkCriterionLinks(src, problems) {
 }
 
 // The reader finds the patterns at the same place on every element page: one
-// `<ApgPattern>`, first thing under "### Criteria".
+// `<ApgPattern>` under its own heading, right before "### Criteria".
 function checkPatterns(path, src, problems) {
   const element = basename(path, '.md');
   const isElement = dirname(path) === join(docsRoot, 'elements');
@@ -379,10 +380,8 @@ function checkPatterns(path, src, problems) {
     problems.push(`pattern: "${element}" is in WITHOUT_PATTERN and has an \`<ApgPattern>\``);
   if (count > 1) problems.push('pattern: more than one `<ApgPattern>` — put every pattern in one');
   if (panels.length !== count) problems.push('pattern: could not parse `<ApgPattern>`');
-  if (!/^### Criteria\n\n<ApgPattern\b/m.test(src))
-    problems.push('pattern: `<ApgPattern>` goes right under "### Criteria"');
 
-  for (const [, dataSrc] of panels) {
+  for (const [panel, dataSrc] of panels) {
     let rows;
     try {
       rows = evaluateArray(dataSrc);
@@ -391,12 +390,19 @@ function checkPatterns(path, src, problems) {
       continue;
     }
     if (!rows.length) problems.push('pattern: `<ApgPattern>` holds no row');
+    const heading = `### APG pattern${rows.length > 1 ? 's' : ''}`;
+    if (!src.includes(`\n${heading}\n\n${panel}\n\n### Criteria\n`))
+      problems.push(
+        `pattern: \`<ApgPattern>\` goes under "${heading}", right before "### Criteria"`,
+      );
     for (const { Pattern = '', Description = '', Difference } of rows) {
       const fail = (msg) => problems.push(`pattern "${Pattern.replace(REF, '$1')}": ${msg}`);
       const [, name, url] = Pattern.match(/^\[([^\]]+)\]\((\S+)\)$/) ?? [];
       const slug = url?.startsWith(APG_URL) ? url.slice(APG_URL.length).replace(/\/$/, '') : '';
       if (!APG_NAMES[slug]) fail(`\`Pattern\` is not a \`[Name](${APG_URL}…/)\` link`);
       else if (APG_NAMES[slug] !== name) fail(`the APG calls it "${APG_NAMES[slug]}"`);
+      else if (!APG_PATTERN_ICONS[slug])
+        fail(`no icon for "${slug}" — add one to apg-pattern-icons.js (docs components)`);
       if (!Description.trim()) fail('say in `Description` what in the element follows it');
       for (const [field, text] of Object.entries({ Description, Difference: Difference ?? '' })) {
         if (text.trim().endsWith('.')) fail(`\`${field}\` ends with a period`);

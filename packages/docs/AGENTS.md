@@ -190,7 +190,8 @@ One-line description.
 ...
 
 ## Accessibility             ← required for interactive elements
-### Criteria                 ← <ApgPattern> if the APG has one, then <AccessibilityTable>: Your part + Built in checklist
+### APG pattern              ← <ApgPattern>, if the APG has one ("APG patterns" for several)
+### Criteria                 ← <AccessibilityTable>: Your part + Built in checklist
 ### Keyboard interactions    ← <KeyboardTable> with Key/Description
 
 ## API reference              ← headings in exactly this order; omit the ones the element doesn't have

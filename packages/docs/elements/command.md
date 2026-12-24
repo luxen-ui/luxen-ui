@@ -135,11 +135,13 @@ A row can carry a second action, drawn as an icon button: a click or its key on 
 
 ## Accessibility
 
-### Criteria
+### APG pattern
 
 <ApgPattern :data="[
   { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: 'A list that is always shown, with [automatic selection](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/): focus stays in the input, and the first match is active' },
 ]" />
+
+### Criteria
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Combobox and listbox roles exposed', Description: 'The input has `role=&quot;combobox&quot;` with `aria-expanded=&quot;true&quot;` and `aria-autocomplete=&quot;list&quot;`; each row is a `role=&quot;option&quot;` in a `role=&quot;listbox&quot;` it controls', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
