@@ -118,6 +118,27 @@ dialog {
     }
   }
 
+  /* CLOSING, in Firefox and Safari */
+  /* The closed panel is shown again as a popover for the time of its exit
+     (`_playExit()` in dialog.ts). `[data-closing]` holds it in its open state
+     from one to the other; without it, the panel transitions to the exit state
+     above. The backdrop is a new one, so it needs its own starting state. */
+  &[data-closing],
+  &:popover-open {
+    display: grid;
+  }
+
+  &[data-closing] {
+    opacity: 1;
+    scale: none;
+  }
+
+  @starting-style {
+    &:popover-open::backdrop {
+      opacity: 1;
+    }
+  }
+
   /* BEFORE-OPEN STATE */
   @starting-style {
     &[open],

@@ -23,6 +23,13 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
 - **Prove the test can fail.** Run a new test against the code before the fix
   (set the change aside, do not weaken the test) and watch it fail. Polling
   assertions on position or style pass on unfixed code more often than expected.
+- **A test limited to one engine may hide a defect.** When the element itself
+  does less in the other engines (no closing animation, for example), do not
+  settle it with a `server.browser` guard: tell the owner, look for a fix, and
+  if the limit stays, write it on the docs page. A guard alone is for what the
+  test tools cannot do there.
+- **Test a transition by what is drawn halfway** (position, opacity), in the three
+  engines. `transition-duration` reads the same in a browser that plays nothing.
 - **The viewport is narrow** (414px wide by default). An anchored overlay placed
   past that edge is clamped back by `shift()`, so a position assertion measures
   the clamp, not the placement. Keep anchors inside the viewport.

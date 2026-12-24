@@ -18,6 +18,10 @@ interface CommandEventLike extends Event {
 const supportsClosedBy =
   typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 
+// Whether the browser keeps a native dialog on screen while its closing
+// transition runs. Firefox and Safari hide it at once: `_playExit()` stands in.
+const animatesNativeClose = typeof CSS !== 'undefined' && CSS.supports('overlay', 'auto');
+
 // Native <dialog> doesn't lock body scroll. Inject a global rule that uses
 // `:has()` to freeze the root scroll container whenever any modal l-dialog
 // is open. Purely declarative — no manual lock/unlock bookkeeping.
@@ -232,6 +236,7 @@ export class Dialog extends LuxenElement {
         });
         return;
       }
+      this._endExit();
       this.setAttribute('data-modal', this._modalKind);
       this.dialog.toggleAttribute('data-pointer-opened', this._lastInput === 'pointer');
       this.dialog.showModal();
@@ -249,8 +254,10 @@ export class Dialog extends LuxenElement {
         });
         return;
       }
-      this._closeInner();
-      this.dialog.close();
+      const inner = this._closeInner();
+      this._closePanel();
+      // After this one, so that they still show above it.
+      for (const el of inner) el._playExit();
       // `after-hide` is emitted from `_onNativeClose` (runs for every close path).
     }
   }
@@ -277,7 +284,77 @@ export class Dialog extends LuxenElement {
   protected _onCancel(e: Event) {
     if (!this.dispatchEvent(new HideEvent())) {
       e.preventDefault();
+      return;
     }
+    if (animatesNativeClose) return;
+    // Close here rather than let the browser do it after the event: the exit has
+    // to start in the same frame, or the panel would blink.
+    e.preventDefault();
+    this._closePanel();
+  }
+
+  /** Closes the native dialog and plays its exit. Fires no `hide`. */
+  protected _closePanel() {
+    this._closeNative();
+    this._playExit();
+  }
+
+  private _closeNative() {
+    if (!animatesNativeClose) {
+      // Keeps the panel displayed, as it was, until `_playExit()`: hidden even for
+      // a moment, the CSS animations of its content would play again.
+      this.dialog.toggleAttribute('data-closing', true);
+      this.dialog.inert = true;
+      // Safari only knows what is inert once the style is computed, on a panel
+      // still displayed: otherwise `showPopover()` moves the focus into it.
+      this.dialog.getBoundingClientRect();
+    }
+    this.dialog.close();
+  }
+
+  // WORKAROUND, to remove once every browser supports the `overlay` property:
+  // Firefox and Safari hide a native dialog as soon as it closes, whatever its
+  // transitions. The dialog is closed for good first, so the focus is back on the
+  // trigger and the page usable at once, as in Chrome. The panel then comes back
+  // as an inert popover, in the top layer but not modal, for the time of the exit
+  // transition (`:popover-open` in dialog.shadow.css). `inert` also keeps
+  // `showPopover()` from moving the focus into the panel.
+  private _playExit() {
+    if (animatesNativeClose) return;
+    if (!this.isConnected || this.dialog.open) {
+      this._endExit();
+      return;
+    }
+    this.dialog.popover = 'manual';
+    this.dialog.showPopover();
+    this.dialog.removeAttribute('data-closing');
+    // Reduced motion, or a duration of 0: nothing to wait for.
+    if (this._exitAnimations().length === 0) {
+      this._endExit();
+      return;
+    }
+    // Safari may take 100ms to compute the style of a large page that is no
+    // longer inert, with the transition already running: half of it would be
+    // skipped. Start it again on the first frame displayed.
+    requestAnimationFrame(() => {
+      if (!this.dialog.popover) return;
+      for (const animation of this.dialog.getAnimations({ subtree: true })) {
+        if (animation.playState === 'running') animation.currentTime = 0;
+      }
+    });
+  }
+
+  // The animations a page puts on `::part(dialog)` are left out: an endless one
+  // would hold the dialog, and the scroll of the page, for ever.
+  private _exitAnimations(): Animation[] {
+    return this.dialog.getAnimations().filter((a) => !(a instanceof CSSAnimation));
+  }
+
+  private _endExit() {
+    this.dialog.removeAttribute('data-closing');
+    // Hides it too.
+    this.dialog.removeAttribute('popover');
+    this.dialog.inert = false;
   }
 
   private _onNativeClose() {
@@ -332,13 +409,17 @@ export class Dialog extends LuxenElement {
   // An open dialog inside this one disappears with it but would stay modal: the
   // page would keep its scroll lock and take no focus. Innermost first, so that
   // focus goes back through each trigger. `hide` tells the page, but cannot be
-  // vetoed here: this dialog is already closing.
-  private _closeInner() {
+  // vetoed here: this dialog is already closing. Returns them outermost first,
+  // their exit still to be played.
+  private _closeInner(): Dialog[] {
+    const closed: Dialog[] = [];
     for (const el of [...this.querySelectorAll('[data-modal]')].reverse()) {
       if (!(el instanceof Dialog) || !el.dialog.open) continue;
       el.dispatchEvent(new HideEvent());
-      el.dialog.close();
+      el._closeNative();
+      closed.unshift(el);
     }
+    return closed;
   }
 
   private _onDialogClick(e: MouseEvent) {
@@ -378,12 +459,15 @@ export class Dialog extends LuxenElement {
   private async _emitAfter(name: 'after-show' | 'after-hide') {
     const run = ++this._afterRun;
     await new Promise((r) => requestAnimationFrame(() => r(null)));
-    const anims = this.dialog.getAnimations({ subtree: false });
+    const anims = name === 'after-hide' ? this._exitAnimations() : this.dialog.getAnimations();
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
     if (run !== this._afterRun || (name === 'after-show') !== this.dialog.open) return;
     // Released only now: the page's scrollbar coming back during the animation
     // would shift a drawer that sits on that side.
-    if (name === 'after-hide') this.removeAttribute('data-modal');
+    if (name === 'after-hide') {
+      this._endExit();
+      this.removeAttribute('data-modal');
+    }
     this.dispatchEvent(name === 'after-show' ? new AfterShowEvent() : new AfterHideEvent());
   }
 

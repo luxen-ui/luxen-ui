@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { page, server } from 'vite-plus/test/browser/context';
+import { page } from 'vite-plus/test/browser/context';
 import '../../src/elements/dialog/index.js';
 import type { Dialog } from '../../src/elements/dialog/dialog.js';
 import { userEvent } from './support/user-event.js';
@@ -471,25 +471,147 @@ describe('A dialog that closes with another one open inside it', () => {
       expect(dialog().open).toBe(true);
     },
   );
+
+  it('fades both out', async () => {
+    await mount(NESTED.replace(/--hide-duration: 0ms/g, '--hide-duration: 1000ms'));
+    for (const el of [dialog(), inner()]) {
+      const shownP = waitForEvent(el, 'after-show');
+      el.open = true;
+      await shownP;
+    }
+    dialog().open = false;
+    await settle();
+    freezeHalfway();
+    for (const el of [dialog(), inner()]) {
+      const panel = el.shadowRoot!.querySelector('dialog')!;
+      expect(getComputedStyle(panel).display).toBe('grid');
+      expect(Number(getComputedStyle(panel).opacity)).toBeGreaterThan(0);
+    }
+  });
 });
 
-// Firefox and Safari hide a native dialog as soon as it closes, transition or not.
-describe.runIf(server.browser === 'chromium')(
-  'Nothing moves inside the dialog while it fades out',
-  () => {
-    it('keeps the footer of a long dialog in the panel', async () => {
-      await mount(
-        `<l-dialog title="Terms" style="--show-duration: 0ms; --hide-duration: 1000ms">${LONG_TEXT}<button slot="footer">Accept</button></l-dialog>`,
-      );
-      await openDialog();
-      dialog().open = false;
+describe('Nothing moves inside the dialog while it fades out', () => {
+  it('keeps the footer of a long dialog in the panel', async () => {
+    await mount(
+      `<l-dialog title="Terms" style="--show-duration: 0ms; --hide-duration: 1000ms">${LONG_TEXT}<button slot="footer">Accept</button></l-dialog>`,
+    );
+    await openDialog();
+    dialog().open = false;
+    await settle();
+    freezeHalfway();
+    const button = host.querySelector('button')!.getBoundingClientRect();
+    expect(button.bottom).toBeLessThan(nativeDialog().getBoundingClientRect().bottom);
+  });
+
+  it('keeps a scrolled text where the reader left it', async () => {
+    await mount(
+      `<l-dialog title="Terms" style="--show-duration: 0ms; --hide-duration: 1000ms">${LONG_TEXT}</l-dialog>`,
+    );
+    await openDialog();
+    const body = nativeDialog().querySelector('[part="body"]')!;
+    body.scrollTop = 120;
+    dialog().open = false;
+    await settle();
+    freezeHalfway();
+    expect(body.scrollTop).toBe(120);
+  });
+});
+
+describe('The dialog fades out, and the page is usable meanwhile', () => {
+  const closings: [string, () => Promise<unknown>][] = [
+    ['a --hide button', () => userEvent.click(page.getByRole('button', { name: 'Done' }))],
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+    [
+      'a click on the backdrop',
+      () => userEvent.click(document.documentElement, { position: { x: 5, y: 5 } }),
+    ],
+    ['the open property', async () => (dialog().open = false)],
+  ];
+
+  it.each(closings)('closed by %s', async (_name: string, close: () => Promise<unknown>) => {
+    await mount(`
+      <input aria-label="Name" />
+      <l-dialog id="terms" title="Terms" light-dismiss style="--show-duration: 0ms; --hide-duration: 1000ms">
+        <button commandfor="terms" command="--hide">Done</button>
+      </l-dialog>`);
+    // A field, not a button: Safari does not focus a button on click.
+    const field = page.getByRole('textbox', { name: 'Name' }).element();
+    await userEvent.click(field);
+    await openDialog();
+    const fired = record(dialog());
+
+    await close();
+    await settle();
+    freezeHalfway();
+    const { display, opacity } = getComputedStyle(nativeDialog());
+    const backdrop = getComputedStyle(nativeDialog(), '::backdrop').opacity;
+    expect(display).toBe('grid');
+    for (const value of [Number(opacity), Number(backdrop)]) {
+      expect(value).toBeGreaterThan(0);
+      expect(value).toBeLessThan(1);
+    }
+    expect(document.activeElement).toBe(field);
+    expect(nativeDialog().matches(':modal')).toBe(false);
+
+    const hiddenP = waitForEvent(dialog(), 'after-hide');
+    for (const a of nativeDialog().getAnimations({ subtree: true })) a.finish();
+    await hiddenP;
+    await waitUntil(() => getComputedStyle(nativeDialog()).display === 'none');
+    expect(getComputedStyle(nativeDialog()).display).toBe('none');
+    expect(fired).toEqual(['hide', 'after-hide']);
+  });
+});
+
+describe('Animations of the page, while the dialog closes', () => {
+  const PAGE_ANIMATIONS = `
+    @keyframes enter { from { opacity: 0 } }
+    @keyframes glow { to { outline-color: red } }`;
+
+  it('does not play again the entrance of the panel and of its content', async () => {
+    await mount(`
+      <style>
+        ${PAGE_ANIMATIONS}
+        l-dialog::part(dialog), l-dialog p { animation: enter 300ms }
+      </style>
+      <input aria-label="Name" />
+      <l-dialog title="Terms" style="--show-duration: 0ms; --hide-duration: 1000ms"><p>Text</p><button>Accept</button></l-dialog>`);
+    // The focus goes back to the field on closing, as in a real page.
+    await userEvent.click(page.getByRole('textbox', { name: 'Name' }));
+    await openDialog();
+    const text = host.querySelector('p')!;
+    await waitUntil(() => text.getAnimations().length === 0);
+    expect(text.getAnimations()).toEqual([]);
+
+    dialog().open = false;
+    await settle();
+    expect(getComputedStyle(nativeDialog()).display).toBe('grid');
+    const entrances = [nativeDialog(), text]
+      .flatMap((el) => el.getAnimations())
+      .filter((animation) => animation instanceof CSSAnimation);
+    expect(entrances).toEqual([]);
+  });
+
+  it.each(['0ms', '100ms'])(
+    'gives the page back when the panel has an endless animation (--hide-duration: %s)',
+    async (duration: string) => {
+      await mount(`
+        <style>
+          ${PAGE_ANIMATIONS}
+          l-dialog::part(dialog) { animation: glow 1s infinite }
+        </style>
+        <l-dialog title="Terms" style="--show-duration: 0ms; --hide-duration: ${duration}"><p>Text</p></l-dialog>`);
+      dialog().open = true;
+      await waitUntil(() => nativeDialog().open);
       await settle();
-      freezeHalfway();
-      const button = host.querySelector('button')!.getBoundingClientRect();
-      expect(button.bottom).toBeLessThan(nativeDialog().getBoundingClientRect().bottom);
-    });
-  },
-);
+      const afterHideP = waitForEvent(dialog(), 'after-hide');
+      dialog().open = false;
+      await afterHideP;
+      await waitUntil(() => getComputedStyle(nativeDialog()).display === 'none');
+      expect(getComputedStyle(nativeDialog()).display).toBe('none');
+      expect(pageOverflow()).not.toBe('hidden');
+    },
+  );
+});
 
 describe('A dialog reopened while it closes', () => {
   it('keeps the page locked, and tells the end of the last opening only', async () => {
@@ -505,6 +627,8 @@ describe('A dialog reopened while it closes', () => {
     await afterShowP;
     expect(fired).toEqual(['hide', 'show', 'after-show']);
     expect(pageOverflow()).toBe('hidden');
+    expect(nativeDialog().matches(':modal')).toBe(true);
+    expect(page.getByRole('dialog', { name: 'Terms' }).elements()).toHaveLength(1);
   });
 });
 

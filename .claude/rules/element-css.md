@@ -143,7 +143,13 @@ are not layered: the shadow root already scopes them.
   closing transitions back to them.
 - **Discrete properties** (`display`, `overlay`) need
   `transition-behavior: allow-discrete`. Only Chromium then animates the closing
-  of a native `<dialog>`: Firefox and Safari hide it at once.
+  of a native `<dialog>`: Firefox and Safari hide it at once. The `l-dialog`
+  family shows the closed panel again as an inert popover for the time of the
+  exit (`_playExit()` in `dialog.ts`), so what `dialog[open]` sets against the
+  exit state goes on `dialog[data-closing]` too.
+- **Never hide a panel for a moment to show it again**: a newly displayed element
+  plays its CSS animations again, its content included. And wait for an exit by
+  its transitions only: an endless `CSSAnimation` of the page never finishes.
 - **Layout goes on the base rule**, never under `[open]` alone: that attribute is
   gone from the first frame of the exit while the element is still drawn, so the
   content would jump (`grid-template-rows` in `dialog.shadow.css`).

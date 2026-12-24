@@ -94,7 +94,8 @@ dialog {
   box-shadow: var(--shadow, var(--l-shadow-lg));
 }
 
-dialog[open] {
+dialog[open],
+dialog[data-closing] {
   /* `none`, not `0 0`: any other value makes the open panel the containing
      block of fixed-position content inside it, after the slide is over. */
   translate: none;

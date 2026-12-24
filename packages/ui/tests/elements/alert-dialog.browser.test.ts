@@ -190,6 +190,35 @@ describe('Confirming and dismissing', () => {
   });
 });
 
+describe('The confirmation fades out, with the focus back where it was', () => {
+  it.each([
+    ['confirm', () => userEvent.click(page.getByRole('button', { name: 'Delete' }))],
+    ['cancel', () => userEvent.click(page.getByRole('button', { name: 'Keep' }))],
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+  ] as [string, () => Promise<unknown>][])(
+    'closed by %s',
+    async (_name: string, close: () => Promise<unknown>) => {
+      const fixture = FIXTURE.replace('--hide-duration: 0ms', '--hide-duration: 1000ms');
+      // Opened from a field: Safari gives a clicked button no focus to return to.
+      await mount(`<input aria-label="Name" />${fixture}`);
+      const field = page.getByRole('textbox', { name: 'Name' }).element();
+      await userEvent.click(field);
+      await open();
+      await close();
+      await settle();
+      for (const a of nativeDialog().getAnimations({ subtree: true })) {
+        a.pause();
+        a.currentTime = 500;
+      }
+      const { display, opacity } = getComputedStyle(nativeDialog());
+      expect(display).toBe('grid');
+      expect(Number(opacity)).toBeGreaterThan(0);
+      expect(Number(opacity)).toBeLessThan(1);
+      expect(document.activeElement).toBe(field);
+    },
+  );
+});
+
 describe('Default labels', () => {
   const UNLABELLED = '<l-alert-dialog id="dlg" title="Delete?">Body.</l-alert-dialog>';
 
