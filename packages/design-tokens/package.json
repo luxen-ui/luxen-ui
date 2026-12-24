@@ -21,29 +21,9 @@
       "style": "./dist/css/palette.css",
       "import": "./dist/css/palette.css"
     },
-    "./css/forms": {
-      "style": "./dist/css/forms.css",
-      "import": "./dist/css/forms.css"
-    },
-    "./css/tooltip": {
-      "style": "./dist/css/tooltip.css",
-      "import": "./dist/css/tooltip.css"
-    },
-    "./css/qr-code": {
-      "style": "./dist/css/qr-code.css",
-      "import": "./dist/css/qr-code.css"
-    },
-    "./css/rating": {
-      "style": "./dist/css/rating.css",
-      "import": "./dist/css/rating.css"
-    },
-    "./css/popover": {
-      "style": "./dist/css/popover.css",
-      "import": "./dist/css/popover.css"
-    },
-    "./css/button": {
-      "style": "./dist/css/button.css",
-      "import": "./dist/css/button.css"
+    "./css/components": {
+      "style": "./dist/css/components.css",
+      "import": "./dist/css/components.css"
     },
     "./tailwind": {
       "style": "./dist/tailwind/theme.css",

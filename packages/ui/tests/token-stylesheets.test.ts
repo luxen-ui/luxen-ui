@@ -6,6 +6,10 @@ import { describe, expect, it } from 'vite-plus/test';
 import { declaredTokens } from './helpers/declared-tokens';
 
 const CSS = resolve(import.meta.dirname, '../dist/css');
+// Every token, from the source files of the design-tokens package.
+const tokenList = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, '../../design-tokens/dist/json/tokens.json'), 'utf-8'),
+) as { name: string; tier: string }[];
 const tokensOf = (...files: string[]) => {
   const tokens = new Set<string>();
   for (const file of files) {
@@ -28,14 +32,11 @@ describe('luxen-ui/css/tokens splits into primitives, aliases and components', (
     ).toEqual([]);
   });
 
-  it('ships every component token family in tokens/components', () => {
-    const components = [...tokensOf('tokens/components.css')];
-    for (const family of ['form-control', 'tooltip', 'popover', 'menu-item', 'button', 'rating']) {
-      expect(
-        components.some((token) => token.startsWith(`--l-${family}-`)),
-        family,
-      ).toBe(true);
-    }
+  it('ships every component token in tokens/components', () => {
+    const shipped = tokensOf('tokens/components.css');
+    const components = tokenList.filter(({ tier }) => tier === 'component').map(({ name }) => name);
+    expect(components).not.toEqual([]);
+    expect(components.filter((name) => !shipped.has(name))).toEqual([]);
   });
 
   // Apps use these steps, and the Tailwind utilities made from them, whether or

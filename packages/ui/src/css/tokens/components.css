@@ -12,12 +12,7 @@
 /* Layer order (theme < base < components), declared once in _layers.css. */
 @import '../_layers.css';
 
-@import '@luxen-ui/design-tokens/css/forms';
-@import '@luxen-ui/design-tokens/css/tooltip';
-@import '@luxen-ui/design-tokens/css/popover';
-@import '@luxen-ui/design-tokens/css/button';
-@import '@luxen-ui/design-tokens/css/qr-code';
-@import '@luxen-ui/design-tokens/css/rating';
+@import '@luxen-ui/design-tokens/css/components';
 
 /* Touch screens: iOS Safari zooms the page when a text field under 16px takes
    focus, so the field text size steps up to 16px there. Kept here because the
