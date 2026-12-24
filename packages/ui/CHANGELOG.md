@@ -1,5 +1,1288 @@
 # luxen-ui
 
+## 0.36.0
+
+### Minor Changes
+
+- a16c2ae: **Breaking:** `l-alert-dialog`: `tone` is `variant`, and no more accidental confirm
+  
+  **To change in your code**
+  
+  - `tone="danger"` is renamed `variant="danger"`, as on `l-alert`, `l-badge` and `l-toast`. The `AlertDialogTone` type is `AlertDialogVariant`.
+  - While `loading`, no `confirm` fires, from an action of your own in `slot="confirm"` either. Only the built-in button was blocked before. A link in that slot is not followed either.
+  - `confirmText` and `cancelText` are empty by default: the buttons then read “Confirm” and “Cancel” in the language of the page, once its translation is imported.
+  - The `cancel` event of a file field inside the dialog no longer reaches the dialog and the page around it. Listen to it on the field.
+  
+  **Fixed**
+  
+  - **Double click**: on a trigger placed where an action appears, the second click pressed that action, and could confirm a deletion nobody had read.
+  - **Escape**: the focus returns to the trigger when the page removes the dialog on `cancel`, as with `v-if`.
+  - **File field**: dismissing its picker no longer fires `cancel` on the dialog.
+  - **Loading the page**: the text of the confirmation no longer shows before the script runs.
+  - **400% zoom**: a long confirmation opens at its title, no longer scrolled to its buttons.
+  - **Danger**: the built-in confirm button is solid red. Its pale fill blended into the action bar, and “Cancel” looked like the main action.
+  - **Long words**: a file name or an address breaks instead of pushing the title out of view.
+  - **Table cell**: the text wraps when the dialog is written in a `white-space: nowrap` cell.
+  - **Screen readers**: `loading` is announced.
+- 8c3c0a4: **Breaking:** `<l-alert>`: its icon is an `<l-icon>`, and always prints
+  
+  **What to change**
+  
+  - The alert now creates an `<l-icon>` instead of an `<iconify-icon>`: in CSS and queries, target `.l-alert-icon`.
+  - `icon` no longer accepts icon data written as JSON, which was never documented: its content was inserted as HTML, so a name taken from user data could run a script. Register the icon with `addIcon()`.
+  
+  **Fixed**
+  
+  - **Printing**: an alert off screen was printed without its icon.
+  - **Shown later**: the icon no longer appears just after an alert that was `hidden`.
+  - **Icon that changes**: the old icon no longer stays when the new name is unknown.
+- e0294b7: **Breaking:** `<l-alert>`: content left in place, and a dismissed alert can come back
+  
+  **What to change**
+  
+  - The content is no longer moved into a `.l-alert-content` element: drop the CSS and queries that target it. The icon now comes after the content in the DOM.
+  - Text, links and buttons flow as in the page, instead of one below the other. Put a button in a `<div>` to keep it on its own line; the `self-start` that kept it from stretching is no longer needed.
+  - Closing an alert sets `hidden` on it instead of removing it, then fires `after-hide`. Set `hidden` to `false` to show it again, or call `remove()` in `after-hide` to get the old behavior.
+  - `--padding` takes one length with its unit: `0.5rem` or `0px`, no longer `0.375rem 0.625rem` or `0`.
+  
+  **New**
+  
+  - `variant="neutral"` is accepted, and drawn like an alert without a variant. An empty or unknown variant is neutral too, where it lost its icon.
+  
+  **Fixed**
+  
+  - **Frameworks**: Vue and Lit no longer throw, or put a title after the text, when they add, remove or show again a part of the alert.
+  - **Sentences**: a link, a `<code>` or a `<strong>` stays in its sentence instead of taking its own line.
+  - **Link styled as a button**: it keeps the colors of the button; its label was unreadable on a primary button.
+  - **Long words**: a long address breaks instead of running out of the alert on a narrow screen.
+  - **Loading**: the text no longer moves when the script adds the icon and the close button.
+  - **`hidden`**: an alert with `hidden` no longer shows.
+  - **Copies**: the close button of a cloned alert works.
+  - **Heading title**: `<h3 class="l-alert-title">` takes the size of the text.
+  - **Right to left**: the close button sits at the same distance from the edge as left to right.
+- d6cb90d: **Breaking:** `<l-avatar>`: its own colors, exact initials and names, readable groups
+  
+  **What to change**
+  
+  - `--color` and `--text-color` are no longer inherited: set them on the avatar, not on an element around it. A `--text-color` set on an `<l-tag>` made the initials of the avatar in it unreadable.
+  - Text put in the avatar shows as written: "+5k" is no longer turned into "+5K".
+  - In TypeScript, `size` takes an `AvatarSize` (`xs`, `sm`, `md`, `lg`, `xl`), no longer any `string`.
+  - `--appearance: circle` rounds the avatar itself, no longer the `border-radius` of `<l-avatar>`: a shadow or an outline you draw on the element needs its own. A `border-radius` you write on it is kept.
+  
+  **New**
+  
+  - `--overlap` on `.l-avatar-group` sets how much each avatar covers the one before it, `0.5rem` by default.
+  - `focus()` on an `interactive` avatar gives focus to its button.
+  - The initials, or the default icon, show while the picture loads. A new `src` removes the previous picture at once, instead of leaving it under the new name.
+  
+  **Fixed**
+  
+  - **Name**: the button of an `interactive` avatar takes its name from `aria-label` when there is one. An `aria-label` changed or removed after the first render is honored, a copied avatar keeps following `name`, and `role="none"` or `"presentation"` no longer gets a label.
+  - **Dropdown trigger**: with `interactive`, the button carries the `aria-haspopup` and `aria-expanded` of the `<l-dropdown>` it opens; they stayed on the host, where screen readers did not read them.
+  - **Initials**: punctuation and notes in parentheses are left out ("John Doe (External)" gives "JD"), and a flag, a joined emoji or a letter with its vowel sign is no longer cut in half.
+  - **Default icon**: it shows with a line break between the tags, or with a `name` made of spaces.
+  - **Translucent `--color`**: the initials contrast with the page showing through; `transparent` gave white initials on a white page.
+  - **`interactive`**: the initials take the font of the page, and the hover ring shows over a picture, only with a pointer that can hover.
+  - **Group**: the focused avatar and the badges come above the next avatar, and avatars wrapped in a list item or a link get the separating ring.
+  - **Badge**: it sits at the end of the line in right-to-left pages.
+  - **Forced colors**: the avatar and its badge keep an outline.
+- 343ebce: **Breaking:** `l-badge`: same look in any container, readable `accent` colors, round one-digit counts
+  
+  **Breaking**
+  
+  - A badge no longer takes `--text-color`, `--background-color`, `--border-color` and `--border-radius` from its container. A `pill` badge stayed square in an `l-alert`, and a badge in a button lost its colors. If you set these properties on a wrapper to theme the badges inside, set them on the badges: `.wrapper l-badge { --text-color: … }`. Badges in the options of an `l-select` or `l-combobox` still take the three colors you set on the field. In a button, an `outlined` badge takes the color of the label, as before, so it stays readable on a primary button.
+  
+  **Colors**
+  
+  - `appearance="accent"` reaches 4.5:1 with `success` and `warning` in light mode and with `info` in dark mode. The tokens `--l-color-bg-fill-success-strong`, `--l-color-bg-fill-warning-strong` (light) and `--l-color-bg-fill-info-strong` (dark) are one step darker, also where you use them yourself.
+  - The `success` label is slightly darker in `filled` and `filled-outlined`.
+  
+  **Sizes**
+  
+  - `size="sm"` is 20px tall. It was 22px, the same as the default size.
+  - A badge is at least as wide as it is tall, so a one-digit `pill` is a circle at `size="sm"` and at the default size.
+  - An inline `<svg>` with no `width` and `height` takes the size of the text, and a long label no longer squeezes an icon.
+  - On a page with no `box-sizing` reset, a badge was 10px too tall.
+  
+  **Fixes**
+  
+  - Replacing the text of a badge from a script, then changing one of its attributes, no longer throws. Vue no longer reports a hydration mismatch.
+  - `hidden` hides the badge on a page with no CSS reset.
+  - A printed badge keeps its fill. `appearance="accent"` came out as pale gray text with no edge.
+- cede6b6: **Breaking:** `.l-breadcrumb`: styles stop at the crumbs, and the current page is a plain link
+  
+  - **Breaking:** the styles apply to `ol > li > a` only, so a popover or a menu placed in a crumb keeps its own lists and links. A crumb link wrapped in another tag inside its `<li>` is no longer styled: make it a direct child.
+  - The current page can be clicked, copied and opened in a new tab, as the keyboard already allowed. It no longer ignores the pointer.
+  - A trail wider than its container opens on the current page in Chromium.
+  - The focus ring of the first and last links is no longer cut at the edge of the trail.
+  - In right-to-left pages, a `›` or `>` separator points the right way.
+  - `hidden` on a crumb or on the `<nav>` hides it on pages without a CSS reset, with no separator left at the start.
+- b141040: **Breaking:** `<l-button-group>`: round ends in every case, and a line in split buttons
+  
+  **What to change**
+  
+  - The group styles its direct children, and the `.l-button` directly inside a wrapper such as `<l-dropdown>`. A button nested deeper is no longer joined: move it up.
+  
+  **New**
+  
+  - Two `primary` or `destructive` buttons side by side are parted by a thin line, so a split button no longer reads as a single button.
+  - A `role` you write on the group is kept, such as `toolbar` when your code handles the arrow keys. It was replaced by `group`.
+  
+  **Fixed**
+  
+  - The first and last visible buttons keep their round corners when a tooltip, a popover, a `<template>` or a `hidden` button sits beside them.
+  - The buttons of a popover or a dialog placed in the group keep their own corners.
+  - In a vertical group, a menu button or an icon-only button fills the column.
+  - A pressed or focused button no longer covers a sticky header of the page.
+  - `hidden` hides the group on a page with no CSS reset.
+  - A disabled button no longer reacts to the pointer.
+- b7c6f75: `.l-button`: readable destructive fills, a clear focus ring while busy, and a stable icon size
+  
+  Accessibility:
+  
+  - An `aria-disabled="true"` button keeps its focus ring at full strength: it was dimmed with the rest of the button.
+  - The hover and pressed fills of `data-variant="destructive"` are lighter, so the label stays above 4.5:1 in every state.
+  - In forced colors, a pressed button and the checked segment of a button radio group take the system's selection colors: nothing told them apart before.
+  
+  Display:
+  
+  - The icon of a `data-icon-only` button is 20px whatever the text size around the button, and an inline `<svg>` is no longer squeezed. The default of `--icon-only-size`, now documented, goes from `1.25em` to `1.25rem`.
+  - Without a CSS reset, buttons take the font of the page, a link has the box of a button, and `hidden` hides them. The buttons of `l-alert-dialog` take the font of the page too.
+  - `data-press-effect` no longer moves a disabled button.
+  - On a touch screen, the hover fill no longer stays after a tap.
+- e4b9780: `.l-input`: the date picker icon is the new `--l-icon-calendar` system icon token
+  
+  The picker button of a native date input (`.l-input`, or a bare `<input type="date">` in `<l-form-field>` or `<l-input-group>`) now draws `--l-icon-calendar`, like the other system icons: set it once on `:root` to re-skin every date picker. `--calendar-icon` on the input still overrides it for one field.
+- 93d644b: **Breaking:** `l-calendar`: `range-end` is now `active-end`
+  
+  Rename the `range-end` attribute to `active-end`, the `rangeEnd` property to `activeEnd`, and the `CalendarRangeEnd` type to `CalendarActiveEnd`. The values stay `start` and `end`.
+  
+  New:
+  
+  - `label` names the calendar for screen readers, such as “Delivery date”.
+  - `change` and `select` carry `start` and `end` next to `value`.
+  
+  Fixed:
+  
+  - With `min` or `max` and no value, the calendar opens on the closest month with days to pick, not on a month where every day is disabled.
+  - A value set by script drops a range half picked, and moves the Tab stop to the new date.
+  - Removing the `value` attribute of a range, or an invalid language tag such as `en_US`, no longer breaks the calendar.
+  - Languages that count other months, such as Persian, show the Gregorian month from its 1st.
+  - `Enter` picks the day that has focus, once per press.
+  - The range preview goes away with the focus.
+  - Today is up to date after the computer sleeps, or when the calendar comes back to the page.
+  - The month and year buttons no longer run over the arrows: a month name too long for a small `--cell-size` is cut short, and with week numbers the calendar fits a 320px-wide screen.
+  - Days of other months keep a 4.5:1 contrast inside a range and under the pointer. The dot of a marked day is centered in right-to-left pages, and visible on a selected day in forced colors.
+- 95de308: **Breaking:** `l-carousel`: a pause button for autoplay, and clearer names
+  
+  New:
+  
+  - `autoplay` shows a button that stops and starts the slides, first in the Tab order. `play()` and `pause()` do the same from a script, and `autoplay` without a value means 4 seconds.
+  - The carousel and its slides say what they are to a screen reader, a slide without an `aria-label` is named after its position ("2 of 5"), and the slide an arrow or a dot brings is announced. The new terms are optional in a translation of your own.
+  - Every option can change after the first render.
+  
+  Fixed:
+  
+  - `slides-to-scroll="2"` and `contain-scroll="false"`, written as attributes, are followed.
+  - On a right-to-left page, the slides and the arrows go the right way.
+  - `with-scrollbar` keeps the scrollbar, the arrows and the dots in step. The browser moves the slides: `loop` and dragging with the mouse have no effect with it.
+  - A field or a link that takes focus in a slide out of view brings that slide on screen, whatever moved focus.
+  - Quick presses on the arrows all count, `autoplay="0"` stops the slides, and turning on reduced motion stops them too.
+  - The dots are hidden when the carousel has nowhere to go, or is turned off by a breakpoint.
+  - A vertical carousel has its arrows at the top and the bottom, and `--slide-height` sets its height.
+  
+  To update:
+  
+  | Before                            | After                                          |
+  | --------------------------------- | ---------------------------------------------- |
+  | `axis="y"`                        | `orientation="vertical"`                       |
+  | `single`                          | remove it: one slide at a time is the default  |
+  | `goToSlide(n)`                    | `goToSnap(n)`                                  |
+  | `select` event                    | `slide-change` event, still with `event.index` |
+  | `fullscreen` event                | `fullscreen-request` event                     |
+  | `CarouselSelectEvent`             | `SlideChangeEvent`                             |
+  | `FullscreenToggleEvent`           | `FullscreenRequestEvent`                       |
+  | a pause button of your own        | remove it: the carousel has one                |
+  | `::part(button-icon) { fill: … }` | `::part(button-icon) { color: … }`             |
+- b50cfb4: **Breaking:** `l-carousel`: `align` is now `snap-align`, and `start-index` is now `start-snap`
+  
+  A snap is a position the carousel stops on: one slide, or a group of slides when `slides-to-scroll` is above 1. `snap-align` sets where that position sits in the visible area (`start`, `center` or `end`, the same values as the CSS `scroll-snap-align`), and `start-snap` sets the snap the carousel opens on. `start-index` counted snaps, not slides: with `slides-to-scroll="2"`, `start-index="1"` opened on the third slide, which its name did not say.
+  
+  Rename the attributes, and the `align` and `startIndex` properties to `snapAlign` and `startSnap`:
+  
+  ```html
+  <!-- Before -->
+  <l-carousel
+    align="center"
+    start-index="2"
+  >
+    <l-carousel-item>…</l-carousel-item>
+  </l-carousel>
+  
+  <!-- After -->
+  <l-carousel
+    snap-align="center"
+    start-snap="2"
+  >
+    <l-carousel-item>…</l-carousel-item>
+  </l-carousel>
+  ```
+  
+  The option names inside `breakpoints` do not change: they are Embla's own (`align`, `startSnap`).
+- ffb9213: **Breaking:** `.l-checkbox`: a checked box prints, and its mark takes a color token
+  
+  **What to change**
+  
+  - `--checkmark` now gives the shape only: the colors of your SVG are ignored. Set the color with `--l-form-control-activated-content-color`.
+  - `--checkmark: none` no longer hides the checkmark, it fills the box: use `linear-gradient(transparent, transparent)`.
+  - If you changed `--l-form-control-activated-content-color` for the switch, the checkmark and the dash follow it too.
+  - In `luxen-ui/metadata`, `indeterminate` is no longer listed as an attribute: HTML has none, set the property from script. `name` and `value` are listed.
+  
+  **New**
+  
+  - **Light accent**: the checkmark and the dash can be dark, with `--l-form-control-activated-content-color`.
+  - **Check icon**: the checkmark is `--l-icon-check`, slightly thinner than before, and changes with it.
+  - **Column filters**: in `<l-data-table>`, the check of a picked value takes the same icon and color as the row checkboxes.
+  
+  **Fixed**
+  
+  - **Print**: a checked or partly checked box no longer prints empty.
+  - **Hover**: an invalid box keeps its red border, with a red halo, and a checked one its accent border. Both turned gray.
+  - **Size**: the box follows the size of the text around it on a page without a CSS reset, and in `<l-tree>` and `<l-data-table>`, where it grows from 16.7 to 17.5px at the default text size.
+  - **Forced colors**: the mark takes the system color made for the fill. It stayed white, hard to see in a dark theme.
+- f61cb29: **Breaking:** `.l-close`: `--ring-tickness` is now `--ring-thickness`, and disabled buttons look disabled
+  
+  - **Renamed**: replace `--ring-tickness` with `--ring-thickness`.
+  - **Disabled**: `disabled` and `aria-disabled="true"` fade the button and turn off its hover and pressed looks.
+  - **Touch**: the hover look no longer stays on after a tap.
+  - **No CSS reset needed**: the browser's own border, fill and padding are removed, and the cross is centered.
+  - **`ring`**: the ring closes as smoothly as it opens, and no longer vanishes while pressed in Firefox.
+  - **`circle`**: pressing goes further in the direction of the hover in dark mode, instead of reversing it.
+  - **Alert and toast**: the hover ring of their close button takes the color of the variant.
+  - **Sizes in `rem`**: same size by default, and the button now follows the browser's font size.
+- 2dbd004: **Breaking:** `<l-color-scheme-icon>`: the icon follows the page it is on, and the moon is centered
+  
+  **What to change**
+  
+  - Without `scheme`, the icon now follows the CSS `color-scheme` that applies where it sits, no longer `colorScheme.current`. If your page does not change when `colorScheme.toggle()` runs, set `apply: 'root'` (`colorScheme.configure()` or `luxen.config.mjs`), or set `scheme` on the icon.
+  - The icon no longer loads `luxen-ui/color-scheme`. With `apply: 'root'` in `luxen.config.mjs`, import that module on every page, even one with no control: it applies the stored choice as soon as it loads.
+  - The icon no longer writes `data-scheme` on its tag, which was never documented. A `[data-scheme]` rule of your page no longer reaches it.
+  
+  **Fixed**
+  
+  - **Light page on a dark system**: the icon shows the sun, no longer the moon. The same goes for a section with its own `color-scheme`, and for a page printed from dark mode.
+  - **Color-mode libraries**: a class on `<html>` that sets `color-scheme` is enough, `scheme` no longer has to be passed.
+  - **Moon**: it is fuller, and centered in its button.
+  - **`scheme` that is empty or unknown**, such as `auto`: the icon follows the page instead of always showing the sun.
+  - **Several tabs**: with `apply: 'root'`, a choice made in one tab changes the page in the others too, not only the state of their controls.
+  - **Accessible name**: an `aria-label` or `aria-labelledby` written on the tag is kept, and the icon is announced as an image.
+- 5271123: **Breaking:** `l-combobox`: emptied text clears the value; `no-highlight` attribute
+  
+  What to change in your code:
+  
+  - `highlight = false` becomes the `no-highlight` attribute (`noHighlight` property).
+  - Emptying the text, then leaving the field or pressing Enter, now clears the value; Escape still puts the selection back. It used to keep the previous selection.
+  - `change` fires only when the value really changes: no longer when the user picks the selected option again, tabs through a filled field, or clears text that was never selected.
+  - Tab selects only an option reached with the arrow keys, not the one under the mouse.
+  - With `allow-custom`, the spaces around the typed text are removed.
+  
+  New:
+  
+  - A `<label>` (in an `<l-form-field>`, with `for`, or wrapping the field) names the field, and a click on it focuses the input. `focus()` works too. The hint and the error of the form field are announced with the input.
+  - `loading` and `no-filter`, for options that come from a server. The selected label stays shown when a search replaces the options.
+  - `<option selected>` sets the initial value.
+  - Alt+ArrowDown opens the list and Alt+ArrowUp closes it. The arrow keys open it on the selected option, which is scrolled into view.
+  - The `clear`, `chevron` and `loading` parts.
+  
+  Fixed:
+  
+  - Enter and the arrow keys are left to an input method (Japanese, Chinese, Korean) while it composes.
+  - In a dialog, Escape clears the field without closing the dialog too.
+  - `required` can be toggled, a refused form marks the field invalid (as does `checkValidity()`; read `validity.valid` to test it silently), and an error set with `setCustomValidity()` is kept until you clear it.
+  - The list no longer gets stuck after the element is moved or disabled while open, or after `show()` and `hide()` in a row; a click elsewhere closes a list opened by script.
+  - Moving the element in the page no longer changes the value a form reset restores.
+  - `filter` can be set before the element is defined, and filters an open list again when it changes.
+  - A right-click and Shift+arrow no longer open the list.
+  - The chevron, the clear button and the check mark stay visible in forced colors.
+  - The number of results is announced as "1 result", not "1 Suggestions".
+- 7f26868: `<l-command>`: a command menu, where you type to narrow its list, then pick an item
+  
+  The body of a ⌘K command palette. Put `<l-command-item>` rows in it, grouped in `<l-command-group label="…">`, with an icon in `slot="prefix"`. Set `shortcut="Mod+E"` on a row (`Mod` is ⌘ on a Mac, Ctrl elsewhere): the row shows its keys, exposes them as `aria-keyshortcuts`, and runs from anywhere on the page, except behind a modal dialog. The arrow keys move the active row while focus stays in the input, and `Enter` or a click fires `select` with the row's `value`. A `<span slot="action">` adds a second action to a row, drawn as an icon button, such as "Remove from history": its click does not choose the row, and its `data-shortcut` runs it on the active row. Add `keywords` to match extra words, `no-filter` to keep rows a server already matched, and `loading` while they are fetched; the `input` event gives the typed `query`. Inside an `<l-dialog>`, choosing a row closes the dialog (`preventDefault()` on `select` keeps it open), the list starts empty at the next opening, and a first `Escape` clears the query while the second closes the dialog. The new `--l-icon-search` system icon token draws its search glyph.
+- 6ca4e6c: **Breaking:** `l-command`: a `shortcut` with an unknown modifier no longer runs
+  
+  `<l-command-item shortcut="Win+E">` used to drop `Win` and run on a plain E. It is now shown as written, never runs, and is left out of `aria-keyshortcuts`. Use `Mod`, `Ctrl`, `Alt`, `Shift` or `Meta`.
+  
+  Keys are read by their standard name or a usual one, in any case: `Mod+enter`, `Esc`, `Del`, `Up` and `Plus` now show and run, as do shortcuts written with spaces, `Mod + K`. On Apple platforms Delete is drawn as `⌦`, and the plus key is announced as `Plus`.
+- f84cb7a: `l-data-table`: keeps its page and expanded rows, and says when loading fails
+  
+  **Behavior changes**
+  
+  - Replacing `data` keeps the current page and, with `row-key`, the expanded rows. When the page no longer exists, the table turns to the last one and fires `page-change`.
+  - A new sort, filter or search goes back to the first page, with `dataSource` too, and always fires `page-change`.
+  - The search and the text filters ignore accents, and the search leaves hidden columns out. A match in a sub-row keeps its parent, opened.
+  - Text sorts in the order of the page's language: "Éric" comes before "Zoé".
+  - Sub-rows are indented by `1rem` per level. Set `--sub-row-indent: 0px` to line them up with their parent as before.
+  - Turning a page scrolls back to the top of the table.
+  
+  **New**
+  
+  - `error` slot, shown in place of the rows when `dataSource` rejects. By default, a message and a Try again button; the table used to say "No data".
+  
+  **Fixes**
+  
+  - The select-all checkbox is checked, no longer partly checked, once every row is selected.
+  - Grouped columns: both header rows stay in view while scrolling, `aria-sort` and `header:` slots apply once, to the right cell.
+  - The expand, filter and move icons show in forced-colors mode.
+  - A table that scrolls takes keyboard focus as a named region, and a focused control is no longer hidden under pinned columns.
+  - Screen readers hear the number of results, a load that lasts, a failed request, the level of a sub-row, and the row positions with `row-detail`.
+- e17ecbc: **Breaking:** `.l-disclosure`: the panel opens with an animation, and `disabled` is gone
+  
+  **What to change**
+  
+  - `disabled`, on the `<details>` or its `<summary>`, no longer does anything: it blocked the mouse, not the keyboard. Show the content outside a `<details>` when it must not be toggled.
+  - Several elements after the `<summary>` are now all padded, not only the last one. If you padded them yourself, remove it.
+  
+  **New**
+  
+  - `--show-duration` and `--hide-duration` set the duration of the animation, 200ms by default.
+  - `--marker-icon` replaces the arrow of one disclosure.
+  - `--border-radius` and `--border-color` of the `bordered` variant are documented.
+  
+  **Fixed**
+  
+  - **Animation**: the panel opened and closed at once, only the marker turned. It now grows from the summary after a click or a key press. A link to an id inside, or a search in the page, still opens it at once. Firefox does not animate the height yet.
+  - **Summary**: an icon, a label and a badge stay together instead of spreading over the whole row. The lines of a long label no longer touch, and a very long word no longer pushes the marker out.
+  - **Nested**: the last of several nested disclosures lines up with the others.
+  - **Hover**: the tint suits a colored background, and no longer stays after a tap.
+  - **Focus**: the ring follows the rounded corners of the `bordered` variant.
+  - **Marker**: it is printed, and grows with the text size of the browser. `--marker-size` is now `1.25rem`, still 20px by default.
+  - **Reduced motion** holds even when the page sets the durations.
+- 01784f7: **Breaking:** `<l-divider>`: text goes between the tags, and vertical lines always show
+  
+  **What to change**
+  
+  - The `label` attribute is gone: write `<l-divider>OR</l-divider>` instead of `<l-divider label="OR">`. The text is now part of the page: translated, searchable, and read as text rather than as the name of a separator.
+  - A vertical divider stretches to its row. If you set its height yourself, add `align-self: center` to keep it centered.
+  - `--spacing` and `--thickness` are exact: a vertical divider no longer adds 4px on each side, and a thick line no longer eats into the space around it. Each horizontal divider takes 1px more.
+  
+  **Fixed**
+  
+  - A vertical divider was invisible in a row with no height of its own.
+  - The line shows in print and in forced colors.
+  - No more opaque patch behind the text on a dialog in dark mode or on a tinted background.
+  - A long text wraps and keeps a piece of line on each side, instead of hiding the line or overflowing.
+  - The divider no longer shows over a sticky header, and `hidden` hides it on a page with no CSS reset.
+  - A side margin no longer pushes the line out of its container.
+  - A `role` set on the element is kept.
+- 729e394: **Breaking:** `l-drawer`: a drawer against an edge casts the `--shadow` you set
+  
+  It ignored the property before. It still casts no shadow by default: remove `--shadow` from a drawer without `inset` to keep it flat.
+  
+  Also for `l-drawer`:
+  
+  - `--size` now defaults to `20rem` instead of `320px`, so the drawer widens with a larger default font size.
+  - With `inset`, the drawer keeps its gap on every side of a small screen. It used to overflow a 320px wide one.
+  - On a right-to-left page, the drawer enters and leaves by its own edge, and rounds the corners on the page side.
+  
+  For `l-dialog`, `l-drawer` and `l-alert-dialog`:
+  
+  - The content no longer jumps while the panel closes, and the page scrolls again only once it is closed.
+  - A `cancel` or `close` event from the content, such as a dismissed file picker, is no longer taken for the dialog's own.
+  - Closing a dialog closes the ones open inside it, which stayed open out of sight and blocked the page.
+  - A dialog moved in the page while open is still modal, under the ones opened after it, and one reopened right after closing stays open.
+- ce34db5: `l-dropdown`: opens as a context menu, from an area or at any point
+  
+  Set `trigger="contextmenu"` to make the slotted element an area that opens the menu at the pointer on a right-click, a long press or the Menu key, instead of the browser's menu. Call `show({ x, y })` to open the menu at any point of the screen, for example from a map marker's `contextmenu` listener.
+  
+  The menu panel and its submenus are now at least `10rem` wide, so a menu of short labels no longer shrinks to a sliver. Change it with the new `--min-width` CSS custom property.
+- 2264a27: **Breaking:** `l-dropdown`: named item groups, `<l-dropdown-group>` replaces `<l-dropdown-label>`
+  
+  Wrap items in `<l-dropdown-group label="Sort by">` to show them under a heading. The group is a `role="group"` named after its `label`, so a screen reader announces "Sort by" once, when focus enters the group, instead of reading a caption as the description of every item. The arrow keys, Home, End and typeahead go through the groups as one list, groups work in submenus too (`<l-dropdown-group slot="submenu">`), and the `type="radio"` items of a group form one radio group of their own. Style the heading with the `label` part or `--label-color`.
+  
+  **Breaking:** `<l-dropdown-label>` and `luxen-ui/dropdown-label` are removed. Wrap the items a label captioned in an `<l-dropdown-group>` that carries its text as `label`, and import `luxen-ui/dropdown-group`:
+  
+  ```html
+  <!-- Before -->
+  <l-dropdown-label>Sort by</l-dropdown-label>
+  <l-dropdown-item type="radio">Name</l-dropdown-item>
+  <l-dropdown-item type="radio">Size</l-dropdown-item>
+  
+  <!-- After -->
+  <l-dropdown-group label="Sort by">
+    <l-dropdown-item type="radio">Name</l-dropdown-item>
+    <l-dropdown-item type="radio">Size</l-dropdown-item>
+  </l-dropdown-group>
+  ```
+- 7c57508: `l-dropdown`: a `shortcut` on an item shows its keys and runs it from the page
+  
+  Set `shortcut="Mod+E"` on an `<l-dropdown-item>`, in the format of `<l-command-item>`: `Mod` is ⌘ on Apple platforms and Ctrl elsewhere. The keys are shown at the end of the row and set as `aria-keyshortcuts`, and pressing them selects the item, menu open or closed, with the same `select` event as a click. A shortcut with an unknown modifier, such as `Win+E`, is shown as written and never runs.
+  
+  The keys of a disabled item do nothing, nor do those of a menu behind a modal dialog. In a context menu, or a menu opened with `show({ x, y })`, they work only while it is open. Style them with the `shortcut` part.
+- f936d10: **Breaking:** `l-dropdown`: `select` can keep the menu open, and focus is not lost
+  
+  `select` is now fired on the chosen `<l-dropdown-item>` and bubbles to the `<l-dropdown>`. It carries `value` beside `item`, and `event.preventDefault()` keeps the menu open. Style an item with its new `item` and `label` parts, and with `--color`, which was documented but had no effect.
+  
+  **Breaking:** `openSubmenu()`, `closeSubmenu()` and `getSubmenuItems()` of `<l-dropdown-item>` are no longer public: the dropdown opens and closes its submenus. Setting `open` now fires the cancelable `show` and `hide` events, as the methods do, and `after-show` waits for the end of the animation.
+  
+  - **Focus**: an element focused, or a dialog opened, by a `select` listener keeps focus; `hide()` returns it to the trigger; removing the focused item moves it to the next one.
+  - **Keyboard**: the arrow keys go on from the item clicked, follow the reading direction in a right-to-left page, and no longer reach the browser. The same letter again goes to the next match, Space can be typed in a name, and a held Enter no longer runs the first item.
+  - **Small screens**: long labels wrap, and a submenu with no room beside its parent covers it instead of running off screen.
+  - **State**: a menu moved in the page while open works again, a disabled item can't be run, a replaced trigger loses its menu-button attributes, and the menu's name follows the trigger's, `aria-labelledby` included.
+  - **Composition**: the trigger and the items can be slotted through another element, and text selected in a field of the header or footer no longer fires `select` on the dropdown.
+- 20e36d1: `<l-form-field>`: server errors, radio groups, and errors that show and go at the right time
+  
+  New:
+  
+  - **Server errors**: `invalid` on the field, or `aria-invalid="true"` on its control, shows the error until the user edits the value. It used to be erased on load when the value passed the browser's own checks.
+  - **Radio groups**: a `<fieldset>` of radios in the field counts as one control, with one hint and one error.
+  - **Focus**: on a refused submit, focus goes to the first control with an error. Remove the listener you had for it.
+  - **Bare `<select>`**: styled like `.l-select` inside a field, as `<input>` and `<textarea>` were. Add `unstyled` to opt out.
+  
+  Changed:
+  
+  - An error no longer shows while the user types a first value: it waits until they leave the control, change it or submit.
+  - With no `.l-error`, the browser shows its own message on submit instead of nothing.
+  - The required marker is no longer read as a part of the control's name.
+  
+  Fixed:
+  
+  - The error goes when the form is reset, when another radio of the group is picked, and when the control is disabled. A read-only control is never flagged.
+  - A control, label, hint or error added, replaced or made `required` after the first render is wired.
+  - A description set by another element, such as a tooltip, stays on the control.
+  - A hidden input or a button is no longer taken for the control.
+  - An inline field centers its control on the first line of a long label, breaks a long word, and does not indent a label that wraps its control.
+  - A disabled button beside the control no longer greys the label. The marker is greyed in a disabled `<fieldset>`, and a disabled label in forced colors.
+- da6359e: **Breaking:** `<l-icon>`: icons print, stay visible off screen and sit level with text
+  
+  **What to change**
+  
+  - An icon in a line of text sits an eighth of an em lower, level with the letters. Nothing changes in a flex or grid row, such as a button. Drop the `vertical-align` you may have added to correct it, or set `vertical-align: baseline` to get the old position.
+  - `name` no longer accepts icon data written as JSON, which was never documented: its content was inserted as HTML, so a name taken from user data could run a script. Register the icon with `addIcon()`.
+  
+  **New**
+  
+  - `addCollection()` and `addIcon()` also draw the icons already on the page that were waiting for them. They no longer have to run before the first icon.
+  
+  **Fixed**
+  
+  - **Printing**: icons off screen, and animated icons, were missing from the printed page.
+  - **Scrolling**: an icon off screen no longer loses its size, which made long pages grow as they scrolled.
+  - **Menus**: an icon no longer appears one frame after the menu that holds it.
+  - **Name that changes**: the old icon no longer stays when the new name is empty or unknown.
+  - **Forced colors**: animated icons are visible.
+  - **Warning**: the message for an icon that cannot be loaded names every possible cause.
+- 41736d3: **Breaking:** `l-input-group`: clicks no longer interrupt typing, and its buttons always show
+  
+  The password toggle and the clear button:
+  
+  - **Breaking:** the eye of the password toggle is drawn in CSS and no longer needs `l-icon`. Change it with `--show-icon` and `--hide-icon`; styles aimed at the `<l-icon>` inside the button no longer match.
+  - Clicking the toggle, the clear button or the padding keeps the focus in the field, so a half-typed value is no longer validated.
+  - A shown password is masked again when its form is submitted, and is neither corrected nor capitalized while it is shown.
+  - The toggle follows the type of the field: pressed when it starts as `type="text"`, released when a script masks it, added when the field becomes a password later.
+  - Both buttons stay in place after Vue hydrates a server-rendered page.
+  - The clear button works again after a disabled `<fieldset>` is enabled.
+  - Typing then clearing fires a single `change`.
+  
+  The other children:
+  
+  - **Breaking:** the group works on an `<input>` that is its direct child, no longer on one nested deeper.
+  - Clicking an icon or a unit focuses the field.
+  - A `hidden` child, a `<datalist>` or a closed popover stays hidden.
+  - A long prefix is cut with an ellipsis instead of pushing the field out, and a text button fits its label.
+  
+  The look of `.l-input` and `l-input-group`: autofill colors the whole group, and the date, time and search icons show in forced colors mode.
+- 9078b73: **Breaking:** `.l-kbd` becomes `<l-kbd>`, which formats shortcuts per platform
+  
+  Write a shortcut once, `<l-kbd shortcut="Mod+Shift+D">`, and it shows `⇧⌘D` on Apple platforms and `Ctrl+Shift+D` elsewhere (`Mod` is ⌘ on Apple, Ctrl elsewhere). Screen readers hear the keys spelled out, "Shift+Command+D", in the page's language once its translation is imported, never the glyphs. Keys take their standard name or a usual one, in any case (`Enter`, `Esc`, `Del`, `Up`, `Plus`), and spaces around the `+` are fine; a shortcut with an unknown modifier, such as `Fn+F5`, is shown as written. A plain key stays text: `<l-kbd>Esc</l-kbd>`. Set `platform="apple"` or `platform="other"` to show one notation whatever the visitor's system. `luxen-ui/css/kbd` draws the key on the element itself, so it is there before the script runs, at its final height: a server-rendered key does not move the line when it upgrades.
+  
+  To upgrade, replace `<kbd class="l-kbd">…</kbd>` with `<l-kbd>…</l-kbd>` and import `luxen-ui/kbd`: the `.l-kbd` class is gone. Keep `@import 'luxen-ui/css/kbd'`, which now styles `l-kbd`; restyle the key with a plain `l-kbd` rule.
+- 0c90621: `<l-dropdown-item>` and `<l-command-item>`: `href` makes an item a real link
+  
+  `<l-dropdown-item href="/cli">` replaces a `value="/cli"` and the script that read it. A click, `Enter` or the item's `shortcut` goes to the page, and ⌘ or Ctrl with a click or `Enter`, a middle click and the browser's "Open link in new tab" work as on any link.
+  
+  `select` fires before the navigation, and `preventDefault()` stops it, so your router can take over with `event.item.href`; the menu or the dialog closes all the same. A link opened in a new tab fires no `select`. A disabled item, a checkbox or radio item and an item with a submenu ignore `href`.
+- 99d92ac: **Breaking:** `l-number-input`: `min`, `max` and `step` go on the inner `<input>` only
+  
+  They are no longer attributes or properties of the element, which now also follows the native number input for steps, limits and empty fields. Move them to the input:
+  
+  ```html
+  <l-number-input>
+    <input
+      type="number"
+      min="1"
+      max="10"
+      step="1"
+      value="2"
+    />
+  </l-number-input>
+  ```
+  
+  The element has a new `value` property, a number (`NaN` when the field is empty). Setting it updates the field, the buttons and the roller, without firing an event.
+  
+  **Values**
+  
+  - Without `min`, there is no minimum: negative values work. They used to be brought back to 0.
+  - Decimal steps give exact values: 0.3, not 0.30000000000000004.
+  - Steps stay on the values `step` allows, a typed value out of range comes back to the last one allowed, and `step="any"` is kept.
+  - The buttons work on an empty field. They used to do nothing and fire `change` with `NaN`.
+  - An `inputmode` you set is kept. The digits-only keyboard is asked for only when `min` is 0 or more and `step` is a whole number.
+  
+  **Buttons**
+  
+  - Hold a button down to repeat the step. `change` fires once, on release.
+  - They no longer change a `readonly` field.
+  - They no longer stay stuck after a value set by script, a form reset, or a `min` or `max` changed at runtime.
+  - `change` also fires on the inner `<input>` at each step, for a binding such as `v-model.lazy`, and no longer fires when the value stays the same.
+  - An input added long after the element gets its buttons.
+  
+  **Display**
+  
+  - The field grows with its value; long numbers were cut. `--width` sets a fixed width.
+  - The roller renders only the numbers it shows. A large range froze the page, and a value typed far away left the field blank. Its digits are now the size of the field's.
+  - Corners are mirrored in right-to-left pages.
+  - `pill` keeps its outline in forced colors.
+  
+  **Accessibility**
+  
+  - Each button's name includes the field's label ("Increase value, Adults"), and the new value is announced after a press.
+  - At a limit, the button keeps the keyboard focus: it gets `aria-disabled` instead of `disabled`. Update your CSS if it targets `.l-number-input-increment:disabled` or `.l-number-input-decrement:disabled` at a limit.
+- 4259aed: **Breaking:** `<l-otp-input>`: `digits` attribute, `complete` event, clean pasted codes
+  
+  | Before                | After                     |
+  | --------------------- | ------------------------- |
+  | `style="--digits: 4"` | `digits="4"`              |
+  | `--cell-bg-color`     | `--cell-background-color` |
+  | `--cell-focus-ring`   | `--cell-focus-halo`       |
+  
+  - **`complete` event**: fires when the user fills the last cell, with the code in `event.value`. The class is `OtpCompleteEvent`.
+  - **Pasting**: spaces, dashes and the words around the code are left out, so `123 456` or "Your code is 123456" gives `123456`. A whole code replaces the one already there.
+  - **Digits only**: a numeric code no longer takes letters or spaces. For a code with letters, set `inputmode="text"` on the input.
+  - **Correcting a digit**: click its cell and type. In a complete code, typing replaces the digit after the cursor.
+  - **In step with the value**: the cells follow `input.value = '…'`, a form reset, the browser's Back button, a held arrow key and a selection.
+  - **Loading**: the input keeps its focus when the script loads while the user types, and it stays where you wrote it, so a framework can remove it. The cells now come after it: replace any selector on `.l-otp-input-cells > input` with `l-otp-input > input`.
+  - **Number of cells**: a `maxlength` on the input sets it, over `digits`. The two could disagree and leave the form impossible to send.
+  - **Runtime changes**: `digits`, `separatorAfter`, `maxlength` and an input added or replaced later are picked up. `size` is now a property too.
+  - **Invalid code**: the cells take the red border and tint of the other fields.
+  - **Password**: with `type="password"` the cells show dots instead of the code.
+  - **Display**: the code reads left to right in right-to-left pages, the row shrinks to fit a narrow screen, and the caret and the disabled state show in forced colors. `--cell-size` now includes the border (cells were 2px larger).
+  - **Shadow DOM**: the active cell shows when the element is inside a shadow root.
+- 7fe6837: **Breaking:** `l-popover` opens on a tap, fires events and closes only when it should
+  
+  - **Breaking**: the CSS part `body` is now `panel`, as in the other anchored panels. Replace `::part(body)` with `::part(panel)`.
+  - **Breaking**: the panel has no padding left (the browser added 3.5px), and its text no longer takes the color, weight, case or alignment of the place the tag sits in. `--color` now defaults to `var(--l-color-text-primary)`.
+  - **Events**: `show`, `after-show`, `hide` and `after-hide`; `show` and `hide` can be cancelled.
+  - **Hover and focus**: a press on the trigger no longer closes the panel that has just opened, so `hover` and `hover focus` work on a touch screen. The panel stays while the user types in it, or uses a popover or a menu opened inside it.
+  - **Focus**: a panel opened by a click focuses its `autofocus` field. Focus returns to the trigger after a modal dialog opened from the panel. `hide()` called from the panel no longer opens it again with `trigger="focus"`.
+  - **Trigger**: it can be rendered after the popover or replaced under the same id. The panel closes when it leaves the page.
+  - `Escape` no longer closes the dialog around the popover too under reduced motion.
+  - The panel fits a narrow screen whatever `--max-width`, and follows `placement` and `distance` while open.
+  - Moved in the page while open, the popover starts closed instead of getting stuck.
+- aee1871: **Breaking:** `.l-progress`: the bar looks the same in Firefox and fills upward when vertical
+  
+  **What to change**
+  
+  - `--indeterminate-animation` is removed. The animation now adapts by itself to the orientation, the reading direction and reduced motion.
+  
+  **New look**
+  
+  - **Vertical**: a bar with a value fills from the bottom up. It filled across its width.
+  - **Dark mode**: the default track is fainter (12% of `--indicator-color` instead of 20%), so the fill keeps 3:1 against it.
+  - **Thick bars**: the ends are fully round at any `--size`.
+  - **Text size**: `--size` defaults to `0.25rem` instead of `4px`, so the bar grows with the text size set in the browser.
+  
+  **Fixed**
+  
+  - **Firefox**: the track takes `--track-color`. It stayed light gray with a border, in dark mode too, and made the bar 2px larger.
+  - **Forced colors**: the bar no longer disappears in Chrome and Edge.
+  - **Print**: the bar no longer disappears when background graphics are off.
+  - **Reduced motion**: an indeterminate bar fades in place instead of moving.
+  - **Right to left**: an indeterminate bar moves from right to left, like a value fills.
+  - **`hidden`**: the attribute hides the bar.
+  - **Flex containers**: a full column, or a long text beside a vertical bar, no longer squashes the bar to nothing. A vertical bar is as tall as its row, even when the row takes its height from the text; Firefox, which cannot do that yet, draws a short bar.
+- af8ebcf: **Breaking:** `<l-prose-editor>`: `change` fires on blur, two commands renamed
+  
+  What to change in your code:
+  
+  - `change` now fires when focus leaves the editor after an edit, like a native `<textarea>`. Listen to the new `input` event to follow every edit; it carries the same `html` and `json`.
+  - The toolbar commands `bulletlist` and `orderedlist` are now `bullet-list` and `ordered-list`. An unknown command is left out, with a warning in the console.
+  - `editor` is `undefined` until the element is ready, and while it is out of the page.
+  - `getHTML()` and the submitted value are now `''` for any content with nothing to read (an empty heading, an empty list), not only for an empty paragraph.
+  
+  New:
+  
+  - `value` reads and replaces the content.
+  - `readonly` leaves the content focusable and submitted, but not editable.
+  - The Link button opens a panel to add, change or remove a link, instead of the browser's prompt. `example.com` becomes `https://example.com`, an email a `mailto:` link, and an unsafe address is refused.
+  - A `<label>`, `aria-labelledby`, and the hint and error of `<l-form-field>` now reach the editable area. A click on the label focuses it.
+  - The frame turns to the danger color when the content is invalid, and the required message is in the page's language.
+  - The emoji picker is in French on a French page, and follows a color scheme forced with `color-scheme`.
+  
+  Fixed:
+  
+  - Moving the element in the page no longer destroys the editor and its text.
+  - Submitting a form with an empty required editor focuses it, instead of doing nothing.
+  - `required`, `placeholder`, `editor-class` and `initial-html` can change after the first render, and a custom error survives typing.
+  - A disabled editor can no longer be edited from its toolbar with the keyboard.
+  - A form reset clears the undo history and fires no event.
+  - `Escape` closes the dialog around the editor, and opening the emoji picker no longer closes a popover around it.
+  - `javascript:` links are removed from `initial-json` and `getJSON()`.
+  - The toolbar keeps its Tab stop when it shrinks, follows right-to-left pages, and leaves modified arrow keys to the browser.
+  - The active format is visible in forced-colors mode.
+- 23cfdd9: `l-qr-code`: short codes with a logo scan, and more values and names are accepted
+  
+  - **Logo on a short value**: a code of 21 modules (up to 7 characters, 10 in capitals and digits, or 17 digits) with a logo often could not be read, about one asset number such as `PO-4821` in three. The logo now stays clear of the corner squares, so it is drawn smaller on these codes: 4 modules at most.
+  - **Error correction**: removing `error-correction`, or binding it to `undefined`, goes back to `M` instead of throwing and leaving the old code or none.
+  - **Value**: a number or a `URL` object is converted to text, and half an emoji left by a cut string becomes `�`. Each drew nothing before, with a "too long" warning. The warning now gives the error correction level, and says when the logo is the cause.
+  - **Name**: an `aria-label` or `aria-labelledby` on the element makes the code an image, as `label` does, and replaces the label. With `role="none"` or `role="presentation"`, `label` is no longer written as an `aria-label`. A copy made with `cloneNode()` follows its own `label`.
+  - **Minimum size**: it holds when the page rewrites the `style` attribute of the element.
+- 313d227: `.l-radio-group`: the selected segment stands out, errors show, and long labels fit
+  
+  **Changed**
+  
+  - The selected segment gets a 2px ring in its text color. Its fill alone was hard to tell from the others.
+  - On a narrow screen, radios side by side go to the next line, and the label of a segment wraps. They widened the page.
+  - In the button appearance, the segments turn to the error color when a required choice is missing, or with `aria-invalid="true"` on a radio or on the `<fieldset>`, which `<l-form-field>` sets.
+  - With `disabled` on the `<fieldset>`, the legend is greyed too.
+  
+  **Fixed**
+  
+  - A disabled option is no longer faded twice, which left a selected radio almost invisible.
+  - A radio lines up with the first line of a label that wraps, not with its middle.
+  - `hidden` hides an option or the group on a page with no CSS reset, and the ends of the row stay round when the first or last segment is hidden.
+  - A selected segment no longer covers a sticky header of the page.
+  - A disabled segment no longer reacts to the pointer.
+- 9a6985f: **Breaking:** `.l-radio`: the dot takes its color from a token, and errors show on the whole group
+  
+  Changed:
+  
+  - **Breaking:** `--dot` is now a mask: only the shape of your image counts, and the color comes from `--l-form-control-activated-content-color` (white by default). A `--dot` drawn in color loses it: set the token instead. An image from another origin now needs CORS headers: without them the dot is not drawn, so host it with your app or use a data URI.
+  - `aria-invalid="true"` on the `<fieldset>` of a group, which `<l-form-field>` sets, turns its radios to the error color.
+  - A disabled radio no longer shows an error.
+  
+  Fixed:
+  
+  - Hovering a selected or invalid radio no longer turns its border grey.
+  - In forced colors, the dot stays readable with a dark palette.
+  - The selected radio keeps its fill and its dot in print.
+- fc96c23: **Breaking:** `l-rating`: clicking the selected star no longer clears the rating
+  
+  What to change in your code:
+  
+  - Clicking the selected star keeps it. It used to clear the rating, so a double-click emptied it and the keyboard could not do the same in every browser. Add the new `with-clear` attribute for a clear button, which works from the keyboard too.
+  - An empty rating submits nothing with the form, like a group of radios with none checked. It used to submit `0`.
+  - The element now sets its own role and name. Remove `role="img"`, `role="radiogroup"` and `aria-label` from the tag, and name the rating with a `<label>` or the new `label` attribute.
+  - `value` is kept between `0` and `length`, and rounded to a whole star in edit mode.
+  
+  New:
+  
+  - A read-only rating is announced with its score, such as "3.5 out of 5 stars", in the language of the page.
+  - A `<label>` (in an `<l-form-field>`, with `for`, or wrapping the rating) names the stars, and a click on it focuses them. `focus()` works too.
+  - `required` refuses an empty rating, and the required and invalid states are announced.
+  - Setting `getIcon` redraws the stars: no more `requestUpdate()`.
+  - The `clear` part.
+  
+  Fixed:
+  
+  - The stars are visible in forced colors (Windows contrast themes) and on a printed page.
+  - The form gets a `value` set by script, and the reset value survives moving the element in the page.
+  - In edit mode each star is at least 24px to press, and `--icon-size` defaults to `1.25rem`, so it follows the text size of the page.
+  - In a right-to-left page a read-only rating fills from the right, and a fraction stays right with `--spacing`.
+  - The stars always show the current value: no star looks filled when the keyboard enters an empty rating.
+  - Removing `labels` no longer throws, and an empty entry falls back to "2 stars".
+  - The width no longer changes while the labels change under the pointer, a tap leaves no star enlarged, and a rating in a scrolling box no longer stretches the page.
+- 35ad0bf: Reduced motion: elements stay still, and colors keep their fade
+  
+  With `prefers-reduced-motion: reduce`:
+  
+  - `.l-button`: `data-press-effect` no longer shrinks and shifts the button. The pressed fill answers alone.
+  - `l-tree-item`: the spinner of a `loading` item fades in place, as `l-spinner` does. It used to freeze into a still ring, which no longer read as busy.
+  - `l-stories-viewer`: a video that loads fast no longer flashes the spinner.
+  - Colors now fade as they do without the setting, in the checkbox, radio, switch, text fields, select, tabs, segmented control, tag, table, breadcrumb and prose editor. Some elements changed color at once, others did not.
+  - The halo of a hovered or focused control appears at once, in `l-otp-input` too, where it used to grow.
+  
+  The countdown bar of a toast still shrinks: it shows the time left.
+  
+  Without the setting, one fix: in Safari, the chevron of an open native `.l-select` points up, as in the other browsers. It turned twice and pointed down again.
+- f1163ce: `l-segmented-control`: the right segment stays selected, and rows that are too long scroll
+  
+  Changed:
+  
+  - Setting `value` to an unknown value keeps the current segment. It was read as a position: `value="1"` selected the second of 7, 30 and 90. Only a segment without a `value` answers to its index.
+  - A disabled segment can no longer be selected, not even with `value`.
+  - When the selected segment is removed or disabled, the nearest one takes over and `change` fires.
+  - Segments that do not fit scroll sideways instead of widening the page.
+  - The selected segment gains a ring at 3:1 contrast for readers who ask their system for more contrast.
+  - The height includes the padding, so the control lines up with buttons and fields on a page without a CSS reset.
+  
+  Fixed:
+  
+  - Segments rendered long after the element are set up, and a `value` set before its segment exists is applied when it arrives.
+  - The selected segment stays selected when others are added before it, or when a framework reuses the buttons.
+  - `value` accepts a number.
+  - A segment disabled or enabled after load is skipped or reached by the keyboard.
+  - The pill is in place from the first frame, shows before the script loads when the segment has `aria-checked="true"`, and follows its segment when a label changes. It no longer slides in Firefox, which does not animate anchor positioning yet.
+  - Unselected labels meet the 4.5:1 contrast in dark mode, and the selected one can be read in Windows contrast themes.
+  - Alt, Ctrl and Meta with an arrow key stay with the browser, and the arrow keys follow the reading direction in every browser.
+  - A form reset restores the original value after the control is moved in the page.
+  - A segment with an icon and visually hidden text is squared, and one that gains a label is no longer.
+- 1ba11fb: `<l-select>`: a `loading` state for options your page fetches
+  
+  Set `loading` while the request runs, then fill the `<datalist>` and remove it. Meanwhile a spinner replaces the chevron in the field, and the open list shows "Loading" instead of "No results" and is marked busy for screen readers, which hear "Loading" then the number of options. Options already in the list stay visible and can still be picked.
+- 21328cd: **Breaking:** `<l-select>`: solid in forms and from the keyboard, `input` becomes `search`
+  
+  Change in your code:
+  
+  - The search box now fires `search`, which does not bubble, instead of `input`; `SelectInputEvent` becomes `SelectSearchEvent`. Typing a query no longer reveals the error of an `l-form-field`.
+  - Without `searchable`, the list opens on the first option when nothing is chosen, so one press of the down arrow reaches the second.
+  - `change` no longer fires when the current option is picked again.
+  - A message set with `setCustomValidity()` stays until you clear it, as on a native field.
+  
+  Forms:
+  
+  - The form holds the new value as soon as `change` fires or `value` is set.
+  - The field turns red and is marked invalid after a refused submission or once left empty, follows `required` set later, and is not satisfied by an empty option.
+  - With `multiple`: values follow a `name` set later, are not submitted without one, and are restored by the browser.
+  - A `value` or a `filter` set before the element loads is kept, the `value` attribute is followed, and an `<option selected>` that arrives later is picked.
+  - Moving the element keeps its value and its reset value.
+  
+  Keyboard, focus and display:
+  
+  - `Home`, `End` and typing a label work without `searchable`.
+  - Clicking the `<label>` or calling `focus()` focuses the field.
+  - `Escape` closes the list after a click on the clear button or on "No results"; removing a chip keeps the focus in the field.
+  - A disabled select can no longer be changed from the keyboard.
+  - The list opens scrolled to the chosen option.
+  - The `xs` and `sm` sizes keep their height on a page with a loose line height.
+  - The check marks, chevrons and clear button are visible in forced colors, in the native `.l-select`, `l-combobox` and `l-period-picker` too where they share them.
+  - New `after-show` and `after-hide` events. The number of options is announced as "3 results".
+  - A native `<select class="l-select" multiple>` stacks its options.
+- 4187d03: **Breaking:** `l-skeleton`: round circles, sizes that hold and content always hidden
+  
+  **What to change**
+  
+  - A skeleton no longer takes the size of what is placed inside it: set `--width` and `--height`, which now always apply. Its content stays hidden, bare text included.
+  - A `border`, an `outline` or a `box-shadow` set on `<l-skeleton>` is no longer drawn. Its background color and `border-radius` still are.
+  - `--height` works with `shape="text"`. Remove it where you had set it without effect.
+  - A circle without a size is `2.5rem` wide, no longer a bar across its container.
+  
+  **New**
+  
+  - One dimension is enough for a circle, which no longer shrinks in a tight row.
+  - `animation="none"` is documented, for a still skeleton.
+  
+  **Fixed**
+  
+  - A line break between the tags no longer makes the skeleton disappear.
+  - The skeleton shows in forced colors.
+  - The wave no longer runs over a sticky header, follows the reading direction, lets a background color of yours show, and leaves no sheen under reduced motion.
+  - `hidden` works on a page without a CSS reset.
+  - Vue no longer reports a hydration mismatch when the skeleton holds content.
+- d1fe25b: `l-slider`: dragging, decimal steps, ranges and forms behave as expected
+  
+  **Pointer**
+  
+  - Two thumbs that share a value can be pulled apart again; they used to get stuck.
+  - A click on the track keeps the focus on the thumb, so the arrow keys work right after it.
+  - A thumb grabbed off its center no longer jumps.
+  - A vertical swipe across a horizontal slider scrolls the page and leaves the value alone.
+  - A second finger, or disabling or removing the slider, no longer moves a thumb.
+  
+  **Values**
+  
+  - `range` without `min-value` or `max-value` covers `min` to `max`. The upper value used to be 100 whatever `max` was. Outside range mode, `minValue` and `maxValue` are `undefined` until set.
+  - Decimal steps give exact values: 0.3, not 0.30000000000000004.
+  - When `max` is not on a step, the slider stops on the last step before it, like `<input type="range">`.
+  - Changing `step` moves the value onto a step, and a value or limit that is not a number falls back to its default.
+  
+  **Events and forms**
+  
+  - `input` and `change` fire only when the value changes. They used to fire for a key pressed at the limit or a click on the current value.
+  - A `change` listener reads the new value from `new FormData(form)`; it used to read the previous one.
+  - A range keeps its two entries after a form reset, and is restored when the user comes back with the Back button.
+  - Moving the element in the page no longer changes the value a reset restores.
+  
+  **Display**
+  
+  - The thumb stays inside the slider at both ends, instead of overflowing by 12px, and the height follows `--thumb-size`.
+  - A vertical slider is only as wide as its thumb: the page-level stylesheet made it full width. Its height, `--length`, is documented.
+  - The tooltip text color follows the bubble’s background, and the bubble has an outline in forced colors.
+  
+  **Accessibility**
+  
+  - Setting `valueFormatter` updates the tooltip and `aria-valuetext` right away.
+  - `focus()` and a click on a `<label for>` focus the thumb.
+  - Each thumb of a range announces the other one as its limit, and a single slider is no longer wrapped in a group with the same name.
+  - Arrow keys held with Alt, Ctrl or Command are left to the browser.
+- 042dc40: **Breaking:** `l-spinner`: hidden spinners leave button names alone, and `--speed` is `--duration`
+  
+  **To change in your code**
+  
+  - `--speed` is renamed `--duration`: it always was the time of one turn, so `2s` is slower than `1s`. The default stays `0.75s`.
+  - The `progressbar` role and its name are now on `<l-spinner>` itself, no longer on the `<svg>` in its shadow root. Only a test or a script that read the shadow root has to change.
+  
+  **Accessibility**
+  
+  - In Chrome, a button that holds a spinner with `aria-hidden="true"` is named by its text alone: "Saving…", no longer "Loading Saving…". The confirm button of `<l-alert-dialog loading>` too.
+  - An `aria-label` on `<l-spinner>` replaces "Loading" instead of adding a second name, and wins over `label`.
+  - Under `prefers-reduced-motion: reduce`, the spinner no longer turns: its arc fades in and out. `--duration` has no effect there.
+  
+  **Display**
+  
+  - In a line of text, the spinner is centered on the text at any size, and no longer sits too high. Remove any `vertical-align` or offset you added for that.
+- 2fe3fcc: **Breaking:** `<l-sticky-bar>`: docks in its `root`, keeps the focus, stays closed
+  
+  **What to change**
+  
+  - `root` also docks the bar at the edge of that scrolling element; it only told where to watch the target, and the bar stayed at the edge of the screen. The bar leaves the screen with its container. `root` is reflected to its attribute.
+  - A target removed from the page hides the bar, which stayed in view.
+  - A bar closed by a button with `popovertarget` stays closed until the page opens it again or changes `for`. It came back on the next scroll.
+  - `after-show` and `after-hide` fire once the animation is over, no longer at its start. An interrupted animation fires neither.
+  - `hide` waits for the keyboard focus to leave the bar, so a field being filled in no longer disappears.
+  - The text takes the color of the page instead of the default color of the browser.
+  
+  **Fixed**
+  
+  - **Target**: the bar finds a target added after it or replaced by a new render, and keeps working once moved in the page.
+  - **Modal dialog**: the bar waits for an open modal to close. It covered the dialog without being usable.
+  - **Sticky header**: with `placement="top"`, a target hidden under a header of the height of `--offset` counts as out of view.
+  - **Zoom**: on a screen up to 320 pixels tall, a tall bar takes half of the height at most and scrolls.
+  - **Shadow**: the shadow of the content is no longer cut at the edge of the bar.
+  - **Print**: the bar is left out of a printed page, where it covered every sheet.
+  - **Loading**: the content no longer shows in the page before the script runs.
+  - **Iframe**: a bar in an iframe watches the frame, not the screen around it.
+- 5467c1c: **Breaking:** `l-stories`: whole videos, and swipes and `cta` buttons that work
+  
+  New:
+  
+  - A story without a `poster`, or whose `poster` is missing, shows the first frame of its video. The `poster` also shows in the viewer while the video loads.
+  - A video that cannot be played says so, over its poster.
+  - The row scrolls sideways when it runs out of room, instead of widening the page.
+  - A story already seen has a gray ring, and "seen" in the name of its thumbnail. Only the stories really shown are marked.
+  - `--aspect-ratio` on the viewer sets the shape of its frame.
+  - Right-to-left pages: the progress bar, the arrows and the swipes follow the reading direction.
+  
+  Fixed:
+  
+  - Swiping down closes the viewer on a phone. Swiping up no longer changes story.
+  - A click on a button in `slot="cta"` reaches your listeners. A click on a text or a field in it no longer changes story, nor do `m` and the arrow keys typed in a field.
+  - The `cta` or `header` of a story replaces the one of the viewer: both showed.
+  - The sound stays on when stories change quickly, and a paused viewer stays paused on the next stories.
+  - A story does not move on while someone uses its `cta`, nor in a hidden tab.
+  - The frame keeps its shape on a low window, so the video is not cropped: `--width` (`420px`) is now its largest width.
+  - The title, the progress bar and the icons are readable on a light video.
+  - `l-story` and `l-stories-viewer` import the icons and the spinner they draw.
+  - Keyboard focus stays in the viewer on the last story, and Previous and Next exist for screen readers on a phone.
+  - The words read by a screen reader ("Story 2 of 5", "Open story") are in the language of the page.
+  - `loop` with chapters goes back to the first one, and fires `story-end` each time.
+  - `preview` does not play under reduced motion, and `pulse` stops within 5 seconds.
+  - Stories added to the row or removed from it while the viewer is open are followed.
+  - The video no longer turns black, nor the backdrop jumps, while the viewer closes.
+  
+  To update:
+  
+  | Before                                                 | After                                                  |
+  | ------------------------------------------------------ | ------------------------------------------------------ |
+  | `viewer.autoAdvance = false`                           | `without-auto-advance`                                 |
+  | `viewer.lightDismiss = false`                          | `without-light-dismiss`                                |
+  | `auto-advance`, `light-dismiss`                        | remove them: both are the default                      |
+  | `tracks`, `duration` on `l-story`                      | remove them: they had no effect                        |
+  | `story-change` to know which story the viewer opens on | `story-open` on `l-stories`: it now fires after `show` |
+  | `l-stories-viewer::part(frame) { aspect-ratio: 1; }`   | `l-stories-viewer { --aspect-ratio: 1; }`              |
+  | gray ring you do not want                              | `--ring-color-seen: var(--ring-color)`                 |
+  | `--radius` on `l-stories`                              | `--border-radius`                                      |
+  | `storyProgress` in a translation of your own           | remove it                                              |
+  
+  In a translation of your own, five terms are new and optional: `storyPosition`, `chapterPosition`, `openStory`, `storySeen` and `videoError`.
+- 25d0e3b: **Breaking:** `.l-table`: headers on several rows stay in view, and a frame for tables that scroll
+  
+  **What to change**
+  
+  - The whole `<thead>` is sticky, no longer each `<th>`. If you set `top` or `position` on the header cells, set it on the `<thead>`.
+  - A `z-index` set in a cell stays under the sticky header, and under the next group of rows. A menu in `position: absolute` meant to cover them needs the top layer (`popover`), as `<l-dropdown>` does.
+  
+  **New**
+  
+  - `.l-table-scroller`, on a `<div>` around the table: a wide or long table scrolls inside its frame and the page does not. A focused control in a row stops below a one-row header.
+  - A sort button with `aria-disabled="true"` looks like a `disabled` one, and keeps its focus ring.
+  
+  **Fixed**
+  
+  - **Header**: with several header rows, the second no longer slides over the first. An empty `<td>` in the header is filled and stays in view like the other cells, and a pressed button of an `<l-button-group>` no longer shows over it.
+  - **Rules**: no second line along the bottom of the frame when the last row is hidden, or under a cell spanning down to it. Also in `<l-data-table>`.
+  - **Corners**: stripes and the hover tint follow the rounded corners of the frame.
+  - **Print**: a row is no longer cut between two pages, and a table in `.l-table-scroller` prints all its rows.
+  - **Stripes**: the color the docs suggest for `--row-stripe-color` keeps secondary text readable in dark mode.
+- 1a3bd25: **Breaking:** `l-tabs`: `value` holds the name of the selected tab
+  
+  `value` on `l-tabs` now holds the `name` of the selected tab: `<l-tabs value="billing">` opens `<button name="billing">`. A tab without a `name` still answers to its index. If you name your tabs and read `value` as an index, read `event.index` instead.
+  
+  New:
+  
+  - `orientation="vertical"` stacks the tabs beside the open panel.
+  - Tabs that do not fit scroll sideways instead of widening the page.
+  - `aria-selected="true"` on a tab opens it on load, without `value`.
+  - `--indicator-color` also colors the pill of the `enclosed` variant, which gains a border at 3:1 contrast for readers who ask their system for more contrast.
+  
+  Fixed:
+  
+  - The `enclosed` tablist hugs its tabs instead of changing width with the open panel. Use `full-width` to stretch it.
+  - A tab no longer submits the form around it.
+  - The selected tab stays selected when tabs are added or removed before it. If it is removed or disabled, the next one takes over and `change` fires.
+  - A tab disabled or enabled after load is skipped or reached by the arrow keys.
+  - Tabs rendered long after the element are set up, and a `value` set before its tab exists is applied when the tab arrives.
+  - The indicator follows its tab when a label changes, and shows before the script loads. It no longer slides in Firefox, which does not animate anchor positioning yet.
+  - The label of the selected `enclosed` tab can be read in Windows contrast themes.
+  - Alt, Ctrl and Meta with an arrow key stay with the browser, and the arrow keys follow the reading direction in every browser.
+  - An `id` you set on a tab or a panel is kept.
+  - A vertical `line` tablist accepts `--track-thickness: 0`.
+- e828102: **Breaking:** `l-tag`: a removed tag is hidden, and focus moves to the next one
+  
+  **To change in your code**
+  
+  - After `remove`, the tag stays in the page with `hidden` instead of leaving it. React and Vue no longer throw when they update the list. Count the tags with `l-tag:not([hidden])`. If your tags come from a list, call `preventDefault()` on `remove` and update the list: a node reused for another item would stay hidden.
+  - `--border-radius` is no longer inherited: set it on each tag, not on their container. A tag in a dialog, a popover or an alert keeps its pill shape.
+  - With `control="checkbox"`, the tag no longer lets the native `input` event of its box through: listen for `change`.
+  - In French, the remove button says "Retirer" instead of "Supprimer".
+  
+  **Keyboard and screen readers**
+  
+  - After a removal by keyboard, focus moves to the next tag, or to the previous one. A key held down removes one tag, not the whole row.
+  - `focus()` focuses the toggle, the checkbox or the remove button.
+  - The name of a checkbox no longer ends with that of the remove button: "Color 54", not "Color 54 Remove Color".
+  
+  **Display**
+  
+  - A selected tag has its colors back when loaded from the CDN modules.
+  - A selected tag has a full-strength border, told apart from the others without relying on its hue, and a lighter background. In forced colors, it is filled.
+  - A disabled selectable tag is faded.
+  - A label too long for its container ends with an ellipsis.
+  - The remove icon follows `--l-icon-close`, and is not printed.
+- 261f61e: `.l-textarea`: starts from its `rows` when it grows with its content
+  
+  - `data-resize="auto"` honors `rows` as the starting height, where it always started on one line. Safari still starts on one line, as it does not support typed `attr()`.
+  - A disabled textarea never shows a resize handle, whatever its `data-resize`.
+  - With `rows="1"`, it is as tall as an input of the same `data-size`: 28px instead of 35px at `xs`, 32px instead of 35px at `sm`.
+  - `--height` no longer inflates the padding, now capped at `1rem`: the text stays near the top, and the field is as tall as asked.
+  - With `data-resize="both"`, it can't be dragged wider than its container.
+  - Used outside a field, it leaves no gap below it.
+- 6448e41: **Breaking:** `<l-toast>`: its icon is an `<l-icon>`, and follows the text size
+  
+  **What to change**
+  
+  - A toast now creates an `<l-icon>` instead of an `<iconify-icon>`: in CSS and queries, target `.l-toast-icon`. Size it with `font-size`.
+  - `icon` no longer accepts icon data written as JSON, which was never documented: its content was inserted as HTML, so a name taken from user data could run a script. Register the icon with `addIcon()`.
+  
+  **Fixed**
+  
+  - **Text size**: the icon grows with the text size set in the browser. It stays 20px by default.
+  - **Many toasts**: a toast scrolled out of view keeps its icon.
+  - **Wide icons**: an icon wider than tall is as tall as the others, instead of shrinking to fit a square.
+- 2ac1ef0: **Breaking:** `<l-toast>`: works over a modal dialog, errors stay until dismissed
+  
+  **What to change**
+  
+  - **Errors**: a `danger` toast stays until it is dismissed, whatever the `duration` of `<l-toast>`. Pass `duration` to `toast()` to make one leave on its own.
+  - **Bottom placements**: the newest toast is now the closest to the edge of the screen, as at the top.
+  - **Mouse**: dragging a toast with the mouse selects its text instead of dismissing it. A finger or a pen still swipes it away.
+  - **`Escape`**: an open dialog or menu closes first, then the most recent toast.
+  - **Modal dialog**: `<l-toast>` moves into the open modal dialog, then back to its place when it closes. A selector that relies on its parent, such as `#app > l-toast`, stops matching meanwhile.
+  - **`show`**: it fires before the toast is in the page, so a prevented toast is never announced.
+  
+  **New**
+  
+  - `toast()` returns a toast with a `hide()` method, to dismiss it before its time.
+  
+  **Fixed**
+  
+  - **Modal dialog**: a toast shown over a modal dialog can be clicked and read by a screen reader; it was inert.
+  - **Stuck toasts**: a toast no longer stays on screen when it is dismissed right after it was shown, has a very short duration, is shown in a hidden tab, or is removed from the page and put back.
+  - **Countdown**: it waits while the pointer, the focus or a swipe holds the toast, or the tab is hidden, and resumes only once none of them does.
+  - **Screen readers**: the empty stack stays exposed, so the first message is not missed.
+  - **Safari**: `html` no longer throws; the message shows as plain text.
+  - **HTML message**: links, bold text and lists keep their style, and links get a focus ring.
+  - **Focus**: dismissing a toast from the keyboard moves the focus to the next toast, or back to where it was.
+  - **`Escape`**: pressed quickly, it dismisses one toast per press.
+  - **Server**: importing `luxen-ui/toast` on a server no longer throws.
+  - **Many toasts**: a stack taller than the screen scrolls.
+  - **Long words**: a long reference breaks instead of being cut.
+  - **Icon**: `icon` works without importing `<l-icon>` first.
+  - **Right to left**: placements and swipes follow the reading direction.
+  - **Interrupted swipe**: the toast returns to its place.
+  - **`after-show`**: it no longer fires after `hide`.
+  - **Heading**: it is set in medium weight without Tailwind.
+  - **Forced colors**: the accent and countdown bars stay visible.
+  - **Unknown variant**: the toast keeps its background.
+- a2a93f9: **Breaking:** `<l-tooltip>`: placed by the browser, with CSS anchor positioning
+  
+  The tooltip no longer loads Floating UI: about 5 kB less (gzip) on a page that uses no other floating element. Its placement, its flip and its attributes are the same.
+  
+  **What to change**
+  
+  - `::part(arrow)` is no longer a square rotated by 45°, nor a child of `::part(body)`: style the arrow with `--arrow-size`, `--background-color` and `--border-color`.
+  
+  **New**
+  
+  - **`--border-color`**: a 1px border around the bubble and its arrow, for a tooltip with a light background. None by default.
+  - **`--l-tooltip-border-color`**: the same border for every tooltip and for the value bubble of `<l-slider>`, next to `--l-tooltip-background-color`. Transparent by default.
+  
+  **Changed**
+  
+  - **Arrow**: its tip is rounded, and it meets the bubble in a curve.
+  
+  **Fixed**
+  
+  - **Narrow screens**: a tooltip with `placement="left"` or `"right"` and no room on either side shows above or below its trigger, instead of being cut off by the edge of the screen.
+  - **Translucent `--background-color`**: the half of the arrow under the bubble no longer shows through it.
+  - **`<l-kbd>` in a tooltip**: the key takes the text color of the bubble, with an outline, instead of the colors of the page.
+  - **Text on several lines**: no word is left alone on the last line, in browsers with `text-wrap: pretty`.
+- a2a93f9: `<l-tooltip>`: only the first tooltip of a toolbar waits for its `show-delay`
+  
+  Once a tooltip with a `show-delay` has shown on hover, the next one that has a `show-delay` shows at once. The delay applies again 300 ms after the last one hides, or as soon as `Escape` dismisses it. This works across the whole page, with nothing to add. A tooltip without a `show-delay` does not shorten the wait of the next one.
+- dc73976: `l-tooltip`: stays open while it is being read, and works with any trigger
+  
+  What keeps it open:
+  
+  - The bubble of a hover tooltip takes the pointer, so reading it over another trigger no longer opens that trigger's tooltip. Clicks no longer go through it.
+  - The pointer passing over a focused trigger no longer hides its tooltip, and neither does focus leaving a trigger the pointer is still on. It does hide when focus goes into a menu or dialog the trigger opens.
+  - `hide-delay` also counts when the pointer leaves and stops.
+  
+  Triggers:
+  
+  - A trigger added late, or replaced by a new element with the same `id`, shows its tooltip.
+  - When `for` names a wrapper such as `l-number-input`, keyboard focus on the control inside it shows the tooltip, and that control gets the `aria-describedby`. A control with its own tooltip shows that one.
+  - A tooltip whose trigger is removed hides, and one without a trigger never shows. It is not drawn while its trigger is scrolled out of view.
+  
+  Clicks, touch and keyboard:
+  
+  - `trigger="click"` hides on a click elsewhere.
+  - On a touch screen, a long press shows a hover tooltip until the next tap elsewhere. A tap no longer flashes it.
+  - A click on the trigger, or `Escape`, cancels a pending `show-delay`.
+  - `Escape` no longer hides a `trigger="manual"` tooltip when its trigger has focus.
+  
+  Display:
+  
+  - `placement`, `distance` and `without-arrow` apply at once to an open tooltip.
+  - The bubble ignores the text styles around it (`nowrap`, uppercase, bold…) and breaks long words. To style its text, set those properties on the `l-tooltip` itself.
+  - `--max-width` defaults to `11.25rem` instead of `180px`: same width, but it follows the text size.
+  - The bubble and its arrow have an outline in forced colors.
+  - Moving an open tooltip in the page hides it, and `open` follows.
+- f60e13e: **Breaking:** `l-tree`: type to find an item, reliable focus and selection, partial state read aloud
+  
+  **To change in your code**
+  
+  - With `selection="multiple"`, items carry `aria-checked` (`true`, `false` or `mixed`) instead of `aria-selected`. An item that can't be selected (`selection="none"`, a branch with `"leaf"`) carries neither. Update the selectors that read `[aria-selected]`; the `selected` attribute is unchanged.
+  - The label is now a block that cuts long text with a real ellipsis. Move buttons, menus and spacers from the default slot to `suffix`.
+  - `getChildrenItems()` is renamed `getChildItems()`. `hasChildren`, `depth`, `showCheckbox` and `setPosition()` are gone from `l-tree-item`; use `isLeaf()` or `getChildItems()`.
+  - `selection="single"` and `"leaf"` keep one selected item at most, and `"none"` none, also when the page writes `selected`.
+  - `selection-change` fires only when the selection changes: not on a click on the item already selected.
+  
+  **Keyboard and focus**
+  
+  - Typing moves focus to the next item that starts with the typed letters.
+  - The arrow keys follow the reading direction in right-to-left, and shortcuts with `Ctrl`, `Alt` or `Cmd` are left to the browser.
+  - `Tab` enters the tree on the selected item. `hidden` items are skipped: hiding the first one no longer takes the tree out of the tab order.
+  - Removing or hiding the focused item moves focus to its neighbour. `item.focus()` works on every item.
+  
+  **Selection**
+  
+  - Writing `selected` or `disabled` on an item updates its branch.
+  - A selected `lazy` branch stays selected once its items load, and a branch written `selected` in the markup selects its items.
+  - A disabled branch keeps its own selection, opens from its chevron as from the keyboard, and no longer fades its enabled items.
+  
+  **Display and clicks**
+  
+  - A bar marks the selected row, in addition to its tint. The row is readable in forced-colors mode.
+  - An item moved from a branch to the root no longer disappears.
+  - A branch keeps `expanded` while its items are replaced.
+  - A click in the `content` slot, or on a switch, an option, a `<summary>` or an editable text, no longer acts on the row.
+
+### Patch Changes
+
+- 93a782f: `<l-avatar>`: balanced initials at every size, and sizes in rem
+  
+  The initials take 0.4 of the box at every `size`: `xs` and `sm` used fixed sizes and looked cramped, with two wide letters such as "WW" running past the edge at `xs`. With `--appearance: circle` they shrink by a tenth, since the circle is narrower than the square at the height of the capitals. They never go below 0.6875rem (11px at `xs`, square and circle), and never above 0.48 of the box. A custom `--size` still scales them.
+  
+  The `size` steps and the corner badge are now in rem (`xs` 1.5rem … `xl` 3.5rem, the same 24 to 56px at the default text size), so the avatar grows with the text size the user sets, not only with the browser zoom.
+- d5f90ae: `.l-button`: a lighter hover on secondary buttons, and icon-only buttons aligned with the others
+  
+  - The hover fill of a secondary button is halfway between its resting and its clicked fill. It was the clicked fill, so a hovered toggle button looked pressed. With your own `--background-color` and `--background-color-active`, the hover follows them unless you set `--background-color-hover`.
+  - In a line of text, buttons are centered on each other: an icon-only button sat about 5px higher than the text button beside it.
+- 786dff5: `l-calendar`: the focus ring of a month arrow no longer fades at a limit
+  
+  With `min` or `max`, an arrow with no month left to show keeps the focus, but its focus ring was drawn at 40% opacity. Only the chevron is dimmed now.
+- 6dee0bd: CDN: an element loaded on its own also registers the elements it renders
+  
+  Loading `cdn/elements/carousel/index.js` alone left its icons empty, as nothing registered `<l-icon>`. The same went for the icons of the prose editor, the spinners of the alert dialog, combobox, command and select, the tags of the select, the shortcuts of command and dropdown items, the items of the command menu, the menus of the data table and the calendar of the period picker. The `standalone.js` bundle and the npm package were not affected.
+- 9e8e59c: Right-to-left pages and dark mode work in every element, on the CDN and in a Vite build
+  
+  The CDN modules, and the production build of an app with Vite's default target, rewrote part of the elements' styles for older browsers. It showed in two cases.
+  
+  **`dir="rtl"` without an Arabic or Hebrew `lang`**
+  
+  - `<l-rating>`: a partly filled star fills from the right.
+  - `<l-carousel>`: the arrows point the right way.
+  - `<l-drawer>`: the panel slides from the edge it is docked to.
+  
+  **A color scheme set outside the app's own stylesheet, and the CDN modules**
+  
+  - `<l-avatar>`: the thin ring and the initials over a translucent `--color` follow the color scheme.
+  
+  `standalone.js` was not affected.
+  
+  `<l-file-input>` and `<l-period-picker>` now import the icons they draw, on the CDN and on npm: loaded without `<l-icon>`, their icons were missing.
+- a50c35c: Dark mode: secondary text, highlights and selected periods are easier to read
+  
+  These texts were under the 4.5:1 that WCAG 1.4.3 asks for.
+  
+  - **`--l-color-text-secondary`** is slightly lighter in dark mode. On a grey background it goes from 4:1 to 4.6:1: the enclosed `l-tabs` and `l-tab-nav`, the week numbers of `l-calendar`, the year view of `l-period-picker`, the action of the active row of `l-command`. Light mode does not change.
+  - **`l-prose-editor`**: highlighted text takes the main text color, in a quote too, and a highlighted link keeps the color of links. It was always black, 2.4:1 in dark mode.
+  - **`l-period-picker`**: the text of a selected period holds a little less of the accent color, in both modes. It goes from 4.1:1 to 4.8:1 in dark mode.
+  
+  To keep the former secondary text, set `--l-color-text-secondary: light-dark(var(--l-color-gray-600), var(--l-color-gray-400))`.
+- c8bf19d: `deferred-links`: accented URLs work, and a refused value is reported
+  
+  A URL with non-ASCII characters, such as `https://fr.wikipedia.org/wiki/Café`, is now revealed with these characters percent-encoded, as the browser would encode them. It used to be refused, and the link stayed on its `href`. `decodeSafeUrl()` from `luxen-ui/deferred-links/encoding` returns the encoded URL too.
+  
+  When the value of `data-deferred-to` is malformed, or holds a URL that is not `http:`, `https:`, `mailto:`, `tel:` or relative, the link still keeps its `href`, and the console now shows a warning with the link, once per link.
+- fd15428: `l-dialog`, `l-drawer`: focus starts on the first control in every browser
+  
+  Without an `autofocus` element, Firefox and Safari left the focus on the panel, which drew a ring around the whole dialog after a keyboard opening and cost one more Tab. The first focusable element, in the order displayed, now takes the focus everywhere, as it did in Chrome: the close button when there is one, so put `autofocus` on the first field of a form. The panel still takes the focus when it holds no control, and on a short viewport where it scrolls as a whole.
+- fd15428: `l-dialog` family: footer buttons wrap, and reduced motion always applies
+  
+  This covers `l-dialog`, `l-drawer` and `l-alert-dialog`. Footer buttons that do not fit on one line now wrap. On a 320px wide screen, or at 400% zoom, the first ones could leave the screen, out of reach.
+  
+  With `prefers-reduced-motion`, the panel and its backdrop open and close at once even when the page sets `--show-duration` or `--hide-duration`, which used to bring the animation back.
+- e8af72f: `--l-color-divider`: lines between contents are easier to see in light mode
+  
+  The line is a little darker in light mode: 1.35:1 on white instead of 1.24:1, and still lighter than the border of a card. Dark mode does not change.
+  
+  It is the line of `<l-divider>`, the one between the rows of `.l-table` and `<l-data-table>`, the outline of the enclosed tabs, of the pill `<l-number-input>` and of the `<l-period-picker>` summary, and the toolbar line of `<l-prose-editor>`. Lines inside a menu keep their own color, `--l-popover-divider-color`.
+  
+  To keep the former color, set `--l-color-divider: light-dark(var(--l-color-gray-200), var(--l-color-gray-700))`.
+- a89808f: `l-dropdown`: a pointer at rest no longer takes focus from the keyboard
+  
+  A menu opened or scrolled from the keyboard under a pointer that does not move keeps focus on its current item. Focus used to jump to the row under the pointer after 100ms, so Enter could run the wrong item. A row is hovered as soon as the pointer moves.
+- 0e7fc62: Form elements work again when their `<fieldset disabled>` is enabled
+  
+  `l-combobox`, `l-select`, `l-period-picker`, `l-prose-editor`, `l-rating`, `l-segmented-control` and `l-slider` stayed disabled for good. The fieldset no longer writes a `disabled` attribute on them: in your CSS, select a disabled one with `:disabled` rather than `[disabled]` to cover both cases.
+- 3ce99eb: `<l-file-input>`: no valid file refused or lost, and changes announced
+  
+  - **Load order**: the native input is no longer removed from the page when the script runs before the markup is parsed. An input added or replaced later by a framework is picked up too, and so is a form added later when it resets.
+  - **Your own errors**: a message you set with `input.setCustomValidity()` is kept. It used to be erased, and the form could be sent.
+  - **Type check**: `accept="*/*"` takes every file, a file whose type the system does not know is no longer refused, and `text/csv` takes any `.csv` file.
+  - **Dropped folders**: two files that look the same in different subfolders are both kept, and one unreadable file no longer cancels the whole folder.
+  - **Announcements**: screen readers hear how many files were added or refused and which one was removed. The remove button of a refused file is described by the reason.
+  - **Partial drops**: a note under the zone (`.l-file-input-note`) says when only one file was kept, or why a folder added nothing.
+  - **Long names**: they wrap in full instead of being cut, and no longer widen the row past the element.
+  - **Focus**: removing a file no longer takes focus back when your `change` listener moved it.
+  - **Forced colors**: a disabled zone looks disabled.
+  - **Sizes**: 999,950 bytes read 1 MB, a file just over `max-size` reads larger than it, and a `max-size` that can't be read warns in the console.
+- f5d56b3: `<l-form-field>`: errors and required groups are announced as they should be
+  
+  - **Hint and error**: in `<l-select>`, `<l-rating>`, `<l-period-picker>` and `<l-slider>`, screen readers read them with the control, as they already did in `<l-combobox>`.
+  - **Server errors**: `invalid` on the field now flags these controls and `<l-combobox>` as invalid, and gives `<l-select>` its red border. Only the message showed before.
+  - **Radio groups**: a required group is announced as required.
+  - **Refused submit**: the errors are no longer all read in a row. The focus goes to the first one, which is read with its control.
+- 65c3051: Form fields: placeholder and unit text stay readable when the field is invalid
+  
+  In light mode, the pale red background of an invalid field brought placeholders and the unit of an `l-input-group` down to 4.45:1, under the 4.5:1 that WCAG 1.4.3 asks for. The background is now slightly lighter, and the text reaches 4.58:1. It changes in every field that has it, so they keep the same red: input, input group, textarea, native select, `l-select`, `l-otp-input` and `l-prose-editor`.
+- 490b721: `l-number-input`: `v-model` and React's `onChange` now follow the step buttons
+  
+  A click on a step button, and `increment()` / `decrement()`, now fire `input` on the inner `<input>` right after changing its value, as the browser's own spinner does. A binding on the input missed these steps until now and kept the old value. A typed value out of range that is brought back to `min` or `max` on commit fires `input` too. The host still fires a single typed `change`.
+- 13623c3: `l-slider`, `l-tooltip`: numbers written as text in a Vue template are read
+  
+  Vue hands `value="40"` to a custom element as text, not as a number.
+  
+  - `<l-slider value="40">` created by Vue started at 0. `min`, `max` and `step` were ignored in the same way.
+  - A tooltip with `distance="8"` and `placement="left"` or `"right"` opened on top of its trigger instead.
+- 786dff5: `l-period-picker`: the year arrows keep the focus at the first and last year
+  
+  An arrow with no year left to show is now `aria-disabled` instead of `disabled`: the keyboard focus used to drop to the page. It stays in the `Tab` order.
+- 118b5a2: `<l-period-picker>`: named by its `<label>` as it changes
+  
+  The name of the field and its panel now follows a `<label>` added after the picker or whose text changes; it used to keep the text read at its first render. A `<label>` wrapping the picker no longer adds the picker's own content, such as a text icon, to the name.
+- f84399a: `l-period-picker`: exact dates, limits and form values behave as expected
+  
+  **In a form**
+  
+  - A `change` listener now reads the new value from the form: `new FormData(form)` and `requestSubmit()` used the previous one.
+  - A period entirely outside `min` and `max` makes the picker invalid (`rangeUnderflow`, `rangeOverflow`).
+  - Resetting the form also clears `aria-invalid`.
+  - `input` events of the date fields no longer reach the page.
+  
+  **Exact dates**
+  
+  - Clicking a new start waits for the end, instead of closing the panel with the previous end.
+  - After a typed start, a click in the calendar sets the end.
+  - Typed dates are applied with `Enter`, by the pick that ends the range, or by leaving the panel. Moving to the calendar or to another tab keeps the panel open.
+  - `Escape` puts back the dates not applied yet; it used to apply them.
+  - A date outside the limits stays in its field with the reason; it used to be replaced without a word.
+  
+  **Panel**
+  
+  - It always opens on the selection, and follows the day when the page stays open past midnight.
+  - `PageUp` and `PageDown` keep the same month, `Escape` in the list of years goes back to the year, and `Alt` or `Command` shortcuts are left to the browser.
+  - The current month is marked, and in forced colors the covered cells differ from the selected one.
+  
+  **Dates and languages**
+  
+  - `resolvePeriod()` cuts a custom range to `min` and `max`, never returns a start after its end, and returns `null` for a duration over 9999 units.
+  - `comparisonPeriod()` compares a period cut by `min` from the same day of the previous one.
+  - Months are Gregorian in every language, Korean is translated, and French says “à ce jour”.
+- 13623c3: `l-select`, `l-combobox`, `l-period-picker`: an invalid field turns red
+  
+  - `l-combobox` and `l-period-picker` take the red border and pale red background of the other fields once a form has refused them. They kept a neutral border.
+  - An error the page finds, such as a server check, turns `l-combobox` and `l-period-picker` red too: set `invalid` on the `l-form-field`, or `aria-invalid="true"` on the picker.
+- 0859561: `l-dropdown`, `l-popover`, `l-tooltip`: smoother open and close animation
+  
+  The animation now eases out instead of moving at a constant speed, and the panel grows from the point it is anchored to (the pointer for a context menu, the trigger otherwise) instead of from its center. This applies to the dropdown's submenus too. Closing is quicker: `--hide-duration` now defaults to `100ms` instead of `150ms`.
+- 6c05baf: `l-popover`: the arrow points at the trigger in right-to-left pages
+  
+  When the panel moved from the left of its trigger to another side, because its `placement` changed or it ran out of room, the arrow was drawn away from the trigger in a page with `dir="rtl"`.
+- 9affb2b: `l-toast`, `l-stories-viewer`, `l-sticky-bar`: reduced motion always applies
+  
+  With `prefers-reduced-motion`, these elements now show and hide at once even when the page sets `--show-duration` or `--hide-duration`, which used to bring the animation back.
+- 118b5a2: `<l-select>`: a `<label>` now names the field
+  
+  A `<label>` linked to an `<l-select>` (in an `<l-form-field>`, with `for`, or wrapping it) left the field unnamed: screen readers announced "combobox" without the label's text, because a label cannot reach the trigger inside the shadow root. The only way to name it was to repeat the text in the `label` attribute. The label's text now names the trigger and its list, in single and `multiple` mode, and follows the label when it is added or reworded later. When set, `label` still takes priority.
+- c123243: `l-skeleton`: the hidden wave no longer keeps running in Safari under reduced motion
+  
+  With `animation="wave"` and reduced motion, the sheen was hidden but its animation kept running in the background in WebKit. It now stops, as in the other browsers.
+- 786dff5: Agent Skill: icon-only buttons must have an accessible name
+  
+  The conventions of the generated skill now tell agents to put an `aria-label` on every button or link that holds only an icon.
+- 5e18563: `.l-switch`: the thumb shows in forced colors, and the switch prints
+  
+  - **Forced colors**: the thumb disappeared in Windows contrast themes, so on and off differed by the outline color only, and not at all when disabled. Track and thumb now take system colors.
+  - **Print**: the switch left a blank space on paper. Its track and thumb are now printed.
+  - **Size**: the switch follows the size of the text around it, even in a page without a CSS reset. It used to stay under 17px high there.
+  - **Hover**: in dark mode the track gets lighter instead of darker, and keeps a 3:1 contrast with the page.
+  - **Disabled and invalid**: a disabled switch that is on no longer turns red.
+- 1a3bd25: `l-tab-nav`: a server-rendered nav keeps its links when a framework hydrates it. The indicator is now added after the list instead of before it.
+- a820099: `l-tab-nav`: the current link stays in view, and late sections are followed
+  
+  - **Long rows**: the row scrolls to the link that becomes current, whether the element or your router marks it.
+  - **Sections**: sections rendered after the nav, or rendered again, are followed; one with `display: none` is never marked. A replaced `<nav>` is set up again.
+  - **Wrappers**: a parent with `overflow-x: hidden` no longer freezes the current link.
+  - **Followed links**: Back, Forward and links elsewhere in the page mark the section they lead to. A short section stays marked through a small scroll.
+  - **Links**: a link whose section does not exist is no longer marked, and a `#` or `#top` link no longer stops the tracking.
+  - **Enclosed variant**: `--indicator-color` colors the pill, which gains a ring at 3:1 contrast for readers who ask their system for more contrast, and its label is readable in forced colors.
+  - **Firefox**: a row that scrolls is no longer a Tab stop of its own.
+- 8571c76: `l-toast`: at the bottom of the screen, a toast rises into place
+  
+  With a `placement` that starts with `bottom`, a new toast came down into place while the ones it pushed went up. It now rises from the bottom edge, with them, and goes back toward it when it leaves. The `top` placements do not change.
+- bfee514: `l-toast`: swipe to dismiss and `after-show` now work under reduced motion
+  
+  Under `prefers-reduced-motion: reduce`, a toast swiped away with a finger or a pen is now removed and fires `hide` and `after-hide`. Until now it stayed in the page, invisible, and fired neither. `after-show`, which never fired without an animation, now fires as soon as the toast is shown.
+- 9e8e59c: Vite plugin: right-to-left pages and dark sections work in the production build
+  
+  `luxen()` now sets `build.cssTarget` to the first browsers with `light-dark()`: Chrome and Edge 123, Firefox 120, Safari 17.5 on macOS and iOS. For Vite's default, older target, the build rewrote the CSS of the elements:
+  
+  - **`dir="rtl"` without an Arabic or Hebrew `lang`**: `l-switch`, `l-breadcrumb`, `l-skeleton`, `l-progress` and the countdown bar of `l-toast` stayed left-to-right.
+  - **A section with its own `color-scheme`** kept the colors of the page.
+  
+  The target applies to all the CSS of your app. A `build.cssTarget` or a `build.target` set by you, by another plugin or for one environment wins.
+
 ## 0.35.0
 
 ### Minor Changes
