@@ -219,7 +219,7 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * with ARIA roles, keyboard navigation, and animated indicators.
  *
  * @example
- * Mark the initially-active tab with `aria-selected="true"`: it is selected on
+ * Mark the initially active tab with `aria-selected="true"`: it is selected on
  * load, and styled as selected before the script upgrades the element.
  * ```html
  * <l-tabs variant="enclosed">
@@ -233,11 +233,11 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * ```
  *
  * @example
- * Give each tab a `name`, set `value` to the name of the one to open, and read
+ * Give each tab a `name`, set `active` to the name of the one to open, and read
  * `event.name` in `change`. A tab without a name is selected by its index
  * (`"0"`, `"1"`…).
  * ```html
- * <l-tabs value="billing">
+ * <l-tabs active="billing">
  *   <div>
  *     <button name="account">Account</button>
  *     <button name="billing" aria-selected="true">Billing</button>
@@ -250,7 +250,7 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * @example
  * A tab button marked `disabled` (or `aria-disabled="true"`) is skipped by
  * arrow keys, `Home` and `End`, and cannot be selected by a click or by
- * `value` — it still owns its panel, so the tab/panel order is unchanged.
+ * `active` — it still owns its panel, so the tab/panel order is unchanged.
  * ```html
  * <button disabled>Billing</button>
  * ```
@@ -272,9 +272,9 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  * </l-tabs>
  * ```
  *
- * @event change - Fired when the user selects another tab, when find-in-page reveals the panel of another tab, or when the selected tab is removed or disabled and another one takes over. Not fired when you set `value`. Bubbles, like the native `change` of a field in a panel: check `event.target` when a panel holds fields or other tabs. Not cancelable. Properties: `index: number`, `name: string | null`.
+ * @event change - Fired when the user selects another tab, when find-in-page reveals the panel of another tab, or when the active tab is removed or disabled and another one takes over. Not fired when you set `active`. Bubbles, like the native `change` of a field in a panel: check `event.target` when a panel holds fields or other tabs. Not cancelable. Properties: `index: number`, `name: string | null`.
  *
- * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the selected tab: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-surface` by default there).
+ * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the active tab: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-surface` by default there).
  * @cssproperty [--indicator-thickness=2px] - `line` variant: thickness of the active underline.
  * @cssproperty [--track-color=var(--l-color-border)] - `line` variant: color of the static border the tabs sit on.
  * @cssproperty [--track-thickness=1px] - `line` variant: thickness of the static border the tabs sit on.
@@ -295,16 +295,17 @@ export class Tabs extends LuxenElement {
   private _tablistEl: HTMLElement | null = null;
   private _tabs: HTMLButtonElement[] = [];
   private _panels: HTMLElement[] = [];
-  /** The selected tab itself, not its index: tabs added or removed around it do not move it. */
-  private _active: HTMLButtonElement | null = null;
-  private _value = '';
-  /** A `value` set from outside and not selected yet: its tab may still be to come. */
+  /** The active tab itself, not its index: tabs added or removed around it do not move it. */
+  private _activeTab: HTMLButtonElement | null = null;
+  /** What `active` returns. */
+  private _activeProp = '';
+  /** An `active` set from outside and not selected yet: its tab may still be to come. */
   private _requested: string | null = null;
-  /** The value of the selected tab when it was last selected. */
-  private _selectedValue = '';
-  /** The selected tab last scrolled into view, so that only a new one is. */
+  /** The name of the active tab when it was last selected, or its index when it had none. */
+  private _activeName = '';
+  /** The active tab last scrolled into view, so that only a new one is. */
   private _revealed: HTMLButtonElement | null = null;
-  /** Watches the width of the tablist: shown later, or narrowed, it may hide the selected tab. */
+  /** Watches the width of the tablist: shown later, or narrowed, it may hide the active tab. */
   private _resizeObserver: ResizeObserver | null = null;
   private _observedTablist: HTMLElement | null = null;
   private _tablistWidth = 0;
@@ -337,7 +338,7 @@ export class Tabs extends LuxenElement {
    */
   private _focusgroup = new FocusgroupController<HTMLButtonElement>(this, {
     items: () => this._tabs,
-    isActive: (tab) => tab === this._active,
+    isActive: (tab) => tab === this._activeTab,
     isDisabled: (tab) => this._isDisabled(tab),
     onNavigate: (tab) => this._selectTab(tab),
   });
@@ -346,19 +347,19 @@ export class Tabs extends LuxenElement {
   @property({ reflect: true })
   variant: TabsVariant = 'line';
 
-  /** Selected tab: the `name` of its button, or its index (from `0`) when it has none. */
+  /** Active tab: the `name` of its button, or its index (from `0`) when it has none. */
   @property({ reflect: true })
-  get value(): string {
-    return this._value;
+  get active(): string {
+    return this._activeProp;
   }
-  // Only for writes from outside: the element writes its own through `_writeValue`.
-  // An accessor, because setting the current value again must still cancel an
+  // Only for writes from outside: the element writes its own through `_writeActive`.
+  // An accessor, because setting the current name again must still cancel an
   // earlier one that is waiting for its tab.
-  set value(value: string) {
-    const requested = String(value ?? '');
-    const isCurrent = this._active !== null && requested === this._valueOf(this._active);
+  set active(name: string) {
+    const requested = String(name ?? '');
+    const isCurrent = this._activeTab !== null && requested === this._nameOf(this._activeTab);
     this._requested = requested === '' || isCurrent ? null : requested;
-    this._writeValue(requested);
+    this._writeActive(requested);
   }
 
   /** Stretch tabs to fill container width. */
@@ -407,15 +408,15 @@ export class Tabs extends LuxenElement {
   }
 
   override updated(changed: Map<string, unknown>) {
-    if (changed.has('value') && this._active) this._applyValue();
+    if (changed.has('active') && this._activeTab) this._applyActive();
     if (changed.has('orientation') && this._tablistEl) {
       this._tablistEl.setAttribute('aria-orientation', this.orientation);
       this._applyFocusgroup();
     }
   }
 
-  /** Follow a `value` set from outside. */
-  private _applyValue() {
+  /** Follow an `active` set from outside. */
+  private _applyActive() {
     if (this._requested !== null) {
       const tab = this._findTab(this._requested);
       if (tab && !this._isDisabled(tab)) {
@@ -426,10 +427,10 @@ export class Tabs extends LuxenElement {
       // waited for: it may be about to be rendered.
       if (tab) this._requested = null;
     }
-    // The selection stays put, and `value` must not claim a tab that was not
+    // The selection stays put, and `active` must not claim a tab that was not
     // selected. Reverting here would schedule an update from within an update,
     // so defer it.
-    queueMicrotask(() => this._syncValue());
+    queueMicrotask(() => this._syncActive());
   }
 
   // --- Setup / Teardown ---
@@ -474,7 +475,7 @@ export class Tabs extends LuxenElement {
     }
 
     // A tablist that scrolls is a Tab stop of its own in Firefox, on top of the
-    // selected tab.
+    // active tab.
     if (!this._tablistEl.hasAttribute('tabindex')) this._tablistEl.setAttribute('tabindex', '-1');
 
     this._ensureIndicator();
@@ -521,7 +522,7 @@ export class Tabs extends LuxenElement {
   }
 
   /**
-   * Bring the selected tab into view when the tablist gets a width (a closed
+   * Bring the active tab into view when the tablist gets a width (a closed
    * dialog opens) or another one. Kept across a rewire: observing again would
    * report the same width and undo the user's scrolling.
    */
@@ -540,7 +541,7 @@ export class Tabs extends LuxenElement {
   }
 
   /**
-   * The part that slides to the selected tab, placed by the stylesheet with CSS
+   * The part that slides to the active tab, placed by the stylesheet with CSS
    * anchor positioning. A real element, not the tablist's `::before` that draws
    * it before the script runs: Safari drops the transition of an anchored
    * pseudo-element some of the time.
@@ -576,13 +577,13 @@ export class Tabs extends LuxenElement {
 
   /** A tab was disabled, enabled or given another `name`. */
   private _onTabStateChange() {
-    const previous = this._active;
+    const previous = this._activeTab;
     const hadFocus = previous !== null && document.activeElement === previous;
     const announce = this._resolveActive(this._tabs);
     this._renderSelection();
     // A tab disabled while focused drops focus to the page: hand it to the tab
     // that took over.
-    if (hadFocus && this._active !== previous) this._active?.focus();
+    if (hadFocus && this._activeTab !== previous) this._activeTab?.focus();
     if (announce) this._announceChange();
   }
 
@@ -716,58 +717,58 @@ export class Tabs extends LuxenElement {
     if (this._isDisabled(tab)) return;
     // Whether this is an actual change: re-selecting the current tab must not
     // fire the event again (this matches native radios and `<select>`).
-    const changed = tab !== this._active;
-    this._active = tab;
+    const changed = tab !== this._activeTab;
+    this._activeTab = tab;
     this._requested = null;
     this._renderSelection();
     if (emitEvent && changed) this._announceChange();
   }
 
-  /** Write the selection to the DOM: tabs, panels, tab stops, `value`. */
+  /** Write the selection to the DOM: tabs, panels, tab stops, `active`. */
   private _renderSelection() {
     for (const tab of this._tabs) {
-      const selected = String(tab === this._active);
+      const selected = String(tab === this._activeTab);
       if (tab.getAttribute('aria-selected') !== selected)
         tab.setAttribute('aria-selected', selected);
     }
     this._syncPanelVisibility(this._activeIndex());
     this._focusgroup.syncTabStops();
-    this._syncValue();
+    this._syncActive();
     // The panel just shown can be measured for real now; the one just hidden
     // keeps whatever it had, which is moot while `hidden` holds it out of the
     // tab sequence anyway.
     this._syncPanelTabStops();
-    if (this._active !== this._revealed) {
-      this._revealed = this._active;
+    if (this._activeTab !== this._revealed) {
+      this._revealed = this._activeTab;
       this._revealActiveTab();
     }
   }
 
-  private _syncValue() {
-    if (!this._active) return;
-    this._selectedValue = this._valueOf(this._active);
-    this._writeValue(this._selectedValue);
+  private _syncActive() {
+    if (!this._activeTab) return;
+    this._activeName = this._nameOf(this._activeTab);
+    this._writeActive(this._activeName);
   }
 
-  private _writeValue(value: string) {
-    const old = this._value;
-    this._value = value;
-    this.requestUpdate('value', old);
+  private _writeActive(name: string) {
+    const old = this._activeProp;
+    this._activeProp = name;
+    this.requestUpdate('active', old);
   }
 
   private _announceChange() {
-    if (this._active) {
-      const name = this._active.getAttribute('name');
+    if (this._activeTab) {
+      const name = this._activeTab.getAttribute('name');
       this.dispatchEvent(new TabsChangeEvent(this._activeIndex(), name));
     }
   }
 
-  /** Scroll the tablist, and nothing else, so that the selected tab is in view. */
+  /** Scroll the tablist, and nothing else, so that the active tab is in view. */
   private _revealActiveTab() {
     const list = this._tablistEl;
-    if (!list || !this._active || list.scrollWidth <= list.clientWidth) return;
+    if (!list || !this._activeTab || list.scrollWidth <= list.clientWidth) return;
     const box = list.getBoundingClientRect();
-    const tab = this._active.getBoundingClientRect();
+    const tab = this._activeTab.getBoundingClientRect();
     if (tab.left < box.left) list.scrollLeft += tab.left - box.left;
     else if (tab.right > box.right) list.scrollLeft += tab.right - box.right;
   }
@@ -829,15 +830,16 @@ export class Tabs extends LuxenElement {
   }
 
   /** A tab's `name`, or its index when it has none. */
-  private _valueOf(tab: HTMLButtonElement): string {
+  private _nameOf(tab: HTMLButtonElement): string {
     return tab.getAttribute('name') ?? String(this._tabs.indexOf(tab));
   }
 
-  private _findTab(value: string): HTMLButtonElement | undefined {
-    if (value === '') return undefined;
+  /** The tab of that `name`, or at that index when none has it. */
+  private _findTab(name: string): HTMLButtonElement | undefined {
+    if (name === '') return undefined;
     return (
-      this._tabs.find((tab) => tab.getAttribute('name') === value) ??
-      this._tabs.find((_, i) => String(i) === value)
+      this._tabs.find((tab) => tab.getAttribute('name') === name) ??
+      this._tabs.find((_, i) => String(i) === name)
     );
   }
 
@@ -851,7 +853,7 @@ export class Tabs extends LuxenElement {
   }
 
   private _activeIndex(): number {
-    return this._active ? this._tabs.indexOf(this._active) : -1;
+    return this._activeTab ? this._tabs.indexOf(this._activeTab) : -1;
   }
 
   /**
@@ -859,51 +861,51 @@ export class Tabs extends LuxenElement {
    *
    * @param previousTabs The tabs before the change (none on the first setup).
    * @returns Whether the selection moved without anyone asking for it (the
-   *   selected tab was removed or disabled), which `change` must report.
+   *   active tab was removed or disabled), which `change` must report.
    */
   private _resolveActive(previousTabs: HTMLButtonElement[]): boolean {
     const tabs = this._tabs;
     const usable = (tab: HTMLButtonElement | undefined) =>
       tab && !this._isDisabled(tab) ? tab : undefined;
 
-    // A `value` set from outside comes first. Without a tab of that name, it
+    // An `active` set from outside comes first. Without a tab of that name, it
     // keeps waiting; with a disabled one, it is refused.
     if (this._requested !== null) {
       const asked = this._findTab(this._requested);
       if (asked) this._requested = null;
       if (usable(asked)) {
-        this._active = asked!;
+        this._activeTab = asked!;
         return false;
       }
     }
 
     // A framework list without keys reuses its buttons: the selected one may now
-    // be another tab, and the selected tab another button. Follow the name.
-    let previous = this._active;
+    // be another tab, and the active tab another button. Follow the name.
+    let previous = this._activeTab;
     const renamed =
       previous !== null &&
       previous.hasAttribute('name') &&
-      previous.getAttribute('name') !== this._selectedValue;
+      previous.getAttribute('name') !== this._activeName;
     if (renamed) {
-      const same = tabs.find((tab) => tab.getAttribute('name') === this._selectedValue);
-      if (same) previous = this._active = same;
+      const same = tabs.find((tab) => tab.getAttribute('name') === this._activeName);
+      if (same) previous = this._activeTab = same;
     }
 
-    // The usual case: the selected tab is still there, wherever it now sits.
+    // The usual case: the active tab is still there, wherever it now sits.
     if (previous && tabs.includes(previous) && !this._isDisabled(previous)) {
       // Fewer tabs and no more tab of that name: the button is another tab.
       return (
         renamed &&
         tabs.length !== previousTabs.length &&
-        previous.getAttribute('name') !== this._selectedValue
+        previous.getAttribute('name') !== this._activeName
       );
     }
 
     // No tab in common with before: a first setup, or a framework that rendered
-    // the whole tablist again. The selected value decides, then the markup.
+    // the whole tablist again. The active name decides, then the markup.
     if (!previousTabs.some((tab) => tabs.includes(tab))) {
-      const same = usable(this._findTab(this._selectedValue));
-      this._active =
+      const same = usable(this._findTab(this._activeName));
+      this._activeTab =
         same ??
         usable(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')) ??
         tabs.find((tab) => !this._isDisabled(tab)) ??
@@ -913,10 +915,10 @@ export class Tabs extends LuxenElement {
       return previous !== null && !same;
     }
 
-    // The selected tab was rendered again under the same name.
-    const same = usable(tabs.find((tab) => tab.getAttribute('name') === this._selectedValue));
+    // The active tab was rendered again under the same name.
+    const same = usable(tabs.find((tab) => tab.getAttribute('name') === this._activeName));
     if (same) {
-      this._active = same;
+      this._activeTab = same;
       return false;
     }
 
@@ -924,12 +926,12 @@ export class Tabs extends LuxenElement {
     // first. Searched in the tabs as they were, since others may be gone too.
     const from = previous ? previousTabs.indexOf(previous) : -1;
     const candidate = (tab: HTMLButtonElement) => tabs.includes(tab) && !this._isDisabled(tab);
-    this._active =
+    this._activeTab =
       previousTabs.slice(from + 1).find(candidate) ??
       previousTabs.slice(0, Math.max(from, 0)).reverse().find(candidate) ??
       tabs.find((tab) => !this._isDisabled(tab)) ??
       (previous && tabs.includes(previous) ? previous : (tabs[0] ?? null));
-    return this._active !== previous;
+    return this._activeTab !== previous;
   }
 
   /** Index of the next enabled tab from `from`, moving by `dir`, wrapping. */

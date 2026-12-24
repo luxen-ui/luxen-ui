@@ -78,7 +78,7 @@ src/elements/
 - **Set `type="button"` on a consumer's `<button>`** the element takes over (a
   tab, a segment): without it, a click submits the enclosing form.
 - **Remember a selected item as the item, not its index**: items added or
-  removed around it must not move the selection (`tabs.ts`, `_active`).
+  removed around it must not move the selection (`tabs.ts`, `_activeTab`).
 - **An element added to the consumer's markup goes last**, after their nodes.
   Vue hydrates server-rendered nodes by position: one in first place makes it
   recreate every node after it (`tabs.ts`, `_ensureIndicator`).
