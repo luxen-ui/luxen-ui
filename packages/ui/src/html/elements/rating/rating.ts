@@ -137,6 +137,7 @@ export class Rating extends LuxenFormAssociatedElement {
   override updated() {
     this._syncFormValue(String(this.value));
     this._updateValidity();
+    this._describe(this.shadowRoot?.querySelector('.rating, .rating-edit'));
   }
 
   /** Focuses the checked star, or the first one, in edit mode. */
@@ -283,7 +284,8 @@ export class Rating extends LuxenFormAssociatedElement {
     }
 
     const shown = this._preview || this.value;
-    const invalid = this.hasInteracted && (this._isMissing || !!this._customError);
+    const invalid =
+      this._flaggedInvalid || (this.hasInteracted && (this._isMissing || !!this._customError));
 
     return html`
       <div class="wrapper">

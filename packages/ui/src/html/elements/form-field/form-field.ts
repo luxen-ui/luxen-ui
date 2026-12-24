@@ -75,7 +75,7 @@ export type FormFieldLayout = 'inline' | 'stacked';
  * of radios with its `<legend>` stands for the label and the control.
  *
  * @cssClass .l-hint - Helper text element. Always visible; linked via `aria-describedby`.
- * @cssClass .l-error - Error message element. Hidden until invalid, then revealed with `role="alert"` and linked via `aria-describedby`.
+ * @cssClass .l-error - Error message element. Hidden until invalid, then revealed and linked via `aria-describedby`. Announced with `role="alert"`, or by the focus on a refused submit.
  *
  * @customElement l-form-field
  */
@@ -121,6 +121,12 @@ export class FormField extends LuxenElement {
   private _writtenAriaInvalid: string | null = null;
   /** Message ids put in `aria-describedby`; the other ids there belong to the page. */
   private _linkedIds = new Set<string>();
+  /** The error that got its `role="alert"` here: one the page wrote is left alone. */
+  private _alert: HTMLElement | null = null;
+  /** The focus reads the errors that show: they are not announced as alerts too. */
+  private _isQuiet = false;
+  /** The `aria-required` of the radio group was put here, not by the page. */
+  private _wroteAriaRequired = false;
   private _autoLayout?: FormFieldLayout;
   private _autoFor = '';
   private _root: Node | null = null;
@@ -176,11 +182,6 @@ export class FormField extends LuxenElement {
     this._error = this.querySelector(`.${cls('error')}`);
     if (this._hint && !this._hint.id) this._hint.id = uniqueId('hint');
     if (this._error && !this._error.id) this._error.id = uniqueId('error');
-    // The error is announced when revealed; the field owns this (the message is
-    // a plain element with no JS of its own).
-    if (this._error && !this._error.hasAttribute('role')) {
-      this._error.setAttribute('role', 'alert');
-    }
 
     const isGroup = control instanceof HTMLFieldSetElement;
     if (isGroup) {
@@ -202,8 +203,21 @@ export class FormField extends LuxenElement {
       ? !!control.querySelector('input[type="radio"]:required')
       : control.hasAttribute('required');
     this.optional = !this.required;
+    if (isGroup) this._syncAriaRequired(control);
 
     this._refresh();
+  }
+
+  /** The `required` of a radio does not reach its group, which is exposed as not required. */
+  private _syncAriaRequired(group: HTMLFieldSetElement) {
+    if (this.required && group.getAttribute('role') === 'radiogroup') {
+      if (group.hasAttribute('aria-required')) return;
+      group.setAttribute('aria-required', 'true');
+      this._wroteAriaRequired = true;
+    } else if (this._wroteAriaRequired) {
+      group.removeAttribute('aria-required');
+      this._wroteAriaRequired = false;
+    }
   }
 
   private _linkLabel(control: HTMLElement) {
@@ -250,6 +264,7 @@ export class FormField extends LuxenElement {
     this._control = control;
     this._hasInteracted = false;
     this._writtenAriaInvalid = null;
+    this._wroteAriaRequired = false;
     if (control) this._listen(control);
   }
 
@@ -286,7 +301,13 @@ export class FormField extends LuxenElement {
       event.preventDefault();
       // The browser focuses the first refused control, but never a canceled one.
       const form = formOf(target);
-      if (!handled && form && isSubmitting(form) && firstInvalid(form) === target) target.focus();
+      if (!handled && form && isSubmitting(form)) {
+        // Every error shows at once, and the focus reads the first one: as alerts
+        // too, they would all be read in a row. A control that already has the
+        // focus gets no focus event, so its error has to be an alert.
+        if (!this.invalid) this._isQuiet = !this._hasFocus;
+        if (firstInvalid(form) === target) target.focus();
+      }
     }
 
     this._hasInteracted = true;
@@ -294,6 +315,11 @@ export class FormField extends LuxenElement {
     // in this listener. A control with no `validity` is taken at the event's word.
     this._refresh(isGroup || target.validity ? undefined : true);
   };
+
+  private get _hasFocus(): boolean {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return !!this._control?.contains(root.activeElement);
+  }
 
   private _onFocusOut = (event: FocusEvent) => {
     // Still inside the control: a group's other radio, an editor's toolbar.
@@ -376,7 +402,26 @@ export class FormField extends LuxenElement {
     else if (!invalid && aria === 'true') control.removeAttribute('aria-invalid');
     this._writtenAriaInvalid = control.getAttribute('aria-invalid');
 
+    this._syncAlert();
     this._linkMessages(control);
+  }
+
+  /**
+   * `role="alert"` announces the error as it shows; the message is a plain
+   * element with no JS of its own. Set again only once hidden: put on a visible
+   * message, the role would announce it.
+   */
+  private _syncAlert() {
+    if (!this.invalid) this._isQuiet = false;
+    const error = this._error;
+    if (!error) return;
+    if (this._isQuiet) {
+      if (error === this._alert) error.removeAttribute('role');
+      this._alert = null;
+    } else if (!error.hasAttribute('role')) {
+      error.setAttribute('role', 'alert');
+      this._alert = error;
+    }
   }
 
   /** Lists the hint, and the error while it shows, after the ids of the page. */

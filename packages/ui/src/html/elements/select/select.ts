@@ -327,6 +327,7 @@ export class Select extends LuxenFormAssociatedElement {
   protected override updated(changed: PropertyValues) {
     // The trigger exists only now, and `multiple` swaps it: anchor the message.
     if (changed.has('required') || changed.has('multiple')) this._updateValidity();
+    this._describe(this._triggerEl);
     if (this.disabled && this._open) {
       queueMicrotask(() => {
         if (!this.disabled || !this._open) return;
@@ -875,7 +876,8 @@ export class Select extends LuxenFormAssociatedElement {
     const activeId = this._nav.activeDescendant;
     const activeIndex = this._nav.activeIndex;
     // A disabled field is not validated.
-    const invalid = !this.disabled && this.hasInteracted && !this.validity.valid;
+    const invalid =
+      !this.disabled && (this._flaggedInvalid || (this.hasInteracted && !this.validity.valid));
     const hasValue = this._values.length > 0;
     // While loading, an empty list is not yet a "no results": announce the
     // fetch instead, then the count once the options arrive.

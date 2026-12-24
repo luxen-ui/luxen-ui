@@ -26,6 +26,12 @@ export class LuxenFormAssociatedElement extends LuxenElement {
   /** @internal */
   readonly _internals: ElementInternals;
 
+  // An `l-form-field`, or the page, writes them on the host as it goes: the part
+  // that takes the focus in the shadow root has to follow.
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-describedby', 'aria-invalid'];
+  }
+
   @property({ reflect: true })
   name = '';
 
@@ -78,6 +84,36 @@ export class LuxenFormAssociatedElement extends LuxenElement {
    */
   get validationTarget(): HTMLElement | undefined {
     return undefined;
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-describedby' || name === 'aria-invalid') this.requestUpdate();
+  }
+
+  // --- Accessibility ---
+
+  /**
+   * The page, or an `l-form-field`, says the value is wrong, such as after a
+   * server check. An element whose focused part is in its shadow root renders
+   * `aria-invalid` on that part from this too.
+   */
+  protected get _flaggedInvalid(): boolean {
+    return this.getAttribute('aria-invalid') === 'true';
+  }
+
+  /**
+   * Describe the focused parts with the elements the host's `aria-describedby`
+   * lists: the hint and the error of an `l-form-field`. Call it from `updated()`.
+   * An IDREF cannot leave the shadow root; ARIA element reflection can (outwards).
+   */
+  protected _describe(...parts: (Element | null | undefined)[]): void {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const ids = this.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+    const elements = ids.map((id) => id && root.getElementById?.(id)).filter((el) => !!el);
+    for (const part of parts) {
+      if (part) part.ariaDescribedByElements = elements.length ? elements : null;
+    }
   }
 
   // --- Form value ---

@@ -261,17 +261,6 @@ export class Combobox extends LuxenFormAssociatedElement {
     return this._inputEl ?? undefined;
   }
 
-  // An `l-form-field` lists its hint and error on the host as it goes: the
-  // input, which is what gets focus, has to follow.
-  static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, 'aria-describedby'];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
-    super.attributeChangedCallback(name, old, value);
-    if (name === 'aria-describedby') this.requestUpdate();
-  }
-
   override connectedCallback() {
     super.connectedCallback();
     // First connection only: moved in the page, the element would otherwise
@@ -322,7 +311,7 @@ export class Combobox extends LuxenFormAssociatedElement {
       if (!this._open || !this._edited) this._resetDisplay();
     }
     if (changed.has('value') || changed.has('required')) this._updateValidity();
-    this._syncDescription();
+    this._describe(this._inputEl);
   }
 
   override formResetCallback() {
@@ -358,19 +347,6 @@ export class Combobox extends LuxenFormAssociatedElement {
     this.hasInteracted = true;
     this.requestUpdate();
   };
-
-  /**
-   * Point the input at the elements the host's `aria-describedby` lists. An
-   * IDREF cannot leave the shadow root; ARIA element reflection can (outwards).
-   */
-  private _syncDescription() {
-    const input = this._inputEl;
-    if (!input) return;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const ids = this.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
-    const elements = ids.map((id) => id && root.getElementById?.(id)).filter((el) => !!el);
-    input.ariaDescribedByElements = elements.length ? elements : null;
-  }
 
   // --- Items (read from the light-DOM <datalist>) ---
 
@@ -795,7 +771,8 @@ export class Combobox extends LuxenFormAssociatedElement {
     const activeId = this._nav.activeDescendant;
     const activeIndex = this._nav.activeIndex;
     const invalid =
-      this.hasInteracted && ((this.required && !this.value) || Boolean(this._customError));
+      this._flaggedInvalid ||
+      (this.hasInteracted && ((this.required && !this.value) || Boolean(this._customError)));
     // While loading, an empty list is not yet a "no results": announce the
     // fetch instead, then the count once the options arrive.
     const status = !this._open

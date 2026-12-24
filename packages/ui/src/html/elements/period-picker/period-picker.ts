@@ -357,6 +357,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
     ) {
       this._syncForm();
     }
+    this._describe(this._triggerEl);
     if (changed.has('disabled') && this.disabled) this.hide();
     // The year list opens with the year in view in the middle of its box.
     if (changed.has('_view') && this._view === 'years') {
@@ -1031,7 +1032,7 @@ export class PeriodPicker extends LuxenFormAssociatedElement {
 
     const icon = staticTag('icon');
     const popover = staticTag('popover');
-    const invalid = this.hasInteracted && this._problem() !== null;
+    const invalid = this._flaggedInvalid || (this.hasInteracted && this._problem() !== null);
     return staticHtml`
       <button
         class="trigger"
