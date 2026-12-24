@@ -8,7 +8,7 @@ export default defineA11yFixture({
   states: {
     open: {
       html: `
-        <button id="popover-trigger">Details</button>
+        <button id="popover-trigger" class="l-button">Details</button>
         <l-popover for="popover-trigger" style="--show-duration: 0; --hide-duration: 0">
           <p>Extra details about this item.</p>
         </l-popover>`,

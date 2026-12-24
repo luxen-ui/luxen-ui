@@ -14,7 +14,7 @@ export default defineA11yFixture({
   states: {
     closed: `
       <l-dropdown style="--show-duration: 0; --hide-duration: 0">
-        <button slot="trigger">Menu</button>
+        <button slot="trigger" class="l-button">Menu</button>
         <l-dropdown-item>Apple</l-dropdown-item>
         <l-dropdown-item>Banana</l-dropdown-item>
         <l-dropdown-item disabled>Cherry</l-dropdown-item>
@@ -23,7 +23,7 @@ export default defineA11yFixture({
     open: {
       html: `
         <l-dropdown style="--show-duration: 0; --hide-duration: 0">
-          <button slot="trigger">Menu</button>
+          <button slot="trigger" class="l-button">Menu</button>
           <l-dropdown-group label="Fruit">
             <l-dropdown-item shortcut="Mod+E">Apple</l-dropdown-item>
             <l-dropdown-item>Banana</l-dropdown-item>

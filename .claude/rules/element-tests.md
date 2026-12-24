@@ -68,9 +68,9 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   the step itself, once it has asserted the state before.
 - **`vp check` does not run the tests.** Before pushing: `pnpm test:components`,
   which includes the axe suite (`pnpm test:components a11y` alone). That suite
-  runs with the real CSS and fails on contrast and on interactive targets under
-  24px, and it needs a fixture for every element — see `packages/ui/AGENTS.md` →
-  "Adding an element".
+  runs every fixture state with the real CSS, in light and in dark, and fails on
+  contrast and on interactive targets under 24px, and it needs a fixture for
+  every element — see `packages/ui/AGENTS.md` → "Adding an element".
 
 ## Writing component tests
 

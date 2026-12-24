@@ -13,8 +13,10 @@
   /* `--_band`, not `--_range`: the calendar inside defines its own `--_range`
      from `--range-color`, which the picker hands it below. */
   --_band: var(--range-color, color-mix(in oklab, var(--_selected) 22%, transparent));
-  /* Text on the band: the accent, darkened enough to read on its own tint. */
-  --_band-text: color-mix(in oklab, var(--_selected) 65%, var(--l-color-text-primary));
+  /* Text on the band: the accent, pulled towards the text color enough to keep
+     4.5:1 on its own tint. The dark overlay is the tight case: 4.8:1, and 4.1:1
+     with 65% of accent. */
+  --_band-text: color-mix(in oklab, var(--_selected) 55%, var(--l-color-text-primary));
 }
 
 /* — Field: the button that opens the panel. Its frame, focus ring, chevron

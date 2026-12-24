@@ -10,7 +10,10 @@
  * `name` matches the element's `name` in `elements.json` (the single source of
  * truth), NOT the `l-` tag — so native CSS-only elements (button, checkbox,
  * close-button, …), which have no custom tag, fit the same contract as custom
- * elements. The completeness guard in the spec reads `elements.json` and fails
+ * elements. Style the controls around the element with Luxen (`class="l-button"` on
+ * a trigger): axe scans them too, and a bare `<button>` takes the browser's own
+ * colors, white on light grey in dark mode in WebKit on Linux, which only CI shows.
+ * The completeness guard in the spec reads `elements.json` and fails
  * when an element has no fixture and is not in some fixture's `covers`.
  */
 
