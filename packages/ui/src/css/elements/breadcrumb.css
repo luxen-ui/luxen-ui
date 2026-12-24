@@ -114,12 +114,12 @@
         text-decoration-line: underline;
         text-decoration-thickness: 1px;
         text-underline-offset: 0.2em;
-        transition:
-          color 150ms,
-          text-decoration-thickness 150ms;
+        transition: color 150ms;
 
-        @media (prefers-reduced-motion: reduce) {
-          transition: none;
+        @media (prefers-reduced-motion: no-preference) {
+          transition:
+            color 150ms,
+            text-decoration-thickness 150ms;
         }
       }
 

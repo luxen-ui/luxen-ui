@@ -233,11 +233,11 @@ describe('Accessibility', () => {
   });
 
   describe('Reduced motion', () => {
-    it('changes state at once under prefers-reduced-motion', async () => {
+    it('fades its colors, and moves nothing', async () => {
       const el = mount('<input type="radio" class="l-radio" aria-label="Free">');
-      expect(getComputedStyle(el).transitionDuration).not.toMatch(/^0s(, 0s)*$/);
       await emulateReducedMotion(true);
-      expect(getComputedStyle(el).transitionDuration).toMatch(/^0s(, 0s)*$/);
+      expect(getComputedStyle(el).transitionProperty).toBe('background-color, border-color');
+      expect(getComputedStyle(el).transitionDuration).toBe('0.15s');
     });
   });
 

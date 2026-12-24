@@ -276,12 +276,8 @@
 }
 
 .dot i {
-  transition: transform 180ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dot i {
-    transition-duration: 0s;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 180ms ease;
   }
 }
 

@@ -41,7 +41,10 @@ dialog {
      shrink it at once under the slide. */
   scale: none;
   translate: var(--_closed);
-  transition-property: translate, display, overlay;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: translate, display, overlay;
+  }
 }
 
 /* `translate` is physical: the inline edges swap sides in right-to-left. */

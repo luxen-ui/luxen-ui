@@ -437,7 +437,10 @@ const refsLabelId = useId();
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-1px) rotate(-45deg);
-  transition: transform 0.15s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.15s;
+  }
 }
 
 .a11y .a11y-fold[open] summary::after {
@@ -481,12 +484,6 @@ const refsLabelId = useId();
 
 .a11y .a11y-details-body li + li {
   margin-top: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .a11y .a11y-fold summary::after {
-    transition: none;
-  }
 }
 
 .a11y .a11y-body :is(p, li) a,

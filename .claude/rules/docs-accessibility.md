@@ -333,7 +333,8 @@ Traps met on real pages:
 - The edge of a panel in forced colors is not WCAG 1.4.11 either: the row takes
   no reference.
 - A `:host` override of a duration variable does not hold against a page that
-  sets it: for reduced motion, set the transition itself inside the shadow root.
+  sets it: for reduced motion, declare the transition itself only under
+  `prefers-reduced-motion: no-preference`.
 - A hover or pressed look is not a criterion. Leave it out.
 
 RGAA 4.1.2 implements WCAG 2.1: a criterion new in WCAG 2.2 (2.4.11, 2.5.7,
@@ -467,8 +468,8 @@ audit of the element, not a copy of a neighbouring page.
    | Strings    | Text the element renders itself (a default label, an announcement) follows the page’s language                                                                              |
 
    Checks that found real defects, worth repeating on every element:
-   - a `prefers-reduced-motion` block placed before a rule of the same
-     specificity never applies: read the computed duration;
+   - movement declared outside `prefers-reduced-motion: no-preference`: read the
+     computed transition with the setting on;
    - an icon drawn as a mask filled by `background-color` disappears in forced
      colors, and a selection shown by a fill does too;
    - a toggle button says its state by its name or by `aria-pressed`, never both;

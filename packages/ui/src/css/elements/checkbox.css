@@ -20,7 +20,11 @@
   .l-checkbox,
   :where(l-form-field:not([unstyled])) > input[type='checkbox']:not([role='switch']) {
     --_halo: var(--l-form-control-border-color-hover);
-    transition-property: background-color, border-color, box-shadow;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: background-color, border-color, box-shadow;
+    }
 
     &:checked,
     &:indeterminate {

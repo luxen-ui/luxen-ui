@@ -728,17 +728,20 @@ describe('Accessibility', () => {
       await emulateForcedColors(false);
     });
 
-    it('drops its transitions and the press dip under reduced motion (WCAG 2.3.3)', async () => {
-      const el = await mount(`<l-tag selectable removable>A3</l-tag>`);
+    it('drops the press dip of the remove cross under reduced motion (WCAG 2.3.3)', async () => {
+      await mount(`<l-tag selectable removable>A3</l-tag>`);
       const remove = removeButton().element();
-      expect(getComputedStyle(remove).transitionDuration).toBe('0.12s');
+      const cross = () => getComputedStyle(remove, '::after');
+      expect(cross().transitionProperty).toBe('scale');
+      expect(cross().transitionDuration).toBe('0.12s');
 
       await emulateReducedMotion(true);
-      expect(getComputedStyle(remove).transitionDuration).toBe('0s');
-      expect(getComputedStyle(el.shadowRoot!.querySelector('.base')!).transitionDuration).toMatch(
-        /^0s(, 0s)*$/,
-      );
-      expect(getComputedStyle(remove).getPropertyValue('--_press-scale').trim()).toBe('1');
+      expect(cross().transitionDuration).toBe('0s');
+      // Its end value while the pointer is down, with no transition left to wait for.
+      let pressed = '';
+      remove.addEventListener('pointerdown', () => (pressed = cross().scale), { once: true });
+      await userEvent.click(remove);
+      expect(pressed).toBe('none');
     });
 
     // WebKit has no forced colors mode.

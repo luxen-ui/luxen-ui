@@ -4,6 +4,7 @@ import '../../src/css/elements/select.css';
 import '../../src/html/elements/select/index.js';
 import type { Select } from '../../src/html/elements/select/select.js';
 import { emulateForcedColors } from './support/media.js';
+import { userEvent } from './support/user-event.js';
 
 // What `<l-select>` and the native `.l-select` paint when the field is invalid,
 // in forced colors, and as a native list box.
@@ -81,6 +82,19 @@ describe('The icons stay visible in forced colors', () => {
       expect(getComputedStyle(select.options[0], '::checkmark').backgroundColor).toBe(text);
     },
   );
+});
+
+describe('The chevron of an open native `.l-select`', () => {
+  // Safari turns it too, with a `transform`: another property would add up.
+  it.runIf(CSS.supports('appearance', 'base-select'))('makes one half turn', async () => {
+    await mount(`<select class="l-select" aria-label="Country"><option>France</option></select>`);
+    const select = host.querySelector('select')!;
+    await userEvent.click(select);
+    const icon = getComputedStyle(select, '::picker-icon');
+    await expect.poll(() => icon.transform).toBe('matrix(-1, 0, 0, -1, 0, 0)');
+    expect(icon.rotate).toBe('none');
+    await userEvent.keyboard('{Escape}');
+  });
 });
 
 describe('A native `.l-select` list box', () => {

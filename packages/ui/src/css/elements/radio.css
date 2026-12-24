@@ -43,8 +43,13 @@
     background-color: var(--l-form-control-background-color);
     vertical-align: middle;
     cursor: pointer;
-    transition-property: background-color, border-color, box-shadow;
+    transition-property: background-color, border-color;
     transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: background-color, border-color, box-shadow;
+    }
 
     /* Before the selected and invalid states, which keep their border color. */
     @media (hover: hover) {
@@ -141,13 +146,6 @@
           background-color: Canvas;
         }
       }
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .l-radio,
-    :where(l-form-field:not([unstyled])) > input[type='radio'] {
-      transition-duration: 0ms;
     }
   }
 }

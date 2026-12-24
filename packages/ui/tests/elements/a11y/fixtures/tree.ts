@@ -29,6 +29,11 @@ export default defineA11yFixture({
         </l-tree-item>
         <l-tree-item disabled>Downloads</l-tree-item>
       </l-tree>`,
+    // The spinner takes the place of the chevron.
+    loading: `
+      <l-tree aria-label="Files">
+        <l-tree-item lazy loading>Remote</l-tree-item>
+      </l-tree>`,
     expanded: {
       html: `
         <l-tree aria-label="Files">

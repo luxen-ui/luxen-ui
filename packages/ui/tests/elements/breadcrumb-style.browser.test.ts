@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser/context';
+import { emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // `.l-breadcrumb` is CSS only: everything it adds to a native `<nav>` is a
@@ -11,7 +12,10 @@ import '../../src/css/elements/breadcrumb.css';
 
 let host: HTMLElement;
 
-afterEach(() => host?.remove());
+afterEach(async () => {
+  await emulateReducedMotion(false);
+  host?.remove();
+});
 
 function mount(width = ''): void {
   host = document.createElement('div');
@@ -46,6 +50,16 @@ describe('The separators are decoration', () => {
       expect(getComputedStyle(crumbs()[0], '::before').content).toBe('none');
     },
   );
+});
+
+describe('The underline of a hovered link', () => {
+  it('thickens at once under reduced motion, while the color fades (WCAG 2.3.3)', async () => {
+    mount();
+    const animated = () => getComputedStyle(link('Home')).transitionProperty;
+    expect(animated()).toBe('color, text-decoration-thickness');
+    await emulateReducedMotion(true);
+    expect(animated()).toBe('color');
+  });
 });
 
 describe('A right-to-left trail', () => {

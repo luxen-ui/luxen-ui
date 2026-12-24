@@ -154,10 +154,11 @@ describe('The focus ring of .l-switch', () => {
 describe('The slide of .l-switch', () => {
   it('is instant under prefers-reduced-motion (WCAG 2.3.3)', async () => {
     const input = mount(SWITCH()).firstElementChild!;
-    expect(getComputedStyle(input).transitionDuration).not.toMatch(/^0s(, 0s)*$/);
+    expect(getComputedStyle(input).transitionProperty).toContain('background-position');
 
     await emulateReducedMotion(true);
-    expect(getComputedStyle(input).transitionDuration).toMatch(/^0s(, 0s)*$/);
+    // The track still fades; the thumb neither slides nor squishes.
+    expect(getComputedStyle(input).transitionProperty).toBe('background-color');
   });
 });
 

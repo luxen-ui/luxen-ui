@@ -126,16 +126,9 @@
          eases back, since the rule above carries the transition again. */
       transition: none;
       box-shadow: 0 0 0 1px var(--l-form-control-border-color-hover);
-      scale: 0.94;
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      :scope button {
-        transition: none;
-      }
-
-      :scope button:active:not(:disabled, [aria-disabled='true']) {
-        scale: none;
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.94;
       }
     }
 

@@ -48,15 +48,12 @@
 .wrapper,
 .toolbar,
 .editor {
-  transition-property: border-color, box-shadow;
+  transition-property: border-color;
   transition-duration: 150ms;
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .wrapper,
-  .toolbar,
-  .editor {
-    transition-duration: 0ms;
+  /* The halo grows out of the control: movement, unlike the colors. */
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: border-color, box-shadow;
   }
 }
 
@@ -180,11 +177,9 @@
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      background-color 0.15s,
-      color 0.15s;
-  }
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 
 .divider {

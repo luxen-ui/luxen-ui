@@ -164,7 +164,9 @@
     pointer-events: none;
     /* Chromium and Safari animate anchor() values; Firefox does not yet, and
        the indicator jumps there: https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
-    transition: inset var(--_duration) var(--_easing);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: inset var(--_duration) var(--_easing);
+    }
   }
 
   /* Turns the fallback off once a span follows the list: the list is then no
@@ -247,13 +249,6 @@
         inset 0 0 0 1px var(--_ring-color),
         0 1px 3px 0 rgb(0 0 0 / 0.08),
         0 1px 2px -1px rgb(0 0 0 / 0.08);
-    }
-  }
-
-  /* After the rules above: same specificity, so source order decides. */
-  @media (prefers-reduced-motion: reduce) {
-    l-tab-nav > nav {
-      --_duration: 0ms;
     }
   }
 

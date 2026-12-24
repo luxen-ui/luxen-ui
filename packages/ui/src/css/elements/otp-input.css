@@ -106,9 +106,14 @@
       font-variant-numeric: tabular-nums;
       line-height: 1;
       color: var(--l-form-control-value-color);
-      transition:
-        border-color 150ms ease,
-        box-shadow 150ms ease;
+      transition: border-color 150ms ease;
+
+      /* The halo grows out of the cell: movement, unlike the color. */
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
     }
 
     /* The digit and the caret share the track. */
@@ -174,12 +179,9 @@
       block-size: 1em;
       /* A border, not a background: forced colors repaint backgrounds. */
       border-inline-start: 1px solid currentColor;
-      animation: l-otp-input-caret 1s steps(2, jump-none) infinite;
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      :scope:focus-within .l-otp-input-cell[data-active]:not([data-filled])::after {
-        animation: none;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: l-otp-input-caret 1s steps(2, jump-none) infinite;
       }
     }
 

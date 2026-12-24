@@ -124,18 +124,19 @@ describe('The expand chevron is a comfortable target', () => {
 });
 
 describe('l-tree honours the system display settings', () => {
-  it('stops the loading spinner under reduced motion (WCAG 2.3.3)', async () => {
+  it('fades the loading spinner in place under reduced motion (WCAG 2.3.3)', async () => {
     await mount(`
       <l-tree aria-label="Files">
         <l-tree-item id="remote" lazy loading>Remote</l-tree-item>
       </l-tree>`);
     const spinner = () =>
       host.querySelector('#remote')!.shadowRoot!.querySelector<HTMLElement>('.spinner')!;
-    expect(getComputedStyle(spinner()).animationName).not.toBe('none');
+    expect(getComputedStyle(spinner()).animationName).toBe('spin');
 
     await emulateReducedMotion(true);
 
-    expect(getComputedStyle(spinner()).animationName).toBe('none');
+    // Still moving, or the ring would no longer say "wait".
+    expect(getComputedStyle(spinner()).animationName).toBe('pulse');
   });
 
   // WebKit has no forced colors mode. Mounted once the setting is on: Firefox

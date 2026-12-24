@@ -158,12 +158,12 @@ for (const [name, markup] of Object.entries(TOGGLES)) {
   });
 
   describe(`The transitions of ${name}`, () => {
-    it('are instant under prefers-reduced-motion', async () => {
+    it('fade colors only, so they stay under reduced motion', async () => {
       const box = mount(markup()).firstElementChild!;
-      expect(getComputedStyle(box).transitionDuration).not.toMatch(/^0s(, 0s)*$/);
-
       await emulateReducedMotion(true);
-      expect(getComputedStyle(box).transitionDuration).toMatch(/^0s(, 0s)*$/);
+      const { transitionProperty, transitionDuration } = getComputedStyle(box);
+      expect(transitionProperty).toBe('background-color, border-color');
+      expect(transitionDuration).toBe('0.15s');
     });
   });
 

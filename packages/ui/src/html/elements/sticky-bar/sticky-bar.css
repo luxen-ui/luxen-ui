@@ -19,11 +19,14 @@
   scroll-margin-top: var(--offset);
   display: block;
   opacity: 0;
-  transition:
-    opacity var(--hide-duration) ease,
-    translate var(--hide-duration) ease,
-    display var(--hide-duration) allow-discrete,
-    overlay var(--hide-duration) allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity var(--hide-duration) ease,
+      translate var(--hide-duration) ease,
+      display var(--hide-duration) allow-discrete,
+      overlay var(--hide-duration) allow-discrete;
+  }
 }
 
 /* `display: block` above outranks the browser's own rule that hides a closed
@@ -47,7 +50,10 @@
 :host(:popover-open) {
   opacity: 1;
   translate: 0 0;
-  transition-duration: var(--show-duration);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-duration: var(--show-duration);
+  }
 }
 
 /* Docked in the scroll container named by `root`: the class shows the popover
@@ -95,15 +101,5 @@
   :host([placement='top']:popover-open) {
     opacity: 0;
     translate: 0 -100%;
-  }
-}
-
-/* Set on the transition, not through the duration variables: a page that sets
-   `--show-duration` on the element beats any `:host` rule, and the animation
-   would come back. */
-@media (prefers-reduced-motion: reduce) {
-  :host,
-  :host(:popover-open) {
-    transition-duration: 0s;
   }
 }

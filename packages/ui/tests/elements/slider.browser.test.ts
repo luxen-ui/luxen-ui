@@ -542,14 +542,14 @@ describe('Accessibility', () => {
   describe('Display', () => {
     afterEach(() => emulateReducedMotion(false));
 
-    it('drops the tooltip and thumb transitions under reduced motion (WCAG 2.3.3)', async () => {
+    it('moves neither the tooltip nor the thumb gradually under reduced motion (WCAG 2.3.3)', async () => {
       const el = await mount(`<l-slider label="Volume" value="40" with-tooltip></l-slider>`);
       const tooltip = el.shadowRoot!.querySelector('.tooltip')!;
       expect(parseFloat(getComputedStyle(tooltip).transitionDuration)).toBeGreaterThan(0);
       await emulateReducedMotion(true);
       expect(parseFloat(getComputedStyle(tooltip).transitionDuration)).toBe(0);
       const disc = getComputedStyle(el.shadowRoot!.querySelector('.thumb')!, '::before');
-      expect(parseFloat(disc.transitionDuration)).toBe(0);
+      expect(disc.transitionProperty).toBe('box-shadow');
     });
   });
 

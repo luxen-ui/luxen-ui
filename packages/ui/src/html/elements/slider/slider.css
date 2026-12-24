@@ -119,9 +119,13 @@ thumb's hit box is ≥24px (WCAG 2.5.8) while the visible disc stays smaller.
   background-color: var(--thumb-color);
   border: 2px solid var(--indicator-color);
   box-shadow: var(--l-shadow-sm);
-  transition:
-    box-shadow 0.15s ease,
-    scale 0.1s ease;
+  transition: box-shadow 0.15s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      box-shadow 0.15s ease,
+      scale 0.1s ease;
+  }
 }
 
 .thumb:active {
@@ -185,9 +189,12 @@ and the thumb is keyboard-focused or being dragged (`[data-active]`).
   pointer-events: none;
   opacity: 0;
   scale: 0.85;
-  transition:
-    opacity 0.12s ease,
-    scale 0.12s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.12s ease,
+      scale 0.12s ease;
+  }
 }
 
 @supports (color: contrast-color(red)) {
@@ -227,12 +234,6 @@ and the thumb is keyboard-focused or being dragged (`[data-active]`).
 :host([with-tooltip]) .thumb[data-active] .tooltip {
   opacity: 1;
   scale: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tooltip {
-    transition-duration: 0ms;
-  }
 }
 
 /*
@@ -306,12 +307,6 @@ axis instead of the inline axis; the value increases upward. Height defaults to
 @media (hover: hover) {
   .thumb:hover::before {
     scale: 1.08;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .thumb::before {
-    transition-duration: 0ms;
   }
 }
 

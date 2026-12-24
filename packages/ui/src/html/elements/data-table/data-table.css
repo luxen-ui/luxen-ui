@@ -201,17 +201,14 @@ tbody > tr:where([data-depth]:not([data-depth='0'])) > :is(th, td) {
     inset: 0;
     background-color: currentColor;
     mask: var(--_chevron-icon) center / 1rem no-repeat;
-    transition: rotate 150ms ease;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: rotate 150ms ease;
+    }
   }
 
   &[aria-expanded='true']::before {
     rotate: 90deg;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::before {
-      transition: none;
-    }
   }
 
   &:focus-visible {
@@ -261,12 +258,9 @@ td.message {
   border-radius: var(--l-radius-sm);
   /* The skeleton's fill: the same gray as an l-skeleton beside the table. */
   background-color: var(--l-color-bg-loading);
-  animation: placeholder-pulse 1.5s ease-in-out infinite;
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .placeholder {
-    animation: none;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: placeholder-pulse 1.5s ease-in-out infinite;
   }
 }
 

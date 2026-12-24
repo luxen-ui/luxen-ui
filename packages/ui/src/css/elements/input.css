@@ -71,8 +71,13 @@
     font: inherit;
     font-size: var(--l-form-control-font-size);
     line-height: normal;
-    transition-property: border-color, box-shadow, background-color;
+    transition-property: border-color, background-color;
     transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: border-color, box-shadow, background-color;
+    }
 
     &::placeholder {
       color: var(--l-form-control-placeholder-color);
@@ -332,8 +337,13 @@
     color: var(--l-form-control-value-color);
     /* The adornment text (a unit, a prefix) matches the value beside it. */
     font-size: var(--l-form-control-font-size);
-    transition-property: border-color, box-shadow, background-color;
+    transition-property: border-color, background-color;
     transition-duration: 150ms;
+
+    /* The halo grows out of the control: movement, unlike the colors. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-property: border-color, box-shadow, background-color;
+    }
 
     /* Size — `size` (reflected) maps the height to the shared scale, like the
        other custom controls (`l-number-input`, `l-otp-input`). */
@@ -643,14 +653,5 @@
   l-input-group > input::-ms-reveal,
   l-input-group > input::-ms-clear {
     display: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .l-input,
-    :where(l-form-field:not([unstyled]), l-input-group) > input,
-    l-input-group,
-    l-input-group > button {
-      transition-duration: 0ms;
-    }
   }
 }

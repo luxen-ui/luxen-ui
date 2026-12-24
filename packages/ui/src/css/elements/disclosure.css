@@ -106,10 +106,13 @@
       interpolate-size: allow-keywords;
       block-size: 0;
       overflow: clip;
-      transition:
-        content-visibility var(--_duration) var(--_easing) allow-discrete,
-        block-size var(--_duration) var(--_easing),
-        overflow var(--_duration) step-start allow-discrete;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          content-visibility var(--_duration) var(--_easing) allow-discrete,
+          block-size var(--_duration) var(--_easing),
+          overflow var(--_duration) step-start allow-discrete;
+      }
     }
 
     .l-disclosure[open]::details-content {
@@ -179,7 +182,11 @@
     /* System icon token by default — re-skin it on :root, for every element at once. */
     mask: var(--marker-icon) center / contain no-repeat;
     rotate: 0deg;
-    transition: rotate var(--_duration) var(--_easing);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: rotate var(--_duration) var(--_easing);
+    }
+
     /* Keep the fill in forced colors, in the system text color (below). */
     forced-color-adjust: none;
   }
@@ -232,20 +239,5 @@
     order: -1;
     /* With the gap, as much space as the inline padding on its other side. */
     margin-inline: 0 calc(var(--l-spacing-4) - var(--l-spacing-2));
-  }
-
-  /*
-  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-   🆁🅴🅳🆄🅲🅴🅳 🅼🅾🆃🅸🅾🅽
-  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-
-  On the animated parts, not on the durations: a page can set those.
-  */
-
-  @media (prefers-reduced-motion: reduce) {
-    .l-disclosure::details-content,
-    .l-disclosure > summary::after {
-      transition-duration: 0s;
-    }
   }
 }

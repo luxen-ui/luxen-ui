@@ -153,11 +153,28 @@ are not layered: the shadow root already scopes them.
   only an opening that starts from the control (`disclosure.css`).
 - **An animated height leaves out the margins of the content**, then adds them at
   once at the end: give the panel `display: flow-root`.
-- **Reduced motion**: always a `@media (prefers-reduced-motion: reduce)` block
-  setting `transition-duration: 0s` on the animated part itself, in each of its
-  states (closed and open). Not the duration variables: a page that sets
-  `--show-duration` on the element beats a `:host` or `@layer` rule, and the
-  animation comes back.
+- **Reduced motion: movement is opt-in.** Declare whatever moves (a transition
+  of `translate`, `scale`, `rotate`, `inset` or a size, a panel that opens, a
+  keyframe animation, a press that shrinks) only inside
+  `@media (prefers-reduced-motion: no-preference)`, nested in the rule it
+  belongs to. The rest state then needs no override, and a page that sets
+  `--show-duration` cannot bring the movement back.
+  - Colors stay outside the query: a fade is not movement (WCAG 2.3.3). A list
+    that mixes both is written twice, colors alone outside, the full list inside
+    (`switch.css`).
+  - A halo is movement: from no shadow to a wide spread, `box-shadow` grows. So
+    does an underline whose thickness changes.
+  - A `::backdrop` has a transition of its own: it goes in the query too.
+  - `transition-property` and `transition-duration` go in the query together. A
+    duration left alone outside applies to `all`, and everything moves.
+  - A native part may come with a transition of the browser's own: Safari turns
+    `select::picker-icon` with one. Declare `transition: none` outside the query
+    there, and move the same property as the browser (`select.css`).
+  - `@media (prefers-reduced-motion: reduce)` is only for a loading indicator
+    that swaps its movement for a fade (`spinner.css`, `progress.css`): still,
+    it would no longer say "wait".
+  - `reduced-motion-style.browser.test.ts` checks every accessibility fixture.
+    It does not see a press or a hover: test those with the element.
 - **Name the properties** a transition animates; never `transition: all`,
   which also animates whatever a consumer or a later rule changes.
 - A CSS state change (hover, pressed, checked) uses a transition, which

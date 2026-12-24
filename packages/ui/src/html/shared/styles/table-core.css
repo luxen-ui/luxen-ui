@@ -211,9 +211,13 @@
       outline-offset: var(--l-focus-ring-offset);
     }
 
-    transition:
-      background-color 120ms ease,
-      scale 80ms ease;
+    transition: background-color 120ms ease;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color 120ms ease,
+        scale 80ms ease;
+    }
 
     @media (hover: hover) {
       &:hover:not(:disabled, [aria-disabled='true']) {
@@ -224,14 +228,9 @@
 
     &:active:not(:disabled, [aria-disabled='true']) {
       background-color: var(--l-color-bg-state-selected);
-      scale: 0.96;
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        scale: none;
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.96;
       }
     }
 

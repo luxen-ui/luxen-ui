@@ -148,7 +148,9 @@
 }
 
 .chevron::before {
-  transition: rotate 0.15s ease;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 0.15s ease;
+  }
 }
 
 /* The element exposing `role="combobox"` (l-combobox's input, l-select's
@@ -209,11 +211,14 @@
   overflow: hidden;
   opacity: 0;
   scale: 0.98;
-  transition:
-    opacity 0.12s ease,
-    scale 0.12s ease,
-    display 0.12s allow-discrete,
-    overlay 0.12s allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.12s ease,
+      scale 0.12s ease,
+      display 0.12s allow-discrete,
+      overlay 0.12s allow-discrete;
+  }
 }
 
 .panel:popover-open {
@@ -288,12 +293,4 @@ mark.match {
   --chevron-icon: var(--l-icon-chevron-down);
   --clear-icon: var(--l-icon-clear);
   --_check-icon: var(--l-icon-check);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panel,
-  .chevron::before,
-  .clear-button {
-    transition-duration: 0ms;
-  }
 }

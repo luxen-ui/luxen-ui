@@ -1972,7 +1972,7 @@ describe('Accessibility', () => {
       });
       await emulateReducedMotion(true);
       const chevron = getComputedStyle(shadow().querySelector('.expander')!, '::before');
-      expect(chevron.transitionProperty).toBe('none');
+      expect(chevron.transitionDuration).toBe('0s');
 
       el.data = [];
       el.loading = true;

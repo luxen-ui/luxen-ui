@@ -164,6 +164,6 @@ describe('A skeleton moves gently, or not at all', () => {
   it('leaves no sheen stopped halfway under reduced motion', async () => {
     const el = mount(`<l-skeleton animation="wave"></l-skeleton>`);
     await emulateReducedMotion(true);
-    expect(getComputedStyle(el, '::after').display).toBe('none');
+    expect(getComputedStyle(el, '::after').content).toBe('none');
   });
 });
