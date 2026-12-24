@@ -18,9 +18,11 @@
 
 /* ── Optional · custom elements, add their JS too ────────── */
 /* @import 'luxen-ui/css/alert'; */
+/* @import 'luxen-ui/css/avatar'; */ /* for .l-avatar-group */
 @import 'luxen-ui/css/badge';
 /* @import 'luxen-ui/css/button-group'; */
 /* @import 'luxen-ui/css/divider'; */
+/* @import 'luxen-ui/css/file-input'; */
 /* @import 'luxen-ui/css/form-field'; */
 /* @import 'luxen-ui/css/kbd'; */
 /* @import 'luxen-ui/css/number-input/default'; */ /* or /rounded, /pill */
@@ -28,7 +30,9 @@
 /* @import 'luxen-ui/css/prose-editor'; */
 /* @import 'luxen-ui/css/segmented-control'; */
 /* @import 'luxen-ui/css/skeleton'; */
+/* @import 'luxen-ui/css/slider'; */ /* placeholder until the JS loads */
 /* @import 'luxen-ui/css/stories'; */
 /* @import 'luxen-ui/css/story'; */
+/* @import 'luxen-ui/css/tab-nav'; */
 /* @import 'luxen-ui/css/tabs/line'; */ /* or /enclosed */
 /* @import 'luxen-ui/css/toast'; */

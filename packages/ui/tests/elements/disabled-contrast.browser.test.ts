@@ -174,7 +174,7 @@ function paintedPair(el: Element, mark: string, fill: string, surface: Rgba) {
 
 // Why this suite could fail locally while CI stayed green.
 //
-// `src/css/tokens.css` imports `@luxen-ui/design-tokens/css`, which resolves to
+// `src/css/tokens.css` imports `@luxen-ui/design-tokens/css/*`, which resolves to
 // that package's `dist/` — a gitignored *build artifact*, not source. CI never
 // reads a stale one: `.github/workflows/tests.yml` runs `vp run --filter
 // 'luxen-ui...' build` (the `...` pulls in dependencies) before the tests. A

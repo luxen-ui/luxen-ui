@@ -52,9 +52,8 @@ The repository contains three packages under `packages/` and demo apps under `de
    - Configuration: `packages/docs/.vitepress/config.js`
    - Content in `packages/docs/` (markdown files) — also the source of the Agent Skill consumers generate
 
-3. **`@luxen-ui/design-tokens`** (`packages/design-tokens`) - Standalone design-token distribution
-   - CSS primitives, semantic aliases, palette, and an optional Tailwind bridge
-   - Ships JSON and JS token formats alongside CSS custom properties
+3. **`@luxen-ui/design-tokens`** (`packages/design-tokens`) - The design tokens, a private package
+   - Builds CSS custom properties (primitives, semantic aliases, palette, component tokens), a Tailwind theme and the JSON the docs read
    - Consumed by `luxen-ui` as a workspace devDependency (tokens are inlined at build time, not shipped as a runtime dependency)
 
 **Demo apps** live under `demos/` (e.g. `demos/nuxt` — a Nuxt integration example). They are included in the workspace glob but are not published packages.
@@ -72,7 +71,7 @@ vp run luxen-ui#build
 vp run @luxen-ui/docs#build:docs
 ```
 
-The `luxen-ui` build is one long chain (`packages/ui/package.json` → `build`): CSS, TypeScript, CDN bundles, then the element metadata and several **checks that fail the build** — metadata gaps, README element tables out of date, malformed docs Accessibility tables, docs examples with a tag broken mid-way — and finally the skill templates. When a build fails, read which script failed before touching the code.
+The `luxen-ui` build is one long chain (`packages/ui/package.json` → `build`): CSS, TypeScript, CDN bundles, then the element metadata and several **checks that fail the build** — element lists or README element tables out of date, metadata gaps — and finally the skill templates, rendered from the docs pages. When a build fails, read which script failed before touching the code.
 
 - CSS build scans `src/css/**/[^_]*.css` and `src/elements/*/[^_]*.css` into `dist/css/`, except `*.shadow.css` (files prefixed with `_` are partials), and uses the PostCSS transformer, not Lightning CSS.
 
@@ -81,9 +80,6 @@ The `luxen-ui` build is one long chain (`packages/ui/package.json` → `build`):
 ```bash
 # CSS watch mode
 cd packages/ui && pnpm dev
-
-# Elements (Vite dev server)
-cd packages/ui && pnpm dev:elements
 
 # Docs (VitePress dev server)
 cd packages/docs && pnpm dev
@@ -94,6 +90,10 @@ cd packages/docs && pnpm dev
 ```bash
 # Format, lint and type check
 vp check
+
+# Check the docs pages: Accessibility tables, examples, API reference
+# (reads the element metadata: build luxen-ui first)
+vp run @luxen-ui/docs#check
 
 # All tests (Node unit tests + browser component tests)
 vp run test

@@ -21,8 +21,8 @@ Every column with an accessor sorts: pressing its header sorts ascending, then d
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableBasicDemo.vue [Vue]
-<<< @/.vitepress/components/data-table/products.js [products.js]
+<<< @/.vitepress/examples/data-table/DataTableBasicDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/products.js [products.js]
 :::
 
 ### Filters and search
@@ -35,7 +35,7 @@ Add `with-search` for a search field: rows show when a visible column contains t
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableFiltersDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableFiltersDemo.vue [Vue]
 :::
 
 ### Pages
@@ -54,7 +54,7 @@ New `data` keeps the page; a new sort, filter or search goes back to the first o
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTablePagingDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTablePagingDemo.vue [Vue]
 :::
 
 ### Show more
@@ -67,7 +67,7 @@ Set `pager="show-more"`, and `--max-height` so the header sticks while the rows 
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableMoreDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableMoreDemo.vue [Vue]
 :::
 
 ### Selection
@@ -80,7 +80,7 @@ Set `selection="multiple"` for a checkbox on every row, a select-all checkbox in
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableSelectionDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableSelectionDemo.vue [Vue]
 :::
 
 ### Single selection
@@ -93,7 +93,7 @@ Set `selection="single"`: selecting a row deselects the previous one. Set `rowSe
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableSingleSelectionDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableSingleSelectionDemo.vue [Vue]
 :::
 
 ### Totals
@@ -111,8 +111,8 @@ Set `footer` on a column to add a totals row under the rows:
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableTotalsDemo.vue [Vue]
-<<< @/.vitepress/components/data-table/products.js [products.js]
+<<< @/.vitepress/examples/data-table/DataTableTotalsDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/products.js [products.js]
 :::
 
 ### Striped rows
@@ -125,8 +125,8 @@ Set `--row-stripe-color` on the element to tint every other row, which helps the
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableStripedDemo.vue [Vue]
-<<< @/.vitepress/components/data-table/products.js [products.js]
+<<< @/.vitepress/examples/data-table/DataTableStripedDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/products.js [products.js]
 :::
 
 ### Rich cells
@@ -151,7 +151,7 @@ Render one child per row in `visibleRows`, and again on `rows-change` (after sor
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableSlotsDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableSlotsDemo.vue [Vue]
 :::
 
 ### Columns
@@ -164,7 +164,7 @@ Add `with-column-manager` for a Columns button that lets users show, hide and re
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableColumnsDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableColumnsDemo.vue [Vue]
 :::
 
 ### Grouped columns
@@ -177,7 +177,7 @@ Give a column definition `columns` instead of an `accessorKey`: its `header` spa
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableGroupsDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableGroupsDemo.vue [Vue]
 :::
 
 ### Sub-rows
@@ -190,7 +190,7 @@ Set `sub-rows-key` to the property holding a record's sub-records. A button in t
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableSubRowsDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableSubRowsDemo.vue [Vue]
 :::
 
 ### Detail rows
@@ -203,7 +203,7 @@ Add `row-detail`: every row expands to a full-width row holding its `row-detail:
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableDetailDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableDetailDemo.vue [Vue]
 :::
 
 ### Loading and empty
@@ -216,7 +216,7 @@ Add `loading` while data loads: the table is marked busy and shows placeholder r
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableStatesDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableStatesDemo.vue [Vue]
 :::
 
 ### Server data
@@ -229,7 +229,7 @@ Set `dataSource` to a function that loads one page from your API. It receives th
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableServerDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableServerDemo.vue [Vue]
 :::
 
 ### Failed requests
@@ -242,7 +242,7 @@ When `dataSource` rejects, a message and a Try again button stand in place of th
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableErrorDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/DataTableErrorDemo.vue [Vue]
 :::
 
 ### Sorting on the server
@@ -276,8 +276,8 @@ Set the CSS custom properties on `l-data-table` itself (a class, a selector), no
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableThemeDemo.vue [Vue]
-<<< @/.vitepress/components/data-table/midnight.css [CSS]
+<<< @/.vitepress/examples/data-table/DataTableThemeDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/midnight.css [CSS]
 :::
 
 ### TypeScript
@@ -332,8 +332,8 @@ Every cell is a slot filled with Luxen elements: an `l-avatar` and two lines for
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/components/DataTableInventoryDemo.vue [Vue]
-<<< @/.vitepress/components/data-table/inventory.css [CSS]
+<<< @/.vitepress/examples/data-table/DataTableInventoryDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/inventory.css [CSS]
 :::
 
 ## Accessibility

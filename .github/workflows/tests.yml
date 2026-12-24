@@ -63,6 +63,8 @@ jobs:
         run: vp run --filter 'luxen-ui...' build
       - name: Unit tests (Node)
         run: vp run luxen-ui#test:unit
+      - name: Docs unit tests (Node)
+        run: vp run @luxen-ui/docs#test
       - name: Component tests (Chromium, Firefox, WebKit)
         run: vp run luxen-ui#test:components
       - name: CDN end-to-end tests (Chromium)

@@ -1,5 +1,3 @@
-// oxlint-disable-next-line typescript/triple-slash-reference -- required: test files aren't in any tsconfig include.
-/// <reference path="./vitest.d.ts" />
 import { describe, expect, it } from 'vite-plus/test';
 import { unnamedControls } from '../scripts/unnamed-controls.mjs';
 

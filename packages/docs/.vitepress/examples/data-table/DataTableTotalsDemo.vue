@@ -1,5 +1,5 @@
 <script setup>
-import { products } from './data-table/products.js';
+import { products } from './products.js';
 
 const data = products.slice(0, 18);
 const units = (rows) => rows.reduce((sum, row) => sum + row.original.stock, 0);

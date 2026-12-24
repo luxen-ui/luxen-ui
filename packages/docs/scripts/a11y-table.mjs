@@ -1,6 +1,7 @@
 // Shared reader for the docs' `<AccessibilityTable>` blocks, used by
-// prepare-skill-templates.mjs (to render the skill) and check-a11y-tables.mjs
-// (to enforce .claude/rules/docs-accessibility.md). Keep the syntax here only.
+// check-a11y-tables.mjs (to enforce .claude/rules/docs-accessibility.md) and
+// packages/ui/scripts/prepare-skill-templates.mjs (to render the skill). Keep
+// the syntax here only.
 //
 //   <AccessibilityTable :data="[…]" :rules="[…]" :references="[…]" />
 //   <AccessibilityTable :data="[…]" :rules="[…]">

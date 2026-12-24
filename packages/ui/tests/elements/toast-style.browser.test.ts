@@ -238,7 +238,13 @@ describe.each([
       'sends a dismissed toast back to that edge (%s)',
       async (placement: string) => {
         const item = await show('Saved', `placement="${placement}" ${SLOW}`);
+        // `finish()` leaves the `transitionend` of the entry for the next frame:
+        // dismissed before it, the toast takes it for the end of its exit.
+        const shown = new Promise((r) =>
+          item.parentElement!.addEventListener('after-show', r, { once: true }),
+        );
         for (const animation of item.getAnimations()) animation.finish();
+        await shown;
         await userEvent.keyboard('{Escape}');
         expect(offsetAt(item, 'end')).toBeCloseTo(8 * side, 1);
       },

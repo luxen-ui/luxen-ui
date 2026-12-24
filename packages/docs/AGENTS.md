@@ -275,13 +275,13 @@ Bad:
 >
 ```
 
-`scripts/check-docs-examples.mjs` (in `packages/ui`) fails the commit and the build on a broken tag in `.vitepress/examples/` and in the ` ```html ` blocks of the pages.
+`scripts/check-docs-examples.mjs` fails the commit and the docs check on a broken tag in `.vitepress/examples/` and in the ` ```html ` blocks of the pages.
 
 Keep inline text in one piece inside a sentence: `via <code>open</code>.` stays as written, since a line break there renders as a space before the period. If the formatter still breaks such a tag (no space before it, as in `(<code class="…">…</code>)`), shorten the tag or rephrase the sentence.
 
 ### Name every icon-only button
 
-A button, a link or a `<summary>` that holds only an icon takes an `aria-label` that says what it does. The same script fails the commit and the build when one has no name, in the examples, the ` ```html ` blocks and the Vue components of `.vitepress/components/`.
+A button, a link or a `<summary>` that holds only an icon takes an `aria-label` that says what it does. The same script fails the commit and the docs check when one has no name, in the examples, the ` ```html ` blocks and the Vue files of `.vitepress/`.
 
 ### Don't give an example element the id of a heading
 
@@ -291,11 +291,18 @@ VitePress turns each heading into an `id` (`### Command palette` → `command-pa
 
 Don't write "as of v0.2" or "will be added in the next release". Use an "old patterns" section if something is deprecated.
 
+### Where a demo goes
+
+- `.vitepress/examples/<element>/` — everything the page of one element shows: its HTML examples, its demos written in Vue (`<Name>Demo.vue`) and the files they load.
+- `.vitepress/components/` — what several pages share (`<ComponentWrapper>`, `<PlacementDemo>`) and the figures.
+
+Every `.vue` file of both folders is registered under its file name: use it in a page without importing it, and keep the name unique across the docs (`CalendarPresetsDemo`, not `PresetsDemo`).
+
 ## When Adding a New Element
 
 The full checklist (registry, metadata, accessibility fixture, tests, README tables) is in `packages/ui/AGENTS.md` → "Adding an element". The steps that belong to this package:
 
-- `.vitepress/theme/index.js` and `tailwind.css` — nothing to write: `node packages/ui/scripts/generate-element-lists.mjs --write` adds the element's script and styles to them, from `packages/ui/elements.json`.
+- `.vitepress/theme/index.js` and `tailwind.css` — nothing to write: `node packages/ui/scripts/generate-element-lists.mjs --write` adds the element's script and styles to them, from `packages/ui/elements.json`. It also rewrites the two import lists of the installation pages (`overview/installation/_snippets/`): never edit them by hand, their notes (`/* native <select> */`) are in the script.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
 - `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
 - `.vitepress/components/waiting-on.data.js` — only for an element held back by a feature that is not Baseline yet: list the feature there, and pass it to the page's `<ElementSpec :waiting-on>` (see `tooltip.md`).
@@ -320,9 +327,10 @@ The homepage figures (the element count in the header and in the "Next" block) a
 - [ ] Options examples: the labels say which option or value is shown
 - [ ] Examples section shows real-world patterns and compositions
 - [ ] Has `description` (120–160 characters) and `outline: deep` frontmatter
-- [ ] Accessibility section (for interactive elements) follows `.claude/rules/docs-accessibility.md`: the element was audited, every Built in row is backed by the source and a test, references come from `packages/ui/scripts/a11y-criteria.json`
+- [ ] Accessibility section (for interactive elements) follows `.claude/rules/docs-accessibility.md`: the element was audited, every Built in row is backed by the source and a test, references come from `scripts/a11y-criteria.json`
 - [ ] API reference uses `<ApiTable element section>` / `<ElementSpec element>` (metadata-driven) — and the underlying element source (JSDoc / `*.meta.ts`) actually exposes every referenced section
 - [ ] CSS custom properties: a `<CssPropertiesFigure>` built with the `css-properties-figure` skill, its audit clean, when two or more properties style a visible part
 - [ ] No inline styles — use Tailwind CSS utility classes instead
 - [ ] No time-sensitive language
+- [ ] `vp run @luxen-ui/docs#check` passes: Accessibility tables, examples, and API reference against the element metadata (build `luxen-ui` first, or run `pnpm run metadata` there)
 - [ ] Tested: run `cd packages/ui && node scripts/prepare-skill-templates.mjs` and inspect the output in `dist/templates/elements/`

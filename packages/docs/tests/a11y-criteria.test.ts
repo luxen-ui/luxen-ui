@@ -1,17 +1,12 @@
-// oxlint-disable-next-line typescript/triple-slash-reference -- required: test files aren't in any tsconfig include.
-/// <reference path="./vitest.d.ts" />
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
+import list from '../scripts/a11y-criteria.json' with { type: 'json' };
 
 interface Criteria {
   wcag: Record<string, { slug: string; title: string; level: string }>;
   rgaa: Record<string, { title: string; wcag: string[] }>;
 }
 
-const criteria = JSON.parse(
-  readFileSync(fileURLToPath(new URL('../scripts/a11y-criteria.json', import.meta.url)), 'utf8'),
-) as Criteria;
+const criteria: Criteria = list;
 
 // WCAG 4.1.1 Parsing was removed from WCAG 2.2; RGAA 4.1.2 still refers to it.
 const REMOVED_FROM_WCAG_22 = new Set(['4.1.1']);

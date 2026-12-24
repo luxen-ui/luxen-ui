@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import html from '../examples/input/DateRange.html?raw';
+import html from './DateRange.html?raw';
 
 const root = ref(null);
 

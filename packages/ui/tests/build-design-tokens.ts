@@ -7,7 +7,7 @@ import type { Plugin } from 'vite-plus';
  * Keep `@luxen-ui/design-tokens` built for the browser suites.
  *
  * The light-DOM stylesheets these tests import (`src/css/tokens.css` and every
- * element skin that reads a `--l-*`) resolve `@luxen-ui/design-tokens/css` to
+ * element skin that reads a `--l-*`) resolve `@luxen-ui/design-tokens/css/*` to
  * that package's **`dist/`** — a gitignored build artifact, not source. CI never
  * sees a stale one: `.github/workflows/tests.yml` runs `vp run --filter 'luxen-ui...'
  * build` (the `...` pulls in dependencies) before the tests. A local

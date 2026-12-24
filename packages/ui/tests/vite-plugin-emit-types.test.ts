@@ -21,7 +21,7 @@ import { configHook } from './helpers/vite-plugin.js';
 // So these tests run the real emitter and check the emitted text against the
 // element registry and the element sources, rather than against a fixture that
 // would drift with the map it is supposed to police. `scripts/check-metadata.mjs`
-// (check 6) enforces the same invariant during the build, where it can read the
+// (check 5) enforces the same invariant during the build, where it can read the
 // generated manifest; this file covers a tree that has never been built.
 
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Checks every <AccessibilityTable> against .claude/rules/docs-accessibility.md.
 //
-//   node packages/ui/scripts/check-a11y-tables.mjs            → status of every page
-//   node packages/ui/scripts/check-a11y-tables.mjs tabs badge → check these pages, exit 1 on error
-//   node packages/ui/scripts/check-a11y-tables.mjs --strict   → every page must pass (run by `build`)
+//   node packages/docs/scripts/check-a11y-tables.mjs            → status of every page
+//   node packages/docs/scripts/check-a11y-tables.mjs tabs badge → check these pages, exit 1 on error
+//   node packages/docs/scripts/check-a11y-tables.mjs --strict   → every page must pass (run by `check`)
 //
 // It only catches what is mechanical (shape, wording tells, links). Whether a
 // row is in the right group, or true, still needs a reader.
@@ -30,14 +30,14 @@ import {
   evaluateArray,
   readAccessibilityTable,
 } from './a11y-table.mjs';
-import { APG_PATTERN_ICONS } from '../../docs/.vitepress/components/apg-pattern-icons.js';
+import { APG_PATTERN_ICONS } from '../.vitepress/components/apg-pattern-icons.js';
 
 const CRITERIA = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'a11y-criteria.json'), 'utf8'),
 );
 
-const docsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../docs');
-const elementsRoot = join(dirname(fileURLToPath(import.meta.url)), '../src/elements');
+const docsRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const elementsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../ui/src/elements');
 const DIRS = ['elements', 'foundations', 'forms'];
 
 const MAX_TITLE = 48;
