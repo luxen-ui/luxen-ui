@@ -58,6 +58,8 @@
       --width: 28rem;
       --show-duration: 200ms;
       --hide-duration: 200ms;
+      /* Where a toast comes from and leaves to: the edge the stack sits on. */
+      --_hidden-translate: 0 -0.5rem;
 
       /* Empty, the stack stays rendered, out of sight: screen readers only
          follow a live region that was there before its first message. */
@@ -127,6 +129,8 @@
     }
 
     :scope[placement*='bottom'] {
+      --_hidden-translate: 0 0.5rem;
+
       flex-direction: column-reverse;
     }
 
@@ -307,7 +311,7 @@
 
       /* EXIT STATE */
       opacity: 0;
-      translate: 0 -0.5rem;
+      translate: var(--_hidden-translate);
 
       @media (prefers-reduced-motion: no-preference) {
         transition-property: opacity, translate, transform;
@@ -328,7 +332,7 @@
       @starting-style {
         &[showing] {
           opacity: 0;
-          translate: 0 -0.5rem;
+          translate: var(--_hidden-translate);
         }
       }
     }

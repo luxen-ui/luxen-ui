@@ -201,6 +201,62 @@ describe('The toast skin', () => {
   });
 });
 
+// Long enough for a slow runner: the clock of the animations is set by hand.
+const SLOW = 'style="--show-duration: 60s; --hide-duration: 60s"';
+
+/** How far from its place in the stack an item is drawn, `below` it if positive. */
+function offsetAt(item: HTMLElement, moment: 'start' | 'end'): number {
+  const animations = item.getAnimations();
+  expect(animations.length).toBeGreaterThan(0);
+  for (const animation of animations) {
+    animation.pause();
+    // A hair before the end: a finished transition gives way to the rest state.
+    const end = Number(animation.effect!.getComputedTiming().endTime) - 0.01;
+    animation.currentTime = moment === 'start' ? 0 : end;
+  }
+  const drawn = item.getBoundingClientRect().top;
+  const { translate, transform, transition } = item.style;
+  Object.assign(item.style, { transition: 'none', translate: 'none', transform: 'none' });
+  for (const animation of animations) animation.cancel();
+  const place = item.getBoundingClientRect().top;
+  Object.assign(item.style, { translate, transform, transition });
+  return drawn - place;
+}
+
+describe.each([
+  { edge: 'top', placements: ['top-start', 'top-center', 'top-end'], side: -1 },
+  { edge: 'bottom', placements: ['bottom-start', 'bottom-center', 'bottom-end'], side: 1 },
+])(
+  'A stack at the $edge of the screen',
+  ({ placements, side }: { placements: string[]; side: number }) => {
+    it.each(placements)('brings a toast in from that edge (%s)', async (placement: string) => {
+      const item = await show('Saved', `placement="${placement}" ${SLOW}`);
+      expect(offsetAt(item, 'start')).toBeCloseTo(8 * side, 1);
+    });
+
+    it.each(placements)(
+      'sends a dismissed toast back to that edge (%s)',
+      async (placement: string) => {
+        const item = await show('Saved', `placement="${placement}" ${SLOW}`);
+        for (const animation of item.getAnimations()) animation.finish();
+        await userEvent.keyboard('{Escape}');
+        expect(offsetAt(item, 'end')).toBeCloseTo(8 * side, 1);
+      },
+    );
+
+    it.each(placements)(
+      'moves a new toast the way it pushes the others (%s)',
+      async (placement: string) => {
+        const older = await show('First', `placement="${placement}" ${SLOW}`);
+        for (const animation of older.getAnimations()) animation.finish();
+        const newer = (older.parentElement as Toast).toast({ text: 'Second', duration: 0 });
+        expect(Math.sign(offsetAt(older, 'start'))).toBe(side);
+        expect(Math.sign(offsetAt(newer, 'start'))).toBe(side);
+      },
+    );
+  },
+);
+
 // `transitionend` never fires for a transition of 0s, so each outcome is checked
 // with the animation and without it.
 describe.each([
