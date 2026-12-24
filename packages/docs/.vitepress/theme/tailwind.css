@@ -60,8 +60,8 @@
 @import 'luxen-ui/css/tabs/line';
 @import 'luxen-ui/css/toast';
 
-/* Icons and the copy-button glyphs used by VitePress's markdown output and by
-   its search box, which we borrow. The rest of the theme is ours. */
+/* The copy-button glyphs used by VitePress's markdown output. The rest of the
+   theme is ours. */
 @import 'vitepress/dist/client/theme-default/styles/icons.css';
 
 @import './_tokens.css';

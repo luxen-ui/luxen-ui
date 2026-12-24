@@ -101,20 +101,16 @@ onMounted(() => {
             v-for="(entry, i) in v.entries"
             :key="i"
             role="listitem"
-            class="border-b border-(--vp-c-divider) py-2 last:border-b-0"
+            class="border-b border-(--vp-c-divider) py-1 last:border-b-0"
           >
             <details
               v-if="entry.detail"
-              class="group"
+              class="l-disclosure [--marker-color:var(--vp-c-text-3)] [--marker-size:1rem]"
+              data-marker-placement="start"
             >
               <summary
-                class="flex cursor-pointer list-none items-start gap-2 rounded-md [&::-webkit-details-marker]:hidden"
+                class="items-start rounded-md px-0 py-1 text-base/relaxed font-normal text-(--vp-c-text-1) after:mt-[0.3125rem] hover:bg-transparent"
               >
-                <l-icon
-                  name="lucide:chevron-right"
-                  aria-hidden="true"
-                  class="mt-1.5 shrink-0 text-(--vp-c-text-3) transition-transform group-open:rotate-90"
-                />
                 <span class="flex-1">
                   <l-badge
                     :variant="LABELS[entry.kind].variant"
@@ -126,19 +122,15 @@ onMounted(() => {
                 </span>
               </summary>
               <div
-                class="mt-2 ml-6 text-[15px] [&>:first-child]:mt-0 [&>:last-child]:mb-0"
+                class="py-1 ps-8 pe-0 text-[15px] text-(--vp-c-text-1) [&>:first-child]:mt-0 [&>:last-child]:mb-0"
                 v-html="entry.detail"
               />
             </details>
             <div
               v-else
-              class="flex items-start gap-2"
+              class="py-1 ps-8 leading-relaxed"
             >
-              <span
-                class="w-4 shrink-0"
-                aria-hidden="true"
-              />
-              <span class="flex-1">
+              <span>
                 <l-badge
                   :variant="LABELS[entry.kind].variant"
                   pill

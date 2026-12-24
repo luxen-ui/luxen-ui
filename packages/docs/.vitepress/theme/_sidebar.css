@@ -170,7 +170,7 @@ a.sidebar-link:hover {
   color: var(--vp-c-text-1);
 }
 
-.sidebar-caret > .vpi-chevron-right {
+.sidebar-caret > l-icon {
   font-size: 1rem;
 
   @media (prefers-reduced-motion: no-preference) {
@@ -178,8 +178,8 @@ a.sidebar-link:hover {
   }
 }
 
-.sidebar-caret[aria-expanded='true'] > .vpi-chevron-right {
-  rotate: 90deg;
+.sidebar-caret[aria-expanded='true'] > l-icon {
+  rotate: 180deg;
 }
 
 /* Element rows ------------------------------------------------------------ */

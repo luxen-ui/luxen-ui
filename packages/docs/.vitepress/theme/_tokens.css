@@ -3,8 +3,7 @@
    ==============================================
 
    The docs theme is our own (Layout.vue), but it keeps VitePress's `--vp-*`
-   names: the docs components already read them, and so does the local search
-   box we borrow from VitePress (VPLocalSearchBox). Every value lives here.
+   names, which the docs components already read. Every value lives here.
 
    Warm neutrals, the brand orange from the logo (#E34F26), and the element
    flavors in _element-types.css. */
@@ -19,10 +18,11 @@
   --vp-c-bg-elv: #ffffff;
   --vp-c-white: #ffffff;
 
-  /* Text — text-3 is for hints only: it stays above 4.5:1 on bg and bg-alt. */
+  /* Text — text-3 is for hints only: it stays above 4.5:1 on bg, bg-alt
+     and bg-soft. */
   --vp-c-text-1: #1f1c1a;
   --vp-c-text-2: #57514c;
-  --vp-c-text-3: #756e68;
+  --vp-c-text-3: #6d665f;
   --vp-c-neutral-inverse: #ffffff;
 
   /* Lines */
@@ -81,15 +81,8 @@
   );
   --vp-home-hero-image-filter: blur(44px);
 
-  /* Local search box (borrowed from VitePress) */
+  /* Behind the menu drawer and the search */
   --vp-backdrop-bg-color: rgb(20 16 12 / 0.5);
-  --vp-local-search-bg: var(--vp-c-bg);
-  --vp-local-search-result-bg: var(--vp-c-bg);
-  --vp-local-search-result-border: var(--vp-c-divider);
-  --vp-local-search-result-selected-bg: var(--vp-c-bg);
-  --vp-local-search-result-selected-border: var(--vp-c-brand-1);
-  --vp-local-search-highlight-bg: var(--vp-c-brand-1);
-  --vp-local-search-highlight-text: var(--vp-c-neutral-inverse);
 
   /* Layout */
   --vp-nav-height: 4rem;
@@ -139,4 +132,22 @@
   --vp-button-brand-active-bg: #c53d1a;
 
   --vp-backdrop-bg-color: rgb(0 0 0 / 0.6);
+}
+
+/* The site's own Luxen elements (menus, drawer, search, forms toolbar) take
+   its warm neutrals in dark: Luxen's defaults are blue greys. Not the previews,
+   which show an element as it ships. A token that derives from another is
+   resolved on :root, so it is set again here. */
+.dark :is(.site-header, .site-drawer, .search-dialog, .doc-outline-bar, .forms-overview__bar) {
+  --l-color-text-primary: var(--vp-c-text-1);
+  --l-color-text-secondary: var(--vp-c-text-2);
+  --l-color-surface: var(--vp-c-bg);
+  --l-color-surface-overlay: var(--vp-c-bg-elv);
+  --l-color-border: var(--vp-c-border);
+  --l-color-divider: var(--vp-c-divider);
+  --l-color-bg-fill-neutral-soft: var(--vp-c-bg-soft);
+  --l-color-bg-fill-neutral-subtle: var(--vp-c-bg-soft);
+  --l-popover-border-color: var(--vp-c-border);
+  --l-popover-divider-color: var(--vp-c-divider);
+  --l-form-control-background-color: var(--vp-c-bg);
 }

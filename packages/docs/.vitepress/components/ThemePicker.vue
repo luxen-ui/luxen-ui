@@ -108,9 +108,12 @@ function checkCurrent() {
 }
 
 function onSelect(event) {
-  const value = event.item?.value;
-  if (value === 'guide') router.go(withBase('/overview/theming'));
-  else if (themes.some((theme) => theme.value === value)) apply(value);
+  const { href, value } = event.item;
+  if (href) {
+    // A real link, followed by VitePress's router.
+    event.preventDefault();
+    router.go(href);
+  } else if (themes.some((theme) => theme.value === value)) apply(value);
 }
 
 watch(() => route.path, paint);
@@ -191,7 +194,7 @@ onMounted(async () => {
       </l-dropdown-item>
     </l-dropdown-group>
     <l-divider></l-divider>
-    <l-dropdown-item value="guide">
+    <l-dropdown-item :href="withBase('/overview/theming')">
       <l-icon
         slot="prefix"
         name="lucide:book-open"

@@ -77,18 +77,13 @@ const FOLD = 10;
 
           <component
             :is="feature.elements.length > FOLD ? 'details' : 'div'"
-            class="group min-w-0"
+            class="group min-w-0 [--marker-color:currentColor] [--marker-size:1rem]"
+            :class="{ 'l-disclosure': feature.elements.length > FOLD }"
           >
             <summary
               v-if="feature.elements.length > FOLD"
-              class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[0.8125rem] text-[var(--vp-c-text-2)] transition-colors marker:content-none hover:bg-[var(--vp-c-bg-soft)] hover:text-[var(--vp-c-text-1)] [&::-webkit-details-marker]:hidden"
+              class="flex h-7 w-fit gap-1 rounded-md whitespace-nowrap px-2 py-0 text-[0.8125rem] font-normal text-[var(--vp-c-text-2)] transition-colors hover:text-[var(--vp-c-text-1)]"
             >
-              <span
-                aria-hidden="true"
-                class="text-[0.625rem] transition-transform group-open:rotate-90"
-              >
-                ▶
-              </span>
               {{ feature.elements.length }} elements
             </summary>
             <ul

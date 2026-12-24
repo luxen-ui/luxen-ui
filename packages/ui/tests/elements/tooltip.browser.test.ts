@@ -1464,6 +1464,19 @@ describe('The bubble and its arrow sit on the trigger', () => {
     });
   }
 
+  // Vue assigns `distance="8"` as a property, so the tooltip gets a string.
+  it('stays beside its trigger with a distance a framework assigns as text', async () => {
+    await mount(`
+      <button id="go" style="position: fixed; left: 180px; top: 150px; width: 40px; height: 24px; padding: 0">Go</button>
+      <l-tooltip id="tip" for="go" placement="right" ${OPTIONS}>Save the draft</l-tooltip>
+    `);
+    Object.assign(tip('tip'), { distance: '8' });
+    await settle();
+    tip('tip').show();
+    await settle();
+    expectOn('right', 'tip', cell('go'));
+  });
+
   // The browser keeps the side it flipped to for as long as the bubble fits there.
   for (const [placement, edge, room, flipped] of [
     ['bottom', 'left: 180px; bottom: 2px', 'left: 180px; bottom: 150px', 'top'],

@@ -2,9 +2,12 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useData } from 'vitepress';
 import { version } from '../../../../ui/package.json';
+import SiteSearch from '../../theme/layout/SiteSearch.vue';
+import { useMenuLinks } from '../../theme/support/menu-links.js';
 import { ELEMENTS } from '../element-kinds.js';
 
 const { isDark } = useData();
+const onMenuSelect = useMenuLinks();
 
 // The editor types one prefix after another, so the reader sees the same markup
 // renamed. Reduced motion keeps the first one.
@@ -79,11 +82,17 @@ const FACTS = [`${ELEMENTS.length} elements`, 'light dom', 'wcag 2.2'];
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ln-accent)]';
-const iconButton = `inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--ln-line2)] bg-transparent px-3 text-[0.8125rem] text-[var(--ln-soft)] no-underline transition-colors hover:border-[var(--ln-stroke)] hover:text-[var(--ln-text)] cursor-pointer ${focusRing}`;
+// `.l-button` in the terminal's palette, through the button's own knobs.
+const button =
+  '[--l-focus-ring-color:var(--ln-accent)] [--background-color:transparent] [--background-color-hover:transparent] [--background-color-active:color-mix(in_oklab,var(--ln-text)_6%,transparent)] [--border-color:var(--ln-line2)] [--border-color-hover:var(--ln-stroke)]';
+const headerButton = `${button} rounded-lg font-normal [--text-color:var(--ln-soft)] [--text-color-hover:var(--ln-text)]`;
+const heroButton = `${button} rounded-[9px] [--padding-inline:1.125rem] [--text-color:var(--ln-text)]`;
+const ctaButton =
+  'rounded-[9px] [--l-focus-ring-color:var(--ln-accent)] [--padding-inline:1.125rem] [--background-color:var(--ln-cta)] [--background-color-hover:var(--ln-cta-hover)] [--background-color-active:var(--ln-cta-hover)] [--text-color:var(--ln-on-cta)] [--text-color-hover:var(--ln-on-cta)]';
 </script>
 
 <template>
-  <header class="flex h-[4.5rem] items-center justify-between gap-6">
+  <header class="flex h-[4.5rem] items-center justify-between gap-2 md:gap-6">
     <a
       href="/"
       class="inline-flex shrink-0 items-center gap-3 rounded font-mono text-sm font-medium whitespace-nowrap text-[var(--ln-text)] no-underline"
@@ -120,18 +129,18 @@ const iconButton = `inline-flex h-9 items-center gap-2 rounded-lg border border-
       </a>
     </nav>
 
-    <div class="flex shrink-0 items-center gap-2">
+    <div class="flex shrink-0 items-center gap-1.5 md:gap-2">
       <!-- At a glance, as in a status bar. The count comes from the registry;
-           the other two only show where the header has room. -->
+           the last one only shows where the header has room. -->
       <ul
-        class="m-0 mr-4 hidden list-none items-center gap-5 p-0 font-mono text-[0.8125rem] whitespace-nowrap text-[var(--ln-soft)] lg:flex [&>li+li]:mt-0"
+        class="m-0 mr-4 hidden list-none items-center gap-5 p-0 font-mono text-[0.8125rem] whitespace-nowrap text-[var(--ln-soft)] xl:flex [&>li+li]:mt-0"
         aria-label="At a glance"
       >
         <li
           v-for="(fact, index) in FACTS"
           :key="fact"
           class="m-0 items-center gap-2"
-          :class="index ? 'hidden xl:flex' : 'flex'"
+          :class="index === 2 ? 'hidden min-[84rem]:flex' : 'flex'"
         >
           <span
             class="size-[7px] rounded-full bg-[var(--ln-ok)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--ln-ok)_22%,transparent)]"
@@ -140,11 +149,29 @@ const iconButton = `inline-flex h-9 items-center gap-2 rounded-lg border border-
           {{ fact }}
         </li>
       </ul>
+      <SiteSearch v-slot="{ show }">
+        <button
+          type="button"
+          class="l-button"
+          :class="headerButton"
+          data-icon-only
+          aria-label="Search"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Meta+K Control+K /"
+          @click="show"
+        >
+          <l-icon
+            name="lucide:search"
+            class="text-base"
+          ></l-icon>
+        </button>
+      </SiteSearch>
       <a
         href="https://github.com/luxen-ui/luxen-ui"
         target="_blank"
         rel="noopener noreferrer"
-        :class="iconButton"
+        class="l-button"
+        :class="headerButton"
       >
         <l-icon
           name="simple-icons:github"
@@ -160,13 +187,42 @@ const iconButton = `inline-flex h-9 items-center gap-2 rounded-lg border border-
       </a>
       <button
         type="button"
-        :class="[iconButton, 'w-9 justify-center px-0']"
+        class="l-button [--icon-only-size:0.8125rem]"
+        :class="headerButton"
+        data-icon-only
         aria-label="Dark theme"
         :aria-pressed="isDark"
         @click="isDark = !isDark"
       >
         <l-color-scheme-icon :scheme="isDark ? 'dark' : 'light'"></l-color-scheme-icon>
       </button>
+      <!-- The links of the nav, which has no room on a phone. -->
+      <l-dropdown
+        class="md:hidden [--background:var(--ln-panel)] [--l-color-bg-state-hover:color-mix(in_oklab,var(--ln-text)_7%,transparent)] [--l-color-text-primary:var(--ln-text)] [--l-popover-border-color:var(--ln-line2)]"
+        placement="bottom-end"
+        @select="onMenuSelect"
+      >
+        <button
+          slot="trigger"
+          type="button"
+          class="l-button"
+          :class="headerButton"
+          data-icon-only
+          aria-label="Menu"
+        >
+          <l-icon
+            name="lucide:menu"
+            class="text-base"
+          ></l-icon>
+        </button>
+        <l-dropdown-item
+          v-for="link in NAV"
+          :key="link.href"
+          :href="link.href"
+        >
+          {{ link.text }}
+        </l-dropdown-item>
+      </l-dropdown>
     </div>
   </header>
   <LandingRule />
@@ -203,21 +259,22 @@ const iconButton = `inline-flex h-9 items-center gap-2 rounded-lg border border-
       <div class="mt-8 flex flex-wrap items-center gap-2.5">
         <a
           href="/overview/installation"
-          class="group inline-flex h-11 items-center gap-2.5 rounded-[9px] bg-[var(--ln-cta)] px-[1.125rem] text-sm font-semibold text-[var(--ln-on-cta)] no-underline transition-colors hover:bg-[var(--ln-cta-hover)]"
-          :class="focusRing"
+          class="l-button group"
+          :class="ctaButton"
+          data-variant="primary"
+          data-size="xl"
         >
           Get started
-          <span
-            class="transition-transform group-hover:translate-x-[3px]"
-            aria-hidden="true"
-          >
-            →
-          </span>
+          <l-icon
+            name="lucide:arrow-right"
+            class="text-base motion-safe:transition-transform motion-safe:group-hover:translate-x-[3px]"
+          ></l-icon>
         </a>
         <a
           href="/elements/badge"
-          class="inline-flex h-11 items-center rounded-[9px] border border-[var(--ln-line2)] px-[1.125rem] text-sm font-semibold text-[var(--ln-text)] no-underline transition-colors hover:border-[var(--ln-stroke)]"
-          :class="focusRing"
+          class="l-button"
+          :class="heroButton"
+          data-size="xl"
         >
           Browse elements
         </a>

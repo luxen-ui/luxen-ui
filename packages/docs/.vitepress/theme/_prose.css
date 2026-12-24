@@ -85,7 +85,7 @@
 
     /* Text ---------------------------------------------------------------- */
 
-    :is(p, ul, ol, blockquote, table, figure) {
+    :is(p, ul, ol, blockquote, figure) {
       margin-block: 1rem;
     }
 
@@ -172,38 +172,34 @@
       color: inherit;
     }
 
-    /* Tables -------------------------------------------------------------- */
+    /* Tables ---------------------------------------------------------------
 
-    table {
-      display: table;
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      border: 1px solid var(--vp-c-divider);
-      border-radius: 0.75rem;
-      overflow: hidden;
-      font-size: 0.875rem;
-      line-height: 1.6;
+       An `.l-table` in its scroll container (plugins/luxen-markdown.js), in
+       the docs' neutrals. Its rows hold sentences, not records: some air
+       around them, and cells that start on the same line. */
+
+    .doc-table {
+      margin-block: 1rem;
     }
 
-    th,
-    td {
-      padding: 0.625rem 0.875rem;
-      text-align: start;
-      vertical-align: top;
-      border-bottom: 1px solid var(--vp-c-divider);
+    .doc-table,
+    .doc-table > .l-table {
+      --background-color: transparent;
+      --border-color: var(--vp-c-divider);
+      --divider-color: var(--vp-c-divider);
+      --header-background-color: var(--vp-c-bg-alt);
+      --header-color: var(--vp-c-text-2);
+      --row-hover-color: transparent;
     }
 
-    th {
-      background-color: var(--vp-c-bg-alt);
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: var(--vp-c-text-2);
+    .doc-table > .l-table {
+      margin: 0;
+      color: inherit;
     }
 
-    tr:last-child > td {
-      border-bottom: 0;
+    .doc-table > .l-table > tbody > tr > td {
+      padding-block: 0.5rem;
+      vertical-align: baseline;
     }
   }
 }

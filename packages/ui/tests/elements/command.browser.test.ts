@@ -271,6 +271,37 @@ describe('Rows the server already matched', () => {
     expect(shownOptions()).toEqual(['Durand & Fils']);
     expect(activeOption()?.label).toBe('Durand & Fils');
   });
+
+  describe('rendered by the app for each query', () => {
+    /** The app puts its new results above the row that was the first match. */
+    async function replaceResults(el: Command) {
+      const better = document.createElement('l-command-item');
+      better.textContent = 'Durand & Fils';
+      el.prepend(better);
+      await settle(el);
+    }
+    const LIST = `
+      <l-command label="Search the app" no-filter>
+        <l-command-item>Contacts</l-command-item>
+        <l-command-item>Quotes</l-command-item>
+      </l-command>`;
+
+    it('make their first row active, also when an old row is still among them', async () => {
+      const el = await mount(LIST);
+      await typeQuery(el, 'du');
+      expect(activeOption()?.label).toBe('Contacts');
+      await replaceResults(el);
+      expect(activeOption()?.label).toBe('Durand & Fils');
+    });
+
+    it('leave the active row alone once the user moved to it', async () => {
+      const el = await mount(LIST);
+      await typeQuery(el, 'du');
+      await userEvent.keyboard('{ArrowDown}');
+      await replaceResults(el);
+      expect(activeOption()?.label).toBe('Quotes');
+    });
+  });
 });
 
 describe('While results load', () => {
@@ -419,6 +450,19 @@ describe('Inside an l-dialog, the ⌘K palette recipe', () => {
     await settle(el);
     return { el, dialog };
   }
+
+  it('puts focus in the search input of a dialog added to the page already open', async () => {
+    // As a framework does: the whole tree is built, then inserted.
+    const dialog = document.createElement('l-dialog') as HTMLElement & { open: boolean };
+    dialog.title = 'Search';
+    dialog.innerHTML = '<l-command label="Search the app" autofocus></l-command>';
+    dialog.open = true;
+    host = document.createElement('div');
+    host.append(dialog);
+    document.body.append(host);
+    await settle(host.querySelector<Command>('l-command')!);
+    expect(deepActiveElement()).toBe(input().element());
+  });
 
   it('puts focus in the search input when the dialog opens, with `autofocus` on l-command', async () => {
     const { el } = await open();

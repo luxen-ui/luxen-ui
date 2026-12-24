@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress';
 import tailwindcss from '@tailwindcss/vite';
 import { luxenCdnPlugin } from './plugins/luxen-cdn.js';
 import { calloutsPlugin } from './plugins/callouts.js';
+import { luxenMarkdownPlugin } from './plugins/luxen-markdown.js';
 import { docQuicknavPlugin } from './plugins/doc-quicknav.js';
 import { themeScopePlugin } from './plugins/theme-scope.js';
 import { headScript } from './theme/themes/registry.js';
@@ -110,10 +111,21 @@ export default defineConfig({
   // https://github.com/vuejs/vitepress/blob/main/src/node/markdown/markdown.ts#L50
   markdown: {
     theme: 'github-dark',
+    // VitePress's own replacements, with a lighter comment: its #818e99 is
+    // 4.37:1 on our code blocks, under the 4.5:1 of WCAG 1.4.3.
+    colorReplacements: {
+      'github-dark': {
+        '#586069': '#5b93a3',
+        '#6a737d': '#8d99a4',
+        '#ea4a5a': '#ef5564',
+        '#2188ff': '#268bf9',
+      },
+    },
     defaultHighlightLang: 'html',
 
     config(md) {
       md.use(calloutsPlugin);
+      md.use(luxenMarkdownPlugin);
       md.use(docQuicknavPlugin);
     },
 

@@ -73,8 +73,8 @@ export class CommandItem extends LuxenElement {
 
   /**
    * URL of the page the row goes to, which makes the row a real link: ⌘ or Ctrl
-   * with a click, a middle click and the browser's own menu open it in a new
-   * tab, without a `select` event. The row's action is not part of the link.
+   * with a click or Enter, a middle click and the browser's own menu open it in
+   * a new tab, without a `select` event. The row's action is not part of the link.
    */
   @property()
   accessor href = '';
@@ -124,11 +124,28 @@ export class CommandItem extends LuxenElement {
    * the row: in place of `missed`, if it comes from a click.
    */
   clickLink(missed?: MouseEvent) {
+    this._withLink((link) => (missed ? replayClick(link, missed) : link.click()));
+  }
+
+  /**
+   * @internal Opens the row's page in a new tab, for a key. The click carries
+   * the keys held, which tell the page, and Chromium and Firefox, what it is.
+   * WebKit ignores them on a click made by script: `target` opens the tab there.
+   */
+  openInNewTab({ metaKey, ctrlKey }: KeyboardEvent) {
+    this._withLink((link) => {
+      link.target = '_blank';
+      replayClick(link, new MouseEvent('click', { view: window, metaKey, ctrlKey }));
+      link.removeAttribute('target');
+    });
+  }
+
+  /** Runs `use` on the row's link, put in the row for that time if no pointer is over it. */
+  private _withLink(use: (link: HTMLAnchorElement) => void) {
     const pointed = this._pointed;
     this._pointed = true;
     if (this.isUpdatePending) this.performUpdate();
-    if (missed && this.link) replayClick(this.link, missed);
-    else this.link?.click();
+    if (this.link) use(this.link);
     this._pointed = pointed;
   }
 

@@ -97,10 +97,7 @@ const childrenId = useId();
         :aria-controls="childrenId"
         @click="collapsed = !collapsed"
       >
-        <span
-          class="vpi-chevron-right"
-          aria-hidden="true"
-        />
+        <l-icon name="lucide:chevron-down"></l-icon>
       </button>
     </div>
     <ul

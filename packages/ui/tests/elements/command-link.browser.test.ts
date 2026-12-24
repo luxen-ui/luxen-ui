@@ -7,7 +7,7 @@ import type { Command, CommandSelectEvent } from '../../src/html/elements/comman
 import type { CommandItem } from '../../src/html/elements/command-item/command-item.js';
 import type { Dialog } from '../../src/html/elements/dialog/dialog.js';
 import { deepActiveElement } from './support/a11y.js';
-import { NEW_TAB_KEY, watchLinks } from './support/links.js';
+import { NEW_TAB_KEY, NO_TAB_KEY, watchLinks } from './support/links.js';
 import { canTapWithFinger, tapWithFinger } from './support/touch.js';
 import { userEvent } from './support/user-event.js';
 
@@ -213,6 +213,57 @@ describe('The browser opens the link in a new tab', () => {
     );
     expect(links.followed).toEqual([elsewhere('#cli')]);
     expect(selected).toEqual([]);
+  });
+
+  describe('with ⌘ or Ctrl and Enter', () => {
+    const newTab = `{${NEW_TAB_KEY}>}{Enter}{/${NEW_TAB_KEY}}`;
+
+    it('on the active row, without `select`, and leaves the dialog open', async () => {
+      await mount(`<l-dialog title="Search" open>${LIST}</l-dialog>`);
+      // WebKit ignores the key of a click made by script: `target` is what counts there.
+      const targets: string[] = [];
+      const onClick = (e: Event) => targets.push((e.composedPath()[0] as HTMLAnchorElement).target);
+      window.addEventListener('click', onClick);
+      await userEvent.click(input());
+      targets.length = 0;
+      await press('{ArrowDown}');
+      await press(newTab);
+      window.removeEventListener('click', onClick);
+      expect(links.followed).toEqual([elsewhere('#theme')]);
+      expect(targets).toEqual(['_blank']);
+      expect(selected).toEqual([]);
+      expect(host.querySelector<Dialog>('l-dialog')!.open).toBe(true);
+      expect(deepActiveElement()).toBe(input().element());
+    });
+
+    it('then Enter alone still goes there in this page', async () => {
+      await mount();
+      await userEvent.click(input());
+      await press(newTab);
+      await press('{Enter}');
+      expect(links.followed).toEqual([elsewhere('#cli'), here('#cli')]);
+      expect(ids()).toEqual(['cli']);
+    });
+
+    it('but not on a row without `href`, nor with the other key', async () => {
+      await mount();
+      await userEvent.click(input());
+      await press(`{${NO_TAB_KEY}>}{Enter}{/${NO_TAB_KEY}}`);
+      await press('copy');
+      await press(newTab);
+      expect(links.followed).toEqual([]);
+      expect(selected).toEqual([]);
+    });
+
+    it('unless a row has these keys as its `shortcut`', async () => {
+      await mount();
+      item('copy').shortcut = 'Mod+Enter';
+      await settle();
+      await userEvent.click(input());
+      await press(newTab);
+      expect(links.followed).toEqual([]);
+      expect(ids()).toEqual(['copy']);
+    });
   });
 
   it('but a modified click on a row without `href` still chooses it', async () => {

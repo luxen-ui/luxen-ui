@@ -26,9 +26,14 @@ interface Drag {
   start: number[];
 }
 
-/** `v` when it is a usable number, else `fallback` (missing or mistyped attribute). */
-const finite = (v: number | null | undefined, fallback: number): number =>
-  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+/**
+ * `v` as a number, else `fallback` (missing or mistyped attribute). `v` can be a
+ * string: Vue assigns `value="40"` as a property, which skips Lit's conversion.
+ */
+function finite(v: number | string | null | undefined, fallback: number): number {
+  const n = typeof v === 'string' && v.trim() ? Number(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) ? n : fallback;
+}
 
 /** Number of decimals `n` is written with: 2 for 0.25, 7 for 1e-7. */
 function decimals(n: number): number {

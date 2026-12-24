@@ -149,21 +149,11 @@ const refsLabelId = useId();
               class="a11y-mark"
               aria-hidden="true"
             >
-              <svg
+              <l-icon
                 v-if="group.done"
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-              >
-                <path
-                  d="M13.5 4.5L6.5 11.5L2.5 7.5"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+                name="lucide:check"
+                class="text-sm"
+              ></l-icon>
             </span>
 
             <div class="a11y-body">
@@ -210,7 +200,7 @@ const refsLabelId = useId();
               </div>
               <details
                 v-if="row.Details && $slots[row.Details]"
-                class="a11y-fold a11y-details"
+                class="l-disclosure a11y-fold a11y-details"
               >
                 <summary>
                   <span
@@ -228,7 +218,7 @@ const refsLabelId = useId();
               </details>
               <details
                 v-if="row.Code && $slots[row.Code]"
-                class="a11y-fold a11y-code"
+                class="l-disclosure a11y-fold a11y-code"
               >
                 <summary>
                   <span
@@ -408,49 +398,39 @@ const refsLabelId = useId();
   color: var(--vp-c-text-3);
 }
 
-/* Optional details and snippet, folded by default so the checklist still scans. */
+/* Optional details and snippet, folded by default so the checklist still
+   scans: an `.l-disclosure` reduced to a line of text. */
 .a11y .a11y-fold {
+  --marker-size: 1rem;
+  --marker-color: currentColor;
+
   margin-top: 6px;
 }
 
-.a11y .a11y-fold summary {
-  display: inline-flex;
-  align-items: center;
+.a11y .a11y-fold > summary {
   gap: 4px;
-  margin: 0;
+  width: fit-content;
+  padding: 0;
+  border-radius: 2px;
+  background: none;
   font-size: 0.8125rem;
   font-weight: 500;
+  line-height: 1.5;
   color: var(--vp-c-brand-1);
-  cursor: pointer;
-  list-style: none;
 }
 
-.a11y .a11y-fold summary::-webkit-details-marker {
-  display: none;
+/* The summary hugs its label, which has no row to share out. */
+.a11y .a11y-fold > summary > span {
+  max-inline-size: none;
 }
 
-.a11y .a11y-fold summary::after {
-  content: '';
-  width: 0.4em;
-  height: 0.4em;
-  margin-left: 2px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-1px) rotate(-45deg);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: transform 0.15s;
-  }
+.a11y .a11y-fold > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.a11y .a11y-fold[open] summary::after {
-  transform: translateY(-3px) rotate(45deg);
-}
-
-.a11y .a11y-fold summary:focus-visible {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: 2px;
-  border-radius: 2px;
+.a11y .a11y-fold > :not(summary) {
+  padding: 0;
 }
 
 /* The snippet is a regular VitePress code block (Shiki, copy button, lang
@@ -462,7 +442,7 @@ const refsLabelId = useId();
 
 /* Details are Markdown prose passed through a named slot: VitePress renders
    them as plain <p> / <ul>, restyled here to sit under the row as an aside. */
-.a11y .a11y-details-body {
+.a11y .a11y-fold > .a11y-details-body {
   margin-top: 6px;
   padding-left: 12px;
   border-left: 2px solid var(--vp-c-divider);
