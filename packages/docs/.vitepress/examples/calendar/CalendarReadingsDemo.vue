@@ -48,9 +48,7 @@ const days = computed(() => {
 </script>
 
 <template>
-  <div
-    class="vp-raw component-wrapper flex-col items-center gap-3 bg-surface-sunken bg-surface-sunken--surface px-3 py-6"
-  >
+  <div>
     <l-calendar
       selection="range"
       :value="value"

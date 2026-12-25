@@ -37,6 +37,10 @@
   overflow: hidden;
 }
 
+.vp-doc .component-wrapper-tools + :is(details.custom-block.details, .vp-code-group) {
+  margin-block-start: 0;
+}
+
 .vp-doc details.custom-block.details > summary {
   padding: 0.625rem 1rem;
   font-size: 0.8125rem;

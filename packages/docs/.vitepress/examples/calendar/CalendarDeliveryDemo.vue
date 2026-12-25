@@ -18,9 +18,7 @@ function onSelect(event) {
 </script>
 
 <template>
-  <div
-    class="vp-raw component-wrapper flex-col items-center gap-3 bg-surface-sunken bg-surface-sunken--surface px-3 py-6"
-  >
+  <div>
     <form
       class="flex flex-wrap items-center gap-3"
       @submit.prevent

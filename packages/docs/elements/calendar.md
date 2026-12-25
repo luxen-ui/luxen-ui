@@ -98,7 +98,9 @@ const calendar = document.querySelector('l-calendar');
 calendar.isDateDisabled = (date) => Temporal.PlainDate.from(date).dayOfWeek >= 6;
 ```
 
-<CalendarWeekdaysDemo />
+<ComponentWrapper vertical surface>
+  <CalendarWeekdaysDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
@@ -175,7 +177,9 @@ Set `--selected-color` and `--selected-text-color`: the range band and the marks
 
 A button opens the calendar in a popover, and a pick closes it. The calendar submits nothing by itself: copy its value to a hidden input.
 
-<CalendarDeliveryDemo />
+<ComponentWrapper vertical surface>
+  <CalendarDeliveryDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
@@ -186,7 +190,9 @@ A button opens the calendar in a popover, and a pick closes it. The calendar sub
 
 Days with a reading are marked, the others disabled. Each month’s readings load on `month-change`.
 
-<CalendarReadingsDemo />
+<ComponentWrapper vertical surface>
+  <CalendarReadingsDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
@@ -204,7 +210,9 @@ calendar.value = inAWeek;
 calendar.month = inAWeek.slice(0, 7);
 ```
 
-<CalendarPresetsDemo />
+<ComponentWrapper vertical surface>
+  <CalendarPresetsDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group

@@ -125,7 +125,9 @@ Add `disabled` to an item that can’t be selected. A disabled branch still open
 
 Add `lazy` to a branch whose items are fetched when it opens. On `lazy-load`, set `loading` to show a spinner, then add the items and remove both attributes.
 
-<TreeLazyDemo />
+<ComponentWrapper vertical>
+  <TreeLazyDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
@@ -138,7 +140,9 @@ Add `lazy` to a branch whose items are fetched when it opens. On `lazy-load`, se
 
 A button, a link or a menu at the end of a row acts without selecting the row or opening it. Here, the menu shows on the selected row only.
 
-<TreeActionsDemo />
+<ComponentWrapper vertical>
+  <TreeActionsDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
@@ -150,7 +154,9 @@ A button, a link or a menu at the end of a row acts without selecting the row or
 
 A block of text belongs to each item, below its row. It wraps, and folds away with its branch.
 
-<TreeRoadmapDemo />
+<ComponentWrapper vertical>
+  <TreeRoadmapDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group

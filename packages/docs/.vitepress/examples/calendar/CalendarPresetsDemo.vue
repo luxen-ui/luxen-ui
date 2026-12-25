@@ -28,9 +28,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    class="vp-raw component-wrapper flex-col items-center gap-3 bg-surface-sunken bg-surface-sunken--surface px-3 py-6"
-  >
+  <div>
     <div class="flex w-fit flex-col sm:flex-row">
       <div
         class="grid grid-cols-2 gap-1 border-b border-divider p-2 sm:flex sm:flex-col sm:border-e sm:border-b-0"

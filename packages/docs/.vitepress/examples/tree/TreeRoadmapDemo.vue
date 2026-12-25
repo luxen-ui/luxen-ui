@@ -1,5 +1,5 @@
 <template>
-  <div class="vp-raw component-wrapper flex-col items-stretch bg-surface-sunken px-4 py-5">
+  <div>
     <l-tree
       aria-label="Project roadmap"
       class="mx-auto w-full max-w-180 [--indent-size:1.5rem] [--row-height:2rem]"

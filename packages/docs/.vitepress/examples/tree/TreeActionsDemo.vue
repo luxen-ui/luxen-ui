@@ -33,7 +33,7 @@ function onSelectionChange(event) {
 </script>
 
 <template>
-  <div class="vp-raw component-wrapper bg-surface-sunken px-3 py-6">
+  <div>
     <l-tree
       aria-label="Pages"
       class="mx-auto w-full max-w-80"
