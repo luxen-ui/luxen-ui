@@ -9,6 +9,11 @@ import alertDialogExample from '../.vitepress/examples/alert-dialog/AlertDialog.
 import alertDialogDanger from '../.vitepress/examples/alert-dialog/AlertDialogDanger.html?raw'
 import alertDialogAsync from '../.vitepress/examples/alert-dialog/AlertDialogAsync.html?raw'
 import alertDialogCustomButtons from '../.vitepress/examples/alert-dialog/AlertDialogCustomButtons.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'dialog')
 
 // Stands in for a request: the first attempt fails, the next ones succeed.
 let attempts = 0
@@ -57,7 +62,10 @@ onMounted(() => {
 
 A dialog that asks the user to confirm an action.
 
-<ElementSpec element="alert-dialog" />
+<ElementSpec
+  element="alert-dialog"
+  :built-on="builtOn"
+/>
 
 ## Options
 

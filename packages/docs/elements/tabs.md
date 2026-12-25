@@ -16,13 +16,21 @@ import tabsBadge from '../.vitepress/examples/tabs/TabsBadge.html?raw'
 import tabsForm from '../.vitepress/examples/tabs/TabsForm.html?raw'
 import tabsOverflow from '../.vitepress/examples/tabs/TabsOverflow.html?raw'
 import tabsHiddenUntilFound from '../.vitepress/examples/tabs/TabsHiddenUntilFound.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'anchor-positioning')
 </script>
 
 # Tabs <Badge type="tip">&lt;l-tabs&gt;</Badge>
 
 Switches between panels of content, one at a time.
 
-<ElementSpec element="tabs" />
+<ElementSpec
+  element="tabs"
+  :built-on="builtOn"
+/>
 
 ## Options
 

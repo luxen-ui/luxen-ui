@@ -5,13 +5,21 @@ outline: deep
 
 <script setup>
 import stickyBarRoot from '../.vitepress/examples/sticky-bar/StickyBarRoot.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'popover')
 </script>
 
 # Sticky Bar <Badge type="tip">&lt;l-sticky-bar&gt;</Badge>
 
 Keeps content in view while the page scrolls, such as the buy button of a product page.
 
-<ElementSpec element="sticky-bar" />
+<ElementSpec
+  element="sticky-bar"
+  :built-on="builtOn"
+/>
 
 ## Options
 

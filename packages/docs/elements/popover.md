@@ -14,6 +14,11 @@ import popoverMegaMenu from '../.vitepress/examples/popover/PopoverMegaMenu.html
 import popoverMegaMenuPage from '../.vitepress/examples/popover/PopoverMegaMenuPage.html?raw'
 import popoverForm from '../.vitepress/examples/popover/PopoverForm.html?raw'
 import popoverManual from '../.vitepress/examples/popover/PopoverManual.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'popover')
 
 onMounted(() => {
   for (const popover of document.querySelectorAll('.rename-project')) renameProject(popover)
@@ -25,7 +30,10 @@ onMounted(() => {
 
 Shows extra content or controls next to the element that opens it.
 
-<ElementSpec element="popover" />
+<ElementSpec
+  element="popover"
+  :built-on="builtOn"
+/>
 
 ## Options
 

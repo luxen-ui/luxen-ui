@@ -17,6 +17,11 @@ import comboboxServer from '../.vitepress/examples/combobox/ComboboxServer.html?
 import comboboxPrefix from '../.vitepress/examples/combobox/ComboboxPrefix.html?raw'
 import comboboxForm from '../.vitepress/examples/combobox/ComboboxForm.html?raw'
 import comboboxFilter from '../.vitepress/examples/combobox/ComboboxFilter.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'popover')
 
 // Server search demo: a simulated request answers each search.
 const CUSTOMERS = [
@@ -54,7 +59,10 @@ onMounted(async () => {
 
 Picks an option by typing to narrow its list.
 
-<ElementSpec element="combobox" />
+<ElementSpec
+  element="combobox"
+  :built-on="builtOn"
+/>
 
 ## Options
 

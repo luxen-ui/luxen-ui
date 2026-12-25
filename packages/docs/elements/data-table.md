@@ -7,7 +7,10 @@ outline: deep
 
 Shows records in a table that users can sort, filter and select.
 
-<ElementSpec element="data-table" />
+<ElementSpec
+  element="data-table"
+  :built-on="[{ id: 'tanstack-table', name: 'TanStack Table v9', href: 'https://tanstack.com/table/v9' }]"
+/>
 
 ## Options
 

@@ -11,13 +11,21 @@ import drawerWithoutHeader from '../.vitepress/examples/drawer/DrawerWithoutHead
 import drawerNavigation from '../.vitepress/examples/drawer/DrawerNavigation.html?raw'
 import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
 import drawerFiltersPage from '../.vitepress/examples/drawer/DrawerFiltersPage.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'dialog')
 </script>
 
 # Drawer <Badge type="tip">&lt;l-drawer&gt;</Badge>
 
 Shows content, such as navigation or filters, at the edge of the screen, over the page.
 
-<ElementSpec element="drawer" />
+<ElementSpec
+  element="drawer"
+  :built-on="builtOn"
+/>
 
 ## Options
 

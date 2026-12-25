@@ -17,7 +17,10 @@ import proseEditorForm from '../.vitepress/examples/prose-editor/ProseEditorForm
 
 Lets people write formatted text: headings, lists, links and emoji.
 
-<ElementSpec element="prose-editor" />
+<ElementSpec
+  element="prose-editor"
+  :built-on="[{ id: 'tiptap', name: 'Tiptap v3', href: 'https://tiptap.dev/docs/editor/getting-started/overview' }]"
+/>
 
 ## Options
 
