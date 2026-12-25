@@ -25,6 +25,14 @@
   text-wrap: pretty;
 }
 
+/* A squircle fills more of the corner than an arc: at the same radius it looks
+   squarer, so it takes a larger one. */
+@supports (corner-shape: squircle) {
+  :host {
+    --border-radius: 8px;
+  }
+}
+
 /* Around the three popovers, for Firefox: it misplaces a popover whose parent
    has not the direction of the page. AnchorController then gives this one a box
    with that direction; the rest of the time it has none. */
@@ -50,6 +58,7 @@
   /* Always there, so that a color does not resize the bubble. */
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
+  corner-shape: squircle;
   background: var(--background-color);
   /*
    * Text over --background-color, decided by the background's own luminance —

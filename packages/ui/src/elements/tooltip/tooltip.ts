@@ -124,7 +124,7 @@ function stopListeningForTriggers(root: Node, tooltip: Tooltip) {
  * @cssproperty --background-color - Background color for this tooltip instance. Defaults to the global `--l-tooltip-background-color` token (a neutral inverse surface, dark in light mode / light in dark mode) — override that token to re-skin every tooltip at once.
  * @cssproperty --text-color - Text color. If unset, auto-derived from `--background-color` luminance.
  * @cssproperty --border-color - Color of a 1px border around the bubble and its arrow. Defaults to the global `--l-tooltip-border-color` token, transparent: no border shows.
- * @cssproperty --border-radius - Border radius. Default `4px`.
+ * @cssproperty --border-radius - Border radius of the squircle corners. Default `8px`, or `4px` in a browser without `corner-shape`.
  * @cssproperty --max-width - Maximum width. Default `11.25rem` (180px), so it grows with the text size.
  * @cssproperty --arrow-size - Arrow size. Default `6px`.
  * @cssproperty --show-duration - Show animation duration. Default `150ms`.
