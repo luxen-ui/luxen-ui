@@ -11,13 +11,21 @@ import dialogBlurredBackdrop from '../.vitepress/examples/dialog/DialogBlurredBa
 import dialogForm from '../.vitepress/examples/dialog/DialogForm.html?raw'
 import dialogWithoutFooter from '../.vitepress/examples/dialog/DialogWithoutFooter.html?raw'
 import dialogWithoutHeader from '../.vitepress/examples/dialog/DialogWithoutHeader.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => ['dialog', 'invoker-commands', 'dialog-closedby'].includes(feature.id))
 </script>
 
 # Dialog <Badge type="tip">&lt;l-dialog&gt;</Badge>
 
 Shows content in a modal window that blocks the rest of the page.
 
-<ElementSpec element="dialog" />
+<ElementSpec
+  element="dialog"
+  :built-on="builtOn"
+/>
 
 ## Options
 

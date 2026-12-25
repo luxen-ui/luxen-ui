@@ -21,6 +21,11 @@ import selectNativeSizes from '../.vitepress/examples/select/SelectSizes.html?ra
 import selectSizes from '../.vitepress/examples/select/SelectSizesEnhanced.html?raw'
 import selectClearable from '../.vitepress/examples/select/SelectClearable.html?raw'
 import selectForm from '../.vitepress/examples/select/SelectForm.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'popover')
 
 // Loading demo: a simulated request fills the options the first time the list opens.
 const COUNTRIES = [
@@ -143,7 +148,10 @@ Don't add a `label` attribute to native options: a labelled option paints its la
 
 When the native tier isn't enough, the `<l-select>` custom element adds in-popover search, multi-select with removable chips, and async options. It needs its JS module (`import 'luxen-ui/select'`). Options are authored as a native `<datalist>` of `<option>` — the same surface as [`<l-combobox>`](/elements/combobox) — with `<option selected>` for pre-selection.
 
-<ElementSpec element="select" />
+<ElementSpec
+  element="select"
+  :built-on="builtOn"
+/>
 
 ### Label
 

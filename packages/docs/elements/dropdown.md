@@ -27,6 +27,11 @@ import dropdownDisabled from '../.vitepress/examples/dropdown/DropdownDisabled.h
 import dropdownAccountMenu from '../.vitepress/examples/dropdown/DropdownAccountMenu.html?raw'
 import dropdownContextMenu from '../.vitepress/examples/dropdown/DropdownContextMenu.html?raw'
 import dropdownAtPoint from '../.vitepress/examples/dropdown/DropdownAtPoint.html?raw'
+import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+
+const builtOn = platformFeatures
+  .flatMap((group) => group.features)
+  .filter((feature) => feature.id === 'popover')
 
 onMounted(() => {
   for (const dropdown of document.querySelectorAll('.file-menu')) fileMenu(dropdown)
@@ -40,7 +45,10 @@ onMounted(() => {
 
 A menu of actions or options that opens from a button, or at the pointer as a context menu.
 
-<ElementSpec element="dropdown" />
+<ElementSpec
+  element="dropdown"
+  :built-on="builtOn"
+/>
 
 ## Options
 

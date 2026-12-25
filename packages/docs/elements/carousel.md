@@ -30,7 +30,10 @@ onMounted(() => {
 
 Shows a series of slides, such as photos or product cards, to browse in turn.
 
-<ElementSpec element="carousel" />
+<ElementSpec
+  element="carousel"
+  :built-on="[{ id: 'embla', name: 'Embla v9', href: 'https://www.embla-carousel.com/' }]"
+/>
 
 ## Options
 

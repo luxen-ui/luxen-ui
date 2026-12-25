@@ -20,6 +20,8 @@ const props = defineProps({
   // passes them in, so the web-features dataset never reaches the browser.
   // Each links to its `reference`, the MDN page that explains it; the mark
   // already tells its Baseline status, and the year since when.
+  // A library goes here too, as `{ id, name, href }`: it has no Baseline status,
+  // so no mark and no year.
   builtOn: { type: Array, default: () => [] },
   // Web features the element would use once every engine ships them, as rows of
   // waiting-on.data.js. Each links to its Can I Use page: who ships it is the
@@ -131,6 +133,7 @@ const parts = computed(() => {
               class="inline-flex items-center gap-1.5 rounded-md border border-[var(--vp-c-divider)] bg-[var(--vp-c-bg)] px-2 py-0.5 font-mono text-[0.8125rem] font-bold text-[var(--vp-c-text-1)] no-underline hover:border-[var(--spec-accent)]"
             >
               <span
+                v-if="feature.status"
                 class="baseline-mark [--baseline-mark-size:0.625rem]"
                 :data-status="feature.status"
                 aria-hidden="true"

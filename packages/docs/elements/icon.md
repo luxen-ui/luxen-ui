@@ -17,7 +17,10 @@ import iconInText from '../.vitepress/examples/icon/IconInText.html?raw'
 
 Renders an icon from any Iconify icon set.
 
-<ElementSpec element="icon" />
+<ElementSpec
+  element="icon"
+  :built-on="[{ id: 'iconify', name: 'Iconify v3', href: 'https://iconify.design/docs/iconify-icon/' }]"
+/>
 
 ## Options
 
