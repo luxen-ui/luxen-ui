@@ -2,8 +2,10 @@
 @import 'luxen-ui/tailwind/preset';
 
 /* VitePress toggles dark mode via `.dark` on <html>. Align Tailwind's `dark:`
-   variant so it follows the site toggle instead of `prefers-color-scheme`. */
-@custom-variant dark (&:where(.dark, .dark *));
+   variant so it follows the site toggle instead of `prefers-color-scheme`. An example
+   can take the other scheme than the site: `.dark` or `.light` on its
+   <ComponentWrapper>. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
 
 /* `font-mono` is the docs' own face. The Luxen preset maps it to
    `--l-font-mono`, a system font, which the elements themselves keep. */

@@ -8,7 +8,9 @@
    Warm neutrals, the brand orange from the logo (#E34F26), and the element
    flavors in _element-types.css. */
 
-:root {
+/* `.light`: an example shown in light on the dark site (ComponentWrapper.vue). */
+:root,
+.light {
   color-scheme: light;
 
   /* Surfaces */

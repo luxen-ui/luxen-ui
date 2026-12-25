@@ -106,7 +106,9 @@ start.form?.addEventListener('reset', () => setTimeout(link));
 link();
 ```
 
-<InputDateRangeDemo />
+<ComponentWrapper>
+  <InputDateRangeDemo />
+</ComponentWrapper>
 
 ::: details Code
 <<< @/.vitepress/examples/input/DateRange.html [HTML]

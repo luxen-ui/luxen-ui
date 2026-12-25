@@ -22,7 +22,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="root">
-    <ComponentWrapper :html="html" />
-  </div>
+  <div
+    ref="root"
+    class="contents"
+    v-html="html"
+  />
 </template>

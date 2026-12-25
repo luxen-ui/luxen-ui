@@ -110,7 +110,9 @@ message.form?.addEventListener('reset', () => {
 update();
 ```
 
-<TextareaCharacterLimitDemo />
+<ComponentWrapper>
+  <TextareaCharacterLimitDemo />
+</ComponentWrapper>
 
 ::: details Code
 <<< @/.vitepress/examples/textarea/CharacterLimit.html [HTML]

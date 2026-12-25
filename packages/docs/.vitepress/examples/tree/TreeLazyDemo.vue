@@ -25,7 +25,7 @@ function reset() {
 </script>
 
 <template>
-  <div class="vp-raw component-wrapper flex-col items-stretch gap-2 bg-surface-sunken px-3 py-6">
+  <div>
     <l-tree aria-label="Drives">
       <l-tree-item
         :key="instance"
