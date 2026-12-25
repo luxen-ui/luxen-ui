@@ -13,6 +13,8 @@
     --size: 80px;
     --aspect-ratio: 1;
     --border-radius: var(--l-radius-full);
+    /* A circle stays a circle: only the cards below have squircle corners. */
+    --_corner-shape: round;
     --gap: 1rem;
 
     --ring-color: var(--l-color-bg-fill-brand);
@@ -52,6 +54,7 @@
     &[appearance='squared'] {
       --size: 100px;
       --border-radius: 0.75rem;
+      --_corner-shape: squircle;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
@@ -62,6 +65,7 @@
       --size: 160px;
       --aspect-ratio: 9 / 16;
       --border-radius: 1rem;
+      --_corner-shape: squircle;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
@@ -72,9 +76,23 @@
       --size: 200px;
       --aspect-ratio: 16 / 9;
       --border-radius: 0.75rem;
+      --_corner-shape: squircle;
       --ring-color: transparent;
       --ring-width: 0;
       --ring-offset: 0px;
+    }
+
+    /* A squircle fills more of the corner than an arc: at the same radius it
+       looks squarer, so it takes a larger one. */
+    @supports (corner-shape: squircle) {
+      &[appearance='squared'],
+      &[appearance='landscape'] {
+        --border-radius: 1.5rem;
+      }
+
+      &[appearance='portrait'] {
+        --border-radius: 2rem;
+      }
     }
   }
 

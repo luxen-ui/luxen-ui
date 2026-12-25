@@ -36,6 +36,14 @@ a CSS API change must keep in sync are in `packages/ui/AGENTS.md`.
   when the fallback is not automatic. Check the status of a feature rather than
   recalling it — use the `modern-web-guidance` skill or
   [web.dev/baseline](https://web.dev/baseline).
+- **`corner-shape: squircle` needs a larger radius, behind `@supports`.** A
+  squircle fills more of the corner than an arc, so at the same radius it looks
+  squarer: about ×1.85 gives the same roundness, a little more a softer corner.
+  Set that radius in `@supports (corner-shape: squircle)`, or a browser without it
+  draws a corner far too round. The property is not inherited: repeat it
+  (`corner-shape: inherit`) on every layer with `border-radius: inherit` (picture,
+  ring, halo). Pills and circles stay `round`. Not worth it under a 10px squircle
+  on a control: the gap with an arc is about 0.2px. Reference: `avatar.shadow.css`.
 - **Never `!important`.** Fix the cascade through layers, specificity or the
   choice of property.
 

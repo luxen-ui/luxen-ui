@@ -7,17 +7,27 @@
   --text-color: initial;
   /* Scale of the initials: the circle lowers it. */
   --_initials-scale: 1;
+  --_border-radius: calc(var(--size) * 0.15);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   position: relative;
   width: var(--size);
   height: var(--size);
-  border-radius: calc(var(--size) * 0.15);
+  border-radius: var(--_border-radius);
+  corner-shape: squircle;
   isolation: isolate;
   vertical-align: middle;
   flex-shrink: 0;
   color: var(--l-color-text-secondary);
+}
+
+/* A squircle fills more of the corner than an arc: at the same radius it looks
+   squarer, so it takes a larger one. */
+@supports (corner-shape: squircle) {
+  :host {
+    --_border-radius: calc(var(--size) * 0.33);
+  }
 }
 
 :host([size='xs']) {
@@ -41,6 +51,7 @@ img {
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
+  corner-shape: inherit;
 }
 
 .initials {
@@ -96,6 +107,7 @@ img {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  corner-shape: inherit;
   /* `--_ring-color` and `--_fill` pick their mode in `avatar.ts`. */
   box-shadow: inset 0 0 0 1px var(--_ring-color);
   pointer-events: none;
@@ -111,7 +123,8 @@ img {
   /* `interactive` renders a <button>, which takes the browser's own font. */
   font-family: inherit;
   letter-spacing: inherit;
-  border-radius: calc(var(--size) * 0.15);
+  border-radius: var(--_border-radius);
+  corner-shape: squircle;
   background-color: var(--color, var(--l-color-bg-fill-neutral-soft));
   /* The ring that parts the avatars of a group, set by `.l-avatar-group`. Drawn
      here because only this box knows the shape set by `--appearance`. */
@@ -225,6 +238,7 @@ button.base:focus-visible {
 @container style(--appearance: circle) {
   .base {
     border-radius: 50%;
+    corner-shape: round;
     /* The circle is narrower than the square at the height of the capitals:
        smaller initials keep the same margin to the edge, down to the floor. */
     --_initials-scale: 0.9;

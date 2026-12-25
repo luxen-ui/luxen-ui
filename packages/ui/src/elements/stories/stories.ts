@@ -27,7 +27,7 @@ export type StoriesAppearance = 'rounded' | 'squared' | 'portrait' | 'landscape'
  *
  * @cssproperty [--size=80px] - Thumbnail width, ring included. `100px` for `squared`, `160px` for `portrait`, `200px` for `landscape`.
  * @cssproperty [--aspect-ratio=1] - Thumbnail aspect ratio. `9 / 16` for `portrait`, `16 / 9` for `landscape`.
- * @cssproperty [--border-radius=var(--l-radius-full)] - Thumbnail border radius. `1rem` for `portrait`, `0.75rem` for `squared` and `landscape`.
+ * @cssproperty [--border-radius=var(--l-radius-full)] - Thumbnail border radius. `portrait`, `squared` and `landscape` have squircle corners: `2rem` for `portrait`, `1.5rem` for the two others. In a browser without `corner-shape`, `1rem` and `0.75rem`.
  * @cssproperty [--gap=1rem] - Gap between thumbnails.
  * @cssproperty [--ring-color=var(--l-color-bg-fill-brand)] - Ring around the thumbnails: a color or a gradient. `transparent` except for `rounded`.
  * @cssproperty [--ring-color-seen=var(--l-color-border)] - Ring around the thumbnails already seen.

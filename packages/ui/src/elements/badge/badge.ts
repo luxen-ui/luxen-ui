@@ -43,7 +43,7 @@ export type BadgeAppearance = 'outlined' | 'filled' | 'filled-outlined' | 'accen
  * @cssproperty [--text-color] - Label color. The border is a tint of it, so this alone repaints an outlined badge. Defaults to the `variant` step.
  * @cssproperty [--background-color] - Badge fill. Defaults to the `appearance` step — transparent when outlined.
  * @cssproperty [--border-color] - Badge border. Defaults to a 30% tint of `--text-color`; setting it replaces that derivation and holds through `appearance="filled"`, whose default line is transparent.
- * @cssproperty [--border-radius] - Corner radius. The corner stays a squircle; `pill` is what trades it for a true arc. Defaults to `--l-radius-md`.
+ * @cssproperty [--border-radius] - Corner radius. The corner stays a squircle; `pill` is what trades it for a true arc. Defaults to `0.625rem`, or to `--l-radius-md` in a browser without `corner-shape`.
  */
 export class Badge extends LuxenElement {
   // Nothing to render: Lit's comment goes to a detached fragment, not among the

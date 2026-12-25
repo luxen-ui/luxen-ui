@@ -49,6 +49,11 @@ l-badge {
   --_background-color: transparent;
   --_border-color: color-mix(in oklab, currentColor 30%, transparent);
   --_border-radius: var(--l-radius-md);
+  /* A squircle fills more of the corner than an arc: at the same radius it looks
+     squarer, so it takes a larger one. */
+  @supports (corner-shape: squircle) {
+    --_border-radius: 0.625rem;
+  }
 
   /* Size defaults (md) */
   --_height: 1.375rem;
