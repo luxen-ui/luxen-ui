@@ -1,5 +1,6 @@
 import { property } from 'lit/decorators.js';
 import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
+import { IndicatorSlide } from '../../shared/indicator-slide.js';
 import { LuxenFormAssociatedElement } from '../../shared/luxen-form-associated-element.js';
 import { cls } from '../../registry.js';
 import { SegmentChangeEvent } from './events.js';
@@ -105,6 +106,9 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     isGroupDisabled: () => this.disabled,
     onNavigate: (btn) => this._select(btn),
   });
+
+  /** Slides the indicator where the browser does not (Firefox). */
+  private _slide = new IndicatorSlide();
 
   /** Selected segment: the `value` of its button, or its index (from `0`) when it has none. */
   @property({ reflect: true })
@@ -262,7 +266,6 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     const announce = this._resolveActive(previous);
     this._applyDisabledState();
     this._renderSelection();
-    this._ensureIndicator();
     this._focusgroup.attach(this, 'radiogroup');
     // The value a form reset restores: the first one, until something else than
     // the default choice settles it.
@@ -308,13 +311,15 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
    * After the segments, never before: a framework hydrating server-rendered
    * markup pairs its nodes by position. A dropped one is put back by `_sync`.
    */
-  private _ensureIndicator() {
+  private _ensureIndicator(): HTMLElement {
     const className = cls('segmented-control-indicator');
-    if (this.querySelector(`:scope > .${className}`)) return;
+    const existing = this.querySelector<HTMLElement>(`:scope > .${className}`);
+    if (existing) return existing;
     const indicator = document.createElement('span');
     indicator.className = className;
     indicator.setAttribute('aria-hidden', 'true');
     this.append(indicator);
+    return indicator;
   }
 
   // --- Selection ---
@@ -349,6 +354,7 @@ export class SegmentedControl extends LuxenFormAssociatedElement {
     for (const btn of this._buttons) setAttr(btn, 'aria-checked', String(btn === this._active));
     this._focusgroup.syncTabStops();
     this._syncValue();
+    this._slide.follow(this._ensureIndicator(), this._active);
     if (this._active !== this._revealed) {
       this._revealed = this._active;
       this._revealActive();

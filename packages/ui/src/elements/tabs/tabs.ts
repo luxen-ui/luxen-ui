@@ -1,5 +1,6 @@
 import { property } from 'lit/decorators.js';
 import { FocusgroupController } from '../../shared/controllers/focusgroup.js';
+import { IndicatorSlide } from '../../shared/indicator-slide.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls, getPrefix, uniqueId } from '../../registry.js';
 import { TabsChangeEvent } from './events.js';
@@ -343,6 +344,9 @@ export class Tabs extends LuxenElement {
     onNavigate: (tab) => this._selectTab(tab),
   });
 
+  /** Slides the indicator where the browser does not (Firefox). */
+  private _slide = new IndicatorSlide();
+
   /** Visual variant. */
   @property({ reflect: true })
   variant: TabsVariant = 'line';
@@ -478,7 +482,6 @@ export class Tabs extends LuxenElement {
     // active tab.
     if (!this._tablistEl.hasAttribute('tabindex')) this._tablistEl.setAttribute('tabindex', '-1');
 
-    this._ensureIndicator();
     const announce = this._resolveActive(previousTabs);
     this._renderSelection();
     this._applyFocusgroup();
@@ -551,14 +554,16 @@ export class Tabs extends LuxenElement {
    * pairs its nodes by position, and a span in first place makes it recreate
    * every tab. A trailing one is dropped, then put back by `_onMutation`.
    */
-  private _ensureIndicator() {
-    const tablist = this._tablistEl;
+  private _ensureIndicator(): HTMLElement {
+    const tablist = this._tablistEl!;
     const className = cls('tabs-indicator');
-    if (!tablist || tablist.querySelector(`:scope > .${className}`)) return;
+    const existing = tablist.querySelector<HTMLElement>(`:scope > .${className}`);
+    if (existing) return existing;
     const indicator = document.createElement('span');
     indicator.className = className;
     indicator.setAttribute('aria-hidden', 'true');
     tablist.append(indicator);
+    return indicator;
   }
 
   private _onMutation(records: MutationRecord[]) {
@@ -738,6 +743,7 @@ export class Tabs extends LuxenElement {
     // keeps whatever it had, which is moot while `hidden` holds it out of the
     // tab sequence anyway.
     this._syncPanelTabStops();
+    this._slide.follow(this._ensureIndicator(), this._activeTab);
     if (this._activeTab !== this._revealed) {
       this._revealed = this._activeTab;
       this._revealActiveTab();
