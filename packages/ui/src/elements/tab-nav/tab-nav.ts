@@ -1,4 +1,5 @@
 import { property } from 'lit/decorators.js';
+import { IndicatorSlide } from '../../shared/indicator-slide.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls } from '../../registry.js';
 
@@ -131,6 +132,8 @@ export class TabNav extends LuxenElement {
   private _marked: HTMLAnchorElement | null = null;
   /** The current link last scrolled into view, so that only a new one is. */
   private _revealed: Element | null = null;
+  /** Slides the indicator where the browser does not (Firefox). */
+  private _slide = new IndicatorSlide();
   private _navWidth = 0;
   private _mutationObserver: MutationObserver | null = null;
   private _resizeObserver: ResizeObserver | null = null;
@@ -225,13 +228,15 @@ export class TabNav extends LuxenElement {
    * pairs its nodes by position, and a span in first place makes it recreate the
    * list. A trailing one is dropped, then put back by the mutation observer.
    */
-  private _ensureIndicator(nav: HTMLElement) {
+  private _ensureIndicator(nav: HTMLElement): HTMLElement {
     const className = cls('tab-nav-indicator');
-    if (nav.querySelector(`:scope > .${className}`)) return;
+    const existing = nav.querySelector<HTMLElement>(`:scope > .${className}`);
+    if (existing) return existing;
     const indicator = document.createElement('span');
     indicator.className = className;
     indicator.setAttribute('aria-hidden', 'true');
     nav.append(indicator);
+    return indicator;
   }
 
   private _teardown() {
@@ -246,10 +251,11 @@ export class TabNav extends LuxenElement {
     // The indicator stays: a nav moved elsewhere keeps it, with no flash.
   }
 
-  /** Scrolls the nav, and nothing else, so that a new current link is in view. */
+  /** Slides to a new current link, and scrolls the nav, and nothing else, to show it. */
   private _revealCurrent() {
     const nav = this._nav;
     const link = nav?.querySelector('a[aria-current]:not([aria-current="false"])') ?? null;
+    if (nav) this._slide.follow(this._ensureIndicator(nav), link);
     if (!nav || link === this._revealed) return;
     this._revealed = link;
     if (!link || nav.scrollWidth <= nav.clientWidth) return;

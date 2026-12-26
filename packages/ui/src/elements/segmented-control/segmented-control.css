@@ -76,7 +76,8 @@
     border-radius: var(--l-radius-md);
     box-shadow: var(--_pill-shadow);
     pointer-events: none;
-    /* Firefox does not animate anchor() yet: the pill jumps there.
+    /* Firefox does not animate anchor() yet: the script reads this duration and
+       easing, and plays the slide there (shared/indicator-slide.ts).
        https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
     @media (prefers-reduced-motion: no-preference) {
       transition: inset var(--_duration) var(--_easing);

@@ -8,8 +8,8 @@ import { tabInto } from './support/user-event.js';
 // sits — before the script runs (the list draws it) and after (the span the
 // script inserts) —
 // the one cue of the current link that is not a text color — and what is left
-// of it under the system's display settings. It does not assert the slide
-// itself: an animation is timing, and Firefox does not animate `anchor()`.
+// of it under the system's display settings. The slide itself
+// is in `indicator-slide-style.browser.test.ts`.
 import '../../src/css/tokens.css';
 import '../../src/elements/tab-nav/tab-nav.css';
 

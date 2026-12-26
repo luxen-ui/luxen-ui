@@ -49,6 +49,10 @@ src/elements/
   `overlay.ts` for show/hide animation and trigger ARIA, extended by
   `popover.ts`, positioned with Floating UI, and `anchor.ts`, positioned with
   CSS anchor positioning).
+- **Firefox does not animate `anchor()`**: a CSS transition on an anchored inset
+  jumps there. An indicator that slides to the selected item also calls
+  `IndicatorSlide` (`shared/indicator-slide.ts`), which plays the slide only
+  where the browser does not (luxen-ui/luxen-ui#416).
 - **CSS anchor positioning from a shadow root** (`anchor.ts`): an `anchor-name`
   of the page is not visible there, so open the popover with
   `showPopover({ source: trigger })`. Test in the three engines, because:

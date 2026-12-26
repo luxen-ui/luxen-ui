@@ -66,7 +66,6 @@ Wrap a `<nav>` of in-page links. The element marks the link of the section in vi
 
 - **Before the script**: mark the first link with `aria-current="location"`. Without it, no indicator shows until the script runs.
 - **Headings**: a link can point to the heading of a section instead of the section itself. The section stays marked while the reader is in it, until the next heading reaches the middle of the view.
-- **Firefox**: the indicator moves without sliding. Firefox does not animate anchor positioning yet ([Mozilla bug 1924226](https://bugzilla.mozilla.org/show_bug.cgi?id=1924226)).
 - **No [anchor positioning](https://web-platform-dx.github.io/web-features-explorer/features/anchor-positioning/)**: the current link gets a fixed underline or pill, which does not slide.
 
 ### Sticky
