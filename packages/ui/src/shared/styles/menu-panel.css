@@ -13,9 +13,10 @@
   inset: unset;
   /* The panel is position: fixed and its max-height is capped at the room left
      in the viewport (PopoverController `fitViewport`): a menu taller than that
-     scrolls here, as the page cannot scroll it into view — a short window, a
-     phone in landscape, a 400% zoom. Submenus are popovers of their own, in the
-     top layer, so they are not clipped. */
+     scrolls, as the page cannot scroll it into view — a short window, a phone in
+     landscape, a 400% zoom. A submenu scrolls here, the items of l-dropdown
+     between its header and its footer (dropdown.shadow.css). Submenus are
+     popovers of their own, in the top layer, so they are not clipped. */
   overflow: auto;
   overscroll-behavior: contain;
   width: max-content;

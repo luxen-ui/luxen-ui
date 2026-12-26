@@ -23,3 +23,34 @@
 :host([trigger='contextmenu']) ::slotted([slot='trigger']) {
   -webkit-touch-callout: none;
 }
+
+/* In a menu taller than the window, the items scroll between the header and the
+   footer, which stay in view. Only while open: a `display` on a closed popover
+   would show it. */
+[popover]:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Boxes of our own, empty without content: as flex items, the slotted elements
+   would stretch to the width of the panel. */
+.header,
+.footer {
+  flex: none;
+}
+
+[role='menu'] {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* Up to the edges of the panel: the separators bleed through its padding, and
+     would be clipped here. With two values in `--padding`, neither `calc()` is
+     valid: both fall back to 0, and the rows keep to the panel's own padding. */
+  margin-inline: calc(var(--padding) * -1);
+  padding-inline: calc(var(--padding) * 1);
+}
+
+/* One row stays in reach whatever the height of the header and the footer. No
+   blank row while the items load. */
+[role='menu'][data-has-items] {
+  min-block-size: var(--l-menu-item-min-height);
+}

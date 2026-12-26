@@ -14,9 +14,9 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
  *
  * render() {
  *   return html`
- *     <footer part="footer" ?data-empty=${!this._slots.test('footer')}>
+ *     <div part="footer" ?data-empty=${!this._slots.test('footer')}>
  *       <slot name="footer"></slot>
- *     </footer>
+ *     </div>
  *   `;
  * }
  * ```
