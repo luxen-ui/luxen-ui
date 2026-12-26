@@ -773,6 +773,88 @@ describe('Marked days', () => {
   });
 });
 
+describe('A page names the state of its days', () => {
+  /** Days with a reading, past days without one, and days to come. */
+  const withStates = async (attributes = 'value="2026-12-17"') => {
+    const cal = await mount(`<l-calendar month="2026-12" ${attributes}></l-calendar>`);
+    cal.dayState = (date) => {
+      if (date > '2026-12-20') return undefined;
+      return Number(date.slice(8)) % 2
+        ? { part: 'reading' }
+        : { part: 'gap', label: 'no reading that day' };
+    };
+    await settle();
+    return cal;
+  };
+  const parts = (date: string) =>
+    [...el().shadowRoot!.querySelector(`[data-date="${date}"] [part]`)!.part].sort();
+
+  it('adds the name of the state to the parts of the day, and none to a day without a state', async () => {
+    await withStates();
+    expect(parts('2026-12-03')).toEqual(['day', 'reading']);
+    expect(parts('2026-12-04')).toEqual(['day', 'gap']);
+    expect(parts('2026-12-24')).toEqual(['day']);
+  });
+
+  it('reads the label of the state after the date and the mark (WCAG 1.3.1)', async () => {
+    await withStates('value="2026-12-17" marks="2026-12-04" mark-label="note"');
+    expect(day('Friday, 4 December 2026, note, no reading that day').elements()).toHaveLength(1);
+    // A state without a label leaves the name as it is.
+    expect(day('Thursday, 3 December 2026').elements()).toHaveLength(1);
+  });
+
+  it('tells two kinds of disabled day apart', async () => {
+    const cal = await withStates();
+    cal.isDateDisabled = (date) => date > '2026-12-20' || Number(date.slice(8)) % 2 === 0;
+    await settle();
+    expect(parts('2026-12-04')).toEqual(['day', 'day-disabled', 'gap']);
+    expect(parts('2026-12-24')).toEqual(['day', 'day-disabled']);
+  });
+
+  it('takes the state off a selected day, so its fill shows, but still reads its label', async () => {
+    await withStates('value="2026-12-04"');
+    expect(parts('2026-12-04')).toEqual(['day', 'day-selected']);
+    expect(
+      day('Friday, 4 December 2026, no reading that day', { selected: true }).elements(),
+    ).toHaveLength(1);
+  });
+
+  it('leaves a selected day no other state a page could paint over its fill', async () => {
+    const now = Temporal.Now.plainDateISO().toString();
+    const cal = await mount(`<l-calendar value="${now}" marks="${now}"></l-calendar>`);
+    cal.isDateDisabled = () => true;
+    await settle();
+    expect(parts(now)).toEqual(['day', 'day-selected']);
+  });
+
+  it('names the ends of a range and the days between them', async () => {
+    await withStates('selection="range" value="2026-12-08/2026-12-11"');
+    expect(parts('2026-12-08')).toEqual(['day', 'day-selected']);
+    expect(parts('2026-12-09')).toEqual(['day', 'day-in-range', 'reading']);
+    expect(parts('2026-12-11')).toEqual(['day', 'day-selected']);
+  });
+
+  it('names marked days and days of other months', async () => {
+    await withStates('value="2026-12-17" marks="2026-12-24" with-outside-days');
+    expect(parts('2026-12-24')).toEqual(['day', 'day-marked']);
+    expect(parts('2027-01-01')).toEqual(['day', 'day-outside']);
+  });
+
+  it('names today', async () => {
+    const now = Temporal.Now.plainDateISO().toString();
+    await mount(`<l-calendar></l-calendar>`);
+    expect(parts(now)).toEqual(['day', 'day-today']);
+  });
+
+  it('draws the days again when a new function is assigned', async () => {
+    const cal = await withStates();
+    cal.dayState = () => ({ part: 'full', label: 'fully booked' });
+    await settle();
+    expect(parts('2026-12-03')).toEqual(['day', 'full']);
+    expect(day('Thursday, 3 December 2026, fully booked').elements()).toHaveLength(1);
+  });
+});
+
 describe('The week follows the language', () => {
   it('starts on Monday in British English', async () => {
     await mount(`<l-calendar value="2026-12-17"></l-calendar>`, 'en-GB');

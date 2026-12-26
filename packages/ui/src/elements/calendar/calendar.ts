@@ -104,6 +104,14 @@ const YEAR_REACH = 100;
 export type CalendarSelection = 'single' | 'range';
 export type CalendarActiveEnd = '' | 'start' | 'end';
 
+/** The state a page gives to a day: how it is styled, and how it is read. */
+export interface CalendarDayState {
+  /** Name of the CSS part to add to the day, or several separated by spaces. */
+  part: string;
+  /** What the state means, added to the accessible name of the day. */
+  label?: string;
+}
+
 /**
  * @summary Picks a date or a range of dates.
  *
@@ -113,6 +121,15 @@ export type CalendarActiveEnd = '' | 'start' | 'end';
  * @cssproperty [--selected-text-color=var(--l-form-control-activated-content-color)] - Text on a selected day.
  * @cssproperty [--range-color=color-mix(in oklab, var(--selected-color) 14%, transparent)] - Band behind the days inside a range.
  * @cssproperty [--mark-color=var(--selected-color)] - Dot under a marked day.
+ * @cssproperty [--mark-size=4px] - Diameter of the dot.
+ *
+ * @csspart day - A day, together with the parts of its built-in states below and the one `dayState` gives it.
+ * @csspart day-marked - A day listed in `marks`. Its dot is `::part(day-marked)::after`.
+ * @csspart day-selected - The selected day, or an end of the range. It has `day` as its only other part, so that the styles of its other states don't cover its fill. Its dot is `::part(day-selected)::after`.
+ * @csspart day-in-range - A day between the two ends of the range.
+ * @csspart day-today - Today.
+ * @csspart day-disabled - A day that can't be picked.
+ * @csspart day-outside - A day of the previous or next month, with `with-outside-days`.
  *
  * @event change - Emitted when a pick changes the value: a click on a day, or the second click of a range. Never on navigation. Bubbles. Not cancelable. Properties: `value: string`, `start: string`, `end: string` (`YYYY-MM-DD`, the same day without a range).
  * @event select - Emitted on every completed pick, after `change`, even when the day picked is already the value: lets a surrounding popover close. Bubbles. Not cancelable. Properties: `value: string`, `start: string`, `end: string`.
@@ -236,6 +253,19 @@ export class Calendar extends LuxenElement {
    */
   @property({ attribute: false })
   accessor isDateDisabled: ((date: string) => boolean) | undefined = undefined;
+
+  /**
+   * Gives a day a state of your own. Receives the date as `YYYY-MM-DD` and
+   * returns `{ part, label }`, or nothing for a plain day: `part` names a CSS
+   * part to style the day by, `label` is added to its accessible name. A
+   * selected day keeps the label but not the part, so that the styles of the
+   * state don't cover its fill.
+   * Assign a new function when its answers change, so the calendar draws them
+   * again.
+   */
+  @property({ attribute: false })
+  accessor dayState: ((date: string) => CalendarDayState | null | undefined) | undefined =
+    undefined;
 
   @state() private accessor _view: View = 'days';
   /** The date that holds the grid's tab stop. */
@@ -899,6 +929,23 @@ export class Calendar extends LuxenElement {
                   const marked = this._markSet.has(date);
                   const inBand = Boolean(lo) && date >= lo && date <= hi;
                   const end = inBand && (date === lo || date === hi);
+                  const outside = monthOf(date) !== this.month;
+                  const state = this.dayState?.(date);
+                  // A page's own rules outrank the ones in here: without the parts of
+                  // its other states, they can't paint over the fill of a selected day.
+                  const parts = [
+                    'day',
+                    ...(end
+                      ? ['day-selected']
+                      : [
+                          marked && 'day-marked',
+                          inBand && 'day-in-range',
+                          date === now && 'day-today',
+                          disabled && 'day-disabled',
+                          outside && 'day-outside',
+                          state?.part,
+                        ]),
+                  ];
                   const selected = this._pending
                     ? date === this._pending
                     : Boolean(selLo) && date >= selLo && date <= selHi;
@@ -910,12 +957,14 @@ export class Calendar extends LuxenElement {
                       aria-selected=${selected ? 'true' : 'false'}
                       aria-current=${date === now ? 'date' : nothing}
                       aria-disabled=${disabled ? 'true' : nothing}
-                      aria-label=${marked ? `${dayName.format(time)}, ${markLabel}` : dayName.format(time)}
+                      aria-label=${[dayName.format(time), marked && markLabel, state?.label]
+                        .filter(Boolean)
+                        .join(', ')}
                       data-date=${date}
                       ?data-band=${inBand && lo !== hi}
                       ?data-start=${inBand && date === lo && lo !== hi}
                       ?data-end=${inBand && date === hi && lo !== hi}
-                      ?data-outside=${monthOf(date) !== this.month}
+                      ?data-outside=${outside}
                       @click=${() => this._pickDay(date)}
                       @pointerenter=${() => {
                         if (this._previewing) this._hover = date;
@@ -923,11 +972,12 @@ export class Calendar extends LuxenElement {
                     >
                       <span
                         class="day"
+                        part=${parts.filter(Boolean).join(' ')}
                         ?data-selected=${end}
                         ?data-today=${date === now}
                         ?data-mark=${marked}
                       >
-                        ${dayNumber.format(time)}
+                        <span class="number">${dayNumber.format(time)}</span>
                       </span>
                     </td>
                   `;
@@ -1024,7 +1074,9 @@ export class Calendar extends LuxenElement {
                           ?data-selected=${selected}
                           ?data-today=${current}
                         >
-                          ${months ? capitalize(short.format(time), lang) : this._yearLabel(item, lang)}
+                          <span class="number"
+                            >${months ? capitalize(short.format(time), lang) : this._yearLabel(item, lang)}</span
+                          >
                         </span>
                       </td>
                     `;

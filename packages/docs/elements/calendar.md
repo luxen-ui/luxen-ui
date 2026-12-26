@@ -1,5 +1,5 @@
 ---
-description: 'Picks a date or a range of dates, with min and max limits, disabled days, marks, week numbers and colors. A keyboard-accessible custom element.'
+description: 'Picks a date or a range of dates, with limits, disabled days, marks, day states of your own and week numbers. A keyboard-accessible custom element.'
 outline: deep
 ---
 
@@ -120,7 +120,7 @@ calendar.isDateDisabled = (date) => Temporal.PlainDate.from(date).dayOfWeek >= 6
 
 ### Marks
 
-Set `marks` to the dates that get a dot, separated by spaces, and `mark-label` to what a mark means.
+Set `marks` to the dates that get a dot, separated by spaces, and `mark-label` to what a mark means. `--mark-size` sets the diameter of the dot, a length.
 
 <ComponentWrapper surface :html="calendarMarks" />
 
@@ -128,6 +128,38 @@ Set `marks` to the dates that get a dot, separated by spaces, and `mark-label` t
 ::: code-group
 <<< @/.vitepress/examples/calendar/CalendarMarks.html [HTML]
 :::
+
+### Day states
+
+Assign a `dayState` function: it receives a `YYYY-MM-DD` date and returns a `part`, to style the day by with `::part()`, and a `label`, added to the name of the day.
+
+```js
+calendar.dayState = (date) => {
+  if (seats[date] === 0) return { part: 'full', label: 'fully booked' };
+};
+```
+
+```css
+l-calendar::part(full) {
+  background-color: var(--l-color-bg-fill-neutral-subtle);
+}
+```
+
+<ComponentWrapper vertical surface>
+  <CalendarDayStatesDemo />
+</ComponentWrapper>
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/calendar/CalendarDayStatesDemo.vue [CalendarDayStatesDemo.vue]
+<<< @/.vitepress/examples/calendar/departures.css [departures.css]
+:::
+
+Style the built-in states the same way:
+
+- `::part(day-marked)::after`: the dot and its place; on a selected day, `::part(day-selected)::after`.
+- `::part(day-in-range)`: written after your own states, a range shows on them.
+- `::part(full day-outside)`: two states at once.
 
 ### Month in view
 
@@ -199,7 +231,7 @@ A button opens the calendar in a popover, and a pick closes it. The calendar sub
 
 ### Meter readings
 
-Days with a reading are marked, the others disabled. Each month’s readings load on `month-change`.
+A calendar to read first: the days with a reading stand out, the days missed are hatched, the days to come stay plain. A click shows the index of a day, a second one the volume in between.
 
 <ComponentWrapper vertical surface>
   <CalendarReadingsDemo />
@@ -208,6 +240,7 @@ Days with a reading are marked, the others disabled. Each month’s readings loa
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/calendar/CalendarReadingsDemo.vue [CalendarReadingsDemo.vue]
+<<< @/.vitepress/examples/calendar/readings.css [readings.css]
 :::
 
 ### Presets
@@ -246,6 +279,7 @@ calendar.month = inAWeek.slice(0, 7);
   { Category: 'Roles and names', Check: 'Every day named with its full date', Description: 'Each day’s `aria-label` reads the weekday, day, month and year in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Selection, today and disabled days exposed', Description: '`aria-selected` on the selected days, `aria-current=&quot;date&quot;` on today, `aria-disabled` on days that cannot be picked', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Marked days named', Description: '`mark-label`, or a localized “marked”, follows the date in the day’s name', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Category: 'Roles and names', Check: 'Day states named', Description: 'The `label` that `dayState` returns follows the date and the mark in the day’s name', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: 'The month and year buttons carry `aria-expanded`; a second click or `Escape` closes their chooser', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Focus and keyboard', Check: 'One Tab stop for the grid', Description: 'Roving tabindex: only the focused day has `tabindex=&quot;0&quot;`; it starts on the selection, else on today, else on the first day that can be picked', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Every day reachable from the keyboard', Description: 'Arrows, `Home`, `End`, `Page Up` and `Page Down` move the focus, across months too; `Enter` and `Space` pick', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
@@ -253,13 +287,15 @@ calendar.month = inAWeek.slice(0, 7);
   { Category: 'Display', Check: 'Month change announced', Description: 'A polite live region reads the new month, and asks for the end date while a range is pending, or for the end that `active-end` sets', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'Each day is a 40px cell, and the header buttons are 40px high; the buttons follow `--cell-size` and stop at 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Category: 'Display', Check: 'Text contrast passes', Description: '4.5:1 in light and dark for the selected day on its fill, and for a day of another month inside a range or under the pointer', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
-  { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a dashed `Highlight` border, the marks the color of the day’s number', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a `Highlight` line above and below its days, the marks the color of the day’s number', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
   { Check: 'Say what the date is for', Description: 'Put a visible label or heading next to the calendar, such as “Delivery date”, and repeat it in `label`', Note: 'Without `label`, two calendars on a page sound the same to a screen reader', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
   { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar which end the next click picks, from `pending-change`; with `active-end`, highlight the field of the end the next click sets', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
   { Check: 'Say what a mark means', Description: 'Set `mark-label`, and show a legend for the dot', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Give each day state a label', Description: 'Return a `label` with each `part`, and show a legend', Note: 'A background alone says nothing to a screen reader', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
+  { Check: 'Show a state by more than its fill', Description: 'Add a border or a mark to the days that matter', Note: 'Forced colors drop backgrounds, hatching included; a border stays, in a system color', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
   { Check: 'Keep the days at 24px or more', Description: 'Set `--cell-size` to `1.5rem` at least', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`, and between a number and the fill of its state', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" />
 
 ### Keyboard interactions
@@ -299,6 +335,10 @@ import 'luxen-ui/calendar';
 
 <ApiTable element="calendar" section="events" />
 
+### CSS parts
+
+<ApiTable element="calendar" section="cssParts" />
+
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
@@ -307,9 +347,10 @@ import 'luxen-ui/calendar';
   { property: '--range-color', target: 'tbody tr:nth-child(2) td:last-child', side: 'end', at: 'top-end' },
   { property: '--selected-color', target: 'td[data-end] .day', side: 'end', at: 'top-end' },
   { property: '--selected-text-color', target: 'td[data-end] .day', side: 'end', at: 'text-end' },
-  { property: '--mark-color', target: '.day[data-mark]', side: 'end', at: 'bottom' },
+  { property: '--mark-color', target: '.day[data-mark]', side: 'end', at: 'end', x: 0.76, y: 0.8 },
+  { property: '--mark-size', target: '.day[data-mark]', side: 'end', at: 'bottom', dy: 24 },
 ]">
-<l-calendar selection="range" month="2026-12" value="2026-12-06/2026-12-19" :marks="['2026-12-26']"></l-calendar>
+<l-calendar selection="range" month="2026-12" value="2026-12-06/2026-12-19" :marks="['2026-12-26']" class="[--mark-size:8px]"></l-calendar>
 </CssPropertiesFigure>
 
 <ApiTable element="calendar" section="cssProperties" />
