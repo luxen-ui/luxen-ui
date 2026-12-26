@@ -21,8 +21,18 @@ import {
   today,
   weekday,
 } from './date.js';
-import { CalendarChangeEvent, CalendarMonthChangeEvent, CalendarSelectEvent } from './events.js';
-export { CalendarChangeEvent, CalendarMonthChangeEvent, CalendarSelectEvent } from './events.js';
+import {
+  CalendarChangeEvent,
+  CalendarMonthChangeEvent,
+  CalendarPendingChangeEvent,
+  CalendarSelectEvent,
+} from './events.js';
+export {
+  CalendarChangeEvent,
+  CalendarMonthChangeEvent,
+  CalendarPendingChangeEvent,
+  CalendarSelectEvent,
+} from './events.js';
 
 const styles = unsafeCSS(rawStyles);
 
@@ -107,6 +117,7 @@ export type CalendarActiveEnd = '' | 'start' | 'end';
  * @event change - Emitted when a pick changes the value: a click on a day, or the second click of a range. Never on navigation. Bubbles. Not cancelable. Properties: `value: string`, `start: string`, `end: string` (`YYYY-MM-DD`, the same day without a range).
  * @event select - Emitted on every completed pick, after `change`, even when the day picked is already the value: lets a surrounding popover close. Bubbles. Not cancelable. Properties: `value: string`, `start: string`, `end: string`.
  * @event month-change - Emitted when the user moves to another month (buttons, keys, or a pick in the month or year view). Not when `month` is set by script. Not cancelable. Properties: `month: string` (`YYYY-MM`).
+ * @event pending-change - Emitted when the first pick of a range starts it, and when `Escape` drops it. Not on the second pick, which emits `select`, nor when a script drops the range by setting `value`, `active-end` or `selection`, or by removing the calendar from the page: to show data for the first day, keep that day in your own state rather than in `value`. Not cancelable. Properties: `start: string` (`YYYY-MM-DD`, empty once dropped).
  *
  * @customElement l-calendar
  */
@@ -424,6 +435,7 @@ export class Calendar extends LuxenElement {
     if (!this._pending) {
       this._pending = date;
       this._hover = date;
+      this.dispatchEvent(new CalendarPendingChangeEvent(date));
       return;
     }
     const [start, end] = this._pending <= date ? [this._pending, date] : [date, this._pending];
@@ -529,6 +541,7 @@ export class Calendar extends LuxenElement {
     if (event.key !== 'Escape') return;
     if (this._pending) {
       this._cancelPending();
+      this.dispatchEvent(new CalendarPendingChangeEvent(''));
     } else if (this._view !== 'days') {
       const inGrid = event.composedPath().some((node) => node instanceof HTMLTableElement);
       this._view = 'days';
