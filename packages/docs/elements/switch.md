@@ -6,6 +6,7 @@ outline: deep
 <script setup>
 import { onMounted } from 'vue'
 import statesExample from '../.vitepress/examples/switch/States.html?raw'
+import onOffMarksExample from '../.vitepress/examples/switch/OnOffMarks.html?raw'
 import sizingExample from '../.vitepress/examples/switch/Sizing.html?raw'
 import settingsListExample from '../.vitepress/examples/switch/SettingsList.html?raw'
 import saveOnChangeExample from '../.vitepress/examples/switch/SaveOnChange.html?raw'
@@ -52,6 +53,16 @@ Native `disabled` attribute.
 
 ::: details Code
 <<< @/.vitepress/examples/switch/States.html [HTML]
+:::
+
+### On and off marks
+
+Add `data-on-off-marks` to show [an I when the switch is on and an O when it is off](https://support.apple.com/guide/iphone/change-display-colors-iph3e2e1fb0/ios): an extra cue for people with low vision or color blindness.
+
+<ComponentWrapper :html="onOffMarksExample" />
+
+::: details Code
+<<< @/.vitepress/examples/switch/OnOffMarks.html [HTML]
 :::
 
 ### Invalid
@@ -146,6 +157,7 @@ In a `dir="rtl"` context the thumb rests at the inline-start (right) and slides 
   { Check: 'State not conveyed by color alone', Description: 'The thumb rests on one side when off and on the other when on, mirrored in a right-to-left page', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
   { Check: 'Track and thumb contrast pass', Description: 'The track keeps 3:1 or more against the page, and the thumb 3:1 or more on the track, on and off, at rest and hovered, in light and dark mode', Note: 'A disabled switch fades below that ratio, as the criterion allows', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
   { Check: 'Reduced motion respected', Description: 'The slide and squish of the thumb take 0ms under `prefers-reduced-motion`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'On and off marked when more contrast is asked', Description: 'An I on the track when on and an O when off, even without `data-on-off-marks`, under [`prefers-contrast: more`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-contrast) and in forced-colors mode', Note: 'They take the color of the thumb', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
   { Check: 'Thumb and track visible in forced-colors mode', Description: 'Both take system colors, and the track an outline: the side of the thumb still tells on from off, even when disabled', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
   { Check: 'Add `role=&quot;switch&quot;` to a checkbox input', Description: 'Put it on a native `<input type=&quot;checkbox&quot;>`', Note: 'Assistive tech then announces a switch that is on or off, instead of a checkbox that is checked', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)', Details: 'role' },
