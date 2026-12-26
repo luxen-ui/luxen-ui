@@ -284,6 +284,14 @@ Keep inline text in one piece inside a sentence: `via <code>open</code>.` stays 
 
 A button, a link or a `<summary>` that holds only an icon takes an `aria-label` that says what it does. The same script fails the commit and the docs check when one has no name, in the examples, the ` ```html ` blocks and the Vue files of `.vitepress/`.
 
+### Give a field that can be refused an `.l-error`
+
+A form in an example or a showcase has one for each field that is `required` or has a format, and a line “Fields marked * are required.” Without it, a field left empty turns red with no text beside it (RGAA 11.10).
+
+- Say what to enter or add, not that the value is wrong. When the causes differ (empty, no `@`), so does the message. Change its text when the user leaves the field (`v-model.lazy`), not as they type: a screen reader reads each change.
+- Leave out an example the placeholder already gives.
+- Password rules belong where a password is chosen, not on a sign-in screen. A refused sign-in never says which of the two values is wrong.
+
 ### Don't give an example element the id of a heading
 
 VitePress turns each heading into an `id` (`### Command palette` → `command-palette`), so an example element with the same `id` makes `getElementById` return the heading. Pick an id no heading on the page produces (`palette-dialog`).
@@ -307,6 +315,7 @@ A file goes with the page that shows it:
 
 - Nothing goes at the root of `components/`.
 - `components/pages/` follows the folders of the site. A page with several files gets its own folder (`pages/overview/introduction/`, `pages/showcase/crm/`); the home page's is `pages/landing/`.
+- A showcase app is shown in `<ShowcaseFrame demo="/showcase/<app>/demo">`: the frame's width and the link to the app alone.
 - A showcase app also has its own page, `showcase/<app>/demo.md`: the app alone in the whole window, which the showcase opens in a new tab. That page stays out of search engines, of the sitemap and, with `search: false`, of the docs search.
 - A script or a data file used by one folder only stays in that folder, beside the component that reads it.
 

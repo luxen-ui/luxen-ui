@@ -1,5 +1,5 @@
 ---
-description: 'Whole applications built only with Luxen elements, Tailwind and the design tokens, running live with their source, starting with a sales CRM.'
+description: 'Whole applications built only with Luxen elements, Tailwind and the design tokens, running live with their source: a sales CRM and a sign-in screen.'
 ---
 
 # Showcase
@@ -18,6 +18,19 @@ Whole screens of real applications, built the way you would build yours: `<l-*>`
     <span class="text-base font-semibold">CRM</span>
     <span class="text-sm text-secondary">
       A sales CRM: a pipeline board, organizations, a quote editor and a command palette.
+    </span>
+  </a>
+  <a
+    href="/showcase/sign-in"
+    class="flex flex-col gap-2 rounded-xl border border-divider p-5 text-primary no-underline hover:border-interactive hover:bg-state-hover"
+  >
+    <l-icon
+      name="lucide:log-in"
+      class="self-start text-2xl text-secondary"
+    ></l-icon>
+    <span class="text-base font-semibold">Sign in</span>
+    <span class="text-sm text-secondary">
+      A sign-in screen: email and password, or a Google or Apple account.
     </span>
   </a>
 </div>
