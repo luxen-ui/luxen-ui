@@ -1,7 +1,8 @@
 <script setup>
 // Docs chrome around the CRM, not part of the app: the frame width and the
-// full-screen button.
-import { onMounted, ref } from 'vue';
+// link to the app on its own page.
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vitepress';
 import CrmApp from './CrmApp.vue';
 
 // The frame's width: the app answers to it with container queries.
@@ -11,22 +12,22 @@ const WIDTHS = {
   phone: 'w-[24.375rem] max-w-full h-[52.75rem]',
 };
 const width = ref('desktop');
-const frame = ref(null);
 
 // The app reads the page's query, which server rendering doesn't have: it
 // starts in the browser, in a frame that already has its size.
 const mounted = ref(false);
 onMounted(() => (mounted.value = true));
 
-function fullScreen() {
-  frame.value?.requestFullscreen?.();
-}
+// Opens on the screen shown in the frame.
+const route = useRoute();
+const pageHref = computed(() => `/showcase/crm/demo${mounted.value ? route.query : ''}`);
 </script>
 
 <template>
   <div class="vp-raw my-6 flex flex-col gap-4">
-    <div class="hidden items-center justify-end gap-2 md:flex">
+    <div class="flex items-center justify-end gap-2">
       <l-segmented-control
+        class="max-md:hidden"
         label="Frame width"
         size="sm"
         :value="width"
@@ -36,22 +37,21 @@ function fullScreen() {
         <button value="tablet">Tablet</button>
         <button value="phone">Phone</button>
       </l-segmented-control>
-      <button
-        type="button"
+      <a
+        :href="pageHref"
+        target="_blank"
         class="l-button"
         data-size="sm"
-        @click="fullScreen"
       >
-        <l-icon name="lucide:maximize"></l-icon>
-        Full screen
-      </button>
+        <l-icon name="lucide:external-link"></l-icon>
+        Open in new tab
+      </a>
     </div>
 
     <!-- Wider than the text column: up to 88rem, centered on the page. -->
     <div class="relative left-1/2 w-[min(100vw-2rem,88rem)] -translate-x-1/2">
       <div
-        ref="frame"
-        class="mx-auto overflow-hidden rounded-xl border border-divider bg-surface shadow-lg transition-[width] duration-300 motion-reduce:transition-none [&:fullscreen]:h-dvh [&:fullscreen]:w-full [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
+        class="mx-auto overflow-hidden rounded-xl border border-divider bg-surface shadow-lg transition-[width] duration-300 motion-reduce:transition-none"
         :class="WIDTHS[width]"
       >
         <CrmApp v-if="mounted" />

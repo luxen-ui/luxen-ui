@@ -10,6 +10,11 @@ const ORGANIZATION_ID = `${ORIGIN}/#organization`;
 const WEBSITE_ID = `${ORIGIN}/#website`;
 const SOFTWARE_ID = `${ORIGIN}/#software`;
 
+// Pages kept out of search engines and of the sitemap: internal ones, and the
+// showcase apps on their own page (`showcase/<app>/demo`), already shown in
+// `showcase/<app>`.
+export const isUnlisted = (path) => /^(?:_internal\/|showcase\/[^/]+\/demo\b)/.test(path);
+
 const ENTITIES = { '&lt;': '<', '&gt;': '>', '&amp;': '&', '&quot;': '"', '&#39;': "'" };
 
 // VitePress infers a title from the H1's source, so `&lt;l-badge&gt;` stays
@@ -77,7 +82,7 @@ export function seoPageData({ elements, version }) {
     const { relativePath, frontmatter } = pageData;
     const head = (frontmatter.head ??= []);
 
-    if (relativePath.startsWith('_internal/')) {
+    if (isUnlisted(relativePath)) {
       head.push(['meta', { name: 'robots', content: 'noindex' }]);
       return;
     }

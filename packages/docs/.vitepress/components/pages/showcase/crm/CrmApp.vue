@@ -18,6 +18,11 @@ const SCREENS = {
   quote: { component: CrmQuote, nav: 'quotes', title: 'Quote' },
 };
 
+const props = defineProps({
+  /** The app is the whole page: its shortcuts work wherever the focus is. */
+  standalone: Boolean,
+});
+
 const route = useRoute();
 const router = useRouter();
 const query = computed(() => new URLSearchParams(route.query));
@@ -39,7 +44,13 @@ function onAction(action) {
   if (action === 'new-deal') newDeal();
 }
 
-provide('crm', { newDeal, search });
+// The app's links hold only a query, and the router needs the path too.
+function go(href) {
+  const { pathname, search: query } = new URL(href, location.href);
+  return router.go(pathname + query);
+}
+
+provide('crm', { go, newDeal, search });
 
 // A new screen starts at its top. When the link that opened it is gone (a
 // breadcrumb, a row, a palette row), the focus moves to the screen's heading.
@@ -64,7 +75,7 @@ watch(
 // opens takes the focus instead.
 function openFromPalette(href) {
   headingNext = true;
-  router.go(href);
+  go(href);
 }
 
 // The docs router skips links inside `.vp-raw`: route the app's own links, so
@@ -72,16 +83,17 @@ function openFromPalette(href) {
 function onClick(event) {
   if (event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest?.('a[href^="/showcase/crm"]');
+  const link = event.target.closest?.('a[href^="?"]');
   if (!link || link.target) return;
   event.preventDefault();
-  router.go(link.getAttribute('href'));
+  go(link.getAttribute('href'));
 }
 
-// ⌘K or Ctrl+K while focus is in the app opens its palette, not the docs search.
+// ⌘K or Ctrl+K opens the palette. Within the docs, only while the focus is in
+// the app: elsewhere it opens the docs search.
 function onKeydown(event) {
   if (event.key?.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return;
-  if (!root.value?.contains(document.activeElement)) return;
+  if (!props.standalone && !root.value?.contains(document.activeElement)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   search();
