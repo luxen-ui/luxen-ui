@@ -402,6 +402,49 @@ describe('The error shows at the right time', () => {
   });
 });
 
+// The error takes room as it shows. Shown while the pointer is still down, it moves
+// the button away and the browser sends the click elsewhere.
+describe('A press that leaves the field reaches what it was aimed at', () => {
+  const FORM = `
+    <form onsubmit="return false">
+      <l-form-field>
+        <label>Email</label>
+        <input type="email" required />
+        <p class="l-error">Enter an email address.</p>
+      </l-form-field>
+      <button type="button" style="display: block">Help</button>
+    </form>`;
+  /** A press as long as a person's: Playwright's own lasts no time at all. */
+  const press = (el: Element) => userEvent.click(el, { delay: 80 });
+
+  for (const [what, typed] of [
+    ['an empty field', ''],
+    ['a value that is not accepted', 'marie'],
+  ]) {
+    it(`and shows the error of ${what} once it is over`, async () => {
+      const field = await mount(FORM);
+      let clicks = 0;
+      const help = host.querySelector('button')!;
+      help.addEventListener('click', () => clicks++);
+      await userEvent.click(field.querySelector('input')!);
+      if (typed) await userEvent.keyboard(typed);
+      await press(help);
+      await settle(field);
+      expect(clicks).toBe(1);
+      expect(errorOf(field)).toEqual(ERROR);
+    });
+  }
+
+  it('and shows no error when it is on the label, which gives the focus back', async () => {
+    const field = await mount(FORM);
+    await userEvent.click(field.querySelector('input')!);
+    await press(field.querySelector('label')!);
+    await settle(field);
+    expect(document.activeElement).toBe(field.querySelector('input'));
+    expect(errorOf(field)).toEqual(NO_ERROR);
+  });
+});
+
 describe('The page can flag an error the browser cannot find, such as a server check', () => {
   const VALID = 'type="email" value="jane@example.com"';
 

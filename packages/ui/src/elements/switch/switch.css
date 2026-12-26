@@ -157,7 +157,7 @@
        (set by `l-form-field` / server-side validation). The error ring shows in
        both states; overriding `--accent` turns an *on* invalid switch red too.
        Not when disabled: a disabled control never reads as erroring. */
-    &:is(:user-invalid, [aria-invalid='true']):not(:disabled) {
+    &:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):not(:disabled) {
       --accent: var(--l-form-control-border-color-invalid);
       /* Sets only the ring layer, so a hovered invalid switch keeps both its
          error ring and the hover halo. */

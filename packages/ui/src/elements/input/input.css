@@ -120,7 +120,7 @@
        (`:user-invalid`) or forced via `aria-invalid` (set by `l-form-field` /
        server-side validation). Ordered after `:focus-visible` so the red border
        wins when a field is both focused and invalid. */
-    &:user-invalid,
+    &:user-invalid:not(:where(l-form-field:defined *)),
     &[aria-invalid='true'] {
       border-color: var(--l-form-control-border-color-invalid);
       background-color: color-mix(
@@ -131,7 +131,7 @@
     }
 
     /* The focus stroke follows the invalid border. */
-    &:is(:user-invalid, [aria-invalid='true']):focus-visible {
+    &:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):focus-visible {
       outline-color: var(--l-form-control-border-color-invalid);
     }
 
@@ -163,7 +163,7 @@
   }
 
   :is(.l-input, :where(l-form-field:not([unstyled])) > input):is(
-      :user-invalid,
+      :user-invalid:not(:where(l-form-field:defined *)),
       [aria-invalid='true']
     ):focus-visible {
     box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
@@ -415,7 +415,12 @@
       outline: 0;
       box-shadow: none;
     }
-    & > :is(input, .l-input):is(:user-invalid, [aria-invalid='true'], :disabled) {
+    &
+      > :is(input, .l-input):is(
+        :user-invalid:not(:where(l-form-field:defined *)),
+        [aria-invalid='true'],
+        :disabled
+      ) {
       background: transparent;
     }
 
@@ -599,7 +604,7 @@
 
     /* Invalid: red border + faint danger wash. Ordered after focus so the red
        border wins when the field is both focused and invalid. */
-    &:has(> input:user-invalid),
+    &:has(> input:user-invalid:not(:where(l-form-field:defined *))),
     &:has(> input[aria-invalid='true']) {
       border-color: var(--l-form-control-border-color-invalid);
       background-color: color-mix(
@@ -609,7 +614,7 @@
       );
     }
 
-    &:has(> input:user-invalid):has(> input:focus-visible),
+    &:has(> input:user-invalid:not(:where(l-form-field:defined *))):has(> input:focus-visible),
     &:has(> input[aria-invalid='true']):has(> input:focus-visible) {
       outline-color: var(--l-form-control-border-color-invalid);
       box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)

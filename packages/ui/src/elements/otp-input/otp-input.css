@@ -125,7 +125,17 @@
     /* Same mix as --l-form-control-border-color-hover, from the cell's own color.
        A disabled or invalid field keeps its border, as `input` does. */
     @media (hover: hover) {
-      :scope:hover:where(:not(:has(input:is(:disabled, :user-invalid, [aria-invalid='true']))))
+      :scope:hover:where(
+          :not(
+            :has(
+              input:is(
+                :disabled,
+                :user-invalid:not(:where(l-form-field:defined *)),
+                [aria-invalid='true']
+              )
+            )
+          )
+        )
         .l-otp-input-cell {
         border-color: color-mix(
           in oklab,
@@ -252,7 +262,8 @@
     forced with `aria-invalid` (`l-form-field`, a code the server refused).
     */
 
-    :scope:has(input:is(:user-invalid, [aria-invalid='true'])) .l-otp-input-cell {
+    :scope:has(input:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']))
+      .l-otp-input-cell {
       --cell-border-color: var(--l-form-control-border-color-invalid);
       --cell-focus-color: var(--l-form-control-border-color-invalid);
       --cell-background-color: color-mix(

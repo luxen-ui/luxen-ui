@@ -91,6 +91,11 @@ src/elements/
 - **A button placed in a text field must not take its focus on a mouse press**:
   the blur fires `change` and validates a half-typed value. Cancel `mousedown`
   while the field has the focus (`input-group.ts`).
+- **What changes the layout on `focusout` or `change` waits for the end of the
+  press** that took the focus: shown while the pointer is down, it moves the button
+  away and the browser fires no click there. `afterPressOutside()`
+  (`shared/pointer-press.ts`). Test it with a press that lasts:
+  `userEvent.click(el, { delay: 80 })`.
 - **The browser still fires its own `change` on blur** after a script emptied a
   field the user had typed in: an element that fires one itself swallows it.
 - **`[tabindex]` or a tag test on `event.target` misses a control in a shadow

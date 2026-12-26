@@ -112,7 +112,7 @@
 
     /* Invalid: red border + faint danger wash. Ordered after focus so the red
        border wins when the field is both focused and invalid. */
-    &:user-invalid,
+    &:user-invalid:not(:where(l-form-field:defined *)),
     &[aria-invalid='true'] {
       border-color: var(--l-form-control-border-color-invalid);
       background-color: color-mix(
@@ -124,7 +124,7 @@
 
     /* Focused and invalid: the stroke and the halo follow the invalid border,
        as on .l-input / .l-textarea. */
-    &:is(:user-invalid, [aria-invalid='true']):focus-visible {
+    &:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):focus-visible {
       outline-color: var(--l-form-control-border-color-invalid);
       box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
         color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);

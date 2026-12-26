@@ -197,7 +197,10 @@
     /* Invalid: after interaction (`:user-invalid`), or forced with
        `aria-invalid` on the radio or on the group, where `l-form-field` sets it.
        Never on a disabled segment, which the user cannot fix. */
-    & > .l-button:has(:user-invalid, [aria-invalid='true']):not(:has(:disabled)),
+    &
+      > .l-button:has(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):not(
+        :has(:disabled)
+      ),
     &[aria-invalid='true'] > .l-button:not(:has(:disabled)) {
       --border-color: var(--l-form-control-border-color-invalid);
       --border-color-hover: var(--l-form-control-border-color-invalid);
