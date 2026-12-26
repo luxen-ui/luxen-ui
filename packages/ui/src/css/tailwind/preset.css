@@ -1,1 +1,14 @@
 @import '@luxen-ui/design-tokens/tailwind';
+
+/* Tailwind has no theme variable for the default border color: without this
+   rule, `border` or `divide-y` alone takes the text color. Same selectors as
+   the Tailwind reset, whose `border: 0 solid` it follows. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--l-color-border);
+  }
+}

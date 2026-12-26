@@ -80,12 +80,3 @@
 @import './_layout.css';
 @import './_sidebar.css';
 @import './themes/index.css';
-
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop {
-    border-color: var(--default-border-color, currentColor);
-  }
-}
