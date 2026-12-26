@@ -63,10 +63,12 @@
       font-size: 0.85em;
     }
 
+    /* In the page's side margin, 1.5rem at its narrowest: the `#` stops growing
+       with the heading so that it always fits. */
     .header-anchor {
       position: absolute;
-      inset-inline-start: -1.1em;
-      padding-inline-end: 0.25em;
+      inset-inline-end: 100%;
+      padding-inline-end: 0.25rem;
       font-weight: 500;
       color: var(--vp-c-brand-1);
       text-decoration: none;
@@ -76,6 +78,7 @@
 
     .header-anchor::before {
       content: '#';
+      font-size: min(1em, 1.5rem);
     }
 
     :is(h1, h2, h3, h4, h5, h6):hover .header-anchor,
