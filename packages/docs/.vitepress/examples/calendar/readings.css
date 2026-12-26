@@ -1,0 +1,68 @@
+.readings {
+  --hatch: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    var(--l-color-border-disabled) 3px 4px
+  );
+}
+
+.readings-calendar {
+  --cell-size: 2.75rem;
+  --mark-size: 6px;
+  --selected-color: var(--l-color-bg-fill-success-strong);
+  --selected-text-color: var(--l-color-text-on-fill-brand);
+  --range-color: color-mix(in oklab, var(--selected-color) 22%, transparent);
+}
+
+/* A day with a reading is the one to see first: a tint, a border and a dot. */
+.readings-calendar::part(reading) {
+  background-color: var(--l-color-bg-fill-success-soft);
+  border-color: color-mix(in oklab, var(--selected-color) 40%, transparent);
+  font-weight: var(--l-font-weight-medium);
+}
+
+.readings-calendar::part(reading):hover {
+  border-color: var(--selected-color);
+}
+
+/* A past day without one reads as a gap. The days to come stay plain. */
+.readings-calendar::part(gap) {
+  background-image: var(--hatch);
+  border-color: var(--l-color-border-disabled);
+  color: var(--l-color-text-secondary);
+}
+
+.readings-calendar::part(day-disabled) {
+  text-decoration: none;
+}
+
+/* After the states: in a range the days lose their box, so that the band runs
+   unbroken. The dot and the hatching still tell them apart. */
+.readings-calendar::part(day-in-range) {
+  border-color: transparent;
+}
+
+.readings-calendar::part(reading day-in-range) {
+  background-color: transparent;
+  font-weight: var(--l-font-weight-semibold);
+}
+
+.readings-calendar::part(gap day-in-range) {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    color-mix(in oklab, var(--selected-color) 32%, transparent) 3px 4px
+  );
+  /* Up to the edge, under the transparent border. */
+  background-origin: border-box;
+  border-radius: 0;
+  color: var(--l-color-text-primary);
+}
+
+/* Forced colors drop the tint and the hatching: only the readings keep a border. */
+@media (forced-colors: active) {
+  .readings-calendar::part(gap) {
+    border-color: Canvas;
+    color: GrayText;
+  }
+}

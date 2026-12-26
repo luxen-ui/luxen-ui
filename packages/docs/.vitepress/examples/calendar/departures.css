@@ -1,0 +1,9 @@
+.departures::part(few) {
+  background-color: var(--l-color-bg-fill-warning-soft);
+  border-color: var(--l-color-text-warning);
+}
+
+.departures::part(full) {
+  background-color: var(--l-color-bg-fill-neutral-subtle);
+  color: var(--l-color-text-secondary);
+}

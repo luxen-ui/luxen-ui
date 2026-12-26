@@ -138,6 +138,9 @@ are not layered: the shadow root already scopes them.
   `color: HighlightText`. Otherwise the browser paints a `Canvas` box behind the
   text and the label disappears. The computed `color` looks right either way:
   check a screenshot, not only the style.
+- **Never `forced-color-adjust: none` on a part a page can paint**: the page's tint
+  would stay behind a label in a system color. Draw a `Highlight` fill on an inner
+  node with no part (`.day[data-selected] .number` in `calendar.shadow.css`).
 - **A mask printed with `print-color-adjust: exact`** shows a thin line around its
   box when the fill is as wide as the mask: in `@media print`, paint a gradient
   1px short of each edge (the marker of `disclosure.css`). Print only: on screen
@@ -302,6 +305,12 @@ root (`.panel`, `.row`, `.item`), and keep `:host` to `display`, inherited
 properties (`color`, `font-size`) and the defaults of its CSS custom
 properties. Prove it in the element's `*-style` suite with an unlayered reset
 in the page (`command-style.browser.test.ts`).
+
+## A `::part()` rule of the page always wins
+
+It outranks every rule of the shadow root, whatever the specificity. When a state
+must keep its look (a selected day), take the parts of the other states off the
+node for as long as it lasts (`parts` in `calendar.ts`).
 
 ## Dark Mode
 

@@ -10,6 +10,7 @@
   --_on-selected: var(--selected-text-color, var(--l-form-control-activated-content-color));
   --_range: var(--range-color, color-mix(in oklab, var(--_selected) 14%, transparent));
   --_mark: var(--mark-color, var(--_selected));
+  --_mark-size: var(--mark-size, 4px);
 
   display: inline-block;
   inline-size: calc(7 * var(--_cell));
@@ -375,8 +376,8 @@ td[data-end] {
   inset-block-end: 3px;
   inset-inline: 0;
   margin-inline: auto;
-  inline-size: 4px;
-  block-size: 4px;
+  inline-size: var(--_mark-size);
+  block-size: var(--_mark-size);
   border-radius: 50%;
   background-color: var(--_mark);
 }
@@ -404,8 +405,9 @@ td[data-end] {
     outline: 1px solid ButtonText;
   }
 
+  /* No opt-out here: a tint the page paints on a state would stay behind a
+     number in a system color. */
   .day {
-    forced-color-adjust: none;
     border-color: Canvas;
     color: CanvasText;
   }
@@ -418,19 +420,43 @@ td[data-end] {
     color: GrayText;
   }
 
-  td[data-band] .day:not([data-selected]) {
-    border-style: dashed;
-    border-color: Highlight;
+  /* On the cell, which a page can't reach: a border it sets on a day would
+     replace this one. The lines take the room of the padding. */
+  td[data-band] {
+    padding-block: 0;
+    border-block: 2px solid Highlight;
   }
 
+  /* The fill goes on the number, which a page can't reach: its own colors on
+     the day would stay under a number in a system color. Behind the text and
+     the dot, over the day and its border. */
   .day[data-selected] {
-    border-color: Highlight;
-    background-color: Highlight;
-    color: HighlightText;
+    isolation: isolate;
   }
 
-  .day[data-mark]::after,
+  .day[data-selected] .number {
+    forced-color-adjust: none;
+    border-radius: inherit;
+    color: HighlightText;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      z-index: -1;
+      border-radius: inherit;
+      background-color: Highlight;
+    }
+  }
+
+  /* A disc made of borders: the system repaints the color of a border, but
+     would hide a background. */
+  .day[data-mark]::after {
+    box-sizing: border-box;
+    border: calc(var(--_mark-size) / 2) solid currentColor;
+  }
+
   .day[data-selected][data-mark]::after {
-    background-color: currentColor;
+    border-color: HighlightText;
   }
 }

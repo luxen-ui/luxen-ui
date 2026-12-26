@@ -340,18 +340,95 @@ describe('The dot of a marked day', () => {
   }
 });
 
-describe('Forced colors', () => {
-  it('draws a dashed system border on the days inside a range', async () => {
-    const el = await mount(
-      `<l-calendar selection="range" value="2026-12-08/2026-12-17"></l-calendar>`,
+describe('A page paints the state of its days', () => {
+  /** The styles of a page: outside the shadow root, so they outrank the element's own. */
+  const mountPainted = async (attributes: string, css: string) => {
+    const el = await mount(`<style>${css}</style><l-calendar ${attributes}></l-calendar>`);
+    el.dayState = () => ({ part: 'reading' });
+    await el.updateComplete;
+    return el;
+  };
+  const TINT = 'l-calendar::part(reading) { background: rgb(236, 253, 245); }';
+
+  it('paints a day by its state, but never the selected one', async () => {
+    const el = await mountPainted('value="2026-12-17"', TINT);
+    expect(getComputedStyle(dayOf(el, '2026-12-16')).backgroundColor).toBe('rgb(236, 253, 245)');
+    const selected = getComputedStyle(dayOf(el, '2026-12-17'));
+    expect(selected.backgroundColor).not.toBe('rgb(236, 253, 245)');
+    expect(contrast(parse(selected.color), parse(selected.backgroundColor))).toBeGreaterThanOrEqual(
+      4.5,
     );
-    await emulateForcedColors(true);
-    const style = getComputedStyle(dayOf(el, '2026-12-10'));
+  });
+
+  it('keeps the fill of a selected day when the page tints its marked days', async () => {
+    const el = await mountPainted(
+      'value="2026-12-17" marks="2026-12-16 2026-12-17"',
+      'l-calendar::part(day-marked) { background: rgb(254, 243, 199); }',
+    );
+    expect(getComputedStyle(dayOf(el, '2026-12-16')).backgroundColor).toBe('rgb(254, 243, 199)');
+    const selected = dayOf(el, '2026-12-17');
+    const style = getComputedStyle(selected);
+    expect(contrast(parse(style.color), parse(style.backgroundColor))).toBeGreaterThanOrEqual(4.5);
+    // Its dot stays, and the page reaches it by the part of the selected day.
+    expect(getComputedStyle(selected, '::after').width).toBe('4px');
+  });
+
+  // WebKit has no forced colors.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'keeps a number readable on a tint in forced colors (WCAG 1.4.3)',
+    async () => {
+      const el = await mountPainted('value="2026-12-17"', TINT);
+      await emulateForcedColors(true);
+      const day = dayOf(el, '2026-12-16');
+      // The system paints over the page's tint: the number is in a system color too.
+      expect(getComputedStyle(day).forcedColorAdjust).toBe('auto');
+    },
+  );
+
+  it('sizes the dot by --mark-size', async () => {
+    const el = await mount(`<l-calendar value="2026-12-17" marks="2026-12-04"></l-calendar>`);
+    const dot = () => getComputedStyle(dayOf(el, '2026-12-04'), '::after');
+    expect(dot().width).toBe('4px');
+    el.style.setProperty('--mark-size', '7px');
+    expect([dot().width, dot().height]).toEqual(['7px', '7px']);
+  });
+
+  it('lets a page move the dot beside the number', async () => {
+    const el = await mountPainted(
+      'value="2026-12-17" marks="2026-12-04"',
+      'l-calendar::part(day-marked)::after { position: static; margin: 0; }',
+    );
+    expect(getComputedStyle(dayOf(el, '2026-12-04'), '::after').position).toBe('static');
+  });
+});
+
+describe('Forced colors', () => {
+  /** The color a system keyword stands for. */
+  const system = (keyword: string) => {
     const probe = document.createElement('i');
-    probe.style.color = 'Highlight';
+    probe.style.color = keyword;
     host.append(probe);
-    expect(style.borderTopStyle).toBe('dashed');
-    expect(style.borderTopColor).toBe(getComputedStyle(probe).color);
+    return getComputedStyle(probe).color;
+  };
+
+  it('draws a system line above and below a range, whatever the page paints on its days', async () => {
+    const el = await mount(
+      `<style>l-calendar::part(day) { border: 0; }</style>
+       <l-calendar selection="range" value="2026-12-08/2026-12-17"></l-calendar>`,
+    );
+    const cell = (date: string) =>
+      el.shadowRoot!.querySelector<HTMLElement>(`td[data-date="${date}"]`)!;
+    const height = cell('2026-12-10').getBoundingClientRect().height;
+    await emulateForcedColors(true);
+    for (const date of ['2026-12-08', '2026-12-10', '2026-12-17']) {
+      const style = getComputedStyle(cell(date));
+      expect([style.borderTopWidth, style.borderBottomWidth]).toEqual(['2px', '2px']);
+      expect(style.borderTopColor).toBe(system('Highlight'));
+      expect(style.borderBottomColor).toBe(system('Highlight'));
+    }
+    expect(getComputedStyle(cell('2026-12-18')).borderTopWidth).toBe('0px');
+    // The lines take the room of the padding: the rows keep their height.
+    expect(cell('2026-12-10').getBoundingClientRect().height).toBe(height);
   });
 
   it('draws the dot of a selected day in the color of its number', async () => {
@@ -360,27 +437,47 @@ describe('Forced colors', () => {
     );
     await emulateForcedColors(true);
     const day = dayOf(el, '2026-12-17');
-    expect(getComputedStyle(day, '::after').backgroundColor).toBe(getComputedStyle(day).color);
+    expect(getComputedStyle(day, '::after').borderTopColor).toBe(
+      getComputedStyle(day.querySelector('.number')!).color,
+    );
   });
 
-  it('fills the selected day with the system highlight', async () => {
-    const el = await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
+  it.each([
+    ['', 'on its own'],
+    [
+      'l-calendar::part(day-selected) { background: #14532d; color: #dcfce7; }',
+      'painted by the page',
+    ],
+  ])('fills the selected day with the system highlight (%#)', async (css: string) => {
+    const el = await mount(`<style>${css}</style><l-calendar value="2026-12-17"></l-calendar>`);
     await emulateForcedColors(true);
-    const style = getComputedStyle(dayOf(el, '2026-12-17'));
-    const probe = document.createElement('i');
-    probe.style.color = 'Highlight';
-    host.append(probe);
-    expect(style.backgroundColor).toBe(getComputedStyle(probe).color);
+    // On a node the page can't reach, so that its colors don't mix with the system's.
+    const number = dayOf(el, '2026-12-17').querySelector('.number')!;
+    expect(number.hasAttribute('part')).toBe(false);
+    expect(getComputedStyle(number).color).toBe(system('HighlightText'));
+    expect(getComputedStyle(number, '::before').backgroundColor).toBe(system('Highlight'));
+    // The fill covers the whole day, its border included.
+    const day = dayOf(el, '2026-12-17').getBoundingClientRect();
+    const fill = getComputedStyle(number, '::before');
+    expect([parseFloat(fill.width), parseFloat(fill.height)]).toEqual([day.width, day.height]);
   });
 
-  it('keeps the dot of a marked day', async () => {
-    const el = await mount(`<l-calendar value="2026-12-17" marks="2026-12-04"></l-calendar>`);
-    await emulateForcedColors(true);
-    const dot = getComputedStyle(dayOf(el, '2026-12-04'), '::after');
-    const probe = document.createElement('i');
-    probe.style.color = 'Canvas';
-    host.append(probe);
-    const canvasColor = parse(getComputedStyle(probe).color);
-    expect(contrast(parse(dot.backgroundColor), canvasColor)).toBeGreaterThanOrEqual(3);
-  });
+  // WebKit has no forced colors.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(
+    'keeps the dot of a marked day, even one the page has colored (WCAG 1.4.11)',
+    async () => {
+      const el = await mount(
+        `<style>l-calendar::part(day-marked)::after { background: Canvas; }</style>
+         <l-calendar value="2026-12-17" marks="2026-12-04"></l-calendar>`,
+      );
+      await emulateForcedColors(true);
+      const dot = getComputedStyle(dayOf(el, '2026-12-04'), '::after');
+      // Two borders of half its size fill it: the system can repaint them.
+      expect(parseFloat(dot.borderTopWidth) * 2).toBe(parseFloat(dot.width));
+      expect(dot.forcedColorAdjust).toBe('auto');
+      expect(contrast(parse(dot.borderTopColor), parse(system('Canvas')))).toBeGreaterThanOrEqual(
+        3,
+      );
+    },
+  );
 });
