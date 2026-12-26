@@ -1,5 +1,41 @@
 # luxen-ui
 
+## 0.38.0
+
+### Minor Changes
+
+- ab22dfc: `l-dropdown`: the header and the footer stay in view in a long menu
+  
+  In a menu taller than the window, the `header` and `footer` slots scrolled away with the items, so a "Reset" button at the bottom was easy to miss. Only the items scroll now. Give the `<l-divider>` or `<hr>` next to them the same `slot` (`<l-divider slot="footer">`), or it scrolls with the items. A menu that fits in the window does not change.
+  
+  - An item reached with the arrow keys is always shown whole: Firefox left some of them cut at the edge of the menu.
+  - A `keydown` listener on an item can call `preventDefault()` to give a key its own action, such as <kbd>Alt</kbd> + <kbd>↓</kbd> to move the item down. <kbd>Escape</kbd> still closes the menu.
+- 479f736: `l-badge`, `l-avatar`, `l-tooltip`, `l-stories`: softer corners, drawn as squircles
+  
+  In a browser with `corner-shape` (Chrome 139, Safari 27.3), square avatars, tooltips and the `squared`, `portrait` and `landscape` stories take a squircle corner, and the badge a rounder one. Other browsers keep the plain corners they had. Circles and pills do not change.
+  
+  The default `--border-radius` goes with it there: `0.625rem` on `l-badge`, `8px` on `l-tooltip`, `1.5rem` or `2rem` on `l-stories`. If you set `--border-radius` yourself on a tooltip or on these stories, the corner now looks a little squarer at the same value: about 1.85 times the radius gives the former roundness.
+
+### Patch Changes
+
+- 96414ae: `l-carousel`: follows a change of reading direction while it is on the page
+  
+  When `dir` changed on the carousel or on any element around it, the slides slid out of view and the buttons moved them the wrong way, until the carousel was taken out of the page and put back. It now keeps its slide on screen and goes on in the new direction.
+  
+  With `with-scrollbar`, a move started just as the slides came to rest no longer sends extra `slide-change` events for the slide it leaves.
+- 3013a55: `l-dialog`, `l-drawer`: the focus ring of the first and last control is no longer cut
+  
+  The body keeps 4px free above and below its content, taken from the space of the header and the footer: the content does not move. If you set the padding of `::part(header)` or `::part(footer)` yourself, the space beside the body grows by 4px.
+- 3013a55: `l-form-field`: an error that shows no longer makes the click on a button miss
+  
+  When a press on a button took the focus out of a field in error, the message showed while the pointer was still down and moved the button away: the click was lost. The message now waits for the end of the press. A press on the field's own label no longer shows the error of an empty field.
+- 3013a55: `l-form-field`: a control emptied by a script no longer turns red with no message
+  
+  Inside `l-form-field`, the invalid style of `input`, `textarea`, `select`, `checkbox`, `radio`, `switch`, `l-input-group` and `l-otp-input` follows the state of the field (`aria-invalid`), so it always comes with its `.l-error`. Outside a field, `:user-invalid` still applies.
+- 504c494: `l-tabs`, `l-tab-nav`, `l-segmented-control`: the indicator slides in Firefox
+  
+  Firefox does not animate CSS anchor positioning yet, so the underline or the pill jumped from one item to the next. It now slides as in Chrome and Safari, with the same duration, and still moves at once under reduced motion.
+
 ## 0.37.0
 
 ### Minor Changes
