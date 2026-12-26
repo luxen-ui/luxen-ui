@@ -1,5 +1,42 @@
 # luxen-ui
 
+## 0.39.0
+
+### Minor Changes
+
+- b49f650: `l-calendar`: style days by a state of your own
+  
+  A calendar that is read before it is clicked can now show which days have data, which have none, which are full. Assign a `dayState` function: it receives a date and returns the name of a CSS part and a label, `{ part: 'gap', label: 'no reading' }`. Style the day with `l-calendar::part(gap)`; screen readers hear the label after the date. A selected day keeps its own fill.
+  
+  - The days have CSS parts: `day`, and `day-marked`, `day-selected`, `day-in-range`, `day-today`, `day-disabled` and `day-outside`.
+  - `--mark-size` sets the diameter of the dot of a marked day.
+- 204877b: `l-calendar`: `pending-change` tells the page that a range is half picked
+  
+  With `selection="range"`, the first click said nothing to the page. The new `pending-change` event fires then, with the day in `event.start`, so you can write "now pick the end date" next to the calendar or load the data of that day. It fires again with an empty `start` when <kbd>Escape</kbd> drops the range. The second click still fires `change` and `select` only.
+- 0918ed7: `.l-switch`: `data-on-off-marks` shows an I when the switch is on and an O when it is off
+  
+  Add the attribute to the input: `<input type="checkbox" role="switch" class="l-switch" data-on-off-marks />`. The marks take the color of the thumb.
+  
+  They also show without the attribute for readers who turn on "increase contrast" in their system, or a contrast theme in Windows.
+- 98cece6: `.l-switch`: `--radius`, `--thumb-width` and `--thumb-gap` turn the pill into a rectangle
+  
+  `--radius` rounds the track, and the thumb follows. `--thumb-width` takes a length or a share of the track (`50%`), and `--thumb-gap` sets the space around the thumb. For a longer track, set a plain `width`.
+  
+  Without them, the switch keeps its pill shape and its round thumb. The thumb is now the `::before` of the input: a page that already styles `.l-switch::before` has to use another element, and one that sets a `display` on the switch has to remove it.
+
+### Patch Changes
+
+- 28d402f: `l-command`: the focus ring shows for the keyboard only
+  
+  Opened or clicked with the mouse, the list shows no focus ring, only the tint of its active row. Moving the mouse over a row no longer makes the ring jump to the search field. The ring comes back on the active row at the next key, or when `Tab` returns to the input.
+- e2185c5: `luxen-ui/tailwind/preset`: a border with no color class is now gray
+  
+  With the Tailwind preset, `border`, `border-t`, `divide-y` and `<hr>` took the text color when no color class was set. They now take the Luxen border color, `--l-color-border`.
+  
+  The preset relied on `--default-border-color`, a variable Tailwind does not read. It is replaced by a rule in `@layer base`, so any color utility still wins. To keep a border in the text color, add `border-current`.
+  
+  If you copied the preset into your project with `npx luxen-ui import tailwind`, add its new `@layer base` rule to your copy.
+
 ## 0.38.0
 
 ### Minor Changes
