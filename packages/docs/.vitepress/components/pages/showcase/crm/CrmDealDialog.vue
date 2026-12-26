@@ -66,6 +66,8 @@ async function submit(event) {
       class="flex flex-col gap-4"
       @submit.prevent="submit"
     >
+      <p class="text-sm text-secondary">Fields marked * are required.</p>
+
       <l-form-field>
         <label>Title</label>
         <input
@@ -75,6 +77,7 @@ async function submit(event) {
           autofocus
           autocomplete="off"
         />
+        <p class="l-error">Enter a title for the deal, like Toner subscription.</p>
       </l-form-field>
 
       <l-form-field>
@@ -97,6 +100,7 @@ async function submit(event) {
             </option>
           </datalist>
         </l-select>
+        <p class="l-error">Pick the organization this deal is for.</p>
       </l-form-field>
 
       <div class="grid gap-4 sm:grid-cols-2">
@@ -111,6 +115,7 @@ async function submit(event) {
             inputmode="numeric"
             class="l-input w-full tabular-nums"
           />
+          <p class="l-error">Use steps of €500, like 12000.</p>
         </l-form-field>
         <l-form-field>
           <label>Expected close</label>
@@ -121,6 +126,7 @@ async function submit(event) {
             value="2027-03-31"
             required
           />
+          <p class="l-error">Enter the day, month and year.</p>
         </l-form-field>
       </div>
 
