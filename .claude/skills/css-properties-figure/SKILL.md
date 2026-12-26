@@ -1,11 +1,11 @@
 ---
 name: css-properties-figure
-description: Builds, fixes or reviews the figure of a Luxen docs element page that names each CSS custom property beside the part it styles, with a leader line (`<CssPropertiesFigure>`, numbered badges on narrow screens). Use it when writing the docs page of a new element that has two or more CSS custom properties styling a visible part; when asked for a figure, diagram, illustration, annotated or labelled preview, callouts or leader lines for an element's CSS custom properties (also in French, "figure des CSS custom properties", "schéma", "traits", "légendes"); when adding figures to more elements or to a batch of elements; when a figure's lines cross, run too long, or group properties badly; and before changing `packages/docs/.vitepress/components/CssPropertiesFigure.vue`. Not for the API tables, which come from the element's JSDoc.
+description: Builds, fixes or reviews the figure of a Luxen docs element page that names each CSS custom property beside the part it styles, with a leader line (`<CssPropertiesFigure>`, numbered badges on narrow screens). Use it when writing the docs page of a new element that has two or more CSS custom properties styling a visible part; when asked for a figure, diagram, illustration, annotated or labelled preview, callouts or leader lines for an element's CSS custom properties (also in French, "figure des CSS custom properties", "schéma", "traits", "légendes"); when adding figures to more elements or to a batch of elements; when a figure's lines cross, run too long, or group properties badly; and before changing `packages/docs/.vitepress/components/element-page/CssPropertiesFigure.vue`. Not for the API tables, which come from the element's JSDoc.
 ---
 
 # Properties figure
 
-`<CssPropertiesFigure>` (`packages/docs/.vitepress/components/CssPropertiesFigure.vue`)
+`<CssPropertiesFigure>` (`packages/docs/.vitepress/components/element-page/CssPropertiesFigure.vue`)
 renders the real element with the name of each CSS custom property beside it and
 a leader line to the part it styles. Below the width where the names fit, the
 lines give way to numbers on the parts and a numbered list under the element.

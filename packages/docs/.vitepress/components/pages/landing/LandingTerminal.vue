@@ -1,6 +1,6 @@
 <script setup>
-import { version } from '../../../../ui/package.json';
-import { ELEMENTS } from '../element-kinds.js';
+import { version } from '../../../../../ui/package.json';
+import { ELEMENTS } from '../../../lib/element-kinds.js';
 
 const GITHUB = 'https://github.com/luxen-ui/luxen-ui';
 

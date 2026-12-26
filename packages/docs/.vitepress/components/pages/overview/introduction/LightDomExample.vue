@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { tokenize } from './html-tokens.js';
+import { tokenize } from '../../../../lib/html-tokens.js';
 
 // The Introduction's "Why light DOM first" examples: the markup, then the
 // same string running. One per argument; the page holds the heading and the

@@ -21,7 +21,7 @@ import selectNativeSizes from '../.vitepress/examples/select/SelectSizes.html?ra
 import selectSizes from '../.vitepress/examples/select/SelectSizesEnhanced.html?raw'
 import selectClearable from '../.vitepress/examples/select/SelectClearable.html?raw'
 import selectForm from '../.vitepress/examples/select/SelectForm.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

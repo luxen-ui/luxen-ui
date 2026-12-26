@@ -13,7 +13,7 @@ import toastHtml from '../.vitepress/examples/toast/ToastHtml.html?raw'
 import toastHide from '../.vitepress/examples/toast/ToastHide.html?raw'
 import toastPlacement from '../.vitepress/examples/toast/ToastPlacement.html?raw'
 import toastPlacementPage from '../.vitepress/examples/toast/ToastPlacementPage.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

@@ -18,7 +18,7 @@ import 'luxen-ui/translations/fr'
 import { withDays } from '../.vitepress/examples/period-picker/label-format.js'
 import { showSubmission } from '../.vitepress/examples/period-picker/form-output.js'
 import { comparePeriods } from '../.vitepress/examples/period-picker/comparison.js'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

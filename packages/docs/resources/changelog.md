@@ -5,7 +5,7 @@ outline: [2, 3]
 ---
 
 <script setup>
-import { data } from '../.vitepress/components/changelog.data.js';
+import { data } from '../.vitepress/components/pages/resources/changelog.data.js';
 </script>
 
 # Changelog

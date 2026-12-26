@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { useData, useRoute, withBase } from 'vitepress';
-import Logo from '../../components/Logo.vue';
-import SoundToggle from '../../components/SoundToggle.vue';
-import ThemePicker from '../../components/ThemePicker.vue';
+import Logo from './Logo.vue';
+import SoundToggle from './SoundToggle.vue';
+import ThemePicker from './ThemePicker.vue';
 import { useMenuLinks } from '../support/menu-links.js';
 import SiteSearch from './SiteSearch.vue';
 

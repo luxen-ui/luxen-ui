@@ -11,7 +11,7 @@ import dialogBlurredBackdrop from '../.vitepress/examples/dialog/DialogBlurredBa
 import dialogForm from '../.vitepress/examples/dialog/DialogForm.html?raw'
 import dialogWithoutFooter from '../.vitepress/examples/dialog/DialogWithoutFooter.html?raw'
 import dialogWithoutHeader from '../.vitepress/examples/dialog/DialogWithoutHeader.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

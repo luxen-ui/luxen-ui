@@ -1,10 +1,10 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useData } from 'vitepress';
-import { version } from '../../../../ui/package.json';
-import SiteSearch from '../../theme/layout/SiteSearch.vue';
-import { useMenuLinks } from '../../theme/support/menu-links.js';
-import { ELEMENTS } from '../element-kinds.js';
+import { version } from '../../../../../ui/package.json';
+import SiteSearch from '../../../theme/layout/SiteSearch.vue';
+import { useMenuLinks } from '../../../theme/support/menu-links.js';
+import { ELEMENTS } from '../../../lib/element-kinds.js';
 
 const { isDark } = useData();
 const onMenuSelect = useMenuLinks();

@@ -421,7 +421,7 @@ html:not(.dark) .site-main.is-tinted {
   color: var(--vp-c-text-2);
 }
 
-/* Title badge: an <l-badge> (components/Badge.vue) showing the element's
+/* Title badge: an <l-badge> (components/element-page/Badge.vue) showing the element's
    tag, in its flavor. */
 .doc-badge {
   --text-color: var(--type-accent, var(--vp-c-brand-1));

@@ -1,13 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter, withBase } from 'vitepress';
-import {
-  STORAGE_KEY,
-  THEME_FONTS,
-  UNTHEMED_PATH,
-  fontHref,
-  isTheme,
-} from '../theme/themes/registry.js';
+import { STORAGE_KEY, THEME_FONTS, UNTHEMED_PATH, fontHref, isTheme } from '../themes/registry.js';
 
 // Showcase themes live in theme/themes/*.css, keyed by `data-theme` on <html>.
 // registry.js holds their behavior; this list holds what the menu shows.

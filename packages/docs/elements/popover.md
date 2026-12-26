@@ -14,7 +14,7 @@ import popoverMegaMenu from '../.vitepress/examples/popover/PopoverMegaMenu.html
 import popoverMegaMenuPage from '../.vitepress/examples/popover/PopoverMegaMenuPage.html?raw'
 import popoverForm from '../.vitepress/examples/popover/PopoverForm.html?raw'
 import popoverManual from '../.vitepress/examples/popover/PopoverManual.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)
