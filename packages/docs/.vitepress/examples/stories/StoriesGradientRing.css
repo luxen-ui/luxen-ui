@@ -1,0 +1,6 @@
+@layer components {
+  l-stories {
+    --ring-color: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888);
+    --ring-width: 0.1875rem;
+  }
+}

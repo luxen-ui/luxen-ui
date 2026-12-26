@@ -11,6 +11,7 @@ import ratingLabels from '../.vitepress/examples/rating/RatingLabels.html?raw'
 import ratingSizes from '../.vitepress/examples/rating/RatingSizes.html?raw'
 import ratingCustomColors from '../.vitepress/examples/rating/RatingCustomColors.html?raw'
 import ratingCustomShape from '../.vitepress/examples/rating/RatingCustomShape.html?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import ratingDisabled from '../.vitepress/examples/rating/RatingDisabled.html?raw'
 import ratingMax from '../.vitepress/examples/rating/RatingMax.html?raw'
 import ratingValueBasedShapes from '../.vitepress/examples/rating/RatingValueBasedShapes.html?raw'
@@ -121,9 +122,9 @@ Add `disabled` to an editable rating to block it.
 
 ### Custom shape
 
-Set `--icon` to the `url()` of an SVG.
+Set `--icon` to the `url()` of an SVG, once in your app's stylesheet.
 
-<ComponentWrapper :html="ratingCustomShape" />
+<ComponentWrapper :html="scopedExample(ratingCustomShape)" />
 
 ::: details Code
 ::: code-group

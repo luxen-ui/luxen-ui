@@ -13,6 +13,7 @@ import calendarOutsideDays from '../.vitepress/examples/calendar/CalendarOutside
 import calendarMarks from '../.vitepress/examples/calendar/CalendarMarks.html?raw'
 import calendarMonth from '../.vitepress/examples/calendar/CalendarMonth.html?raw'
 import calendarColors from '../.vitepress/examples/calendar/CalendarColors.html?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
@@ -205,9 +206,9 @@ Add `with-outside-days` to fill the grid with the days of the previous and next 
 
 ### Custom colors
 
-Set `--selected-color` and `--selected-text-color`: the range band and the marks follow `--selected-color`.
+Set `--selected-color` and `--selected-text-color` once in your app's stylesheet: the range band and the marks follow `--selected-color`.
 
-<ComponentWrapper surface :html="calendarColors" />
+<ComponentWrapper surface :html="scopedExample(calendarColors)" />
 
 ::: details Code
 ::: code-group

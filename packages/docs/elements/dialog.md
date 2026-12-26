@@ -8,6 +8,8 @@ import dialogExample from '../.vitepress/examples/dialog/Dialog.html?raw'
 import dialogLightDismiss from '../.vitepress/examples/dialog/DialogLightDismiss.html?raw'
 import dialogScrollableContent from '../.vitepress/examples/dialog/DialogScrollableContent.html?raw'
 import dialogBlurredBackdrop from '../.vitepress/examples/dialog/DialogBlurredBackdrop.html?raw'
+import dialogBlurredBackdropCss from '../.vitepress/examples/dialog/DialogBlurredBackdrop.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import dialogForm from '../.vitepress/examples/dialog/DialogForm.html?raw'
 import dialogWithoutFooter from '../.vitepress/examples/dialog/DialogWithoutFooter.html?raw'
 import dialogWithoutHeader from '../.vitepress/examples/dialog/DialogWithoutHeader.html?raw'
@@ -66,11 +68,15 @@ Long content can scroll while the header stays in view.
 
 Set `--backdrop-blur` to any CSS length to frost the page behind the dialog. Defaults to `0` (no blur).
 
-<ComponentWrapper :html="dialogBlurredBackdrop" />
+<ComponentWrapper :html="scopedExample(dialogBlurredBackdrop, dialogBlurredBackdropCss)" />
 
 ::: details Code
 ::: code-group
+
+<<< @/.vitepress/examples/dialog/DialogBlurredBackdrop.css [CSS]
+
 <<< @/.vitepress/examples/dialog/DialogBlurredBackdrop.html [HTML]
+
 :::
 
 ### Form with autofocus

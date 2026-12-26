@@ -10,6 +10,7 @@ import avatarSizes from '../.vitepress/examples/avatar/AvatarSizes.html?raw'
 import avatarCustomSize from '../.vitepress/examples/avatar/AvatarCustomSize.html?raw'
 import avatarBadge from '../.vitepress/examples/avatar/AvatarBadge.html?raw'
 import avatarCircle from '../.vitepress/examples/avatar/AvatarCircle.html?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import avatarInteractive from '../.vitepress/examples/avatar/AvatarInteractive.html?raw'
 import avatarGroup from '../.vitepress/examples/avatar/AvatarGroup.html?raw'
 import avatarIcon from '../.vitepress/examples/avatar/AvatarIcon.html?raw'
@@ -94,9 +95,9 @@ Set `--size` to any length, in rem to follow the text size the user sets. The in
 
 ### Circle
 
-Set `--appearance: circle` for a fully circular shape. Default is a rounded square.
+Set `--appearance: circle` once in your app's stylesheet for fully circular avatars. Default is a rounded square.
 
-<ComponentWrapper :html="avatarCircle" />
+<ComponentWrapper :html="scopedExample(avatarCircle)" />
 
 ::: details Code
 ::: code-group
