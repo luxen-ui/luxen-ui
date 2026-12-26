@@ -55,15 +55,6 @@ watch(
   { flush: 'post' },
 );
 
-// <l-carousel> reads its direction when it connects, not when it changes.
-watch(
-  rtl,
-  () => {
-    preview.value?.querySelectorAll('l-carousel').forEach((el) => el.replaceWith(el));
-  },
-  { flush: 'post' },
-);
-
 /** A lazy frame loads after the choice. The timer lets <BrowserFrame> dress it first. */
 function onFrameLoad({ target }) {
   if (target instanceof HTMLIFrameElement) setTimeout(paintFrame, 0, target);

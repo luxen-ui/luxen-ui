@@ -184,6 +184,13 @@ src/elements/
   show on its `close`.
 - **Closing a popover drops the focus it holds.** When the element closes by
   itself (a scroll, a timer), wait for `focusout` if `:focus-visible` is inside.
+- **No event tells that the reading direction changed.** Read it when it is needed
+  (`this.matches(':dir(rtl)')` in a key handler). To act at the moment it changes,
+  give a private property another value under `:host(:dir(rtl))` in the shadow CSS,
+  with `transition: --_rtl 1ms allow-discrete`, and listen to `transitionrun`: it
+  sees a `dir` on any ancestor (`carousel.ts`). Put it on an element with no
+  `part`, or a page's own `transition` replaces it. A hidden element runs no
+  transition: compare again when it is shown.
 
 ## Live regions
 
