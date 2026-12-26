@@ -11,6 +11,8 @@ import tabNavSticky from '../.vitepress/examples/tab-nav/TabNavSticky.html?raw'
 import tabNavPages from '../.vitepress/examples/tab-nav/TabNavPages.html?raw'
 import tabNavEnclosed from '../.vitepress/examples/tab-nav/TabNavEnclosed.html?raw'
 import tabNavColors from '../.vitepress/examples/tab-nav/TabNavColors.html?raw'
+import tabNavColorsCss from '../.vitepress/examples/tab-nav/TabNavColors.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import tabNavRtl from '../.vitepress/examples/tab-nav/TabNavRtl.html?raw'
 
 // Each preview puts the example in a small scrolling page.
@@ -19,7 +21,7 @@ const stickyPreview = `<div data-preview-page class="h-80 w-full overflow-y-auto
 const pagesPreview = `<div data-preview-router class="w-full">${tabNavPages}</div>`
 const enclosedPreview = inPage(tabNavEnclosed, { id: 'enclosed' })
 const overflowPreview = inPage(tabNav, { id: 'overflow', narrow: true })
-const colorsPreview = inPage(tabNavColors, { id: 'colors' })
+const colorsPreview = scopedExample(inPage(tabNavColors, { id: 'colors' }), tabNavColorsCss)
 const rtlPreview = inPage(tabNavRtl, { id: 'rtl' })
 
 // A click scrolls that page only, not the docs page nor its URL.
@@ -121,7 +123,11 @@ Restyle each part with a CSS custom property:
 
 ::: details Code
 ::: code-group
+
+<<< @/.vitepress/examples/tab-nav/TabNavColors.css [CSS]
+
 <<< @/.vitepress/examples/tab-nav/TabNavColors.html [HTML]
+
 :::
 
 ### Right to left

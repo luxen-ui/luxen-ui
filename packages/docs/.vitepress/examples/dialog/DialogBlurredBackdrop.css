@@ -1,0 +1,5 @@
+@layer components {
+  l-dialog {
+    --backdrop-blur: 0.25rem;
+  }
+}

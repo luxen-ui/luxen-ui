@@ -15,6 +15,8 @@ import tagDisabled from '../.vitepress/examples/tag/TagDisabled.html?raw'
 import tagFilterPanel from '../.vitepress/examples/tag/TagFilterPanel.html?raw'
 import tagLimit from '../.vitepress/examples/tag/TagLimit.html?raw'
 import tagTheming from '../.vitepress/examples/tag/TagTheming.html?raw'
+import tagThemingCss from '../.vitepress/examples/tag/TagTheming.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 
 onMounted(() => {
   const panel = document.querySelector('#skills')
@@ -164,14 +166,18 @@ panel.addEventListener('change', (event) => {
 - `--selected-text-color`: the label, the border and the checkbox. The background is a light tint of it.
 - `--selected-background-color`: another background.
 - `--selected-border-color`: another border.
-- `--height` and `--font-size`: a step between two sizes, 26px and 13px here.
+- `--height` and `--font-size`: a step between two sizes.
 - `--border-radius`: the corners. Set it on each tag, not on their container.
 
-<ComponentWrapper :html="tagTheming" />
+<ComponentWrapper :html="scopedExample(tagTheming, tagThemingCss)" />
 
 ::: details Code
 ::: code-group
+
+<<< @/.vitepress/examples/tag/TagTheming.css [CSS]
+
 <<< @/.vitepress/examples/tag/TagTheming.html [HTML]
+
 :::
 
 ## Accessibility

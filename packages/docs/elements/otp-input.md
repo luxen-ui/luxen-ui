@@ -12,6 +12,8 @@ import otpSeparator from '../.vitepress/examples/otp-input/OtpInputSeparator.htm
 import otpDisabled from '../.vitepress/examples/otp-input/OtpInputDisabled.html?raw'
 import otpSizes from '../.vitepress/examples/otp-input/OtpInputSizes.html?raw'
 import otpCustom from '../.vitepress/examples/otp-input/OtpInputCustom.html?raw'
+import otpCustomCss from '../.vitepress/examples/otp-input/OtpInputCustom.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import notDefinedCss from 'luxen-ui/css/otp-input?raw'
 </script>
 
@@ -84,11 +86,15 @@ Retheme the cells:
 - `--cell-focus-halo`: the active state, as a full `box-shadow` value (or `none`).
 - `.l-otp-input-cell`: target it for typography tweaks.
 
-<ComponentWrapper vertical :html="otpCustom" />
+<ComponentWrapper vertical :html="scopedExample(otpCustom, otpCustomCss)" />
 
 ::: details Code
 ::: code-group
+
+<<< @/.vitepress/examples/otp-input/OtpInputCustom.css [CSS]
+
 <<< @/.vitepress/examples/otp-input/OtpInputCustom.html [HTML]
+
 :::
 
 ### Not defined

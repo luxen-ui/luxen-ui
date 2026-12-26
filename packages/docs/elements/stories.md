@@ -12,6 +12,8 @@ import storiesPreview from '../.vitepress/examples/stories/StoriesPreview.html?r
 import storiesSeen from '../.vitepress/examples/stories/StoriesSeen.html?raw'
 import storiesAutoViewer from '../.vitepress/examples/stories/StoriesAutoViewer.html?raw'
 import storiesGradientRing from '../.vitepress/examples/stories/StoriesGradientRing.html?raw'
+import storiesGradientRingCss from '../.vitepress/examples/stories/StoriesGradientRing.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import storiesChapters from '../.vitepress/examples/stories/StoriesChapters.html?raw'
 import storiesShoppable from '../.vitepress/examples/stories/StoriesShoppable.html?raw'
 </script>
@@ -37,11 +39,15 @@ The default appearance: round thumbnails, with a ring and a label.
 
 `--ring-color` takes any `background` value, a gradient included:
 
-<ComponentWrapper vertical :html="storiesGradientRing" />
+<ComponentWrapper vertical :html="scopedExample(storiesGradientRing, storiesGradientRingCss)" />
 
 ::: details Code
 ::: code-group
+
+<<< @/.vitepress/examples/stories/StoriesGradientRing.css [CSS]
+
 <<< @/.vitepress/examples/stories/StoriesGradientRing.html [HTML]
+
 :::
 
 ### Squared stories

@@ -9,6 +9,8 @@ import tabsLine from '../.vitepress/examples/tabs/TabsLine.html?raw'
 import tabsFullWidth from '../.vitepress/examples/tabs/TabsFullWidth.html?raw'
 import tabsActive from '../.vitepress/examples/tabs/TabsActive.html?raw'
 import tabsLineColors from '../.vitepress/examples/tabs/TabsLineColors.html?raw'
+import tabsLineColorsCss from '../.vitepress/examples/tabs/TabsLineColors.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import tabsDisabled from '../.vitepress/examples/tabs/TabsDisabled.html?raw'
 import tabsPanelFocus from '../.vitepress/examples/tabs/TabsPanelFocus.html?raw'
 import tabsVertical from '../.vitepress/examples/tabs/TabsVertical.html?raw'
@@ -64,11 +66,15 @@ Hovering a tab reveals a subtle pill behind its label, detached from the bottom 
 
 Set them on the tablist, the first child, when a panel holds an element that reads the same names (`l-segmented-control`, a nested `l-tabs`): a CSS custom property set on `l-tabs` reaches the panels too.
 
-<ComponentWrapper :html="tabsLineColors" />
+<ComponentWrapper :html="scopedExample(tabsLineColors, tabsLineColorsCss)" />
 
 ::: details Code
 ::: code-group
+
+<<< @/.vitepress/examples/tabs/TabsLineColors.css [CSS]
+
 <<< @/.vitepress/examples/tabs/TabsLineColors.html [HTML]
+
 :::
 
 ### Full width
