@@ -28,7 +28,7 @@ const fixtures = Object.values(
 ).map((module) => module.default);
 
 const MOVEMENT =
-  /^(all|translate|scale|rotate|transform|offset-.+|(background|mask|object)-(position|size)(-[xy])?|inset.*|top|right|bottom|left|width|height|(min|max)-(width|height)|(min-|max-)?(block|inline)-size|margin.*|padding.*)$/;
+  /^(all|translate|scale|rotate|transform|offset-.+|(background|mask|object)-(position|size)(-[xy])?|inset.*|top|right|bottom|left|width|height|(min|max)-(width|height)|(min-|max-)?(block|inline)-size|grid-template-(columns|rows)|margin.*|padding.*)$/;
 
 const PSEUDO_ELEMENTS = [
   '::before',

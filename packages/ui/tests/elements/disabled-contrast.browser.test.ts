@@ -184,9 +184,9 @@ function paintedPair(el: Element, mark: string, fill: string, surface: Rgba) {
 //
 // Against a `dist/` built before `--l-form-control-mark-color-disabled` existed,
 // `--_thumb-color: var(--l-form-control-mark-color-disabled)` is invalid at
-// computed-value time: the custom property computes to nothing, `--_thumb-img`
-// collapses to `background-image: none`, and the disabled switch really does
-// paint as an empty pill. `parse()` used to read that empty string as opaque
+// computed-value time: the custom property computes to nothing, the thumb loses
+// its `background-color`, and the disabled switch really does paint as an empty
+// pill. `parse()` used to read that empty string as opaque
 // black and score it 1.43:1 in dark mode — a genuine break in *that* build, but
 // not one the committed CSS has. On current tokens the pair measures 3.20:1 in
 // dark and 4.38:1 in light, both above the floor.

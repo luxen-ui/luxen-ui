@@ -100,20 +100,71 @@ const WHITE: Rgba = [255, 255, 255, 1];
 const SWITCH = (attrs = '') =>
   `<input type="checkbox" role="switch" class="l-switch" aria-label="Email notifications" ${attrs}>`;
 
+/** The thumb is the `::before` of the input. */
+const thumbOf = (input: Element) => getComputedStyle(input, '::before');
+
+/** The space around the thumb as it is drawn, read on a screenshot. */
+async function spaceAround(input: Element) {
+  const { width, height, at } = await pixelsOf(input);
+  const isThumb = (x: number, y: number) => contrast(at(x, y), WHITE) < 1.2;
+  const ends = (length: number, thumbAt: (i: number) => boolean) => {
+    const drawnAt = Array.from({ length }, (_, i) => i).filter(thumbAt);
+    return [Math.min(...drawnAt), Math.max(...drawnAt)];
+  };
+  const [left, right] = ends(width, (x) => isThumb(x, height / 2));
+  const [top, bottom] = ends(height, (y) => isThumb((left + right) / 2, y));
+  return { left, right: width - 1 - right, top, bottom: height - 1 - bottom };
+}
+
+/** A screenshot of `input`, read in CSS pixels. */
+async function pixelsOf(input: Element) {
+  const base64 = await page.screenshot({ element: input, base64: true, save: false });
+  const img = new Image();
+  img.src = `data:image/png;base64,${base64}`;
+  await img.decode();
+  const shot = document.createElement('canvas');
+  shot.width = img.width;
+  shot.height = img.height;
+  const pixels = shot.getContext('2d')!;
+  pixels.drawImage(img, 0, 0);
+  const { width, height } = input.getBoundingClientRect();
+  // The screenshot may be larger than the element on a dense screen.
+  const scale = img.width / width;
+  const at = (x: number, y: number): Rgba => {
+    const { data } = pixels.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1);
+    return [data[0], data[1], data[2], 1];
+  };
+  return { width, height, at };
+}
+
 describe('The on and off states of .l-switch', () => {
-  it('differ by the side the thumb rests on, not by color alone (WCAG 1.4.1 / RGAA 3.1)', () => {
-    mount(SWITCH() + SWITCH('checked'));
-    const [off, on] = Array.from(host.children, (el) => getComputedStyle(el).backgroundPositionX);
-    expect(off).not.toBe(on);
+  // 56 x 32, with a thumb of 24 and a gap of 4.
+  const AT_THE_LEFT = { left: 4, right: 28, top: 4, bottom: 4 };
+  const AT_THE_RIGHT = { left: 28, right: 4, top: 4, bottom: 4 };
+  const BIG = (attrs = '') => SWITCH(`style="--size: 32px" ${attrs}`);
+
+  it('differ by the side the thumb rests on, not by color alone (WCAG 1.4.1 / RGAA 3.1)', async () => {
+    await moveMouseAway();
+    mount(BIG() + BIG('checked'));
+    expect(await spaceAround(host.children[0])).toEqual(AT_THE_LEFT);
+    expect(await spaceAround(host.children[1])).toEqual(AT_THE_RIGHT);
   });
 
-  it('mirror the thumb in a right-to-left page', () => {
-    mount(SWITCH() + `<span dir="rtl">${SWITCH()}</span>`);
-    const [ltr, rtl] = Array.from(
-      host.querySelectorAll('input'),
-      (el) => getComputedStyle(el).backgroundPositionX,
-    );
-    expect(ltr).not.toBe(rtl);
+  it('mirror the thumb in a right-to-left page', async () => {
+    await moveMouseAway();
+    mount(BIG() + BIG('checked')).dir = 'rtl';
+    expect(await spaceAround(host.children[0])).toEqual(AT_THE_RIGHT);
+    expect(await spaceAround(host.children[1])).toEqual(AT_THE_LEFT);
+  });
+
+  it('keep the thumb in place in a page with a CSS reset', async () => {
+    await moveMouseAway();
+    // Outside any layer, so it wins over the stylesheet of the element.
+    const reset = '*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }';
+    mount(`<style>${reset}</style>${BIG()}${BIG('checked')}`);
+    const [off, on] = host.querySelectorAll('input');
+    expect(await spaceAround(off)).toEqual(AT_THE_LEFT);
+    expect(await spaceAround(on)).toEqual(AT_THE_RIGHT);
   });
 
   for (const [state, attrs] of [
@@ -154,13 +205,49 @@ describe('The focus ring of .l-switch', () => {
 });
 
 describe('The slide of .l-switch', () => {
-  it('is instant under prefers-reduced-motion (WCAG 2.3.3)', async () => {
-    const input = mount(SWITCH()).firstElementChild!;
-    expect(getComputedStyle(input).transitionProperty).toContain('background-position');
+  /** Where the thumb starts, from the left of the track: the first column. */
+  const offset = (input: Element) => parseFloat(getComputedStyle(input).gridTemplateColumns);
 
+  it('takes the thumb from one end of the track to the other', async () => {
+    const input = mount(SWITCH('style="--size: 32px"')).firstElementChild!;
+    const start = offset(input);
+    await userEvent.click(input);
+    const slide = input
+      .getAnimations()
+      .find((a) => (a as CSSTransition).transitionProperty === 'grid-template-columns')!;
+    slide.pause();
+    slide.currentTime = 60;
+    const midway = offset(input);
+    slide.finish();
+    expect([start, offset(input)]).toEqual([4, 28]);
+    expect(midway).toBeGreaterThan(4);
+    expect(midway).toBeLessThan(28);
+  });
+
+  it('is instant under prefers-reduced-motion (WCAG 2.3.3)', async () => {
     await emulateReducedMotion(true);
+    const input = mount(SWITCH('style="--size: 32px"')).firstElementChild!;
     // The track still fades; the thumb neither slides nor squishes.
     expect(getComputedStyle(input).transitionProperty).toBe('background-color');
+    expect(thumbOf(input).transitionDuration).toBe('0s');
+    await userEvent.click(input);
+    expect(offset(input)).toBe(28);
+  });
+});
+
+describe('A .l-switch that scrolls under a sticky header', () => {
+  it.each(['', 'checked'])('stays behind it (%s)', (attrs: string) => {
+    // The header has no `z-index`, as in most pages.
+    mount(
+      `<div style="block-size: 80px; overflow: auto">
+        <header style="position: sticky; inset-block-start: 0; block-size: 60px"></header>
+        <div style="block-size: 400px">${SWITCH(attrs)}</div>
+      </div>`,
+    );
+    host.firstElementChild!.scrollTop = 30;
+    const box = host.querySelector('input')!.getBoundingClientRect();
+    const onTop = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    expect(onTop).toBe(host.querySelector('header'));
   });
 });
 
@@ -202,10 +289,45 @@ describe('The size of .l-switch', () => {
   });
 });
 
+describe('The shape of .l-switch', () => {
+  const RECTANGLE = (attrs = '') =>
+    SWITCH(
+      `style="--size: 32px; width: 64px; --radius: 6px; --thumb-gap: 2px; --thumb-width: 50%" ${attrs}`,
+    );
+
+  it('is a pill with a round thumb by default', () => {
+    const input = mount(SWITCH('style="--size: 32px"')).firstElementChild!;
+    const thumb = thumbOf(input);
+    expect(input.getBoundingClientRect().width).toBe(56);
+    expect([thumb.width, thumb.height]).toEqual(['24px', '24px']);
+    expect(parseFloat(thumb.borderTopLeftRadius)).toBeGreaterThanOrEqual(12);
+  });
+
+  it.each([
+    ['off', '', '2px 32px'],
+    ['on', 'checked', '30px 32px'],
+  ])('turns to a rectangle, %s', (_state: string, attrs: string, columns: string) => {
+    const input = mount(RECTANGLE(attrs)).firstElementChild!;
+    const thumb = thumbOf(input);
+    expect(getComputedStyle(input).borderTopLeftRadius).toBe('6px');
+    // A gap smaller than the track, for two parallel curves.
+    expect(thumb.borderTopLeftRadius).toBe('4px');
+    expect([thumb.width, thumb.height]).toEqual(['32px', '28px']);
+    // The space before the thumb, then the thumb.
+    expect(getComputedStyle(input).gridTemplateColumns).toBe(columns);
+  });
+
+  it('keeps square corners when the gap is larger than the radius', () => {
+    const input = mount(SWITCH('style="--radius: 1px; --thumb-gap: 3px"')).firstElementChild!;
+    expect(thumbOf(input).borderTopLeftRadius).toBe('0px');
+  });
+});
+
 describe('A printed .l-switch', () => {
   it('keeps its track and thumb, which are backgrounds', () => {
     const input = mount(SWITCH()).firstElementChild!;
     expect(getComputedStyle(input).printColorAdjust).toBe('exact');
+    expect(thumbOf(input).printColorAdjust).toBe('exact');
   });
 });
 
@@ -224,11 +346,12 @@ describe.skipIf(!CSS.supports('forced-color-adjust', 'none'))('.l-switch in forc
     async (attrs: string) => {
       await emulateForcedColors(true);
       mount(SWITCH(attrs) + SWITCH(`checked ${attrs}`));
-      const [off, on] = Array.from(host.children, (el) => getComputedStyle(el));
-      // The browser drops a gradient there unless the element opts out.
-      expect(off.backgroundImage).toContain('gradient');
-      expect(on.backgroundImage).toContain('gradient');
-      expect(off.backgroundPositionX).not.toBe(on.backgroundPositionX);
+      for (const input of host.children) {
+        // The browser paints both like the page unless the element opts out.
+        expect(thumbOf(input).backgroundColor).not.toBe(getComputedStyle(input).backgroundColor);
+      }
+      const [off, on] = Array.from(host.children, (el) => getComputedStyle(el).gridTemplateColumns);
+      expect(off).not.toBe(on);
     },
   );
 
@@ -252,21 +375,7 @@ const LARGE = (attrs = '') => SWITCH(`style="--size: 40px; transition: none" ${a
  * A pixel counts as painted from a contrast of `ratio` with the track.
  */
 async function drawn(input: Element, ratio = 3): Promise<string[]> {
-  const base64 = await page.screenshot({ element: input, base64: true, save: false });
-  const img = new Image();
-  img.src = `data:image/png;base64,${base64}`;
-  await img.decode();
-  const shot = document.createElement('canvas');
-  shot.width = img.width;
-  shot.height = img.height;
-  const pixels = shot.getContext('2d')!;
-  pixels.drawImage(img, 0, 0);
-  // The screenshot may be larger than the element on a dense screen.
-  const scale = img.width / input.getBoundingClientRect().width;
-  const at = (x: number, y: number): Rgba => {
-    const { data } = pixels.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1);
-    return [data[0], data[1], data[2], 1];
-  };
+  const { at } = await pixelsOf(input);
   // Between the two ends and above the thumb, the track is always bare.
   const track = at(35, 4);
   return [17.6, 52.4].map((middle) => {
@@ -298,6 +407,18 @@ describe('The I and O marks of .l-switch', () => {
     },
   );
 
+  it('never show both, however narrow the thumb', async () => {
+    await moveMouseAway();
+    const NARROW = (attrs = '') =>
+      SWITCH(
+        `style="--size: 40px; --thumb-width: 6px; transition: none" data-on-off-marks ${attrs}`,
+      );
+    mount(NARROW() + NARROW('checked'));
+    // The thumb reads as one stroke, on the end where the other mark would be.
+    expect(await drawn(host.children[0])).toEqual(['I', 'O']);
+    expect(await drawn(host.children[1])).toEqual(['I', 'I']);
+  });
+
   it('trade places in a right-to-left page', async () => {
     await moveMouseAway();
     mount(LARGE('data-on-off-marks') + LARGE('data-on-off-marks checked')).dir = 'rtl';
@@ -307,10 +428,12 @@ describe('The I and O marks of .l-switch', () => {
 
   it('keep their shape while the thumb swells on hover', async () => {
     await moveMouseAway();
+    // The thumb takes its size at once.
+    await emulateReducedMotion(true);
     const input = mount(LARGE('data-on-off-marks')).firstElementChild!;
-    const rest = getComputedStyle(input).backgroundSize;
+    const rest = thumbOf(input).scale;
     await userEvent.hover(input);
-    expect(getComputedStyle(input).backgroundSize).not.toBe(rest);
+    expect(thumbOf(input).scale).not.toBe(rest);
     expect(await drawn(input)).toEqual(['thumb', 'O']);
   });
 
