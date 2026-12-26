@@ -6,6 +6,7 @@ import type { Calendar } from '../../src/elements/calendar/calendar.js';
 import {
   CalendarChangeEvent,
   CalendarMonthChangeEvent,
+  CalendarPendingChangeEvent,
   CalendarSelectEvent,
 } from '../../src/elements/calendar/calendar.js';
 import { deepActiveElement } from './support/a11y.js';
@@ -422,6 +423,54 @@ describe('A user picks a range with two clicks', () => {
     expect(seen.filter((e) => e.key === 'Escape')).toHaveLength(1);
   });
 
+  it('tells the page the start on the first click, and nothing more on the second', async () => {
+    await mount(RANGE);
+    const pending = record<CalendarPendingChangeEvent>('pending-change');
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    expect(pending.map((e) => e.start)).toEqual(['2026-12-10']);
+    await userEvent.click(day('Friday, 18 December 2026').element());
+    expect(el().value).toBe('2026-12-10/2026-12-18');
+    expect(pending).toHaveLength(1);
+  });
+
+  it('tells the page with an empty start that Escape dropped the range', async () => {
+    await mount(RANGE);
+    const pending = record<CalendarPendingChangeEvent>('pending-change');
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    await userEvent.keyboard('{Escape}');
+    expect(pending.map((e) => e.start)).toEqual(['2026-12-10', '']);
+    // Nothing is pending any more: another Escape has nothing to tell.
+    await userEvent.keyboard('{Escape}');
+    expect(pending).toHaveLength(2);
+  });
+
+  it('stays quiet when a script drops the range', async () => {
+    await mount(RANGE);
+    const pending = record<CalendarPendingChangeEvent>('pending-change');
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    el().value = '2026-12-20/2026-12-22';
+    await settle();
+    expect(pending.map((e) => e.start)).toEqual(['2026-12-10']);
+  });
+
+  it('starts no range on a disabled day', async () => {
+    const cal = await mount(RANGE);
+    cal.isDateDisabled = (date) => date === '2026-12-12';
+    await settle();
+    const pending = record('pending-change');
+    await userEvent.click(day('Saturday, 12 December 2026').element(), { force: true });
+    expect(pending).toHaveLength(0);
+  });
+
+  it('has no half-picked range with a single date', async () => {
+    await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
+    const pending = record('pending-change');
+    await userEvent.click(day('Thursday, 10 December 2026').element());
+    await userEvent.keyboard('{Escape}');
+    expect(el().value).toBe('2026-12-10');
+    expect(pending).toHaveLength(0);
+  });
+
   it('selects every day of the range', async () => {
     await mount(RANGE);
     const selected = page.getByRole('gridcell', { selected: true }).elements();
@@ -467,8 +516,10 @@ describe('A user sets one end of a range', () => {
     await mount(ONE_END('start'));
     const changes = record<CalendarChangeEvent>('change');
     const selects = record<CalendarSelectEvent>('select');
+    const pending = record('pending-change');
     await userEvent.click(day('Thursday, 3 December 2026').element());
     await settle();
+    expect(pending).toHaveLength(0);
     expect(el().value).toBe('2026-12-03/2026-12-11');
     expect(changes.map((e) => e.value)).toEqual(['2026-12-03/2026-12-11']);
     expect(selects.map((e) => e.value)).toEqual(['2026-12-03/2026-12-11']);
@@ -1003,6 +1054,20 @@ describe('Accessibility', () => {
       await userEvent.keyboard('{Enter}');
       expect(el().value).toBe('2026-12-10/2026-12-12');
     });
+
+    for (const [name, key] of [
+      ['Enter', '{Enter}'],
+      ['Space', ' '],
+    ]) {
+      it(`tells the page the start picked with ${name}`, async () => {
+        await mount(`<l-calendar selection="range" value="2026-12-01/2026-12-05"></l-calendar>`);
+        const pending = record<CalendarPendingChangeEvent>('pending-change');
+        el().focus();
+        await settle();
+        await userEvent.keyboard(`{ArrowRight}${key}`);
+        expect(pending.map((e) => e.start)).toEqual(['2026-12-06']);
+      });
+    }
 
     it('keeps the preview when a key moves to another month', async () => {
       await mount(`<l-calendar selection="range" month="2026-12"></l-calendar>`);

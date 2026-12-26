@@ -5,7 +5,6 @@ outline: deep
 
 <script setup>
 import calendarBasic from '../.vitepress/examples/calendar/CalendarBasic.html?raw'
-import calendarRange from '../.vitepress/examples/calendar/CalendarRange.html?raw'
 import calendarActiveEnd from '../.vitepress/examples/calendar/CalendarActiveEnd.html?raw'
 import calendarLimits from '../.vitepress/examples/calendar/CalendarLimits.html?raw'
 import calendarPastFuture from '../.vitepress/examples/calendar/CalendarPastFuture.html?raw'
@@ -45,13 +44,25 @@ Set `value` to a date, `YYYY-MM-DD`. The calendar has no background: place it in
 
 ### Range
 
-Set `selection="range"`: a first click picks the start, a second the end. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, an [ISO 8601 interval](https://www.loc.gov/standards/datetime/).
+Set `selection="range"`: a first click picks the start, a second the end. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, an [ISO 8601 interval](https://www.loc.gov/standards/datetime/). Listen to `pending-change` to ask for the end after the first click.
 
-<ComponentWrapper surface :html="calendarRange" />
+```js
+calendar.addEventListener('pending-change', (event) => {
+  // Empty when Escape drops the range.
+  hint.textContent = event.start ? 'Now pick the end date' : '';
+});
+calendar.addEventListener('select', () => {
+  hint.textContent = '';
+});
+```
+
+<ComponentWrapper vertical surface>
+  <CalendarRangeDemo />
+</ComponentWrapper>
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/examples/calendar/CalendarRange.html [HTML]
+<<< @/.vitepress/examples/calendar/CalendarRangeDemo.vue [CalendarRangeDemo.vue]
 :::
 
 ### One end of a range
@@ -245,7 +256,7 @@ calendar.month = inAWeek.slice(0, 7);
   { Category: 'Display', Check: 'Selection visible in forced-colors mode', Description: 'The selected days take `Highlight`, the range a dashed `Highlight` border, the marks the color of the day’s number', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]" :rules="[
   { Check: 'Say what the date is for', Description: 'Put a visible label or heading next to the calendar, such as “Delivery date”, and repeat it in `label`', Note: 'Without `label`, two calendars on a page sound the same to a screen reader', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
-  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar that the first click picks the start and the second the end; with `active-end`, highlight the field of the end the next click sets', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
+  { Check: 'Explain the two clicks of a range', Description: 'Write next to a range calendar which end the next click picks, from `pending-change`; with `active-end`, highlight the field of the end the next click sets', Note: 'Screen readers hear it from the live region; sighted users get no such cue', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)' },
   { Check: 'Say what a mark means', Description: 'Set `mark-label`, and show a legend for the dot', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Check: 'Keep the days at 24px or more', Description: 'Set `--cell-size` to `1.5rem` at least', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
   { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },

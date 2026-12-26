@@ -45,8 +45,19 @@ export class CalendarMonthChangeEvent extends Event {
   }
 }
 
+/** Fired when the first pick of a range starts it, and when `Escape` drops it. Does not bubble. */
+export class CalendarPendingChangeEvent extends Event {
+  /** The day picked first, `YYYY-MM-DD`; empty once the range is dropped. */
+  readonly start: string;
+  constructor(start: string) {
+    super('pending-change', { bubbles: false, composed: false, cancelable: false });
+    this.start = start;
+  }
+}
+
 declare global {
   interface GlobalEventHandlersEventMap {
     'month-change': CalendarMonthChangeEvent;
+    'pending-change': CalendarPendingChangeEvent;
   }
 }

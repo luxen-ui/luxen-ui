@@ -30,6 +30,7 @@ export { ConfirmEvent, CancelEvent } from '../elements/alert-dialog/events.js';
 export {
   CalendarChangeEvent,
   CalendarMonthChangeEvent,
+  CalendarPendingChangeEvent,
   CalendarSelectEvent,
 } from '../elements/calendar/events.js';
 export {
