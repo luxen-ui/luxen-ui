@@ -529,6 +529,8 @@ export class Carousel extends LuxenElement {
 
   /** With `with-scrollbar`, scroll the viewport to the selected snap. */
   private scrollToSelected(instant = this._instantScroll || prefersReducedMotion()) {
+    // A read still to come would find the slides not moved yet, and select where they were.
+    clearTimeout(this._scrollRestTimer);
     const { axis, scrollSnaps } = this.embla.internalEngine();
     const position = -axis.direction(scrollSnaps[this.embla.selectedSnap()] ?? 0);
     this.viewport.scrollTo({
@@ -553,6 +555,9 @@ export class Carousel extends LuxenElement {
   /** The slides came to rest after a scroll: select the snap they show. */
   private syncFromScroll() {
     if (!this.isConnected || !this.withScrollbar || !this.isActive()) return;
+    // The reading direction just changed: Embla would read the place the other way.
+    // `updated` is about to set it up again, on the same slide.
+    if (this.readDirection() !== this._direction) return;
     this._followingScroll = true;
     this.embla.goTo(this.snapAtScroll(), true);
     this._followingScroll = false;
@@ -633,6 +638,20 @@ export class Carousel extends LuxenElement {
     }
   };
 
+  /** The reading direction Embla was set up with: `updated` compares it with the current one. */
+  private _direction: 'ltr' | 'rtl' = 'ltr';
+
+  private readDirection(): 'ltr' | 'rtl' {
+    return getComputedStyle(this).direction === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  /** The reading direction changed: see `--_rtl` in carousel.shadow.css. */
+  private handleTransitionRun = (event: TransitionEvent) => {
+    if (event.propertyName === '--_rtl' && event.target === event.currentTarget) {
+      this.requestUpdate();
+    }
+  };
+
   /** Embla's options changed after the first render. */
   private _optionsChanged = false;
 
@@ -667,7 +686,10 @@ export class Carousel extends LuxenElement {
       this._autoplayReady = this.autoplay > 0;
       // The `reinit` this emits plays it: the plugin has no option to start by itself.
       this.reInit(this.autoplay ? [this.autoplayPlugin()] : []);
-    } else if (this._optionsChanged) {
+    } else if (
+      this._optionsChanged ||
+      (this.isConnected && this.readDirection() !== this._direction)
+    ) {
       this.reInit();
     }
   }
@@ -851,13 +873,15 @@ export class Carousel extends LuxenElement {
     const slidesToScroll = Number(this.slidesToScroll);
     const containScroll = String(this.containScroll) === 'false' ? false : this.containScroll;
 
+    this._direction = this.readDirection();
+
     const options: EmblaOptionsType = {
       container: this.container,
       slides: this.container.assignedElements() as HTMLElement[],
       containScroll,
       breakpoints: this.breakpoints,
       axis: this.orientation === 'vertical' ? 'y' : 'x',
-      direction: getComputedStyle(this).direction === 'rtl' ? 'rtl' : 'ltr',
+      direction: this._direction,
       align: this.snapAlign,
       dragFree: this.dragFree,
       draggable: true,
@@ -1082,6 +1106,7 @@ export class Carousel extends LuxenElement {
         @pointerdown=${this.handlePointerDown}
         @pointercancel=${this.handlePressEnd}
         @click=${this.handlePressEnd}
+        @transitionrun=${this.handleTransitionRun}
       >
         ${this.renderRotationButton()}
         <div

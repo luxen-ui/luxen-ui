@@ -73,6 +73,72 @@ describe('A carousel on a page read from right to left', () => {
   });
 });
 
+describe('A carousel on a page that changes its reading direction', () => {
+  afterEach(() => document.documentElement.removeAttribute('dir'));
+
+  /** Wait until this slide starts at the edge, whoever moves it. */
+  async function shows(el: Carousel, slide: number, edge: 'left' | 'right') {
+    await waitUntil(() => offsets(el, edge)[slide] === 0);
+    await settle(el);
+  }
+
+  it.each([
+    ['by default', ''],
+    ['with a scrollbar', 'with-scrollbar'],
+    ['in a loop', 'loop'],
+  ])('keeps its slide, then goes on the other way, %s', async (_: string, attributes: string) => {
+    const el = await mount(attributes, { count: 4 });
+    await pressUntil(el, 'Next slide', 1);
+
+    host.dir = 'rtl';
+    await shows(el, 1, 'right');
+    expect(offsets(el, 'right').slice(0, 3)).toEqual([300, 0, -300]);
+    await pressUntil(el, 'Next slide', 2, 'right');
+    expect(offsets(el, 'right').slice(1)).toEqual([300, 0, -300]);
+
+    host.dir = 'ltr';
+    await shows(el, 2, 'left');
+    expect(offsets(el).slice(1)).toEqual([-300, 0, 300]);
+    await pressUntil(el, 'Previous slide', 1);
+    expect(offsets(el).slice(0, 3)).toEqual([-300, 0, 300]);
+  });
+
+  it('follows the direction of the whole page', async () => {
+    const el = await mount();
+    host.removeAttribute('dir');
+    await pressUntil(el, 'Next slide', 1);
+
+    document.documentElement.dir = 'rtl';
+    await shows(el, 1, 'right');
+    expect(offsets(el, 'right')).toEqual([300, 0, -300]);
+  });
+
+  it('follows it when the page gives the row of slides a transition of its own', async () => {
+    const el = await mount();
+    const style = document.createElement('style');
+    style.textContent = 'l-carousel::part(container) { transition: opacity 200ms; }';
+    host.append(style);
+    await pressUntil(el, 'Next slide', 1);
+
+    host.dir = 'rtl';
+    await shows(el, 1, 'right');
+    expect(offsets(el, 'right')).toEqual([300, 0, -300]);
+  });
+
+  it('follows a change made while it was hidden', async () => {
+    const el = await mount();
+    host.hidden = true;
+    await settle(el);
+    host.dir = 'rtl';
+    await settle(el);
+    host.hidden = false;
+    await settle(el);
+
+    await pressUntil(el, 'Next slide', 1, 'right');
+    expect(offsets(el, 'right')).toEqual([300, 0, -300]);
+  });
+});
+
 describe('A vertical carousel', () => {
   it('shows one slide of --slide-height at a time, whatever the slides hold', async () => {
     const el = await mount('orientation="vertical"', { style: '--slide-height: 200px' });
@@ -104,6 +170,27 @@ describe('A vertical carousel', () => {
 
 describe('A carousel with a scrollbar', () => {
   const viewport = (el: Carousel) => el.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+
+  it('counts one change per move, even when the next one starts as the slides come to rest', async () => {
+    const el = await mount('with-scrollbar', { count: 4 });
+    const changes: number[] = [];
+    el.addEventListener('slide-change', (event) => changes.push(event.index));
+
+    // The carousel reads where the slides are 120ms after they stop: move just before.
+    let timer = 0;
+    const moveAtRest = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        viewport(el).removeEventListener('scroll', moveAtRest);
+        el.next();
+      }, 119);
+    };
+    viewport(el).addEventListener('scroll', moveAtRest);
+    await userEvent.click(button('Next slide'));
+    await waitUntil(() => offsets(el)[2] === 0);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(changes).toEqual([1, 2]);
+  });
 
   it('moves its scrollbar with its buttons, back to the very start', async () => {
     const el = await mount('with-scrollbar');
