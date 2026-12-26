@@ -27,3 +27,16 @@ export async function tabInto(container: HTMLElement): Promise<void> {
   await userEvent.tab();
   before.remove();
 }
+
+/**
+ * Rests the mouse in a corner of the page. It stays where the previous test
+ * clicked, the test of another file included, and what mounts under it is
+ * hovered: a table row takes its tint, an autoplaying carousel waits.
+ */
+export async function moveMouseAway(): Promise<void> {
+  const corner = document.createElement('div');
+  corner.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 8px; height: 8px';
+  document.body.append(corner);
+  await userEvent.hover(corner);
+  corner.remove();
+}

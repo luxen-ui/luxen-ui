@@ -7,7 +7,7 @@ import { deepActiveElement } from './support/a11y.js';
 import { waitForEvent } from './support/events.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { waitUntil } from './support/timing.js';
-import { userEvent } from './support/user-event.js';
+import { moveMouseAway, userEvent } from './support/user-event.js';
 
 // Drives l-carousel like a person: presses its buttons and dots, tabs into its
 // slides, and asserts what a user or their screen reader observes — which
@@ -51,19 +51,6 @@ const newSlide = (label: string) =>
     ariaLabel: label,
     style: 'height: 120px',
   });
-
-/**
- * Rest the mouse in a corner of the page, away from where the carousel mounts:
- * autoplay waits while the mouse is over it, and the mouse stays where the
- * previous test clicked.
- */
-async function moveMouseAway() {
-  const corner = document.createElement('div');
-  corner.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 8px; height: 8px';
-  document.body.append(corner);
-  await userEvent.hover(corner);
-  corner.remove();
-}
 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 

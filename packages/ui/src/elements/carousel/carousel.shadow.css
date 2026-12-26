@@ -31,6 +31,17 @@
 .wrapper {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  --_rtl: 0;
+  transition: --_rtl 1ms allow-discrete;
+}
+
+/*
+  Tells carousel.ts that the reading direction changed, on the carousel or on any
+  ancestor. No event does, but the transition of this value fires one. It is on an
+  element with no `part`, where no page can replace the transition.
+*/
+:host(:dir(rtl)) .wrapper {
+  --_rtl: 1;
 }
 
 .viewport {

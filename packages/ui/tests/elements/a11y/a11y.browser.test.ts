@@ -32,6 +32,7 @@ import registry from '../../../elements.json';
 
 import { type A11yFixture, normalizeState } from '../support/a11y-fixture.js';
 import { formatUndecided, formatViolations, runAxe, unexplained } from '../support/axe.js';
+import { moveMouseAway } from '../support/user-event.js';
 
 // Eagerly load every fixture file (`_`-prefixed files are shared helpers, not
 // fixtures — excluded, mirroring the CSS build's `[^_]*` convention).
@@ -103,6 +104,9 @@ async function mount(html: string): Promise<HTMLElement> {
   await new Promise((r) => setTimeout(r, 0));
   return host;
 }
+
+// axe cannot decide the contrast of a hovered table row.
+beforeAll(moveMouseAway);
 
 beforeAll(() => {
   registerTestIcons();
