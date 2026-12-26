@@ -2,12 +2,10 @@
 // Screen 1: the open deals on a board, one column per stage.
 // A card moves with its menu, not by drag and drop: the keyboard reaches it.
 import { computed, inject, nextTick, ref } from 'vue';
-import { useRouter } from 'vitepress';
 import { me, owners, stages } from './data.js';
 import { crm, day, euro, isOpen, moveDeal, orgById, orgHref, stageById } from './store.js';
 
 const app = inject('crm');
-const router = useRouter();
 
 const view = ref('board');
 const owner = ref('all');
@@ -54,7 +52,7 @@ function clearPeriod() {
 
 async function onCardAction(event, deal) {
   const value = event.item.value;
-  if (value === 'open') return router.go(orgHref(deal.org));
+  if (value === 'open') return app.go(orgHref(deal.org));
   const { toast } = await import('luxen-ui/toast');
   if (value === 'lost') {
     const column = deal.stage;

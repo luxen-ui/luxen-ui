@@ -9,7 +9,7 @@ import { headScript } from './theme/themes/registry.js';
 import { version } from '../../ui/package.json' with { type: 'json' };
 import elementRegistry from '../../ui/elements.json' with { type: 'json' };
 import { changelogSearchMarkdown } from './components/pages/resources/changelog.data.js';
-import { ORIGIN, seoPageData } from './seo.js';
+import { ORIGIN, isUnlisted, seoPageData } from './seo.js';
 
 const CHANGELOG_PAGES = {
   'resources/changelog.md': 'recent',
@@ -71,7 +71,7 @@ export default defineConfig({
 
   sitemap: {
     hostname: ORIGIN,
-    transformItems: (items) => items.filter((item) => !item.url.startsWith('_internal/')),
+    transformItems: (items) => items.filter((item) => !isUnlisted(item.url)),
   },
 
   // Canonical URL, title, description, Open Graph and JSON-LD of each page.

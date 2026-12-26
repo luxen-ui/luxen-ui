@@ -87,8 +87,8 @@ export const initials = (name) =>
     .slice(0, 2)
     .toUpperCase();
 
-// The app is one docs page: `?screen=` picks the screen, `&id=` the
-// organization. A link to it stays on the page (no reload, no scroll).
-export const screenHref = (screen = 'pipeline', id) =>
-  `/showcase/crm${screen === 'pipeline' ? '' : `?screen=${screen}`}${id ? `&id=${id}` : ''}`;
+// The app is one page: `?screen=` picks the screen, `&id=` the organization.
+// Only the query, so a link stays on the page that shows the app: the showcase
+// or the app on its own.
+export const screenHref = (screen = 'pipeline', id) => `?screen=${screen}${id ? `&id=${id}` : ''}`;
 export const orgHref = (id) => screenHref('organization', id);

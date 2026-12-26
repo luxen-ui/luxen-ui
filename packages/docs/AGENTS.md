@@ -307,6 +307,7 @@ A file goes with the page that shows it:
 
 - Nothing goes at the root of `components/`.
 - `components/pages/` follows the folders of the site. A page with several files gets its own folder (`pages/overview/introduction/`, `pages/showcase/crm/`); the home page's is `pages/landing/`.
+- A showcase app also has its own page, `showcase/<app>/demo.md`: the app alone in the whole window, which the showcase opens in a new tab. That page stays out of search engines, of the sitemap and, with `search: false`, of the docs search.
 - A script or a data file used by one folder only stays in that folder, beside the component that reads it.
 
 Every `.vue` file of `components/` and `examples/` is registered under its file name: use it in a page without importing it, and keep the name unique across the docs (`CalendarPresetsDemo`, not `PresetsDemo`).
