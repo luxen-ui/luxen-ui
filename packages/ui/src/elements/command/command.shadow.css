@@ -82,8 +82,9 @@
 }
 
 /* The input's own outline is off: the field takes the ring, drawn inside its
-   edge, unless the active row holds it (data-ring="row"): one ring at a time. */
-.search:has(.input:focus-visible):not([data-ring='row']) {
+   edge, unless the active row holds it (data-ring="row") or the mouse was used
+   last (data-ring="none"): one ring at most. */
+.search:has(.input:focus-visible):not([data-ring]) {
   outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
   outline-offset: calc(var(--l-focus-ring-width) * -1);
 }

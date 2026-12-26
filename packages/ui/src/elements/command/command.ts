@@ -6,6 +6,7 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { normalize } from '../../shared/highlight.js';
+import { followLastInput } from '../../shared/last-input.js';
 import { opensElsewhere } from '../../shared/link-click.js';
 import {
   behindModal,
@@ -171,9 +172,12 @@ export class Command extends LuxenElement {
 
   // Where the one focus ring goes. DOM focus stays in the input, so the
   // browser rings nothing in the list: the active row takes the ring while the
-  // input has focus and the keyboard drives the list, else the search row.
+  // input has focus, else the search row. For the keyboard only: a text input
+  // always matches `:focus-visible`, so the last gesture decides instead. After
+  // the mouse, the tint of the active row and the text cursor are enough.
   @state() private accessor _inputFocused = false;
   @state() private accessor _byPointer = false;
+  private _unfollowInput?: () => void;
   private get _rowRing(): boolean {
     return this._inputFocused && !this._byPointer && this._visible[this._nav.activeIndex] != null;
   }
@@ -205,6 +209,7 @@ export class Command extends LuxenElement {
     this._dialog = this.closest(tagName('dialog'));
     this._dialog?.addEventListener('after-hide', this._onDialogHide);
     window.addEventListener('keydown', this._onShortcut);
+    this._unfollowInput = followLastInput((input) => (this._byPointer = input === 'pointer'));
     this._refresh();
     // Children parsed after the element connected (a plain HTML page) are not
     // there yet: look again once the parser is done with them.
@@ -218,6 +223,7 @@ export class Command extends LuxenElement {
     this._dialog?.removeEventListener('after-hide', this._onDialogHide);
     this._dialog = null;
     window.removeEventListener('keydown', this._onShortcut);
+    this._unfollowInput?.();
   }
 
   override willUpdate(changed: PropertyValues<this>) {
@@ -257,7 +263,6 @@ export class Command extends LuxenElement {
   reset() {
     this.query = '';
     this._typed = false;
-    this._byPointer = false;
     this._nav.keyboard = false;
     this._refresh({ resetActive: true });
     this._scrollToTop();
@@ -449,7 +454,6 @@ export class Command extends LuxenElement {
 
   private _onKeyDown = (e: KeyboardEvent) => {
     if (e.isComposing) return;
-    this._byPointer = false;
     // The active row's action key, before the keys of the list.
     const active = this._visible[this._nav.activeIndex];
     const action = active && !active.disabled ? active.actionElement : null;
@@ -548,8 +552,7 @@ export class Command extends LuxenElement {
     },
   };
 
-  // The pointer moves the highlight, not the ring: the ring goes back to the
-  // search row until the next key.
+  // The pointer moves the highlight and takes the ring away until the next key.
   private _onListPointerMove = (e: PointerEvent) => {
     this._nav.onPointerMove(e);
     // Touch, and moves off the rows (a heading, a gap), are ignored by the list.
@@ -595,7 +598,7 @@ export class Command extends LuxenElement {
         <div
           class="search"
           part="search"
-          data-ring=${this._rowRing ? 'row' : nothing}
+          data-ring=${this._byPointer ? 'none' : this._rowRing ? 'row' : nothing}
         >
           <input
             class="input"
