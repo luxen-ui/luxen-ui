@@ -18,6 +18,7 @@
  * @attribute role - Must be `switch`. Promotes the native checkbox to a switch for assistive tech and triggers the switch skin / inline field layout.
  * @attribute checked - Whether the switch is on.
  * @attribute disabled - Disables the switch.
+ * @attribute data-on-off-marks - Shows an I on the track when the switch is on and an O when it is off. They always show for readers who ask for more contrast, and in forced-colors mode.
  * @attribute required - Marks the switch as required for form submission.
  * @attribute aria-invalid - Set to `true` to force the invalid style (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
  *

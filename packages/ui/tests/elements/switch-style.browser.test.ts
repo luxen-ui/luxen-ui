@@ -1,8 +1,9 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- ambient *.css module for the side-effect CSS imports below.
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { userEvent } from './support/user-event.js';
+import { page, server } from 'vite-plus/test/browser/context';
+import { emulateForcedColors, emulateMoreContrast, emulateReducedMotion } from './support/media.js';
+import { moveMouseAway, userEvent } from './support/user-event.js';
 
 // What the switch skin paints, measured with the real tokens and stylesheet:
 // the docs page states these under "Built in". Component suites load no CSS,
@@ -15,6 +16,7 @@ let host: HTMLElement;
 afterEach(async () => {
   host?.remove();
   await emulateForcedColors(false);
+  await emulateMoreContrast(false);
   await emulateReducedMotion(false);
 });
 
@@ -122,9 +124,9 @@ describe('The on and off states of .l-switch', () => {
       `keep the ${state} track at 3:1 or more against the page in %s mode (WCAG 1.4.11 / RGAA 3.3)`,
       (scheme: string) => {
         const input = mount(SWITCH(attrs), scheme).firstElementChild!;
-        const page = surface();
-        const track = over(parse(getComputedStyle(input).backgroundColor), page);
-        expect(contrast(track, page)).toBeGreaterThanOrEqual(3);
+        const backdrop = surface();
+        const track = over(parse(getComputedStyle(input).backgroundColor), backdrop);
+        expect(contrast(track, backdrop)).toBeGreaterThanOrEqual(3);
       },
     );
 
@@ -173,10 +175,10 @@ describe('A hovered .l-switch', () => {
       const rest = getComputedStyle(input).backgroundColor;
       await userEvent.hover(input);
 
-      const page = surface();
+      const backdrop = surface();
       const hovered = getComputedStyle(input).backgroundColor;
       expect(hovered).not.toBe(rest);
-      expect(contrast(over(parse(hovered), page), page)).toBeGreaterThanOrEqual(3);
+      expect(contrast(over(parse(hovered), backdrop), backdrop)).toBeGreaterThanOrEqual(3);
       expect(contrast(WHITE, parse(hovered))).toBeGreaterThanOrEqual(3);
     },
   );
@@ -237,4 +239,104 @@ describe.skipIf(!CSS.supports('forced-color-adjust', 'none'))('.l-switch in forc
     expect(on).toEqual(token('Highlight'));
     expect(off).not.toEqual(on);
   });
+});
+
+// --- the I and O marks ------------------------------------------------------
+
+/** A switch large enough to read its marks pixel by pixel. */
+const LARGE = (attrs = '') => SWITCH(`style="--size: 40px; transition: none" ${attrs}`);
+
+/**
+ * What is drawn at each end of the track, left then right, read on a
+ * screenshot: the line `I`, the ring `O`, the `thumb`, or `-` for a bare track.
+ * A pixel counts as painted from a contrast of `ratio` with the track.
+ */
+async function drawn(input: Element, ratio = 3): Promise<string[]> {
+  const base64 = await page.screenshot({ element: input, base64: true, save: false });
+  const img = new Image();
+  img.src = `data:image/png;base64,${base64}`;
+  await img.decode();
+  const shot = document.createElement('canvas');
+  shot.width = img.width;
+  shot.height = img.height;
+  const pixels = shot.getContext('2d')!;
+  pixels.drawImage(img, 0, 0);
+  // The screenshot may be larger than the element on a dense screen.
+  const scale = img.width / input.getBoundingClientRect().width;
+  const at = (x: number, y: number): Rgba => {
+    const { data } = pixels.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1);
+    return [data[0], data[1], data[2], 1];
+  };
+  // Between the two ends and above the thumb, the track is always bare.
+  const track = at(35, 4);
+  return [17.6, 52.4].map((middle) => {
+    // Each engine rounds the marks to its own pixels: count the strokes crossed
+    // on the way, rather than reading one point.
+    const row = Array.from({ length: 21 }, (_, i) => at(middle - 10 + i, 20));
+    const painted = row.map((color) => contrast(color, track) >= ratio);
+    const strokes = painted.filter((on, i) => on && !painted[i - 1]).length;
+    if (painted.every(Boolean)) return 'thumb';
+    return ['-', 'I', 'O'][strokes];
+  });
+}
+
+describe('The I and O marks of .l-switch', () => {
+  it('are left out by default', async () => {
+    await moveMouseAway();
+    mount(LARGE() + LARGE('checked'));
+    expect(await drawn(host.children[0])).toEqual(['thumb', '-']);
+    expect(await drawn(host.children[1])).toEqual(['-', 'thumb']);
+  });
+
+  it.each(SCHEMES)(
+    'show with data-on-off-marks, at 3:1 or more on the track in %s mode (WCAG 1.4.11 / RGAA 3.3)',
+    async (scheme: string) => {
+      await moveMouseAway();
+      mount(LARGE('data-on-off-marks') + LARGE('data-on-off-marks checked'), scheme);
+      expect(await drawn(host.children[0])).toEqual(['thumb', 'O']);
+      expect(await drawn(host.children[1])).toEqual(['I', 'thumb']);
+    },
+  );
+
+  it('trade places in a right-to-left page', async () => {
+    await moveMouseAway();
+    mount(LARGE('data-on-off-marks') + LARGE('data-on-off-marks checked')).dir = 'rtl';
+    expect(await drawn(host.children[0])).toEqual(['O', 'thumb']);
+    expect(await drawn(host.children[1])).toEqual(['thumb', 'I']);
+  });
+
+  it('keep their shape while the thumb swells on hover', async () => {
+    await moveMouseAway();
+    const input = mount(LARGE('data-on-off-marks')).firstElementChild!;
+    const rest = getComputedStyle(input).backgroundSize;
+    await userEvent.hover(input);
+    expect(getComputedStyle(input).backgroundSize).not.toBe(rest);
+    expect(await drawn(input)).toEqual(['thumb', 'O']);
+  });
+
+  // Playwright's Firefox reports the emulated contrast to `matchMedia` but does
+  // not apply it to the stylesheets already in the page.
+  it.skipIf(server.browser === 'firefox')(
+    'show without the attribute under prefers-contrast: more (WCAG 1.4.1 / RGAA 3.1)',
+    async () => {
+      await moveMouseAway();
+      await emulateMoreContrast(true);
+      mount(LARGE() + LARGE('checked'));
+      expect(await drawn(host.children[0])).toEqual(['thumb', 'O']);
+      expect(await drawn(host.children[1])).toEqual(['I', 'thumb']);
+    },
+  );
+
+  // WebKit has no forced colors mode.
+  it.skipIf(!CSS.supports('forced-color-adjust', 'none')).each(['', 'disabled'])(
+    'show without the attribute in forced colors (%s) (WCAG 1.4.1 / RGAA 3.1)',
+    async (attrs: string) => {
+      await moveMouseAway();
+      await emulateForcedColors(true);
+      mount(LARGE(attrs) + LARGE(`checked ${attrs}`));
+      // The system picks the colors, and Firefox on macOS a pair just under 3:1.
+      expect(await drawn(host.children[0], 2)).toEqual(['thumb', 'O']);
+      expect(await drawn(host.children[1], 2)).toEqual(['I', 'thumb']);
+    },
+  );
 });

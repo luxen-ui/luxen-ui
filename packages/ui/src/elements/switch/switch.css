@@ -47,7 +47,36 @@
        The hover halo reads it back so the glow always matches the state. */
     --_track: var(--l-form-control-track-color-off);
     --_thumb-color: var(--l-form-control-activated-content-color);
-    --_thumb-img: radial-gradient(ellipse closest-side, var(--_thumb-color) 94%, #0000);
+    --_thumb-image: radial-gradient(ellipse closest-side, var(--_thumb-color) 94%, #0000);
+    /* Where the thumb is and how big it is, on their own: each state sets them,
+       and the marks below stay out of it. */
+    --_thumb-position: var(--_gap) center;
+    --_thumb-size: var(--_thumb) var(--_thumb);
+
+    /* The on and off marks of a power switch, I and O. Both are always painted,
+       each at its end of the track, under the thumb: it covers one and leaves
+       the other in view, so nothing but the thumb moves. Transparent until
+       `--_mark-color` is set, at the end of this rule. */
+    --_mark-color: #0000;
+    --_mark-height: calc(var(--size) * 0.42);
+    --_mark-stroke: max(1.5px, calc(var(--size) * 0.085));
+    /* From the end of the track to the middle of a mark. */
+    --_mark-inset: calc(var(--size) * 0.44);
+
+    /* I: a plain line. */
+    --_on-mark-image: linear-gradient(var(--_mark-color) 0 0);
+    --_on-mark-size: var(--_mark-stroke) var(--_mark-height);
+    --_on-mark-position: calc(var(--_mark-inset) - var(--_mark-stroke) / 2) center;
+
+    /* O: a ring. */
+    --_off-mark-image: radial-gradient(
+      circle closest-side,
+      #0000 calc(100% - var(--_mark-stroke) - 0.5px),
+      var(--_mark-color) calc(100% - var(--_mark-stroke)) calc(100% - 0.5px),
+      #0000
+    );
+    --_off-mark-size: var(--_mark-height) var(--_mark-height);
+    --_off-mark-position: calc(100% - var(--_mark-inset) + var(--_mark-height) / 2) center;
 
     /* Box-shadow is composed from two independent layers so they coexist: the
        hover halo (`--_glow`) and the invalid ring (`--_ring`). Each state sets
@@ -87,11 +116,13 @@
     /* Track and thumb are backgrounds, which browsers leave out of a printed page. */
     print-color-adjust: exact;
     background-color: var(--_track);
-    background-image: var(--_thumb-img);
+    /* Three drawings, from top to bottom: the thumb, the I, the O. The thumb rests
+       at the inline-start (left in LTR); `:dir(rtl)` flips all three. */
+    background-image: var(--_thumb-image), var(--_on-mark-image), var(--_off-mark-image);
+    background-position:
+      var(--_thumb-position), var(--_on-mark-position), var(--_off-mark-position);
+    background-size: var(--_thumb-size), var(--_on-mark-size), var(--_off-mark-size);
     background-repeat: no-repeat;
-    /* The thumb rests at the inline-start (left in LTR); `:dir(rtl)` flips it. */
-    background-position: var(--_gap) center;
-    background-size: var(--_thumb) var(--_thumb);
     /* Ring on top (crisp), glow behind (soft) — so an invalid switch keeps its
        error ring visible through the hover halo. */
     box-shadow: var(--_ring), var(--_glow);
@@ -112,17 +143,19 @@
       --_track: var(--accent);
       /* `calc(100% - gap)` pins the thumb's right edge a gap in from the track
          end, mirroring the off state's left inset. */
-      background-position: calc(100% - var(--_gap)) center;
+      --_thumb-position: calc(100% - var(--_gap)) center;
     }
 
     /* RTL: the thumb rests at the inline-start (right) and slides to the
        inline-end (left) when on — `background-position` is physical, so flip it
        explicitly. */
     &:dir(rtl) {
-      background-position: calc(100% - var(--_gap)) center;
+      --_thumb-position: calc(100% - var(--_gap)) center;
+      --_on-mark-position: calc(100% - var(--_mark-inset) + var(--_mark-stroke) / 2) center;
+      --_off-mark-position: calc(var(--_mark-inset) - var(--_mark-height) / 2) center;
 
       &:checked {
-        background-position: var(--_gap) center;
+        --_thumb-position: var(--_gap) center;
       }
     }
 
@@ -135,7 +168,7 @@
            toward the text color, away from the page: darker in light mode,
            lighter in dark mode, so it keeps its 3:1. */
         background-color: color-mix(in oklab, var(--_track), var(--l-color-text-primary) 6%);
-        background-size: calc(var(--_thumb) * 1.06) var(--_thumb);
+        --_thumb-size: calc(var(--_thumb) * 1.06) var(--_thumb);
         --_glow: 0 0 0 calc(var(--size) * var(--l-form-control-toggle-halo-ratio))
           color-mix(in oklab, var(--_track), transparent 84%);
       }
@@ -145,7 +178,7 @@
        edge (left when off, right when on) thanks to the background-position
        above. Tactile, and it survives without hover on touch. */
     &:active:not(:disabled) {
-      background-size: calc(var(--_thumb) * 1.18) calc(var(--_thumb) * 0.9);
+      --_thumb-size: calc(var(--_thumb) * 1.18) calc(var(--_thumb) * 0.9);
     }
 
     &:focus-visible {
@@ -184,10 +217,20 @@
       opacity: 0.4;
     }
 
+    /* The marks show when asked for, for readers who want more contrast, and in
+       forced colors, where the accent is gone. */
+    &[data-on-off-marks] {
+      --_mark-color: var(--_thumb-color);
+    }
+
+    @media (prefers-contrast: more), (forced-colors: active) {
+      --_mark-color: var(--_thumb-color);
+    }
+
     /* Forced colors drops a gradient, and the thumb is one: opt out, and paint
-       track and thumb from the system palette. The thumb's side then tells on
-       from off, disabled or not. `:disabled:not(:checked)` is repeated to match
-       the specificity of the rule above. */
+       track, thumb and marks from the system palette. The thumb's side and the
+       mark then tell on from off, disabled or not. `:disabled:not(:checked)` is
+       repeated to match the specificity of the rule above. */
     @media (forced-colors: active) {
       --_track: Canvas;
       --_thumb-color: CanvasText;
