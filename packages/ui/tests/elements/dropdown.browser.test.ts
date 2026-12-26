@@ -1612,6 +1612,36 @@ describe('Accessibility', () => {
       expect(deepActiveElement()).toBe(trigger());
     });
 
+    describe('A key the app handles itself on an item', () => {
+      const cancelKeys = () => item('apple').addEventListener('keydown', (e) => e.preventDefault());
+
+      it('does not move the focus, select the item or jump to a typed letter', async () => {
+        await mount(FIXTURE);
+        await openViaKey('{ArrowDown}');
+        const apple = deepActiveElement();
+        let selected = 0;
+        el().addEventListener('select', () => selected++);
+        cancelKeys();
+        await userEvent.keyboard('{ArrowDown}{End}b{Enter}');
+        await settle();
+        expect(deepActiveElement()).toBe(apple);
+        expect(selected).toBe(0);
+        expect(isOpen()).toBe(true);
+      });
+
+      it('except Escape, which still closes the menu (WCAG 2.1.2 / RGAA 12.9)', async () => {
+        await mount(FIXTURE);
+        await openViaKey('{ArrowDown}');
+        cancelKeys();
+        const hidden = waitForEvent(el(), 'after-hide');
+        await userEvent.keyboard('{Escape}');
+        await hidden;
+        await settle();
+        expect(isOpen()).toBe(false);
+        expect(deepActiveElement()).toBe(trigger());
+      });
+    });
+
     describe('Controls in the header and footer slots', () => {
       // Real durations on purpose: closing on the Tab keydown only loses the
       // focus while the hide animation is still running.

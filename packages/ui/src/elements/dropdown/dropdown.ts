@@ -46,6 +46,17 @@ const MENU_KEYS = new Set([
   'Tab',
 ]);
 
+const overflows = (el: Element) => el.scrollHeight - el.clientHeight >= 1;
+
+/** Whether the user can still scroll `el` by `dy`: down, or up when negative. */
+function canScrollBy(el: Element, dy: number): boolean {
+  if (!overflows(el)) return false;
+  // Firefox computes `visible` for a `<textarea>`, which scrolls all the same.
+  const scrolls = el.localName === 'textarea' || /auto|scroll/.test(getComputedStyle(el).overflowY);
+  if (!scrolls) return false;
+  return dy < 0 ? el.scrollTop > 0 : el.scrollHeight - el.clientHeight - el.scrollTop >= 1;
+}
+
 /** `<input>` types that do nothing with the vertical arrow keys. */
 const ARROWLESS_INPUT_TYPES = new Set([
   'button',
@@ -191,9 +202,9 @@ interface FocusOnOpen {
  * at the pointer.
  *
  * @slot trigger - The element that opens the menu: a button, or with `trigger="contextmenu"` the area that opens it on a right-click.
- * @slot header - Optional content rendered above the menu items (e.g. a user profile row). Use an `<l-divider>` (or `<hr>`) after it to separate from items.
+ * @slot header - Optional content rendered above the menu items (e.g. a user profile row). It stays in view when the items scroll. To separate it from them, end it with an `<l-divider slot="header">` (or `<hr slot="header">`).
  * @slot - Menu content (`l-dropdown-item` elements). Drop an `<l-divider>` (or `<hr>`) between items to render a section separator, and wrap items in an `<l-dropdown-group label="…">` to title a group of them. Nest items with `slot="submenu"` inside an item to create a submenu.
- * @slot footer - Optional content rendered below the menu items (e.g. a version label or shortcut row). Use an `<l-divider>` (or `<hr>`) before it to separate from items.
+ * @slot footer - Optional content rendered below the menu items (e.g. a version label or shortcut row). It stays in view when the items scroll. To separate it from them, start it with an `<l-divider slot="footer">` (or `<hr slot="footer">`).
  *
  * @csspart panel - The floating menu container.
  *
@@ -317,6 +328,11 @@ export class Dropdown extends LuxenElement {
 
   private get _panelEl(): HTMLElement | null {
     return this.shadowRoot!.querySelector<HTMLElement>('[popover]');
+  }
+
+  /** The box of the items, which scrolls in a menu taller than the window. */
+  private get _menuEl(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('[role="menu"]') ?? null;
   }
 
   /** The enabled items of the root level, those of its `l-dropdown-group` elements included. */
@@ -664,6 +680,8 @@ export class Dropdown extends LuxenElement {
     const itemEl = this._setTabStop(item);
     if (!itemEl) return;
     itemEl.focus(focusOptions);
+    // Firefox leaves a row that is partly in view where it is, cut.
+    itemEl.scrollIntoView({ block: 'nearest' });
 
     // APG: moving focus within a level collapses any sibling's open submenu, so
     // an unfocused parent never keeps aria-expanded="true". The active item's
@@ -1075,14 +1093,18 @@ export class Dropdown extends LuxenElement {
     // Before the keys of the menu: Ctrl+ArrowDown may be a shortcut.
     if (this._runShortcut(e)) return;
     if (e.key === 'Tab') this._noteTab();
+    const onItem = this._itemFromEvent(e) !== null;
+    // The app gave the key a meaning of its own (Alt+ArrowDown to move an item
+    // down), or the control has already handled it. From an item, Escape closes
+    // all the same: an app that cancels it for the whole page would leave the
+    // menu stuck open.
+    if (e.defaultPrevented && !(onItem && e.key === 'Escape')) return;
     // Focus is on a control of the `header` or `footer` slot (a link, a
     // button, a field): the menu keys are not ours there. Enter and Space must
     // reach the control, and a typed letter must not be read as typeahead.
     // Escape still closes, and the vertical arrows step back into the items —
-    // unless the control uses them itself (a caret to move, a value to step) or
-    // has already handled the key.
-    if (!this._itemFromEvent(e)) {
-      if (e.defaultPrevented) return;
+    // unless the control uses them itself (a caret to move, a value to step).
+    if (!onItem) {
       if (e.key === 'Escape') {
         e.preventDefault();
         this.hide();
@@ -1180,6 +1202,66 @@ export class Dropdown extends LuxenElement {
     }
   };
 
+  // --- Scrolling from the header and the footer ---
+
+  /**
+   * Scrolls the items, which the browser does not do from the `header` and the
+   * `footer`: they are outside the box that scrolls, and it would scroll the
+   * page behind instead. Then the panel, when the header and the footer are too
+   * tall for the window.
+   */
+  private _scrollItems(e: Event, dy: number) {
+    const panel = this._panelEl;
+    const menu = this._menuEl;
+    if (!panel || !menu || !dy || e.defaultPrevented) return;
+    const path = e.composedPath();
+    // A field, a submenu or the list itself, under the pointer: the browser
+    // scrolls it.
+    const scrollsItself = path
+      .slice(0, path.indexOf(panel))
+      .some((n) => n instanceof Element && (n.matches('[popover]') || canScrollBy(n, dy)));
+    if (scrollsItself) return;
+    const boxes = [menu, panel];
+    // A menu that fits leaves the wheel to the page.
+    if (!boxes.some(overflows)) return;
+    // Not cancelable once the browser scrolls: the list, which has reached its end.
+    if (e.cancelable) e.preventDefault();
+    const box = boxes.find((el) => canScrollBy(el, dy));
+    if (box) box.scrollTop += dy;
+  }
+
+  private _onPanelWheel = {
+    passive: false,
+    handleEvent: (e: WheelEvent) => {
+      // Ctrl zooms the page. `deltaY` is in pixels as long as `deltaMode` is not
+      // read: Firefox then gives lines.
+      if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) this._scrollItems(e, e.deltaY);
+    },
+  };
+
+  private _touch = { x: 0, y: 0 };
+
+  private _onPanelTouchStart = {
+    passive: true,
+    handleEvent: (e: TouchEvent) => {
+      const { clientX: x, clientY: y } = e.touches[0];
+      this._touch = { x, y };
+    },
+  };
+
+  private _onPanelTouchMove = {
+    passive: false,
+    handleEvent: (e: TouchEvent) => {
+      // Two fingers zoom. On the items, the browser scrolls, with its momentum.
+      if (e.touches.length > 1 || (this._menuEl && e.composedPath().includes(this._menuEl))) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      const from = this._touch;
+      this._touch = { x, y };
+      // Sideways, the finger may be moving a slider.
+      if (Math.abs(y - from.y) > Math.abs(x - from.x)) this._scrollItems(e, from.y - y);
+    },
+  };
+
   private _onItemClick = (e: MouseEvent) => {
     const item = this._itemFromEvent(e);
     if (!item || item.disabled) return;
@@ -1268,7 +1350,9 @@ export class Dropdown extends LuxenElement {
 
   /** The items changed, at any level: a `slotchange`, or the `items-change` of a group or a parent item. */
   private _onMenuSlotChange = () => {
-    settleRadioGroups(this._getAllItems());
+    const items = this._getAllItems();
+    this._menuEl?.toggleAttribute('data-has-items', items.length > 0);
+    settleRadioGroups(items);
     this._recoverFocus();
   };
 
@@ -1430,6 +1514,9 @@ export class Dropdown extends LuxenElement {
         part="panel"
         @keydown=${this._onPanelKeyDown}
         @focusout=${this._onPanelFocusOut}
+        @wheel=${this._onPanelWheel}
+        @touchstart=${this._onPanelTouchStart}
+        @touchmove=${this._onPanelTouchMove}
         @click=${this._onItemClick}
         @auxclick=${this._onItemAuxClick}
         @pointerover=${this._onPanelPointerOver}
@@ -1438,14 +1525,14 @@ export class Dropdown extends LuxenElement {
         @toggle=${this._onToggle}
         @select=${this._onSelect}
       >
-        <slot name="header"></slot>
+        <div class="header"><slot name="header"></slot></div>
         <div
           role="menu"
           @click=${this._onMenuClickCapture}
         >
           <slot @slotchange=${this._onMenuSlotChange}></slot>
         </div>
-        <slot name="footer"></slot>
+        <div class="footer"><slot name="footer"></slot></div>
       </div>
     `;
   }

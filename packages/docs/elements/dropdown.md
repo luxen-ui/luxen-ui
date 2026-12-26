@@ -279,7 +279,7 @@ Call `show({ x, y })` to open the menu at a point of the screen.
 
 ### Account menu
 
-Use the `header` slot for a profile row, the `prefix` slot on each `<l-dropdown-item>` for a leading icon, and `<l-divider>` between groups for section breaks — `<l-dropdown>` tightens slotted `<l-divider>` spacing automatically.
+Use the `header` slot for a profile row, the `prefix` slot on each `<l-dropdown-item>` for a leading icon, and `<l-divider>` between groups for section breaks — `<l-dropdown>` tightens slotted `<l-divider>` spacing automatically. In a menu taller than the window, the `header` and `footer` stay in view while the items scroll; give the separator next to them the same `slot`, so it stays too.
 
 <ComponentWrapper :html="dropdownAccountMenu" />
 
@@ -323,7 +323,7 @@ Use the `header` slot for a profile row, the `prefix` slot on each `<l-dropdown-
   { Category: 'Focus and keyboard', Check: 'Typing jumps to a matching item', Description: 'Characters typed within 500ms are matched against the start of each item’s text, at the current level; the same letter again goes to the next match' },
   { Category: 'Pointer', Check: 'Hover-opened submenus stay open', Description: 'A submenu opens after 100ms of hover and closes on `Escape`, on `ArrowLeft` or when another row is hovered, never on a timer', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
   { Category: 'Pointer', Check: '24px minimum target', Description: 'A row is at least `--l-menu-item-min-height` tall, 36px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Category: 'Display', Check: 'Menu fits a 320px-wide screen', Description: 'A long label wraps, a submenu covers its parent when it fits on neither side, and a panel taller than the room left scrolls to the focused item', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
+  { Category: 'Display', Check: 'Menu fits a 320px-wide screen', Description: 'A long label wraps, a submenu covers its parent when it fits on neither side, and in a panel taller than the room left, the items scroll to the focused one between the `header` and the `footer`', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)', Details: 'zoom' },
   { Category: 'Display', Check: 'Text contrast passes', Description: 'Item text, destructive items and group headings reach 4.5:1 on the panel background', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Category: 'Display', Check: 'Reduced motion respected', Description: 'The open and close animations last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'Check marks visible in forced-colors mode', Description: 'The check mark and the submenu chevron are painted in `CanvasText`', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
@@ -367,7 +367,7 @@ A screen reader announces the group's name when focus enters it from outside, no
 
 <template #zoom>
 
-The panel is `position: fixed`, so the page cannot scroll a part of it back into view. A 1280 × 1024 window zoomed to 400% is 320 × 256 CSS pixels, the size [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow) refers to: seven rows already fill it.
+The panel is `position: fixed`, so the page cannot scroll a part of it back into view: its items scroll instead. A 1280 × 1024 window zoomed to 400% is 320 × 256 CSS pixels, the size [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow) refers to: seven rows already fill it. The `header` and the `footer` take their room from the items, so keep them short.
 
 The panel is at most as wide as the screen, less a margin of 8px on each side. On a phone a submenu often fits neither beside its parent nor on the other side: it then slides over it, and `ArrowLeft` or `Escape` uncovers the parent.
 
@@ -416,6 +416,7 @@ The panel is at most as wide as the screen, less a margin of 8px on each side. O
   { Key: 'Menu', Description: 'On an element focused inside a context-menu area, opens the menu below it and focuses the first item' },
   { Key: 'Shift + F10', Description: 'Same as Menu, in the browsers that fire a context menu event for it' },
   { Key: 'Escape', Description: 'Closes the current submenu and returns focus to its parent item; at the root level, closes the menu and returns focus to the trigger' },
+  { Key: 'Any key canceled by the app', Description: 'Does nothing in the menu, except Escape: a `keydown` listener on an item that calls `preventDefault()` gives the key its own action, such as Alt + ArrowDown to move the item down' },
   { Key: 'Tab', Description: 'Moves focus to the next focusable element: a control in the footer, else out of the menu, which then closes with its submenus' },
   { Key: 'Shift + Tab', Description: 'Moves focus to the previous focusable element: a control in the header, else the trigger, and the menu then closes with its submenus' },
 ]" />
