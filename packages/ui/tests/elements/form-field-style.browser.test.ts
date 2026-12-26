@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import '../../src/elements/form-field/index.js';
+import '../../src/elements/input-group/index.js';
 import '../../src/elements/select/index.js';
 import '../../src/css/tokens.css';
 import '../../src/elements/form-field/form-field.css';
 import '../../src/elements/checkbox/checkbox.css';
 import '../../src/elements/switch/switch.css';
 import '../../src/elements/select/select.css';
+import '../../src/elements/input/input.css';
+import '../../src/elements/textarea/textarea.css';
 import { emulateForcedColors } from './support/media';
+import { userEvent } from './support/user-event';
 
 let host: HTMLElement;
 
@@ -114,5 +118,60 @@ describe('A bare select', () => {
       <l-form-field id="c" unstyled><label>Country</label><select><option>France</option></select></l-form-field>`);
     expect(height('#a select')).toBe(height('#b select'));
     expect(height('#c select')).not.toBe(height('#b select'));
+  });
+});
+
+// The browser's `:user-invalid` also matches a value a script has emptied, which no
+// event tells the field about: a control must not turn red with no text beside it.
+describe('A control turns red only along with its error (RGAA 11.10)', () => {
+  const field = (control: string) => `
+    <l-form-field>
+      <label>Code</label>
+      ${control}
+      <p class="l-error">Enter the code.</p>
+    </l-form-field>`;
+
+  it.each([
+    ['input', '<input required />', 'input'],
+    ['textarea', '<textarea required></textarea>', 'textarea'],
+    ['input group', '<l-input-group><input required /></l-input-group>', 'l-input-group'],
+    ['checkbox', '<input type="checkbox" required />', 'input'],
+    ['switch', '<input type="checkbox" role="switch" required />', 'input'],
+    [
+      'select',
+      '<select required><option value="">Pick</option><option>One</option></select>',
+      'select',
+    ],
+  ])('when a script empties it: %s', async (_name: string, control: string, painted: string) => {
+    const el = await mount(`<form>${field(control)}</form><div id="ref">${field(control)}</div>`);
+    const input = el.querySelector<HTMLInputElement>('input, textarea, select')!;
+    const paint = (root: Element) => {
+      const { borderColor, boxShadow } = getComputedStyle(root.querySelector(painted)!);
+      return `${borderColor} ${boxShadow}`;
+    };
+    if (input instanceof HTMLSelectElement) {
+      // The option is picked by script: only the refused submit counts as the user's.
+      host.querySelector('form')!.requestSubmit();
+      await userEvent.selectOptions(input, 'One');
+    } else if (input.type === 'checkbox') await userEvent.click(input);
+    else await userEvent.type(input, '1234');
+    input.blur();
+    if (input.type === 'checkbox') input.checked = false;
+    else input.value = '';
+    await userEvent.unhover(input);
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+
+    const untouched = host.querySelector('#ref')!;
+    expect(input.matches(':user-invalid')).toBe(true);
+    expect(getComputedStyle(el.querySelector('.l-error')!).display).toBe('none');
+    expect(paint(el)).toBe(paint(untouched));
+
+    // The error shows once the user leaves it empty, and the control is red then.
+    input.focus();
+    input.blur();
+    await new Promise((r) => setTimeout(r, 0));
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+    expect(getComputedStyle(el.querySelector('.l-error')!).display).toBe('block');
+    expect(paint(el)).not.toBe(paint(untouched));
   });
 });

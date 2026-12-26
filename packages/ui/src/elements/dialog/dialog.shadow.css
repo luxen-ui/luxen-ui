@@ -2,8 +2,13 @@
   --width: 31rem;
   --border-radius: 6px;
   --padding: 1.5rem;
-  --header-padding: var(--padding);
-  --footer-padding: var(--padding);
+  /* What the body keeps free at its edges, for the focus ring of a control there.
+     Taken from the header and the footer, so the content stays --padding away from
+     the title and the buttons. Unset by `--padding: 0`, a number `min()` refuses:
+     the content then goes to the edges. */
+  --_ring-room: min(4px, var(--padding));
+  --header-padding: var(--padding) var(--padding) calc(var(--padding) - var(--_ring-room));
+  --footer-padding: calc(var(--padding) - var(--_ring-room)) var(--padding) var(--padding);
   --show-duration: 200ms;
   /* Closing is shorter: the reader has already decided, so the exit must not
      make them wait. */
@@ -177,6 +182,8 @@ dialog {
   position: relative;
   grid-row: 2;
   padding-inline: var(--padding);
+  /* A box that scrolls clips what sticks out of its content. */
+  padding-block: var(--_ring-room);
   overflow-y: auto;
 
   /* A scrolling body takes focus (dialog.ts). It spans the panel edge to edge,

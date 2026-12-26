@@ -2,6 +2,7 @@ import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls, uniqueId } from '../../registry.js';
+import { afterPressOutside, watchPresses } from '../../shared/pointer-press.js';
 import { firstInvalid, isSubmitting, watchSubmitAttempts } from '../../shared/submit-attempt.js';
 
 type NativeControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -271,6 +272,7 @@ export class FormField extends LuxenElement {
   // Capture: `invalid` does not bubble, and a radio group listens for its radios.
   private _listen(control: HTMLElement) {
     watchSubmitAttempts();
+    watchPresses();
     control.addEventListener('invalid', this._onInvalid, true);
     control.addEventListener('focusout', this._onFocusOut);
     control.addEventListener('change', this._onChange);
@@ -325,15 +327,33 @@ export class FormField extends LuxenElement {
     // Still inside the control: a group's other radio, an editor's toolbar.
     const next = event.relatedTarget as Element | null;
     if (next && (this._control?.contains(next) || isSameGroup(this._control, next))) return;
-    this._hasInteracted = true;
-    this._refresh(this._checkBareControl());
+    // A press on the field's own label takes the focus, then gives it back.
+    this._afterPress((isLate) => !(isLate && this._hasFocus) && this._checkInteracted());
   };
 
   private _onChange = () => {
     this._pageInvalid = false;
+    this._afterPress(() => this._checkInteracted());
+  };
+
+  private _checkInteracted() {
     this._hasInteracted = true;
     this._refresh(this._checkBareControl());
-  };
+  }
+
+  /**
+   * An error takes room as it shows: when a press elsewhere on the page takes the
+   * focus out of the control, wait for its end, or the button being pressed moves
+   * away and misses its click.
+   */
+  private _afterPress(callback: (isLate: boolean) => void) {
+    const control = this._control;
+    if (!control) return;
+    afterPressOutside(control, (isLate) => {
+      // The click may have closed the form, or replaced the control.
+      if (!isLate || (this.isConnected && control === this._control)) callback(isLate);
+    });
+  }
 
   /** Typing corrects an error that shows, and never brings the first one. */
   private _onInput = () => {

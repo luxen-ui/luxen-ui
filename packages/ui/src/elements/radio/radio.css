@@ -93,7 +93,7 @@
        Overriding `--accent` makes a checked invalid radio fill with the error
        color too (not just the border). */
     &:is(
-        :user-invalid,
+        :user-invalid:not(:where(l-form-field:defined *)),
         [aria-invalid='true'],
         :where(
           fieldset[aria-invalid='true']

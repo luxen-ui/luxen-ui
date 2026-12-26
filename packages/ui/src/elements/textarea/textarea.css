@@ -81,7 +81,7 @@
        (`:user-invalid`) or forced via `aria-invalid` (set by `l-form-field` /
        server-side validation). Ordered after `:focus-visible` so the red border
        wins when a field is both focused and invalid. */
-    &:user-invalid,
+    &:user-invalid:not(:where(l-form-field:defined *)),
     &[aria-invalid='true'] {
       border-color: var(--l-form-control-border-color-invalid);
       background-color: color-mix(
@@ -129,7 +129,7 @@
   }
 
   :is(.l-textarea, :where(l-form-field:not([unstyled])) > textarea):is(
-      :user-invalid,
+      :user-invalid:not(:where(l-form-field:defined *)),
       [aria-invalid='true']
     ):focus-visible {
     outline-color: var(--l-form-control-border-color-invalid);

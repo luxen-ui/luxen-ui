@@ -117,7 +117,7 @@
        `aria-invalid` (set by `l-form-field` / server-side validation).
        Overriding `--accent` makes a checked invalid box fill with the error
        color too (not just the border). */
-    &:user-invalid,
+    &:user-invalid:not(:where(l-form-field:defined *)),
     &[aria-invalid='true'] {
       --accent: var(--l-form-control-border-color-invalid);
       border-color: var(--l-form-control-border-color-invalid);

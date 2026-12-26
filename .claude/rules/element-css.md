@@ -62,6 +62,12 @@ are not layered: the shadow root already scopes them.
   `size`, `appearance` (`l-alert[variant='info']`, `:scope[size='sm']`).
 - A variant sets custom properties; the base rule consumes them. Sizes map to
   the shared `--l-size-control-*` tokens.
+- **The invalid style of a native control skips `:user-invalid` inside
+  `l-form-field`**: `:user-invalid:not(:where(l-form-field:defined *))`, beside
+  `[aria-invalid='true']`. The browser's state also matches a value a script has
+  emptied, which no event reports: the control was red with no `.l-error` (RGAA
+  11.10). `:where()` keeps the specificity, `:defined` the style of a page with no
+  script.
 - **Hover** goes inside `@media (hover: hover)` so touch devices don't keep a
   stuck hover state, and never applies to a disabled control
   (`&:not(:disabled):not([aria-disabled='true']):hover`).
@@ -94,7 +100,9 @@ are not layered: the shadow root already scopes them.
   letter. Use `break-word`, with `min-inline-size: 0` on the box.
 - **A row that scrolls clips the focus ring of its items**: give it a padding, and
   the same negative margin except at the inline end, where it widens a page with
-  no side padding (`stories.css`).
+  no side padding (`stories.css`). A body between a header and a footer takes that
+  room from their padding instead: a negative margin would let the content scroll
+  over a border drawn there (`dialog.shadow.css`, `--_ring-room`).
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
 

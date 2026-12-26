@@ -31,7 +31,7 @@
       --_halo: var(--accent);
     }
 
-    &:user-invalid,
+    &:user-invalid:not(:where(l-form-field:defined *)),
     &[aria-invalid='true'] {
       --_halo: var(--l-form-control-border-color-invalid);
     }
