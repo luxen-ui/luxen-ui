@@ -5,9 +5,9 @@
    Luxen elements come in four flavors (`type` in packages/ui/elements.json),
    shown under the names Native, Enhanced (`progressive`), Light (`custom`)
    and Shadow — the values stay, only the labels are the docs' own.
-   The sidebar, the page title badge, <ElementSpec>, <ElementSpectrum>,
-   <PlatformFeatures> and <ElementTypeGrid> all read their color from here, so
-   a flavor looks the same wherever it appears.
+   The sidebar, the page title badge, <ElementSpec>, <ElementSpectrum> and
+   <PlatformFeatures> all read their color from here, so a flavor looks the
+   same wherever it appears.
 
    The hues walk from teal to magenta as encapsulation grows — native HTML,
    then light-DOM wrappers, then new tags, then Shadow DOM — and stay clear of

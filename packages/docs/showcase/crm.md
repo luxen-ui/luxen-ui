@@ -41,16 +41,16 @@ Move between the screens from the app's sidebar. Inside the app, press <l-kbd sh
 Vue single-file components, as a Nuxt app would write them. The markup is `<l-*>` tags and Tailwind classes.
 
 ::: code-group
-<<< @/.vitepress/components/crm/CrmApp.vue [CrmApp.vue]
-<<< @/.vitepress/components/crm/CrmShell.vue [CrmShell.vue]
-<<< @/.vitepress/components/crm/CrmSidebar.vue [CrmSidebar.vue]
-<<< @/.vitepress/components/crm/CrmPipeline.vue [CrmPipeline.vue]
-<<< @/.vitepress/components/crm/CrmOrganizations.vue [CrmOrganizations.vue]
-<<< @/.vitepress/components/crm/CrmOrgPreview.vue [CrmOrgPreview.vue]
-<<< @/.vitepress/components/crm/CrmOrganization.vue [CrmOrganization.vue]
-<<< @/.vitepress/components/crm/CrmQuote.vue [CrmQuote.vue]
-<<< @/.vitepress/components/crm/CrmCommandPalette.vue [CrmCommandPalette.vue]
-<<< @/.vitepress/components/crm/CrmDealDialog.vue [CrmDealDialog.vue]
-<<< @/.vitepress/components/crm/store.js [store.js]
-<<< @/.vitepress/components/crm/data.js [data.js]
+<<< @/.vitepress/components/pages/showcase/crm/CrmApp.vue [CrmApp.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmShell.vue [CrmShell.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmSidebar.vue [CrmSidebar.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmPipeline.vue [CrmPipeline.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmOrganizations.vue [CrmOrganizations.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmOrgPreview.vue [CrmOrgPreview.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmOrganization.vue [CrmOrganization.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmQuote.vue [CrmQuote.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmCommandPalette.vue [CrmCommandPalette.vue]
+<<< @/.vitepress/components/pages/showcase/crm/CrmDealDialog.vue [CrmDealDialog.vue]
+<<< @/.vitepress/components/pages/showcase/crm/store.js [store.js]
+<<< @/.vitepress/components/pages/showcase/crm/data.js [data.js]
 :::

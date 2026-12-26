@@ -11,7 +11,7 @@ import drawerWithoutHeader from '../.vitepress/examples/drawer/DrawerWithoutHead
 import drawerNavigation from '../.vitepress/examples/drawer/DrawerNavigation.html?raw'
 import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
 import drawerFiltersPage from '../.vitepress/examples/drawer/DrawerFiltersPage.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

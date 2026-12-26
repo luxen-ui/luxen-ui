@@ -1,6 +1,6 @@
 <script setup>
-import { KINDS } from '../element-kinds.js';
-import { tokenize } from '../html-tokens.js';
+import { KINDS } from '../../../lib/element-kinds.js';
+import { tokenize } from '../../../lib/html-tokens.js';
 
 // The markup shown in the editor is the markup the preview runs: one string,
 // rendered twice. Change it here and both follow.

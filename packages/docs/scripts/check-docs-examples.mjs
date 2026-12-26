@@ -17,8 +17,8 @@
 //
 // Fails too when a button, a link or a summary holds only an icon and has no
 // accessible name (`unnamed-controls.mjs`): readers copy the examples. This one
-// also reads the templates of the Vue files, in `.vitepress/examples/` (demos)
-// and `.vitepress/components/`.
+// also reads the templates of the Vue files, in `.vitepress/examples/` (demos),
+// `.vitepress/components/` and `.vitepress/theme/` (the header's buttons).
 //
 //   node packages/docs/scripts/check-docs-examples.mjs           → every example and page (run by `check`)
 //   node packages/docs/scripts/check-docs-examples.mjs <file>…   → these files, others ignored (run by `vp staged`)
@@ -31,7 +31,12 @@ import { unnamedControls } from './unnamed-controls.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const docsRoot = join(repoRoot, 'packages/docs');
 const examplesRoot = join(docsRoot, '.vitepress/examples');
-const componentsRoot = join(docsRoot, '.vitepress/components');
+// Where the Vue files live.
+const vueRoots = [
+  examplesRoot,
+  join(docsRoot, '.vitepress/components'),
+  join(docsRoot, '.vitepress/theme'),
+];
 
 // Agent guidance, not docs pages: packages/docs/AGENTS.md shows the broken
 // shape on purpose, as the "Bad" example.
@@ -54,7 +59,7 @@ function isExample(file) {
 }
 
 function isComponent(file) {
-  return (isInside(file, componentsRoot) || isInside(file, examplesRoot)) && file.endsWith('.vue');
+  return file.endsWith('.vue') && vueRoots.some((root) => isInside(file, root));
 }
 
 function isPage(file) {
@@ -106,8 +111,7 @@ const files = args.length
   : [
       ...listFiles(examplesRoot, isExample),
       ...listFiles(docsRoot, isPage),
-      ...listFiles(componentsRoot, isComponent),
-      ...listFiles(examplesRoot, isComponent),
+      ...vueRoots.flatMap((root) => listFiles(root, isComponent)),
     ];
 
 const problems = [];

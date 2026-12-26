@@ -292,12 +292,24 @@ VitePress turns each heading into an `id` (`### Command palette` → `command-pa
 
 Don't write "as of v0.2" or "will be added in the next release". Use an "old patterns" section if something is deprecated.
 
-### Where a demo goes
+### Where a file goes
 
-- `.vitepress/examples/<element>/` — everything the page of one element shows: its HTML examples, its demos written in Vue (`<Name>Demo.vue`) and the files they load.
-- `.vitepress/components/` — what several pages share (`<ComponentWrapper>`, `<PlacementDemo>`) and the figures.
+A file goes with the page that shows it:
 
-Every `.vue` file of both folders is registered under its file name: use it in a page without importing it, and keep the name unique across the docs (`CalendarPresetsDemo`, not `PresetsDemo`).
+| What                                                                                          | Folder                                   |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Shown by one element's page: HTML examples, demos in Vue (`<Name>Demo.vue`), its own figures  | `.vitepress/examples/<element>/`         |
+| A building block of the element pages (`<ComponentWrapper>`, `<PlacementDemo>`, `<ApiTable>`) | `.vitepress/components/element-page/`    |
+| The token tables (`<DesignTokens>`) and their previews                                        | `.vitepress/components/design-tokens/`   |
+| Shown by one other page: `overview/web-platform.md` → `pages/overview/PlatformFeatures.vue`   | `.vitepress/components/pages/<section>/` |
+| The header, the sidebar and the rest of the layout                                            | `.vitepress/theme/layout/`               |
+| Code that renders nothing and that several of these folders use (`platform.data.js`)          | `.vitepress/lib/`                        |
+
+- Nothing goes at the root of `components/`.
+- `components/pages/` follows the folders of the site. A page with several files gets its own folder (`pages/overview/introduction/`, `pages/showcase/crm/`); the home page's is `pages/landing/`.
+- A script or a data file used by one folder only stays in that folder, beside the component that reads it.
+
+Every `.vue` file of `components/` and `examples/` is registered under its file name: use it in a page without importing it, and keep the name unique across the docs (`CalendarPresetsDemo`, not `PresetsDemo`).
 
 ## When Adding a New Element
 
@@ -305,13 +317,13 @@ The full checklist (registry, metadata, accessibility fixture, tests, README tab
 
 - `.vitepress/theme/index.js` and `tailwind.css` — nothing to write: `node packages/ui/scripts/generate-element-lists.mjs --write` adds the element's script and styles to them, from `packages/ui/elements.json`. It also rewrites the two import lists of the installation pages (`overview/installation/_snippets/`): never edit them by hand, their notes (`/* native <select> */`) are in the script.
 - `.vitepress/config.js` — add the sidebar entry (`el('Name', 'l-name', 'name')`).
-- `.vitepress/components/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
-- `.vitepress/components/waiting-on.data.js` — only for an element held back by a feature that is not Baseline yet: list the feature there, and pass it to the page's `<ElementSpec :waiting-on>` (see `tooltip.md`).
+- `.vitepress/lib/platform.data.js` — list the element under each web feature it relies on, for the table of `overview/web-platform.md`.
+- `.vitepress/lib/waiting-on.data.js` — only for an element held back by a feature that is not Baseline yet: list the feature there, and pass it to the page's `<ElementSpec :waiting-on>` (see `tooltip.md`).
 - `elements/<name>.md` → CSS custom properties — add the figure with the `css-properties-figure` skill when the element has two or more properties that style a visible part (see "Element doc structure").
 
 The element tables in `README.md` are generated (`node packages/ui/scripts/generate-readme-tables.mjs --write`), never edited by hand.
 
-The homepage figures (the element count in the header and in the "Next" block) and the Introduction's spectrum are **not** hand-maintained. They all come from `.vitepress/components/element-kinds.js`, which reads `luxen-ui/metadata`. Adding or removing an element in `packages/ui/elements.json` and rebuilding metadata (`cd packages/ui && pnpm run metadata`) updates every one of them. Don't reintroduce a hardcoded list or number. The same goes for the web-feature count on the Introduction's web platform card, computed from `platform.data.js`.
+The homepage figures (the element count in the header and in the "Next" block) and the Introduction's spectrum are **not** hand-maintained. They all come from `.vitepress/lib/element-kinds.js`, which reads `luxen-ui/metadata`. Adding or removing an element in `packages/ui/elements.json` and rebuilding metadata (`cd packages/ui && pnpm run metadata`) updates every one of them. Don't reintroduce a hardcoded list or number. The same goes for the web-feature count on the Introduction's web platform card, computed from `platform.data.js`.
 
 ## Checklist Before Merging Element Docs
 

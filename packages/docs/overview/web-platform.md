@@ -5,7 +5,7 @@ outline: deep
 ---
 
 <script setup>
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js';
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js';
 </script>
 
 # Built on the web platform

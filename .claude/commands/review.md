@@ -34,7 +34,7 @@ whichever of these exist:
   recommended approach); leave the generated API tables out of it
 - **Docs wiring**, which no check catches: the sidebar entry in
   `packages/docs/.vitepress/config.js`, the element's web
-  features in `packages/docs/.vitepress/components/platform.data.js`, and the
+  features in `packages/docs/.vitepress/lib/platform.data.js`, and the
   `<CssPropertiesFigure>` under "CSS custom properties" (or the reason the
   figure skill gives for having none)
 

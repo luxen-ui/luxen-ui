@@ -57,7 +57,7 @@ const DOCS_PUBLIC_DIR = resolve(DOCS_ROOT, 'public');
 const TOKENS_PATH = resolve(PKG_ROOT, '..', 'design-tokens', 'dist', 'json', 'tokens.json');
 const TOKENS = JSON.parse(await readFile(TOKENS_PATH, 'utf-8'));
 const { FORM_TOKEN_GROUPS } = await import(
-  resolve(DOCS_ROOT, '.vitepress', 'components', 'form-token-spec.js')
+  resolve(DOCS_ROOT, '.vitepress/components/design-tokens/form-token-spec.js')
 );
 
 const manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf-8'));

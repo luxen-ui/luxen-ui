@@ -69,8 +69,8 @@ same place everywhere:
 - One row per pattern, all in one `<ApgPattern>`. Don't name the pattern again
   in the lead or in `:references`.
 - Each pattern shows an icon, set in
-  `packages/docs/.vitepress/components/apg-pattern-icons.js`. The first page to
-  name a pattern adds its icon there; the docs check fails without one.
+  `packages/docs/.vitepress/components/element-page/apg-pattern-icons.js`. The first
+  page to name a pattern adds its icon there; the docs check fails without one.
 - No pattern fits: add the element to `WITHOUT_PATTERN` in
   `packages/docs/scripts/check-a11y-tables.mjs`. The docs check fails on an
   element page that has neither.

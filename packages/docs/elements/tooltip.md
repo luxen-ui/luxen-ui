@@ -12,8 +12,8 @@ import tooltipColor from '../.vitepress/examples/tooltip/TooltipColor.html?raw'
 import tooltipButtonGroup from '../.vitepress/examples/tooltip/TooltipButtonGroup.html?raw'
 import tooltipShortcut from '../.vitepress/examples/tooltip/TooltipShortcut.html?raw'
 import tooltipUnavailable from '../.vitepress/examples/tooltip/TooltipUnavailable.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
-import { data as waitingOn } from '../.vitepress/components/waiting-on.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
+import { data as waitingOn } from '../.vitepress/lib/waiting-on.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

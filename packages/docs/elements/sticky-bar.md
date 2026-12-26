@@ -5,7 +5,7 @@ outline: deep
 
 <script setup>
 import stickyBarRoot from '../.vitepress/examples/sticky-bar/StickyBarRoot.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

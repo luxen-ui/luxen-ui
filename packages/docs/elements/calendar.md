@@ -14,7 +14,7 @@ import calendarOutsideDays from '../.vitepress/examples/calendar/CalendarOutside
 import calendarMarks from '../.vitepress/examples/calendar/CalendarMarks.html?raw'
 import calendarMonth from '../.vitepress/examples/calendar/CalendarMonth.html?raw'
 import calendarColors from '../.vitepress/examples/calendar/CalendarColors.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

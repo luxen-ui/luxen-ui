@@ -11,7 +11,7 @@ import disclosureMarkerPlacement from '../.vitepress/examples/disclosure/Disclos
 import disclosureSummary from '../.vitepress/examples/disclosure/DisclosureSummary.html?raw'
 import disclosureNested from '../.vitepress/examples/disclosure/DisclosureNested.html?raw'
 import disclosureFaq from '../.vitepress/examples/disclosure/DisclosureFaq.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

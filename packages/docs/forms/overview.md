@@ -7,7 +7,7 @@ tinted: true
 ---
 
 <script setup>
-import FormsOverview from '../.vitepress/components/FormsOverview.vue'
+import FormsOverview from '../.vitepress/components/pages/forms/FormsOverview.vue'
 </script>
 
 # Forms overview <Badge type="tip">Visual tests</Badge>

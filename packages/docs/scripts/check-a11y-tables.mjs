@@ -30,7 +30,7 @@ import {
   evaluateArray,
   readAccessibilityTable,
 } from './a11y-table.mjs';
-import { APG_PATTERN_ICONS } from '../.vitepress/components/apg-pattern-icons.js';
+import { APG_PATTERN_ICONS } from '../.vitepress/components/element-page/apg-pattern-icons.js';
 
 const CRITERIA = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'a11y-criteria.json'), 'utf8'),

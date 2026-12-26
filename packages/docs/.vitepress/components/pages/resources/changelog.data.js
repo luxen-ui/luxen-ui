@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createMarkdownRenderer } from 'vitepress';
 
-const changelogPath = fileURLToPath(new URL('../../../ui/CHANGELOG.md', import.meta.url));
+const changelogPath = fileURLToPath(new URL('../../../../../ui/CHANGELOG.md', import.meta.url));
 
 /** Minor series shown on the Changelog page; older ones go to the archive page. */
 export const RECENT_SERIES = 5;

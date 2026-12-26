@@ -8,7 +8,7 @@ import { themeScopePlugin } from './plugins/theme-scope.js';
 import { headScript } from './theme/themes/registry.js';
 import { version } from '../../ui/package.json' with { type: 'json' };
 import elementRegistry from '../../ui/elements.json' with { type: 'json' };
-import { changelogSearchMarkdown } from './components/changelog.data.js';
+import { changelogSearchMarkdown } from './components/pages/resources/changelog.data.js';
 import { ORIGIN, seoPageData } from './seo.js';
 
 const CHANGELOG_PAGES = {

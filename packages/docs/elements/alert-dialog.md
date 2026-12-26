@@ -9,7 +9,7 @@ import alertDialogExample from '../.vitepress/examples/alert-dialog/AlertDialog.
 import alertDialogDanger from '../.vitepress/examples/alert-dialog/AlertDialogDanger.html?raw'
 import alertDialogAsync from '../.vitepress/examples/alert-dialog/AlertDialogAsync.html?raw'
 import alertDialogCustomButtons from '../.vitepress/examples/alert-dialog/AlertDialogCustomButtons.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)

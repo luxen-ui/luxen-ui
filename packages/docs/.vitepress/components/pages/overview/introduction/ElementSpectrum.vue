@@ -1,6 +1,6 @@
 <script setup>
 // The four kinds of Luxen element, lightest first, each with its elements.
-import { ELEMENTS_BY_TYPE as byType, KINDS } from './element-kinds.js';
+import { ELEMENTS_BY_TYPE as byType, KINDS } from '../../../../lib/element-kinds.js';
 </script>
 
 <template>

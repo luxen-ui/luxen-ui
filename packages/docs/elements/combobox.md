@@ -17,7 +17,7 @@ import comboboxServer from '../.vitepress/examples/combobox/ComboboxServer.html?
 import comboboxPrefix from '../.vitepress/examples/combobox/ComboboxPrefix.html?raw'
 import comboboxForm from '../.vitepress/examples/combobox/ComboboxForm.html?raw'
 import comboboxFilter from '../.vitepress/examples/combobox/ComboboxFilter.html?raw'
-import { data as platformFeatures } from '../.vitepress/components/platform.data.js'
+import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)
