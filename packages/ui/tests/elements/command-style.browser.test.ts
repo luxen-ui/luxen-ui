@@ -6,6 +6,7 @@ import '../../src/elements/command/index.js';
 import type { Command } from '../../src/elements/command/command.js';
 import { userEvent } from './support/user-event.js';
 import { emulateForcedColors } from './support/media.js';
+import { canTapWithFinger, tapWithFinger } from './support/touch.js';
 
 // What a sighted keyboard user, a low-vision user in a contrast theme and a
 // pointer user see of l-command: where the focus ring is, which row is active,
@@ -45,7 +46,7 @@ const row = (name: string) => option(name).shadowRoot!.querySelector<HTMLElement
 describe('l-command shows where the keyboard is', () => {
   // The search input keeps DOM focus (aria-activedescendant), so the browser
   // rings nothing in the list: l-command draws the one focus ring itself, on
-  // the active row while the keyboard drives it, else on the search row.
+  // the active row, else on the search row, and only for the keyboard.
   const highlight = () => {
     const probe = document.createElement('span');
     probe.style.backgroundColor = 'var(--l-color-bg-fill-neutral-subtle)';
@@ -133,17 +134,111 @@ describe('l-command shows where the keyboard is', () => {
     expect(getComputedStyle(row('Quotes')).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
-  it('gives the row under the mouse the highlight, not the ring, which goes back to the search row', async () => {
+  it('takes the ring away when the mouse moves the highlight, and gives it back on the next key', async () => {
     const el = await mount();
-    await userEvent.click(page.getByRole('combobox'));
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
     await userEvent.hover(option('Quotes'));
     await settle(el);
     expect(getComputedStyle(row('Quotes')).backgroundColor).toBe(highlight());
-    expect(ringed(el)).toEqual([searchRow(el)]);
+    expect(ringed(el)).toEqual([]);
+    // Pressed alone, a modifier may start a ⌘ click.
+    await userEvent.keyboard('{Shift}');
+    await settle(el);
+    expect(ringed(el)).toEqual([]);
     await userEvent.keyboard('{ArrowUp}');
     await settle(el);
     expect(ringed(el)).toEqual([row('Contacts')]);
   });
+
+  it('rings nothing when the mouse puts the focus in the input', async () => {
+    const el = await mount();
+    await userEvent.click(page.getByRole('combobox'));
+    await settle(el);
+    expect(ringed(el)).toEqual([]);
+    expect(getComputedStyle(row('Contacts')).backgroundColor).toBe(highlight());
+  });
+
+  it('takes the ring away when the mouse is pressed in the input that has it', async () => {
+    const el = await mount();
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await userEvent.click(page.getByRole('combobox'));
+    await settle(el);
+    expect(ringed(el)).toEqual([]);
+  });
+
+  it('gives the ring back when Tab returns to the input after the mouse', async () => {
+    const el = await mount();
+    await userEvent.click(page.getByRole('combobox'));
+    await userEvent.hover(option('Quotes'));
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await settle(el);
+    expect(ringed(el)).toEqual([row('Quotes')]);
+  });
+
+  it('takes the ring away when the mouse is pressed on a group heading', async () => {
+    host = document.createElement('div');
+    host.innerHTML = `
+      <l-command label="Search the app">
+        <l-command-group label="Pages">
+          <l-command-item>Contacts</l-command-item>
+        </l-command-group>
+      </l-command>`;
+    document.body.append(host);
+    const el = host.querySelector<Command>('l-command')!;
+    await settle(el);
+    await userEvent.click(page.getByRole('combobox'));
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(ringed(el)).toEqual([row('Contacts')]);
+    await userEvent.click(
+      el.querySelector('l-command-group')!.shadowRoot!.querySelector('[part="label"]'),
+    );
+    await settle(el);
+    expect(ringed(el)).toEqual([]);
+  });
+
+  it.runIf(canTapWithFinger)('rings nothing when a finger taps a row after typing', async () => {
+    const el = await mount();
+    await userEvent.click(page.getByRole('combobox'));
+    await userEvent.keyboard('t');
+    await settle(el);
+    expect(ringed(el)).toEqual([row('Contacts')]);
+    await tapWithFinger('l-command-item:last-of-type');
+    await settle(el);
+    expect(option('Quotes').getAttribute('aria-selected')).toBe('true');
+    expect(ringed(el)).toEqual([]);
+  });
+
+  // A palette is often added to the page by the very click or key that opens it.
+  it.each([
+    ['rings nothing', 'a click', () => userEvent.click(page.getByRole('button', { name: 'Open' }))],
+    ['rings its active row', 'a key', () => userEvent.keyboard('k')],
+  ])(
+    '%s when added and focused by %s',
+    async (ring: string, _: string, open: () => Promise<void>) => {
+      host = document.createElement('div');
+      host.innerHTML = `<button>Open</button>`;
+      document.body.append(host);
+      const add = (e: Event) => {
+        e.preventDefault();
+        const command = document.createElement('l-command') as Command;
+        command.label = 'Search the app';
+        command.innerHTML = `<l-command-item>Contacts</l-command-item>`;
+        host.append(command);
+        command.focus();
+      };
+      host.querySelector('button')!.addEventListener('click', add, { once: true });
+      document.addEventListener('keydown', add, { once: true });
+      await open();
+      document.removeEventListener('keydown', add);
+      const el = host.querySelector<Command>('l-command')!;
+      await settle(el);
+      expect(ringed(el)).toEqual(ring === 'rings nothing' ? [] : [row('Contacts')]);
+    },
+  );
 
   it('keeps the active row outlined in forced colors, where the tint is dropped', async () => {
     const el = await mount();

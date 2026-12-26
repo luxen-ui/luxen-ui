@@ -166,6 +166,11 @@ src/elements/
   (`stories-viewer.ts`).
 - **`play()` also rejects when a pause or a new `src` cuts it short**: only
   `NotAllowedError` means that the browser refuses to play with sound.
+- **A text input matches `:focus-visible` after a click too**: an element that draws
+  the ring itself, on a row for instance, follows the last key or press with
+  `followLastInput()` (`shared/last-input.ts`) and draws none after the mouse
+  (`command.ts`). Its `index.ts` calls `watchLastInput()`: the click that adds the
+  element to the page comes before it connects.
 - **`:focus-within` does not match a host whose modal dialog holds the focus**:
   compare `getRootNode().activeElement` (`stories-viewer.ts`, `_focused`).
 - **The native `close` event of a `<dialog>` comes in a later task**: check that the
