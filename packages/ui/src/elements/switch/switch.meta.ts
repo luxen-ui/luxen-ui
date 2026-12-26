@@ -24,6 +24,9 @@
  *
  * @cssproperty [--size=1.25em] - Track height; the whole control scales from it. Defaults to `--l-form-control-toggle-size`.
  * @cssproperty [--accent=var(--l-form-control-activated-color)] - Track fill when on.
+ * @cssproperty [--radius=999px] - Corner radius of the track. The thumb follows, smaller by `--thumb-gap`.
+ * @cssproperty [--thumb-width] - Width of the thumb. A percentage is a share of the track. Defaults to its height.
+ * @cssproperty [--thumb-gap] - Space between the thumb and the edge of the track, as a length with a unit (`0px`, not `0`). Defaults to an eighth of `--size`.
  *
  * @example Default
  * <input type="checkbox" role="switch" class="l-switch" checked />

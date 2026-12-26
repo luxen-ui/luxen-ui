@@ -105,6 +105,10 @@ are not layered: the shadow root already scopes them.
   over a border drawn there (`dialog.shadow.css`, `--_ring-room`).
 - **Items raised with `z-index` need `isolation: isolate` on their container**,
   or they cover a sticky header of the page.
+- **A part drawn with `::before` is placed by a grid, not by `position` or a
+  margin**: a `position`, a `translate` or a `scale` (even `1`) at rest draws the
+  control over a sticky header with no `z-index`, and an unlayered reset
+  (`* { margin: 0 }`) removes a `margin: auto` (`switch.css`).
 
 ## Focus
 

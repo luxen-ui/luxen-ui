@@ -10,7 +10,9 @@ import onOffMarksExample from '../.vitepress/examples/switch/OnOffMarks.html?raw
 import sizingExample from '../.vitepress/examples/switch/Sizing.html?raw'
 import settingsListExample from '../.vitepress/examples/switch/SettingsList.html?raw'
 import saveOnChangeExample from '../.vitepress/examples/switch/SaveOnChange.html?raw'
-import rtlExample from '../.vitepress/examples/switch/Rtl.html?raw'
+import rectangularExample from '../.vitepress/examples/switch/Rectangular.html?raw'
+import rectangularCss from '../.vitepress/examples/switch/Rectangular.css?raw'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 
 // The demo has no server: every save fails, to show the switch going back.
 onMounted(() => {
@@ -132,14 +134,19 @@ input.addEventListener('change', async () => {
 
 :::
 
-### Right-to-left
+### Rectangular switches
 
-In a `dir="rtl"` context the thumb rests at the inline-start (right) and slides to the inline-end (left) when on — no extra markup needed.
+Give every switch of your app another shape with the [CSS custom properties](#css-custom-properties): here, a look close to [GitHub’s toggle switch](https://primer.style/product/components/toggle-switch/).
 
-<ComponentWrapper :html="rtlExample" />
+<ComponentWrapper :html="scopedExample(rectangularExample, rectangularCss)" />
 
 ::: details Code
-<<< @/.vitepress/examples/switch/Rtl.html [HTML]
+::: code-group
+
+<<< @/.vitepress/examples/switch/Rectangular.css [CSS]
+
+<<< @/.vitepress/examples/switch/Rectangular.html [HTML]
+
 :::
 
 ## Accessibility
@@ -224,8 +231,11 @@ The track is `1.25em` high, so it follows the size of the text around it: 20px b
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
-  { property: '--size', target: ':scope', side: 'start', at: 'top-start', x: 0.29 },
-  { property: '--accent', target: ':scope', side: 'start', at: 'bottom-start', x: 0.22, y: 0.62 },
+  { property: '--radius', target: ':scope', side: 'start', at: 'top-start', x: 0.084, y: 0.146 },
+  { property: '--size', target: ':scope', side: 'start', at: 'start', y: 0.5 },
+  { property: '--accent', target: ':scope', side: 'start', at: 'bottom-start', x: 0.22, y: 0.7 },
+  { property: '--thumb-width', target: ':scope', side: 'end', at: 'top', x: 0.72, y: 0.12 },
+  { property: '--thumb-gap', target: ':scope', side: 'end', at: 'end', x: 0.985 },
 ]">
 <input type="checkbox" role="switch" class="l-switch [--size:2.5rem]" checked aria-label="Email notifications" />
 </CssPropertiesFigure>

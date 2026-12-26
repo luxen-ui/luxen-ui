@@ -230,6 +230,8 @@ HTML examples must use Tailwind CSS utility classes for layout and spacing. Neve
 
 This is a **docs-site convention**, not a Luxen requirement. Luxen elements work in projects without Tailwind (consumers can substitute equivalent CSS or use Luxen's `var(--l-color-*)`/`var(--l-size-control-*)` tokens directly). Keep examples Tailwind-flavored anyway — copy-pasteability for the largest consumer base, and the patterns translate cleanly.
 
+**An example that customizes an element does it in CSS, once for the whole app**, never with Tailwind classes (`[--radius:6px]`) repeated on each tag. Its Code block has two tabs: CSS first, then HTML with no class for the custom properties. The CSS reads like a real app's: `@layer components`, and the shortest selector that beats Luxen's own there, with no edge case (`:not([unstyled])`) nor a class the HTML does not use. In one layer the specificity counts before the order: `input[type='checkbox'][role='switch']` wins, `[role='switch']` loses. Its values are Luxen tokens when one fits (`var(--l-radius-md)`), `rem` otherwise, never `px` beside `rem`. No comment to explain our choices: the reader copies this code. Put it in a `.css` file next to the example, and give the preview `scopedExample(html, css)` (`.vitepress/lib/scoped-example.js`), or it restyles the whole docs page. It goes under Examples, not Options. Reference: `switch.md` → "Rectangular switches".
+
 **Use only the colors the bridge defines.** The bridge resets Tailwind's palette and keeps five families, with gaps in their steps:
 
 - `gray`: 50 to 900, every step.
