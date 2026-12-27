@@ -224,6 +224,9 @@ change) goes through a live region. Reference: `data-table.ts`
   `disconnectedCallback()`.
 - **Localized text**: the message comes from the `LocalizeController`, never a
   hardcoded English string.
+- **A message the page can replace through a slot** is announced in the page's
+  words: read them with `SlotTextController` (`shared/controllers/slot-text.ts`).
+  `slotchange` is not enough: it misses a text reworded in place.
 - **Keep an empty region rendered**: `display: none`, or a closed popover, takes
   it out of the accessibility tree. Clip it to 1px instead (`toast.css`).
 - **Outside an open modal `<dialog>`, a region is inert**, in the top layer too:

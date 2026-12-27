@@ -10,6 +10,7 @@ import { PopoverController } from '../../shared/controllers/popover.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { DatalistObserverController } from '../../shared/controllers/datalist-observer.js';
 import { FormLabelsController } from '../../shared/controllers/form-labels.js';
+import { SlotTextController } from '../../shared/controllers/slot-text.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
@@ -98,6 +99,8 @@ interface SelectEventMap {
  * @event hide - Fired before the list closes. Cancelable.
  * @event after-hide - Fired after the close animation completes. Not cancelable.
  *
+ * @slot empty - Shown when the list has no option to show. Defaults to a localized "No results". Text only: the focus stays in the list, so a link or a button there is out of reach of the keyboard.
+ *
  * @csspart select - The host wrapper.
  * @csspart trigger - The button that opens the listbox.
  * @csspart value - The selection display inside the trigger.
@@ -108,7 +111,7 @@ interface SelectEventMap {
  * @csspart search - The search input.
  * @csspart listbox - The options container.
  * @csspart option - Each option row.
- * @csspart empty - The "no results" message.
+ * @csspart empty - The message shown when the list has no option to show.
  * @csspart loading - The "Loading" row shown under the options while `loading`.
  *
  * @cssproperty [--height=var(--l-form-control-height)] - Control height. The clear button and the chevron
@@ -185,6 +188,9 @@ export class Select extends LuxenFormAssociatedElement {
   // combobox: copy the labels' text onto the trigger and the listbox. A
   // stopgap until Reference Target is Baseline: see FormLabelsController.
   private _labels = new FormLabelsController(this);
+
+  // The page's own empty message: the live region says the same words.
+  private _emptyText = new SlotTextController(this, 'empty');
 
   /** Placeholder shown in the trigger when nothing is selected. */
   @property()
@@ -886,7 +892,7 @@ export class Select extends LuxenFormAssociatedElement {
       : this.loading
         ? this._localize.term('loading')
         : filtered.length === 0
-          ? this._localize.term('noResults')
+          ? this._emptyText.text || this._localize.term('noResults')
           : this._localize.term('resultCount', filtered.length);
 
     return html`
@@ -987,7 +993,7 @@ export class Select extends LuxenFormAssociatedElement {
                     class="empty"
                     part="empty"
                   >
-                    ${this._localize.term('noResults')}
+                    <slot name="empty">${this._localize.term('noResults')}</slot>
                   </div>`
                 : nothing
           }

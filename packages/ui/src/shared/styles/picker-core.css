@@ -292,6 +292,9 @@ mark.match {
 }
 
 .empty {
+  /* The page's own message can be long: it wraps, and leaves the panel as wide
+     as the field. */
+  contain: inline-size;
   padding: 0.5rem;
   color: var(--l-color-text-tertiary);
   text-align: center;

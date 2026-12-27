@@ -285,3 +285,14 @@ describe('A `hidden="until-found"` element keeps its box, before and after upgra
     expect(getComputedStyle(el).display).toBe('inline-block');
   });
 });
+
+describe('Before the script loads, a list keeps its empty message to itself', () => {
+  for (const tag of ['l-combobox', 'l-select', 'l-command']) {
+    it(`does not show the message of ${tag} in the page`, () => {
+      host = document.createElement('div');
+      host.innerHTML = `<${tag}><p slot="empty">Type a number, then a street</p></${tag}>`;
+      document.body.append(host);
+      expect(host.querySelector('p')!.checkVisibility()).toBe(false);
+    });
+  }
+});

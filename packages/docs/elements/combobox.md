@@ -14,6 +14,7 @@ import comboboxRich from '../.vitepress/examples/combobox/ComboboxRich.html?raw'
 import comboboxRichSuffix from '../.vitepress/examples/combobox/ComboboxRichSuffix.html?raw'
 import comboboxDisabled from '../.vitepress/examples/combobox/ComboboxDisabled.html?raw'
 import comboboxServer from '../.vitepress/examples/combobox/ComboboxServer.html?raw'
+import comboboxEmpty from '../.vitepress/examples/combobox/ComboboxEmpty.html?raw'
 import comboboxPrefix from '../.vitepress/examples/combobox/ComboboxPrefix.html?raw'
 import comboboxForm from '../.vitepress/examples/combobox/ComboboxForm.html?raw'
 import comboboxFilter from '../.vitepress/examples/combobox/ComboboxFilter.html?raw'
@@ -30,6 +31,14 @@ const CUSTOMERS = [
   ['alpine', 'Alpine Cycling Club'],
   ['lumen', 'Lumen Print Studio'],
   ['orchard', 'Orchard Street School'],
+]
+
+// Empty message demo: the same, for addresses.
+const ADDRESSES = [
+  '12 Harbor Street, Porto',
+  '12 Harbor Lane, Ghent',
+  '12 Station Road, Turin',
+  '8 Harbor Street, Porto',
 ]
 
 onMounted(async () => {
@@ -52,6 +61,28 @@ onMounted(async () => {
   }
   server?.addEventListener('show', () => search(''))
   server?.addEventListener('input', (event) => search(event.value))
+
+  const address = document.getElementById('demo-combobox-empty')
+  let latestAddress = 0
+  const searchAddress = (text) => {
+    const id = ++latestAddress
+    const show = (found, message) => {
+      address.querySelector('datalist').replaceChildren(...found.map((name) => new Option(name)))
+      address.querySelector('[slot="empty"]').textContent = message
+      address.loading = false
+    }
+    if (text.length < 4) return show([], 'Type a number, then a street')
+    address.loading = true
+    setTimeout(() => {
+      if (id !== latestAddress) return
+      show(
+        ADDRESSES.filter((name) => name.toLowerCase().includes(text.trim().toLowerCase())),
+        'No address found',
+      )
+    }, 800)
+  }
+  address?.addEventListener('show', () => searchAddress(''))
+  address?.addEventListener('input', (event) => searchAddress(event.value))
 })
 </script>
 
@@ -237,6 +268,49 @@ combobox.addEventListener('input', ({ value }) => search(value));
 
 :::
 
+### Empty message
+
+Put a text in the `empty` slot to replace “No results”, and change it as the search goes: what to type, nothing found, or a service that is down. Try “12 harbor”, then “99 harbor”:
+
+<ComponentWrapper :html="comboboxEmpty" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/combobox/ComboboxEmpty.html [HTML]
+
+```js [JS]
+const combobox = document.querySelector('l-combobox');
+let latest;
+
+function show(addresses, message) {
+  combobox.querySelector('datalist').replaceChildren(...addresses.map((name) => new Option(name)));
+  combobox.querySelector('[slot="empty"]').textContent = message;
+  combobox.loading = false;
+}
+
+async function search(value) {
+  latest = value;
+  if (value.length < 4) return show([], 'Type a number, then a street');
+  combobox.loading = true;
+  let addresses = [];
+  let message = 'No address found';
+  try {
+    const response = await fetch(`/api/addresses?search=${encodeURIComponent(value)}`);
+    if (!response.ok) throw new Error(response.statusText);
+    addresses = await response.json();
+  } catch {
+    message = 'Address search unavailable';
+  }
+  // An older request that answers late.
+  if (value === latest) show(addresses, message);
+}
+
+combobox.addEventListener('show', () => search(''));
+combobox.addEventListener('input', ({ value }) => search(value));
+```
+
+:::
+
 ### Match highlight
 
 The part of each option that matches the query is wrapped in `<mark>`. Theme it with two form-control tokens, or add `no-highlight` to turn it off.
@@ -301,7 +375,7 @@ An empty field shows its error when the user leaves it or submits the form. `che
   { Category: 'Roles and names', Check: 'Clear button named', Description: 'The `with-clear` button is a `<button>` named “Clear”, in the page’s language', Note: 'It is out of the Tab order: from the keyboard, `Escape` on the closed field clears it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The field border takes the focus color; once the arrow keys move in the list, the active option draws a ring inside its row', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Category: 'Focus and keyboard', Check: 'Tab leaves the open list', Description: '`Tab` selects the option reached with the arrow keys, if any, closes the list and moves to the next field', WCAG: '[WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap), [RGAA 12.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.9)' },
-  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 results”, or “No results”, when the list opens and each time it is filtered; “Loading” while `loading`, then the count', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Details: 'status' },
+  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 results”, or “No results” or your `empty` message, when the list opens and each time it is filtered; “Loading” while `loading`, then the count', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)', Details: 'status' },
   { Category: 'Motion', Check: 'Reduced motion respected', Description: 'The list opens and the chevron turns without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'List taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; the options that do not fit scroll inside the list', Note: 'The panel is fixed to the viewport, so the page cannot scroll it into view, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Category: 'Display', Check: 'Icons visible in forced colors', Description: 'In a high contrast theme, the chevron, the clear button and the check mark take the text color, and the active option gets an outline', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
@@ -311,6 +385,7 @@ An empty field shows its error when the user leaves it or submits the form. `che
   { Check: 'Label the field', Description: 'Use a `<label>`, in an `<l-form-field>` or with `for`; with no visible label, set `label`', Note: '`label` wins over a `<label>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
   { Check: 'Show the label on the page', Description: 'With `label`, put the same text in a visible heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
   { Check: 'Don’t use the placeholder as a label', Description: 'It disappears as soon as the user types, and its color is lighter than the value’s', WCAG: '[WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
+  { Check: 'Keep the empty message to text', Description: 'No link and no button in the `empty` slot: put them next to the field', Note: '`Tab` closes the list, so the keyboard cannot use them', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Write option suffixes as words', Description: 'A `.l-select-item-suffix` is read with its option: write “12 members”, not “12”', Note: 'Give a decorative image in an option an empty `alt`' },
 ]">
 
