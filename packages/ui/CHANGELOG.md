@@ -1,5 +1,101 @@
 # luxen-ui
 
+## 0.40.0
+
+### Minor Changes
+
+- 6f1bd85: `<l-dialog>`, `<l-drawer>` and `<l-alert-dialog>`: set the padding of the header, the body and the footer one by one
+  
+  `--header-padding`, `--body-padding` and `--footer-padding` take one to four lengths, as `padding` does. With `--body-padding: 0`, a list or a table in the body runs from edge to edge under a header that keeps its space, with no `::part()` rule. Unset, they follow `--padding` as before, and nothing moves.
+  
+  On `<l-alert-dialog>`, `--footer-padding` had no effect until now.
+- e359cdf: `<l-combobox>`, `<l-select>`: an `empty` slot replaces "No results"
+  
+  Say what to type before the first search, that nothing was found, or that the service is down. The message shows in the open list and is announced to screen readers, and it can change while the list is open. Without it, the list still says "No results".
+  
+  `<l-command>` had this slot already, but still announced "No results" to screen readers: it now announces your message.
+- 705102d: **Breaking:** CSS custom properties take one name for one thing in every element
+  
+  A fill was `--background-color`, `--background` or `--button-bg` depending on the element. The names now all read `--[part-]property[-state]`, with the words of CSS. Rename these where you set them:
+  
+  | Element                                                    | Before                                                                            | After                                                                                 |
+  | ---------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+  | combobox, command, dropdown, popover, prose-editor, select | `--background`                                                                    | `--background-color`                                                                  |
+  | popover, prose-editor                                      | `--color`                                                                         | `--text-color`                                                                        |
+  | avatar                                                     | `--color`                                                                         | `--background-color`                                                                  |
+  | command                                                    | `--search-background`                                                             | `--search-background-color`                                                           |
+  | switch                                                     | `--radius`                                                                        | `--border-radius`                                                                     |
+  | table, data-table                                          | `--header-color`                                                                  | `--header-text-color`                                                                 |
+  | table, data-table                                          | `--row-hover-color`                                                               | `--row-background-color-hover`                                                        |
+  | carousel                                                   | `--button-bg`                                                                     | `--button-background-color`                                                           |
+  | carousel                                                   | `--button-box-shadow-hover`                                                       | `--button-shadow-hover`                                                               |
+  | carousel                                                   | `--button-arrow-color`, `--button-arrow-size`                                     | `--button-icon-color`, `--button-icon-size`                                           |
+  | stories-viewer                                             | `--progress-bg`, `--progress-color`                                               | `--progress-track-color`, `--progress-indicator-color`                                |
+  | prose-editor                                               | `--toolbar-background`                                                            | `--toolbar-background-color`                                                          |
+  | prose-editor                                               | `--toolbar-button-background-hover`, `--toolbar-button-background-active`         | `--toolbar-button-background-color-hover`, `--toolbar-button-background-color-active` |
+  | prose-editor                                               | `--toolbar-button-radius`                                                         | `--toolbar-button-border-radius`                                                      |
+  | prose-editor                                               | `--toolbar-button-color`, `--toolbar-button-color-active`                         | `--toolbar-button-icon-color`, `--toolbar-button-icon-color-active`                   |
+  | checkbox, radio, switch                                    | `--accent`                                                                        | `--accent-color`                                                                      |
+  | checkbox                                                   | `--checkmark`                                                                     | `--checkmark-icon`                                                                    |
+  | radio                                                      | `--dot`                                                                           | `--dot-icon`                                                                          |
+  | dialog, alert-dialog, drawer, stories-viewer               | `--backdrop`                                                                      | `--backdrop-color`                                                                    |
+  | select, combobox, period-picker                            | `--chevron-icon`                                                                  | `--caret-icon`                                                                        |
+  | tree                                                       | `--chevron-size`, `--indent-guide-width`                                          | `--caret-size`, `--indent-guide-thickness`                                            |
+  | rating                                                     | `--spacing`                                                                       | `--gap`                                                                               |
+  | rating                                                     | `--active-color`, `--inactive-color`                                              | `--icon-color-active`, `--icon-color`                                                 |
+  | divider                                                    | `--spacing`                                                                       | `--margin`                                                                            |
+  | stories                                                    | `--ring-width`                                                                    | `--ring-thickness`                                                                    |
+  | slider                                                     | `--track-size`                                                                    | `--track-thickness`                                                                   |
+  | progress                                                   | `--size`                                                                          | `--thickness`                                                                         |
+  | tag                                                        | `--selected-background-color`, `--selected-text-color`, `--selected-border-color` | `--background-color-selected`, `--text-color-selected`, `--border-color-selected`     |
+  | calendar, period-picker                                    | `--selected-color`, `--selected-text-color`                                       | `--cell-background-color-selected`, `--cell-text-color-selected`                      |
+  | tabs, tab-nav                                              | `--hover-color`, `--hover-inset`                                                  | `--tab-background-color-hover`, `--tab-inset-hover`                                   |
+  | file-input                                                 | `--dragover-color`                                                                | `--border-color-dragover`                                                             |
+  
+  On `l-select` and `l-combobox`, `--background-color` is now the background of the popover and no longer reaches the `l-badge` of a rich option. Set it in the badge's own `style` to change its fill.
+  
+  The tokens `--l-rating-active-color` and `--l-rating-inactive-color` are now `--l-rating-icon-color-active` and `--l-rating-icon-color`.
+  
+  The raw colors are now `--l-palette-*`: `--l-color-gray-300` becomes `--l-palette-gray-300`, `--l-color-white` becomes `--l-palette-white`. `--l-color-*` is left to the semantic colors (`--l-color-text-primary`). An app that set or read a raw color by its former name must rename it.
+  
+  `--l-color-surface` and `--l-color-surface-overlay` are now `--l-color-bg-surface` and `--l-color-bg-surface-overlay`, like every other background color (`--l-color-bg-fill-brand`, `--l-color-bg-state-hover`).
+  
+  The Tailwind CSS classes (`text-gray-500`, `bg-white`, `bg-surface`) do not change.
+  
+  `l-rating` and `l-divider` no longer change what the spacing utilities of Tailwind CSS (`mt-4`) compute on them.
+- 6f1bd85: Add a border color for each status: `--l-color-border-info`, `--l-color-border-success`, `--l-color-border-warning` and `--l-color-border-danger`
+  
+  They match the status text and fill colors, in light and dark mode, to draw the edge of a callout, a badge or a card. The Tailwind preset has the utilities: `border-info`, `border-success`, `border-warning` and `border-danger`.
+  
+  `<l-alert>` now draws its edge with them, a little stronger than before. A theme that changes `--l-color-text-info` and the other status texts sets the matching border too: the edge of the alert no longer follows its text color.
+- a6f0ace: `<l-combobox>`, `<l-select>`: options come in titled groups with `<optgroup>`
+  
+  Wrap options in `<optgroup label="Recent">`: the list shows the title above them, and screen readers announce the group. Until now the title was lost. A group with no match is hidden while the user types, and a custom `filter` can read the title in `item.group`.
+  
+  `disabled` on an `<optgroup>` now disables its options, which could be picked before. Style the titles with `::part(group-label)`.
+- 6f1bd85: `<l-tree>`: search the items with `query`
+  
+  Only the matching items stay, with the branches that lead to them, opened. Case and accents don't count, and each word can be in the item or in a branch around it: `lyon floor 1` finds the first floors in Lyon. The text found is highlighted, `getMatches()` returns the items, and the branches the search opened close once it is emptied. With `selection="multiple"`, checking a branch during a search checks only the items it shows.
+- 6f1bd85: Add `<l-tree-select>`, a form field to pick one item in a tree
+  
+  Put an `<l-tree>` inside, with the new `value` attribute on each `<l-tree-item>` that can be picked: one without it only opens and closes. The field shows the picked item and the branches around it, submits its value with the form, and takes the names you know from `<l-select>`: `placeholder`, `label`, `size`, `searchable`, `with-clear`, `required`. With `selection="leaf"` on the tree, only the items without children can be picked.
+
+### Patch Changes
+
+- b3c5e9c: `l-color-scheme-icon`: the sun and the moon have a new drawing
+  
+  The eight identical dots of the sun are now four pointed rays with a dot between each, easier to recognize at small sizes. The moon has rounded horns and a star: when the mode changes, the four rays of the sun come together to form it. The API does not change.
+- 705102d: Elements no longer take the CSS custom properties of the element around them
+  
+  An `l-skeleton` or an `l-number-input` in an `l-dialog` took the `--width` of the dialog, an `l-tag` in a button took its colors and its height, and an `l-segmented-control` in `l-tabs` took their `--indicator-color`. Each element now keeps its own defaults.
+  
+  This covers `l-calendar`, `l-dropdown-item`, `l-number-input`, `l-period-picker`, `l-segmented-control`, `l-skeleton`, `l-tab-nav`, `l-tabs`, `l-tag` and `l-tooltip`.
+  
+  To change one of these properties, set it on the element itself: a value set on a parent no longer reaches it. The `--*-selected` properties of `l-tag` are the exception: set them on a parent to color a group of tags.
+- 6f1bd85: `<l-tree>`: draw a single focus ring on a page that has one of its own
+  
+  A page rule such as `:focus-visible { outline: … }` drew a second ring around the focused item, and around everything in it when it was an open branch. Only the ring of the row stays.
+
 ## 0.39.0
 
 ### Minor Changes
