@@ -147,6 +147,251 @@ describe('A user picks an item in the tree', () => {
   });
 });
 
+describe('A user reads where the picked item is', () => {
+  const PLACES = `
+    <l-tree-item value="lyon">Lyon
+      <l-tree-item value="main">Building A
+        <l-tree-item value="floor">Floor 2
+          <l-tree-item value="room">Room 12</l-tree-item>
+        </l-tree-item>
+      </l-tree-item>
+    </l-tree-item>`;
+  const place = (width: number, attributes = 'path-position="start"') => `
+    <div style="width: ${width}px">
+      <l-tree-select label="Location" value="room" ${attributes}>
+        <l-tree>${PLACES}</l-tree>
+      </l-tree-select>
+    </div>`;
+
+  const inField = (selector: string) => [
+    ...trigger().element().querySelectorAll<HTMLElement>(selector),
+  ];
+  const label = () => inField('.label')[0];
+  /** The branches drawn in the field, from left to right, the ellipsis included. */
+  const drawnBranches = () =>
+    inField('.branch')
+      .filter((branch) => branch.getBoundingClientRect().width > 1)
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+      .map((branch) => branch.textContent.replace(', ', ''));
+  const labelIsCut = () => label().scrollWidth > label().clientWidth;
+  /** What a screen reader gets: the text, without what is hidden from it. */
+  const spoken = () => {
+    const copy = trigger().element().cloneNode(true) as HTMLElement;
+    for (const node of copy.querySelectorAll('[aria-hidden="true"]')) node.remove();
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  };
+  const tooltip = () => inField('.value')[0].getAttribute('title');
+
+  it('reads the branches from the root down, then the item, with `path-position="start"`', async () => {
+    await mount(place(400));
+    expect(drawnBranches()).toEqual(['Lyon', 'Building A', 'Floor 2']);
+    expect(label().textContent).toBe('Room 12');
+    expect(label().getBoundingClientRect().left).toBeGreaterThan(
+      inField('.branch:last-child')[0].getBoundingClientRect().right,
+    );
+    expect(tooltip()).toBeNull();
+  });
+
+  it('loses whole branches in a narrow field, the farthest first, and the label last', async () => {
+    await mount(place(400));
+    const box = host.firstElementChild as HTMLElement;
+    const seen = new Set<string>();
+    for (let width = 400; width >= 60; width -= 2.3) {
+      box.style.width = `${width}px`;
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      const drawn = drawnBranches();
+      seen.add(drawn.join(' '));
+      // The label is whole for as long as a branch is there to give its room.
+      if (drawn.join() !== '…') expect(labelIsCut(), `${width}px`).toBe(false);
+    }
+    expect([...seen]).toEqual([
+      'Lyon Building A Floor 2',
+      '… Building A Floor 2',
+      '… Floor 2',
+      '…',
+    ]);
+    expect(labelIsCut()).toBe(true);
+  });
+
+  it('loses branches rather than widen a column of the page', async () => {
+    await mount(
+      `<div style="display: grid; width: 200px">${place(0).replace('width: 0px', '')}</div>`,
+    );
+    expect(host.querySelector('l-tree-select')!.getBoundingClientRect().width).toBe(200);
+    expect(drawnBranches()[0]).toBe('…');
+  });
+
+  it('shows the branches again once there is room', async () => {
+    await mount(place(130));
+    expect(drawnBranches()).toEqual(['…']);
+    await new Promise((r) => setTimeout(r, 100));
+    (host.firstElementChild as HTMLElement).style.width = '400px';
+    await waitUntil(() => drawnBranches().length === 3);
+    expect(drawnBranches()).toEqual(['Lyon', 'Building A', 'Floor 2']);
+    expect(tooltip()).toBeNull();
+  });
+
+  it('shows the branches again in a field as wide as its content', async () => {
+    const el = await mount(place(400));
+    el.style.inlineSize = 'fit-content';
+    const box = host.firstElementChild as HTMLElement;
+    const errors: string[] = [];
+    const onError = (e: ErrorEvent) => errors.push(e.message);
+    window.addEventListener('error', onError);
+    await new Promise((r) => setTimeout(r, 100));
+    const whole = el.getBoundingClientRect().width;
+    box.style.width = '200px';
+    await waitUntil(() => drawnBranches()[0] === '…');
+    expect(drawnBranches()[0]).toBe('…');
+    await new Promise((r) => setTimeout(r, 100));
+    box.style.width = '400px';
+    await waitUntil(() => drawnBranches().length === 3 && drawnBranches()[0] !== '…');
+    expect(drawnBranches()).toEqual(['Lyon', 'Building A', 'Floor 2']);
+    expect(el.getBoundingClientRect().width).toBeCloseTo(whole, 0);
+    await new Promise((r) => setTimeout(r, 100));
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
+  });
+
+  it('loses branches before the item is cut, whatever the padding of `::part(label)`', async () => {
+    await mount(`<style>l-tree-select::part(label) { padding-inline: 12px; }</style>${place(400)}`);
+    const box = host.querySelector<HTMLElement>('[style]')!;
+    for (let width = 400; width >= 180; width -= 5) {
+      box.style.width = `${width}px`;
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      if (drawnBranches().join() !== '…') expect(labelIsCut(), `${width}px`).toBe(false);
+    }
+    expect(drawnBranches()[0]).toBe('…');
+  });
+
+  it('fits again when a style of the page widens the text, and not the field', async () => {
+    const el = await mount(place(400));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(drawnBranches()[0]).toBe('Lyon');
+    el.style.setProperty('--separator', "'—————————'");
+    await waitUntil(() => drawnBranches()[0] === '…');
+    expect(drawnBranches()[0]).toBe('…');
+    expect(labelIsCut()).toBe(false);
+    expect(tooltip()).toBe('Lyon, Building A, Floor 2, Room 12');
+    el.style.removeProperty('--separator');
+    await waitUntil(() => tooltip() === null);
+    expect(drawnBranches()).toEqual(['Lyon', 'Building A', 'Floor 2']);
+  });
+
+  it('gives the whole path in a tooltip when part of it is cut, in both orders', async () => {
+    const el = await mount(place(130));
+    expect(tooltip()).toBe('Lyon, Building A, Floor 2, Room 12');
+    el.pathPosition = 'end';
+    await settle(el);
+    expect(tooltip()).toBe('Room 12, Floor 2, Building A, Lyon');
+  });
+
+  it('writes no tooltip over a value shown whole, nor over the placeholder', async () => {
+    const el = await mount(place(414, 'with-clear'));
+    expect(tooltip()).toBeNull();
+    (host.firstElementChild as HTMLElement).style.width = '130px';
+    await waitUntil(() => tooltip() !== null);
+    expect(tooltip()).not.toBeNull();
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await settle(el);
+    expect(tooltip()).toBeNull();
+  });
+
+  it('is told the whole path, in the order of the screen, even when part of it is cut (WCAG 1.3.2 / RGAA 10.3)', async () => {
+    await mount(place(130));
+    expect(spoken()).toBe('Lyon, Building A, Floor 2, Room 12');
+  });
+
+  it('starts from the right in a right-to-left page, and still cuts the root first', async () => {
+    await mount(`<div dir="rtl">${place(400)}</div>`);
+    expect(drawnBranches()).toEqual(['Floor 2', 'Building A', 'Lyon']);
+    expect(label().getBoundingClientRect().right).toBeLessThan(
+      inField('.branch:last-child')[0].getBoundingClientRect().left,
+    );
+    await new Promise((r) => setTimeout(r, 100));
+    host.querySelector<HTMLElement>('[style]')!.style.width = '220px';
+    await waitUntil(() => drawnBranches().length === 2);
+    expect(drawnBranches()).toEqual(['Floor 2', '…']);
+  });
+
+  it('sees a chevron between the branches, or only the `--separator` of the page', async () => {
+    const el = await mount(place(400));
+    const separator = () => getComputedStyle(inField('.branch:last-child')[0], '::after');
+    expect(separator().content).toMatch(/^""/);
+    expect(separator().maskImage).toContain('svg');
+    expect(parseFloat(separator().width)).toBeCloseTo(6, 0);
+
+    for (const [value, drawn] of [
+      ["'/'", '"/"'],
+      ['url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")', 'url("data:image/gif'],
+    ]) {
+      el.style.setProperty('--separator', value);
+      expect(separator().content).toContain(drawn);
+      expect(separator().maskImage).toBe('none');
+      expect(separator().backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    }
+  });
+
+  it('sees the separator in the color the page gives it, chevron or text', async () => {
+    const el = await mount(place(400));
+    const separator = () => getComputedStyle(inField('.branch:last-child')[0], '::after');
+    el.style.setProperty('--separator-color', 'rgb(200, 0, 0)');
+    expect(separator().backgroundColor).toBe('rgb(200, 0, 0)');
+    el.style.setProperty('--separator', "'/'");
+    expect(separator().color).toBe('rgb(200, 0, 0)');
+    expect(getComputedStyle(inField('.branch:last-child')[0]).color).not.toBe('rgb(200, 0, 0)');
+  });
+
+  it('sees the item alone restyled by `::part(label)`, in both orders', async () => {
+    const el = await mount(
+      `<style>l-tree-select::part(label) { font-weight: 300; }</style>${place(400)}`,
+    );
+    for (const position of ['start', 'end'] as const) {
+      el.pathPosition = position;
+      await settle(el);
+      expect(label().textContent).toBe('Room 12');
+      expect(getComputedStyle(label()).fontWeight).toBe('300');
+      expect(getComputedStyle(inField('.path')[0]).fontWeight).toBe('400');
+    }
+  });
+
+  it('shows an item with no branch around it alone', async () => {
+    const el = await mount(place(400));
+    el.value = 'lyon';
+    await settle(el);
+    expect(drawnBranches()).toEqual([]);
+    expect(spoken()).toBe('Lyon');
+  });
+});
+
+describe('A user points at a row of the panel', () => {
+  const rowHeight = (value: string) =>
+    host
+      .querySelector(`l-tree-item[value="${value}"]`)!
+      .shadowRoot!.querySelector('[part="row"]')!
+      .getBoundingClientRect().height;
+
+  it('gets rows as tall as those of a select, and denser ones in a tree on its own', async () => {
+    const el = await mount(`${field()}<l-tree aria-label="Files">
+      <l-tree-item value="alone">Documents</l-tree-item>
+    </l-tree>`);
+    await open(el);
+
+    expect(rowHeight('lyon')).toBe(36);
+    expect(rowHeight('remote')).toBe(36);
+    expect(rowHeight('alone')).toBe(28);
+  });
+
+  it('gets the height the page sets on the tree', async () => {
+    const el = await mount(`<style>
+        l-tree { --row-height: 1.75rem }
+      </style>${field()}`);
+    await open(el);
+
+    expect(rowHeight('lyon')).toBe(28);
+  });
+});
+
 describe('A user searches the tree', () => {
   it('keeps the matches with the branches around them, and announces how many', async () => {
     const el = await mount(field('searchable'));

@@ -224,6 +224,7 @@ group. A component token says `background-color`.
 | -------------------------------- | -------------------------------------------------------------------------------- |
 | `<part>-icon`                    | A glyph as a `url()`, named after its role: `clear-icon`, `search-icon`          |
 | `caret-icon`                     | The glyph that says "this opens", whatever its shape: not `chevron`, not `arrow` |
+| `separator`                      | What stands between two items: a text or a `url()`                               |
 | `shadow`                         | A `box-shadow` value                                                             |
 | `show-duration`, `hide-duration` | What opens and closes                                                            |
 | `duration`                       | The only animation of an element                                                 |

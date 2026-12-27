@@ -1,0 +1,5 @@
+@layer components {
+  l-tree-select {
+    --separator: '/';
+  }
+}
