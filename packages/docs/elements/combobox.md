@@ -14,6 +14,8 @@ import comboboxCustom from '../.vitepress/examples/combobox/ComboboxCustom.html?
 import comboboxGroups from '../.vitepress/examples/combobox/ComboboxGroups.html?raw'
 import comboboxRich from '../.vitepress/examples/combobox/ComboboxRich.html?raw'
 import comboboxRichSuffix from '../.vitepress/examples/combobox/ComboboxRichSuffix.html?raw'
+import comboboxRichPart from '../.vitepress/examples/combobox/ComboboxRichPart.html?raw'
+import comboboxRichPartCss from '../.vitepress/examples/combobox/ComboboxRichPart.css?raw'
 import comboboxDisabled from '../.vitepress/examples/combobox/ComboboxDisabled.html?raw'
 import comboboxServer from '../.vitepress/examples/combobox/ComboboxServer.html?raw'
 import comboboxEmpty from '../.vitepress/examples/combobox/ComboboxEmpty.html?raw'
@@ -21,6 +23,7 @@ import comboboxPrefix from '../.vitepress/examples/combobox/ComboboxPrefix.html?
 import comboboxForm from '../.vitepress/examples/combobox/ComboboxForm.html?raw'
 import comboboxFilter from '../.vitepress/examples/combobox/ComboboxFilter.html?raw'
 import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)
@@ -208,7 +211,7 @@ Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a coun
 
 - **Layout**: it sits on the title's line and keeps its natural width while the title truncates.
 - **Filter**: it is never matched by the filter or written into the input.
-- **Theming**: rich options are copied into the popover's shadow root. An [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy: set `--text-color` and `--border-color` on the `<l-combobox>`, they inherit into the popover. Its fill comes from its `variant` and `appearance`; for another one, set `--background-color` in the badge's own `style` (on the `<l-combobox>`, it colors the popover).
+- **Badge**: an [`<l-badge>`](/elements/badge) keeps its look. To change its colors, give it a `part` and set its CSS custom properties there: see [Your own styles](#your-own-styles).
 - **Wording**: screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
 
 <ComponentWrapper :html="comboboxRichSuffix" />
@@ -216,6 +219,21 @@ Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a coun
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/combobox/ComboboxRichSuffix.html [HTML]
+:::
+
+#### Your own styles
+
+Your page's selectors don't reach the content of an option, copied into the popover's shadow root. Name an element of that content with `part`, then style it with `l-combobox::part()`. Any name works, except those of the [CSS parts](#css-parts).
+
+<ComponentWrapper :html="scopedExample(comboboxRichPart, comboboxRichPartCss)" />
+
+::: details Code
+::: code-group
+
+<<< @/.vitepress/examples/combobox/ComboboxRichPart.css [CSS]
+
+<<< @/.vitepress/examples/combobox/ComboboxRichPart.html [HTML]
+
 :::
 
 ### Disabled

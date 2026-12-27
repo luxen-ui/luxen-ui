@@ -1,0 +1,15 @@
+@layer components {
+  l-combobox::part(photo) {
+    inline-size: 3.75rem;
+    block-size: 2.5rem;
+    margin-inline-end: 0.25rem;
+    border-radius: var(--l-radius-md);
+    object-fit: cover;
+  }
+
+  l-combobox::part(price) {
+    color: var(--l-color-text-success);
+    font-size: var(--l-text-sm);
+    font-weight: var(--l-font-weight-semibold);
+  }
+}
