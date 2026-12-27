@@ -38,6 +38,14 @@ The bridge generates ~40 semantic utilities (`text-primary`, `bg-fill-brand`, `b
 
 A border with no color class (`border`, `border-t`, `divide-y`) takes the Luxen border color, `--l-color-border`.
 
+To tint the edge of a callout or a badge, add `border-info`, `border-success`, `border-warning` or `border-danger` next to the matching text and fill:
+
+```html
+<p class="rounded-md border border-warning bg-fill-warning-soft p-4 text-warning">
+  Your trial ends on Friday.
+</p>
+```
+
 The cascade layers line up too: Luxen's tokens sit in `@layer theme`, next to Tailwind's theme variables, and its element styles in `base` and `components`. Tailwind's `@layer theme, base, components, utilities;` order applies to both, so a utility class always beats a Luxen element style and a `:root` theme of your own beats Luxen's tokens.
 
 ## Customize

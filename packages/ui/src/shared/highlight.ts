@@ -40,7 +40,7 @@ function fold(text: string) {
  * space-separated keyword, matched accent/case-insensitively like the default
  * filter.
  */
-function matchRanges(text: string, query: string): [number, number][] {
+export function matchRanges(text: string, query: string): [number, number][] {
   const keywords = fold(query).folded.split(/\s+/).filter(Boolean);
   if (keywords.length === 0) return [];
   const { folded, start, end } = fold(text);

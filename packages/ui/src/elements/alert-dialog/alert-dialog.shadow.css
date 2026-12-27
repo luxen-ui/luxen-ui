@@ -16,6 +16,11 @@
   --backdrop-color: var(--l-backdrop-strong);
   --backdrop-blur: 2px;
 
+  /* The description sits close under the title, and the actions in a bar as tall
+     as they need. */
+  --header-padding: var(--padding) var(--padding) 0.5rem;
+  --footer-padding: 1rem var(--padding);
+
   /* A confirmation often sits where it is triggered, such as the actions cell of
      a table row: the text settings of that place must not reach the panel. A
      `nowrap` cell would keep the description on one line, wider than the panel.
@@ -42,16 +47,11 @@
   overflow-wrap: break-word;
 }
 
-/* Pull the description up close under the title (title keeps the inherited
-   1.125rem / 600 from dialog.shadow.css). */
-[part='header'] {
-  padding-block-end: 0.5rem;
-}
-
 /* Muted, smaller description with a comfortable reading measure, plus its own
    block-end gap so the footer divider isn't crowded. */
 [part='body'] {
-  padding-block: 0 var(--padding);
+  --_padding-start: 0px;
+  --_padding-end: var(--padding);
   color: var(--l-color-text-secondary);
   font-size: var(--l-text-sm);
   line-height: 1.5;
@@ -60,7 +60,6 @@
 /* Footer as a distinct action bar: subtle fill + top divider, corners rounded
    to match the dialog (which doesn't clip its overflow). */
 [part='footer'] {
-  padding: 1rem var(--padding);
   border-top: 1px solid var(--l-color-border);
   background: var(--l-color-bg-fill-neutral-subtle);
   border-end-start-radius: var(--border-radius);

@@ -1,0 +1,36 @@
+<div class="tree-search flex w-72 max-w-full flex-col gap-2">
+  <input
+    class="l-input"
+    type="search"
+    aria-label="Search the locations"
+    placeholder="Search…"
+  />
+  <l-tree aria-label="Locations">
+    <l-tree-item>
+      Lyon
+      <l-tree-item>
+        Building A
+        <l-tree-item>Floor 1</l-tree-item>
+        <l-tree-item>Floor 2</l-tree-item>
+      </l-tree-item>
+      <l-tree-item>
+        Building B
+        <l-tree-item>Floor 1</l-tree-item>
+        <l-tree-item>Floor 2</l-tree-item>
+      </l-tree-item>
+    </l-tree-item>
+    <l-tree-item>
+      Nantes
+      <l-tree-item>
+        Main building
+        <l-tree-item>Floor 1</l-tree-item>
+        <l-tree-item>Floor 2</l-tree-item>
+      </l-tree-item>
+    </l-tree-item>
+    <l-tree-item>Remote</l-tree-item>
+  </l-tree>
+  <p
+    class="search-status text-sm text-secondary"
+    aria-live="polite"
+  ></p>
+</div>

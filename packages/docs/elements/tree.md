@@ -4,6 +4,8 @@ outline: deep
 ---
 
 <script setup>
+import { onMounted } from 'vue'
+import { searchTree } from '../.vitepress/examples/tree/tree-search.js'
 import treeBasic from '../.vitepress/examples/tree/TreeBasic.html?raw'
 import treeMultiple from '../.vitepress/examples/tree/TreeMultiple.html?raw'
 import treeIndependent from '../.vitepress/examples/tree/TreeIndependent.html?raw'
@@ -12,6 +14,13 @@ import treeDisabled from '../.vitepress/examples/tree/TreeDisabled.html?raw'
 import treeNone from '../.vitepress/examples/tree/TreeNone.html?raw'
 import treeIcons from '../.vitepress/examples/tree/TreeIcons.html?raw'
 import treeExpandIcons from '../.vitepress/examples/tree/TreeExpandIcons.html?raw'
+import treeSearch from '../.vitepress/examples/tree/TreeSearch.html?raw'
+
+onMounted(async () => {
+  await customElements.whenDefined('l-tree')
+  const root = document.querySelector('.tree-search')
+  if (root) searchTree(root)
+})
 </script>
 
 # Tree <Badge type="tip">&lt;l-tree&gt;</Badge>
@@ -134,6 +143,20 @@ Add `lazy` to a branch whose items are fetched when it opens. On `lazy-load`, se
 <<< @/.vitepress/examples/tree/TreeLazyDemo.vue [TreeLazyDemo.vue]
 :::
 
+### Search
+
+Set `query` to keep only the matching items, with the branches that lead to them; the text it finds is highlighted. Emptied, the branches that were closed close again. With checkboxes, checking a branch checks only the items the search shows in it.
+
+<ComponentWrapper vertical :html="treeSearch" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/tree/TreeSearch.html [HTML]
+<<< @/.vitepress/examples/tree/tree-search.js [JS]
+:::
+
+To pick a value in a form, use [`<l-tree-select>`](./tree-select.md), which has its own search box.
+
 ## Examples
 
 ### Row actions
@@ -175,7 +198,7 @@ A block of text belongs to each item, below its row. It wraps, and folds away wi
 
 <AccessibilityTable :data="[
   { Category: 'Roles and names', Check: 'Tree roles exposed', Description: '`tree` on `<l-tree>`, `treeitem` on each `<l-tree-item>`, `group` around the children of a branch', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Roles and names', Check: 'Level and position exposed', Description: 'Every item carries `aria-level`, `aria-posinset` and `aria-setsize`, updated when items are added, removed or hidden', Note: 'A screen reader announces “level 2, 3 of 5” even when a lazy branch has not loaded its items yet', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Level and position exposed', Description: 'Every item carries `aria-level`, `aria-posinset` and `aria-setsize`, updated when items are added, removed, hidden or left out by `query`', Note: 'A screen reader announces “level 2, 3 of 5” even when a lazy branch has not loaded its items yet', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: 'A branch carries `aria-expanded`, a `lazy` item included; an item with nothing to open carries none', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Selection exposed', Description: 'Items carry `aria-selected`, or `aria-checked` with `selection=&quot;multiple&quot;`, where a partly selected branch is `mixed`', Note: 'An item that can’t be selected carries neither: any item with `selection=&quot;none&quot;`, a branch with `&quot;leaf&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Multiple selection exposed', Description: '`<l-tree>` carries `aria-multiselectable=&quot;true&quot;` when `selection=&quot;multiple&quot;`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
@@ -197,7 +220,8 @@ A block of text belongs to each item, below its row. It wraps, and folds away wi
 ]" :rules="[
   { Check: 'Name the tree', Description: 'Put `aria-labelledby` on `<l-tree>` when a visible heading introduces it, else an `aria-label`', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Code: 'name' },
   { Check: 'Give every item visible text', Description: 'Also next to an icon in the `prefix` slot', Note: 'It is the item’s accessible name', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Check: 'Filter items with `hidden`', Description: 'Set the `hidden` attribute on the items a search leaves out', Note: 'The arrow keys, the Tab stop and the announced positions skip them; they don’t skip an item hidden with CSS only', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
+  { Check: 'Announce the number of results', Description: 'With `query`, write the length of `getMatches()` in an `aria-live=&quot;polite&quot;` element', Note: 'The tree changes away from the focus, which stays in the search field', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Check: 'Filter items with `query` or `hidden`', Description: 'For a filter of your own, set the `hidden` attribute on the items it leaves out', Note: 'The arrow keys, the Tab stop and the announced positions skip them; they don’t skip an item hidden with CSS only', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Keep item labels short', Description: 'Put long text in the `content` slot, which wraps', Note: 'A label stays on one line and is cut with an ellipsis when the row is too narrow, at 400% zoom for instance', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Check: 'Set `loading` while a branch loads', Description: 'On `lazy-load`, set `loading` on the item; once its children are added, remove `loading` and `lazy`', Note: 'The element then sets and clears `aria-busy`, and shows a spinner in place of the chevron', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Use `selection=&quot;leaf&quot;` for leaf-only values', Description: 'Choose it when branches are never valid values', Note: '`Enter` and `Space` then only open or close a branch, so a keyboard user cannot select a folder by mistake' },

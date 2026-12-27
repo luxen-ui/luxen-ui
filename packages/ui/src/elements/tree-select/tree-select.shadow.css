@@ -1,0 +1,93 @@
+/* Knobs, size scale, field frame, chevron, clear button, search box and panel
+   come from shared/styles/picker-core.css, as in l-select. */
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🆃🆁🅸🅶🅶🅴🆁  (button, opens the panel)
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+.trigger {
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: var(--height);
+  padding-block: 0.25rem;
+  color: var(--l-form-control-value-color);
+  /* Neither the page's nor the font's (`normal`): a loose one would make the
+     field taller than its `xs` or `sm` size. */
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The label, then the branches around it. In a narrow field, the path shortens
+   first: the label says what was picked. */
+.value {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+:is(.label, .path, .placeholder) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.path {
+  flex: 0 9999 auto;
+  min-inline-size: 0;
+  color: var(--path-color);
+  font-size: var(--l-text-xs);
+}
+
+.placeholder {
+  color: var(--l-form-control-placeholder-color);
+}
+
+/* A sibling of the trigger (no button inside a button), laid over its end,
+   against the chevron. */
+.clear-button {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--l-form-control-border-width) + var(--_action-size));
+  margin-block: auto;
+}
+
+/* Keep the value clear of the button over it. */
+.base:has(> .clear-button) .chevron {
+  margin-inline-start: var(--_action-size);
+}
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ 🅿🅰🅽🅴🅻  (search box, tree)
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+:host {
+  --path-color: var(--l-color-text-secondary);
+}
+
+.panel {
+  max-inline-size: calc(100vw - 1rem);
+}
+
+.tree {
+  max-block-size: 20rem;
+  min-block-size: 0;
+  padding: var(--l-popover-padding);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tree[hidden] {
+  display: none;
+}

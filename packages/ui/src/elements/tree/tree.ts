@@ -2,6 +2,7 @@ import { html, unsafeCSS, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { tagName } from '../../registry.js';
+import { matchRanges, normalize } from '../../shared/highlight.js';
 import type { TreeItem, TreeItemSelectionState } from '../tree-item/tree-item.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import rawStyles from './tree.shadow.css?inline';
@@ -46,6 +47,17 @@ const isSelected = (item: TreeItem) => Boolean(item.selected);
 /** Time after which a typed letter starts a new search. */
 const TYPEAHEAD_RESET_MS = 500;
 
+/** Shared by every tree of the page: a highlight is registered once, by name. */
+let matchHighlight: Highlight | undefined;
+
+/** The highlight of the matching text, where the browser has the API. */
+function getMatchHighlight(): Highlight | undefined {
+  if (matchHighlight || typeof Highlight === 'undefined') return matchHighlight;
+  matchHighlight = new Highlight();
+  CSS.highlights.set('luxen-tree-match', matchHighlight);
+  return matchHighlight;
+}
+
 export type TreeSelection = 'single' | 'multiple' | 'leaf' | 'none';
 
 /**
@@ -88,6 +100,15 @@ export class Tree extends LuxenElement {
   private _knownSelected = new WeakMap<TreeItem, boolean>();
   /** Items that had children at the last sync. */
   private _knownBranches = new WeakSet<TreeItem>();
+  /** `query` changed since the last sync. */
+  private _queryChanged = false;
+  private _searching = false;
+  /** The items `query` finds, in document order. */
+  private _matches: TreeItem[] = [];
+  /** Branches the search opened, closed again once it is over. */
+  private _openedBySearch = new Set<TreeItem>();
+  /** What this tree added to the shared highlight. */
+  private _matchedText: Range[] = [];
   private _typeahead = '';
   private _typeaheadTimer?: ReturnType<typeof setTimeout>;
 
@@ -113,6 +134,30 @@ export class Tree extends LuxenElement {
   @property({ type: Boolean, reflect: true })
   accessor independent = false;
 
+  /**
+   * Text to search for. Only the matching items stay, with the branches that lead to them, opened,
+   * and what they hold. Case and accents don't count. Each word has to be in the label of the
+   * item or of a branch around it: `lyon floor 1` finds the item “Floor 1” of the branch “Lyon”.
+   * Emptied, the tree closes the branches the search had opened, but those that hold a selected
+   * item. The items of a `lazy` branch are only found once loaded. With `selection="multiple"`,
+   * checking a branch checks only the items the search shows in it.
+   */
+  @property()
+  accessor query = '';
+
+  /**
+   * Set by `<l-tree-select>`: called with the item the user picks, which then
+   * does not open or close.
+   * @internal
+   */
+  _onPick: ((item: TreeItem) => void) | null = null;
+
+  /**
+   * Set by `<l-tree-select>`: called each time the tree has been searched again.
+   * @internal
+   */
+  _onSearch: (() => void) | null = null;
+
   override connectedCallback() {
     super.connectedCallback();
     this._internals.role = 'tree';
@@ -127,6 +172,7 @@ export class Tree extends LuxenElement {
     });
     this._mutationObserver.observe(this, {
       childList: true,
+      characterData: true,
       subtree: true,
       attributeFilter: ['hidden', 'selected', 'disabled', 'lazy'],
     });
@@ -145,6 +191,7 @@ export class Tree extends LuxenElement {
     clearTimeout(this._typeaheadTimer);
     this._typeahead = '';
     this._focusedItem = null;
+    this._highlight([]);
   }
 
   override updated(changed: PropertyValues<this>) {
@@ -155,7 +202,8 @@ export class Tree extends LuxenElement {
       this._internals.ariaMultiSelectable = multiselectable;
       this.setAttribute('aria-multiselectable', multiselectable);
     }
-    if (changed.has('selection') || changed.has('independent')) {
+    if (changed.has('query')) this._queryChanged = true;
+    if (changed.has('selection') || changed.has('independent') || changed.has('query')) {
       this._syncAll();
     }
   }
@@ -173,6 +221,11 @@ export class Tree extends LuxenElement {
   /** Returns currently selected items. */
   getSelection(): TreeItem[] {
     return this.getAllItems().filter((i) => i.selected);
+  }
+
+  /** Returns the items found by `query`, without the branches shown around them. Up to date once `updateComplete` resolves. */
+  getMatches(): TreeItem[] {
+    return [...this._matches];
   }
 
   /** Expands every item that has children. */
@@ -194,7 +247,25 @@ export class Tree extends LuxenElement {
   /** Whether a mutation touches an item, rather than the content of a row. */
   private _concernsItems(record: MutationRecord): boolean {
     if (record.type === 'attributes') return this._isItem(record.target);
-    return [...record.addedNodes, ...record.removedNodes].some((node) => this._isItem(node));
+    return (
+      [...record.addedNodes, ...record.removedNodes].some((node) => this._isItem(node)) ||
+      (this._searching && this._relabeledItem(record) !== null)
+    );
+  }
+
+  /** The item whose label a mutation rewords, or `null`. */
+  private _relabeledItem({ type, target, addedNodes, removedNodes }: MutationRecord) {
+    if (type === 'attributes') return null;
+    if (this._isItem(target)) {
+      // Not a nested item, a node of another slot, nor the space between two items.
+      const inLabel = (node: Node) =>
+        node instanceof Text
+          ? node.data.trim() !== ''
+          : node instanceof Element && !node.slot && !this._isItem(node);
+      return [...addedNodes, ...removedNodes].some(inLabel) ? target : null;
+    }
+    const item = target.parentElement?.closest<TreeItem>(tagName('tree-item'));
+    return item?._labelNodes().some((node) => node.contains(target)) ? item : null;
   }
 
   private _syncAll(records: MutationRecord[] = []) {
@@ -214,6 +285,13 @@ export class Tree extends LuxenElement {
     // gave it, which this tree does not have: it would not render.
     for (const root of roots) if (root.slot === 'children') root.removeAttribute('slot');
 
+    if (this._queryChanged || this._searching) {
+      this._search(this._queryChanged);
+      this._queryChanged = false;
+    } else {
+      this._showAll();
+    }
+
     this._syncLevel(roots, 0);
     this._syncSelection();
     this._syncTabStop(records);
@@ -224,16 +302,16 @@ export class Tree extends LuxenElement {
    * recurse. `aria-level`/`aria-setsize`/`aria-posinset` let screen readers
    * announce "level N, M of K" — valuable here because `lazy` items mean the
    * full set isn't always in the DOM (see WAI-ARIA Tree View pattern). `hidden`
-   * items (a search filter) are not counted.
+   * items, and those `query` leaves out, are not counted.
    */
   private _syncLevel(items: TreeItem[], depth: number) {
-    const count = items.filter((item) => !item.hidden).length;
+    const count = items.filter((item) => !this._isOut(item)).length;
     let index = 0;
     for (const item of items) {
       item._syncFromTree({
         depth,
         selectionState: this._selectionStateOf(item),
-        position: item.hidden ? null : { index: ++index, count },
+        position: this._isOut(item) ? null : { index: ++index, count },
       });
       // One moved from another tree may bring its tab stop along.
       if (item !== this._tabStop && item.tabIndex !== -1) item.tabIndex = -1;
@@ -254,6 +332,11 @@ export class Tree extends LuxenElement {
     }
   }
 
+  /** Whether an item is left out, by the page or by the search. */
+  private _isOut(item: TreeItem): boolean {
+    return Boolean(item.hidden) || item._isFilteredOut;
+  }
+
   private _isItem(node: unknown): node is TreeItem {
     return node instanceof Element && node.localName === tagName('tree-item');
   }
@@ -267,13 +350,119 @@ export class Tree extends LuxenElement {
     return this._isItem(item.parentElement) ? item.parentElement : null;
   }
 
+  // --- Search ---
+
+  /**
+   * Leave out what `query` does not find, and open the branches that lead to a
+   * match. When only the items changed, not the query, open those around a new
+   * match alone: a branch the user closed elsewhere stays closed.
+   */
+  private _search(queryChanged: boolean) {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- removing the attribute writes `null`, a framework binding `undefined`.
+    const words = normalize(this.query ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const known = new Set(queryChanged ? [] : this._matches);
+    if (words.length === 0) {
+      this._setMatches([]);
+      this._endSearch();
+      this._onSearch?.();
+      return;
+    }
+    this._searching = true;
+    const found: TreeItem[] = [];
+
+    /** Returns whether the list holds a match, at any depth, and a new one. */
+    const walk = (items: TreeItem[], around: string, inMatch: boolean) => {
+      const holds = { match: false, newMatch: false };
+      for (const item of items) {
+        if (item.hidden) continue;
+        const label = normalize(item.getTextLabel());
+        // One word at least in the item's own label, or everything in a branch
+        // that matches would be a match too.
+        const matches =
+          words.some((word) => label.includes(word)) &&
+          words.every((word) => label.includes(word) || around.includes(word));
+        if (matches) found.push(item);
+        const leads = walk(item.getChildItems(), `${around} ${label}`, inMatch || matches);
+        item._isFilteredOut = !(matches || inMatch || leads.match);
+        if (queryChanged || leads.newMatch) this._openForSearch(item, leads.match);
+        holds.match ||= matches || leads.match;
+        holds.newMatch ||= (matches && !known.has(item)) || leads.newMatch;
+      }
+      return holds;
+    };
+    walk(this._rootItems(), '', false);
+    this._setMatches(found);
+    this._highlight(this._matches);
+    this._onSearch?.();
+  }
+
+  private _setMatches(items: TreeItem[]) {
+    const former = this._matches;
+    this._matches = items;
+    const current = new Set(items);
+    for (const item of former) if (!current.has(item)) item._isMatch = false;
+    for (const item of items) item._isMatch = true;
+  }
+
+  private _openForSearch(item: TreeItem, leads: boolean) {
+    if (leads && !item.expanded) {
+      item.expanded = true;
+      this._openedBySearch.add(item);
+    } else if (!leads && this._openedBySearch.delete(item)) {
+      item.expanded = false;
+    }
+  }
+
+  /** Bring back what a search left out, here or in the tree an item comes from. */
+  private _showAll() {
+    for (const item of this.getAllItems()) if (item._isFilteredOut) item._isFilteredOut = false;
+  }
+
+  private _endSearch() {
+    this._searching = false;
+    this._showAll();
+    // What the user selected in the results stays in view.
+    const selection = this.getSelection();
+    for (const item of this._openedBySearch) {
+      if (!selection.some((selected) => selected !== item && item.contains(selected))) {
+        item.expanded = false;
+      }
+    }
+    this._openedBySearch.clear();
+    this._highlight([]);
+  }
+
+  private _highlight(items: TreeItem[]) {
+    const highlight = items.length > 0 ? getMatchHighlight() : matchHighlight;
+    if (!highlight) return;
+    for (const range of this._matchedText) highlight.delete(range);
+    this._matchedText = [];
+    for (const item of items) {
+      for (const label of item._labelNodes()) {
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        for (let node: Node | null = label; node; node = walker.nextNode()) {
+          if (!(node instanceof Text)) continue;
+          for (const [start, end] of matchRanges(node.data, this.query)) {
+            const range = new Range();
+            range.setStart(node, start);
+            range.setEnd(node, end);
+            highlight.add(range);
+            this._matchedText.push(range);
+          }
+        }
+      }
+    }
+  }
+
   // --- Tab stop and focus ---
 
-  /** Whether an item is on screen: in this tree, not `hidden`, every ancestor open. */
+  /** Whether an item is on screen: in this tree, not left out, every ancestor open. */
   private _isShown(item: TreeItem): boolean {
     if (!this.contains(item)) return false;
     for (let i: TreeItem | null = item; i; i = this._parentItem(i)) {
-      if (i.hidden || (i !== item && !i.expanded)) return false;
+      if (this._isOut(i) || (i !== item && !i.expanded)) return false;
     }
     return true;
   }
@@ -351,12 +540,28 @@ export class Tree extends LuxenElement {
     return null;
   }
 
-  /** Items currently shown, in order: not `hidden`, parent chain all expanded. */
-  private _visibleItems(): TreeItem[] {
+  /**
+   * The item to focus on the way in: the first one found by a search, else the
+   * selected one, else the first one. Also makes it the tab stop.
+   * @internal
+   */
+  _entryItem(): TreeItem | null {
+    this._visited = false;
+    this._syncTabStop();
+    const match = this._matches.find((item) => this._isShown(item));
+    if (match) this._setTabStop(match);
+    return this._tabStop;
+  }
+
+  /**
+   * Items currently shown, in order: not left out, parent chain all expanded.
+   * @internal
+   */
+  _visibleItems(): TreeItem[] {
     const out: TreeItem[] = [];
     const walk = (items: TreeItem[]) => {
       for (const i of items) {
-        if (i.hidden) continue;
+        if (this._isOut(i)) continue;
         out.push(i);
         if (i.expanded) walk(i.getChildItems());
       }
@@ -378,14 +583,17 @@ export class Tree extends LuxenElement {
         this._setSingleSelection(item);
         // Activating a branch also toggles it, so keyboard users expand lazy
         // branches (and trigger their fetch) too.
-        item.toggle();
-        break;
-      case 'leaf':
-        if (item.isLeaf()) this._setSingleSelection(item);
+        if (this._onPick) this._onPick(item);
         else item.toggle();
         break;
+      case 'leaf':
+        if (item.isLeaf()) {
+          this._setSingleSelection(item);
+          this._onPick?.(item);
+        } else item.toggle();
+        break;
       case 'multiple':
-        this._selectItem(item, !item.selected);
+        this._selectItem(item, !this._isChecked(item));
         break;
       case 'none':
         item.toggle();
@@ -407,17 +615,38 @@ export class Tree extends LuxenElement {
     this._emitSelectionChange();
   }
 
+  /**
+   * Whether an item is checked, as far as the user sees: in a cascade, a branch is
+   * when the search shows no unchecked item in it.
+   */
+  private _isChecked(item: TreeItem): boolean {
+    const children = this._cascades && this._searching ? this._shownChildren(item) : [];
+    return children.length > 0
+      ? children.every((child) => this._isChecked(child))
+      : isSelected(item);
+  }
+
+  /** The enabled children of an item, without those the search leaves out. */
+  private _shownChildren(item: TreeItem): TreeItem[] {
+    return item.getChildItems({ includeDisabled: false }).filter((child) => !child._isFilteredOut);
+  }
+
+  /** Select or unselect an item for the user, who sees only the results of a search. */
   private _selectItem(item: TreeItem, value: boolean) {
     this._setSelected(item, value);
-    if (this._cascades) this._setSubtreeSelection(item, value);
+    if (this._cascades) this._setSubtreeSelection(item, value, (i) => this._shownChildren(i));
     this._updateBranchStates();
     this._emitSelectionChange();
   }
 
-  private _setSubtreeSelection(item: TreeItem, value: boolean) {
-    for (const child of item.getChildItems({ includeDisabled: false })) {
+  private _setSubtreeSelection(
+    item: TreeItem,
+    value: boolean,
+    childrenOf = (i: TreeItem) => i.getChildItems({ includeDisabled: false }),
+  ) {
+    for (const child of childrenOf(item)) {
       this._setSelected(child, value);
-      this._setSubtreeSelection(child, value);
+      this._setSubtreeSelection(child, value, childrenOf);
     }
   }
 
@@ -540,6 +769,12 @@ export class Tree extends LuxenElement {
     else this._activate(item);
   };
 
+  /** A double click selects no text, not even in the results, whose text can be selected. */
+  private _onMouseDown = (event: MouseEvent) => {
+    const label = (node: EventTarget) => node instanceof Element && node.matches('[part="label"]');
+    if (event.detail > 1 && event.composedPath().some(label)) event.preventDefault();
+  };
+
   private _onFocusIn = (event: FocusEvent) => {
     if (!(event.target instanceof Element)) return;
     const item = event.target.closest<TreeItem>(tagName('tree-item'));
@@ -601,7 +836,7 @@ export class Tree extends LuxenElement {
         } else if (current.expanded) {
           current
             .getChildItems()
-            .find((child) => !child.hidden)
+            .find((child) => !this._isOut(child))
             ?.focus();
         }
         break;
@@ -678,6 +913,7 @@ export class Tree extends LuxenElement {
         class="tree"
         part="tree"
         @click=${this._onClick}
+        @mousedown=${this._onMouseDown}
         @keydown=${this._onKeyDown}
         @focusin=${this._onFocusIn}
         @focusout=${this._onFocusOut}

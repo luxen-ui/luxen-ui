@@ -55,7 +55,10 @@ export type AlertDialogVariant = 'danger';
  *
  * @cssproperty [--width=31rem] - Dialog width.
  * @cssproperty [--border-radius=6px] - Dialog border radius.
- * @cssproperty [--padding=1.5rem] - Padding of the header, and inline padding of the body and the footer.
+ * @cssproperty [--padding=1.5rem] - Space around the content: the header, the body and the sides of the footer take it.
+ * @cssproperty [--header-padding=var(--padding) var(--padding) 0.5rem] - Padding of the header alone, one to four lengths as in `padding`.
+ * @cssproperty [--body-padding=0 var(--padding) var(--padding)] - Padding of the description alone, one to four lengths as in `padding`.
+ * @cssproperty [--footer-padding=1rem var(--padding)] - Padding of the action bar alone, one to four lengths as in `padding`.
  * @cssproperty [--show-duration=200ms] - Open transition duration.
  * @cssproperty [--hide-duration=150ms] - Close transition duration.
  * @cssproperty [--easing=cubic-bezier(0.32, 0.72, 0, 1)] - Timing function of the open and close transitions, backdrop included.

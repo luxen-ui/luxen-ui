@@ -310,6 +310,18 @@ properties (`color`, `font-size`) and the defaults of its CSS custom
 properties. Prove it in the element's `*-style` suite with an unlayered reset
 in the page (`command-style.browser.test.ts`).
 
+A host that takes the focus itself but draws its ring on an inner node sets
+`this.style.outline = 'none'` in `connectedCallback()`: in the sheet, `outline:
+none` on `:host` loses to a page's `:focus-visible` rule, and two rings show
+(`tree-item.ts`).
+
+## A `::highlight()` needs a text that can be selected
+
+Safari paints none over a text with `user-select: none`. Leave the matching text
+selectable, cancel `mousedown` from the second click so that a double click selects
+nothing, and compare two screenshots in the test: the computed style reads right
+even when nothing is painted (`tree-style.browser.test.ts`).
+
 ## A `::part()` rule of the page always wins
 
 It outranks every rule of the shadow root, whatever the specificity. When a state

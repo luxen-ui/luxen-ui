@@ -1,5 +1,5 @@
 import { html, unsafeCSS, type PropertyValues } from 'lit';
-import { property } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { toggleState } from '../../shared/custom-states.js';
 import { cls, tagName } from '../../registry.js';
@@ -52,6 +52,8 @@ export interface TreeItemContext {
  * @cssstate has-children - The item holds nested `<l-tree-item>` elements. A `lazy` item expands before its children load, so it does not have this state until they do.
  * @cssstate checkbox - The item shows a checkbox: its `<l-tree>` has `selection="multiple"`.
  *
+ * @cssstate filtered-out - The item is left out by the `query` of its `<l-tree>`, which hides it.
+ *
  * @event expand - Fired when the item opens after its first render (chevron, keyboard, `toggle()`, `expandAll()`, a write to `expanded`). Not fired for the initial state, even when the item renders open, nor for a value written before that render (e.g. `expandAll()` in the same tick as inserting the markup): read `expanded` instead. Bubbles. Not cancelable.
  * @event collapse - Fired when the item closes after its first render. Not fired for the initial state: read `expanded` instead. Bubbles. Not cancelable.
  * @event lazy-load - Fired when a `lazy` item opens, including on first render for an item authored `expanded lazy`. Consumers should append children and set `lazy=false`, or it fires again on the next open. Bubbles. Not cancelable.
@@ -65,6 +67,35 @@ export class TreeItem extends LuxenElement {
   private _childObserver?: MutationObserver;
   /** Whether the first `updated()` has run; `expand`/`collapse` wait for it. */
   private _rendered = false;
+
+  /**
+   * What the item stands for in an `<l-tree-select>`: the value submitted with the form. Without
+   * one, the item only opens and closes there.
+   * @default ''
+   * @reflect
+   */
+  @property()
+  get value(): string {
+    return this._value ?? '';
+  }
+  set value(value: string) {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition, typescript/no-unnecessary-type-conversion -- a framework binding can write a number, `undefined` or `null`.
+    this._value = value == null ? null : String(value);
+    // Written at once, not after a render: for a missing value, Vue writes `''` here
+    // and then removes the attribute, which is what tells it from an empty one.
+    if (this.getAttribute('value') === this._value) return;
+    if (this._value === null) this.removeAttribute('value');
+    else this.setAttribute('value', this._value);
+  }
+  private _value: string | null = null;
+
+  /**
+   * Whether the item has a `value`, be it empty.
+   * @internal
+   */
+  get _hasValue(): boolean {
+    return this._value !== null;
+  }
 
   /** Whether the item is expanded. */
   @property({ type: Boolean, reflect: true })
@@ -116,6 +147,27 @@ export class TreeItem extends LuxenElement {
   @property({ type: Boolean, reflect: true })
   accessor loading = false;
 
+  private _filteredOut = false;
+
+  /**
+   * Whether the tree's `query` leaves the item out. A state, not `hidden`: that
+   * attribute belongs to the page.
+   * @internal
+   */
+  get _isFilteredOut(): boolean {
+    return this._filteredOut;
+  }
+  set _isFilteredOut(value: boolean) {
+    this._filteredOut = value;
+    toggleState(this._internals, 'filtered-out', value);
+  }
+
+  /**
+   * Whether the tree's `query` finds the item: its label is then highlighted.
+   * @internal
+   */
+  @state() accessor _isMatch = false;
+
   private _selectionState: TreeItemSelectionState = null;
 
   /**
@@ -156,13 +208,27 @@ export class TreeItem extends LuxenElement {
 
   /** Returns the text label of this item. */
   getTextLabel(): string {
-    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot:not([name])');
-    if (!slot) return (this.textContent ?? '').trim();
-    return slot
-      .assignedNodes({ flatten: true })
+    return this._labelNodes()
       .map((n) => n.textContent ?? '')
       .join('')
       .trim();
+  }
+
+  /**
+   * The nodes of the label: what has no `slot` and is not a nested item. An item
+   * just added is still in the default slot, until this one moves it. No comments:
+   * frameworks leave some, and a slot is not given them.
+   * @internal
+   */
+  _labelNodes(): Node[] {
+    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot:not([name])');
+    const nested: Node[] = this.getChildItems();
+    const nodes = slot
+      ? slot.assignedNodes({ flatten: true })
+      : [...this.childNodes].filter((node) =>
+          node instanceof Element ? !node.slot : node instanceof Text,
+        );
+    return nodes.filter((node) => !nested.includes(node));
   }
 
   override connectedCallback() {
@@ -176,6 +242,9 @@ export class TreeItem extends LuxenElement {
     // Focusable from the start, so `item.focus()` works on an item nobody has
     // reached yet; `<l-tree>` gives one item at a time `tabindex="0"`.
     if (!this.hasAttribute('tabindex')) this.tabIndex = -1;
+    // The ring is drawn on the row: one on the host would go around the whole
+    // subtree. Inline, because a page's own `:focus-visible` rule beats `:host`.
+    this.style.outline = 'none';
     this._childObserver = new MutationObserver(() => this._syncChildren());
     this._childObserver.observe(this, { childList: true });
     this._syncChildren();
@@ -315,7 +384,7 @@ export class TreeItem extends LuxenElement {
 
         <slot name="prefix"></slot>
         <span
-          class="label"
+          class=${this._isMatch ? 'label match' : 'label'}
           part="label"
           ><slot></slot
         ></span>

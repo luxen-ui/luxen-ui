@@ -272,9 +272,12 @@ Open and close the dialog by toggling its `open` property, or via the [Invoker C
 
 <CssPropertiesFigure :parts="[
   { property: '--border-radius', target: '[part=dialog]', side: 'start', at: 'top-start' },
+  { property: '--width', target: '[part=dialog]', side: 'start', at: 'start' },
   { property: '--shadow', target: '[part=dialog]', side: 'start', at: 'bottom-start', x: 0.1, y: 1.03 },
-  { property: '--width', target: '[part=dialog]', side: 'end', at: 'end' },
-  { property: '--padding', target: '[part=footer]', side: 'end', at: 'end', x: 0.96 },
+  { property: '--padding', target: '[part=header]', side: 'end', at: 'top-end', x: 0.96, y: 0.1 },
+  { property: '--header-padding', target: '[part=header]', side: 'end', at: 'end', x: 0.96 },
+  { property: '--body-padding', target: '[part=body]', side: 'end', at: 'end', x: 0.96 },
+  { property: '--footer-padding', target: '[part=footer]', side: 'end', at: 'end', x: 0.96 },
 ]">
 <l-alert-dialog title="Publish this article?" confirm-text="Publish" class="[--shadow:var(--l-shadow-lg)] [--width:16rem] [&::part(dialog)]:static [&::part(dialog)]:grid [&::part(dialog)]:scale-none [&::part(dialog)]:opacity-100">“Spring collection 2026” becomes visible to everyone on your storefront.</l-alert-dialog>
 </CssPropertiesFigure>

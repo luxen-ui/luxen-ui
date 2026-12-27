@@ -85,6 +85,7 @@ Visit https://luxen-ui.com to explore the documentation.
 | Tooltip           | `<l-tooltip>`           | ⬢ Custom HTML Element (with Shadow DOM) |
 | Tree              | `<l-tree>`              | ⬢ Custom HTML Element (with Shadow DOM) |
 | Tree item         | `<l-tree-item>`         | ⬢ Custom HTML Element (with Shadow DOM) |
+| Tree select       | `<l-tree-select>`       | ⬢ Custom HTML Element (with Shadow DOM) |
 
 _⏣ Native HTML Element · ⬡ Progressive Custom HTML Element · ◇ Custom HTML Element (no Shadow DOM) · ⬢ Custom HTML Element (with Shadow DOM)_
 

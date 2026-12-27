@@ -7,8 +7,12 @@
      the title and the buttons. Unset by `--padding: 0`, a number `min()` refuses:
      the content then goes to the edges. */
   --_ring-room: min(4px, var(--padding));
-  --_header-padding: var(--padding) var(--padding) calc(var(--padding) - var(--_ring-room));
-  --_footer-padding: calc(var(--padding) - var(--_ring-room)) var(--padding) var(--padding);
+  --header-padding: var(--padding) var(--padding) calc(var(--padding) - var(--_ring-room));
+  --footer-padding: calc(var(--padding) - var(--_ring-room)) var(--padding) var(--padding);
+  /* Unset, so the body below computes its own, which depends on the header and the
+     footer being there. Declared all the same: it stops the `--body-padding` of an
+     enclosing dialog. */
+  --body-padding: initial;
   --show-duration: 200ms;
   /* Closing is shorter: the reader has already decided, so the exit must not
      make them wait. */
@@ -162,7 +166,7 @@ dialog {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: var(--_header-padding);
+  padding: var(--header-padding);
 }
 
 [part='title'] {
@@ -181,9 +185,10 @@ dialog {
      area, and the whole panel scrolls along with the body. */
   position: relative;
   grid-row: 2;
-  padding-inline: var(--padding);
   /* A box that scrolls clips what sticks out of its content. */
-  padding-block: var(--_ring-room);
+  --_padding-start: var(--_ring-room);
+  --_padding-end: var(--_ring-room);
+  padding: var(--body-padding, var(--_padding-start) var(--padding) var(--_padding-end));
   overflow-y: auto;
 
   /* A scrolling body takes focus (dialog.ts). It spans the panel edge to edge,
@@ -203,7 +208,7 @@ dialog {
   flex-wrap: wrap;
   place-content: end;
   gap: 0.5rem;
-  padding: var(--_footer-padding);
+  padding: var(--footer-padding);
 }
 
 /* Collapse the footer row when nothing is slotted into it, so an empty
@@ -218,13 +223,13 @@ dialog {
 /* With the footer collapsed, the body has to provide its own block-end padding
    (normally inherited visually from the footer padding below it). */
 [part='body']:has(~ [part='footer'][data-empty]) {
-  padding-block-end: var(--padding);
+  --_padding-end: var(--padding);
 }
 
 /* Without a header, the body has to provide its own block-start padding
    (normally inherited visually from the header padding above it). */
 :host([without-header]) [part='body'] {
-  padding-block-start: var(--padding);
+  --_padding-start: var(--padding);
 }
 
 ::slotted(menu[slot='footer']) {

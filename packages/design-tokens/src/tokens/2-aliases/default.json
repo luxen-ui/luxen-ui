@@ -92,6 +92,38 @@
       "$value": { "light": "{palette.gray.300}", "dark": "{palette.gray.700}" },
       "$description": "Border color for disabled form controls, buttons, and interactive elements. Faded to signal non-interactivity."
     },
+    "border-info": {
+      "$type": "color",
+      "$value": {
+        "light": "color-mix(in oklab, {palette.blue.700} 40%, transparent)",
+        "dark": "{palette.blue.700}"
+      },
+      "$description": "Info border — tinted edge of an alert, a callout, a badge or a card, around the page surface or --l-color-bg-fill-info-soft. Under 3:1 on white: it goes with a text or an icon that says the same thing. For a line that carries the meaning alone, use --l-color-text-info."
+    },
+    "border-warning": {
+      "$type": "color",
+      "$value": {
+        "light": "color-mix(in oklab, {palette.yellow.700} 40%, transparent)",
+        "dark": "{palette.yellow.700}"
+      },
+      "$description": "Warning border — tinted edge of an alert, a callout, a badge or a card, around the page surface or --l-color-bg-fill-warning-soft. Under 3:1 on white: it goes with a text or an icon that says the same thing. For a line that carries the meaning alone, use --l-color-text-warning."
+    },
+    "border-danger": {
+      "$type": "color",
+      "$value": {
+        "light": "color-mix(in oklab, {palette.red.700} 40%, transparent)",
+        "dark": "{palette.red.700}"
+      },
+      "$description": "Danger border — tinted edge of an alert, a callout, a badge or a card, around the page surface or --l-color-bg-fill-danger-soft. Under 3:1 on white: it goes with a text or an icon that says the same thing. For a line that carries the meaning alone, use --l-color-text-danger."
+    },
+    "border-success": {
+      "$type": "color",
+      "$value": {
+        "light": "color-mix(in oklab, {palette.green.700} 40%, transparent)",
+        "dark": "{palette.green.700}"
+      },
+      "$description": "Success border — tinted edge of an alert, a callout, a badge or a card, around the page surface or --l-color-bg-fill-success-soft. Under 3:1 on white: it goes with a text or an icon that says the same thing. For a line that carries the meaning alone, use --l-color-text-success."
+    },
     "divider": {
       "$type": "color",
       "$value": {

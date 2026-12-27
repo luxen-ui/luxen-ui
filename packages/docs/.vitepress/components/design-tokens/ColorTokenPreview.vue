@@ -50,8 +50,8 @@ const rootStyle = computed(() => ({
   lineHeight: 'normal',
 }));
 
-/** Status tone of a `--l-color-text-<tone>` token. */
-const tone = computed(() => props.token.path[2]);
+/** Status tone of a `--l-color-text-<tone>` or `--l-color-border-<tone>` token. */
+const tone = computed(() => props.token.name.split('-').at(-1));
 const STATUS_COPY = {
   neutral: ['Note', 'Draft'],
   info: ['Update', 'New'],
@@ -118,8 +118,8 @@ const primaryStyle = computed(() => {
       <div class="text-xs text-(--l-color-text-tertiary)">Edited 2 min ago</div>
     </div>
 
-    <!-- Status text: a real l-alert (icon, title, edge) and a real l-badge. -->
-    <template v-else-if="preview === 'status'">
+    <!-- Status: a real l-alert (icon, title, edge), and for a text color a real l-badge. -->
+    <template v-else-if="preview?.startsWith('status')">
       <l-alert
         :variant="tone === 'neutral' ? null : tone"
         class="min-w-0 [--gap:0.5rem] [--padding:0.5rem] [&>.l-alert-title]:mb-0"
@@ -127,7 +127,12 @@ const primaryStyle = computed(() => {
         <!-- A div: VitePress's unlayered `.vp-doc p` margin outranks the alert's layered reset. -->
         <div class="l-alert-title">{{ STATUS_COPY[tone][0] }}</div>
       </l-alert>
-      <l-badge :variant="tone === 'neutral' ? null : tone">{{ STATUS_COPY[tone][1] }}</l-badge>
+      <l-badge
+        v-if="preview === 'status'"
+        :variant="tone === 'neutral' ? null : tone"
+      >
+        {{ STATUS_COPY[tone][1] }}
+      </l-badge>
     </template>
 
     <!-- Disabled: a field drawn from the three disabled semantics. -->

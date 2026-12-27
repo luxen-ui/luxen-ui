@@ -49,7 +49,8 @@ export type ElementBaseName =
   | 'toast-item'
   | 'tooltip'
   | 'tree'
-  | 'tree-item';
+  | 'tree-item'
+  | 'tree-select';
 // #endregion generated
 
 let _elementPrefix = 'l';

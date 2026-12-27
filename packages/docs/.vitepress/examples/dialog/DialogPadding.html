@@ -1,0 +1,48 @@
+<button
+  type="button"
+  class="l-button"
+  command="--show"
+  commandfor="dialog-padding"
+>
+  Open dialog
+</button>
+
+<l-dialog
+  id="dialog-padding"
+  title="Project members"
+  class="[--body-padding:0] [--footer-padding:0.75rem_1.5rem] [--header-padding:0.75rem_1.5rem]"
+>
+  <button
+    slot="close"
+    type="button"
+    class="l-close"
+    data-appearance="ring"
+    aria-label="Close"
+    command="--hide"
+    commandfor="dialog-padding"
+  ></button>
+  <ul class="divide-y divide-divider border-y border-divider">
+    <li class="flex items-center justify-between gap-4 px-6 py-3">
+      Thelma Lavigne
+      <span class="text-sm text-secondary">Owner</span>
+    </li>
+    <li class="flex items-center justify-between gap-4 px-6 py-3">
+      Louise Sawyer
+      <span class="text-sm text-secondary">Editor</span>
+    </li>
+    <li class="flex items-center justify-between gap-4 px-6 py-3">
+      Marc Fontaine
+      <span class="text-sm text-secondary">Viewer</span>
+    </li>
+  </ul>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    data-variant="primary"
+    command="--hide"
+    commandfor="dialog-padding"
+  >
+    Done
+  </button>
+</l-dialog>

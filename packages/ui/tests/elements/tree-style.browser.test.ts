@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser/context';
 import '../../src/elements/tree/index.js';
 import '../../src/elements/tree-item/index.js';
 import type { Tree } from '../../src/elements/tree/tree.js';
 import type { TreeItem } from '../../src/elements/tree-item/tree-item.js';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
-import { tabInto } from './support/user-event.js';
+import { tabInto, userEvent } from './support/user-event.js';
 
 // The tree's own styles ship in its shadow roots, but they read the design
 // tokens, which `tree.browser.test.ts` does not load. This suite loads them and
@@ -157,4 +158,43 @@ describe('l-tree honours the system display settings', () => {
       expect(getComputedStyle(row('downloads')).backgroundColor).not.toBe(systemColor('Highlight'));
     },
   );
+});
+
+describe('A page with a focus ring of its own', () => {
+  it('adds no second ring around the item', async () => {
+    await mount(`<style>:focus-visible { outline: 2px solid red }</style>${FILES}`);
+    await tabInto(host);
+    const item = host.querySelector('#docs')!;
+    expect(item.matches(':focus-visible')).toBe(true);
+    expect(getComputedStyle(item).outlineStyle).toBe('none');
+    expect(getComputedStyle(row('docs')).outlineStyle).toBe('solid');
+  });
+});
+
+describe('A search', () => {
+  /** The row as drawn on screen. */
+  const drawn = async (id: string) => {
+    const shot = await page.elementLocator(row(id)).screenshot({ base64: true, save: false });
+    return typeof shot === 'string' ? shot : shot.base64;
+  };
+
+  it('highlights the text it finds', async () => {
+    await mount(FILES);
+    // Both items match, so nothing else changes on screen.
+    const before = await drawn('downloads');
+    const tree = host.querySelector('l-tree') as Tree;
+    tree.query = 'do';
+    await tree.updateComplete;
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await drawn('downloads')).not.toBe(before);
+  });
+
+  it('does not select the text of a result on a double click', async () => {
+    await mount(FILES);
+    const tree = host.querySelector('l-tree') as Tree;
+    tree.query = 'do';
+    await tree.updateComplete;
+    await userEvent.dblClick(row('downloads'));
+    expect(getSelection()!.toString()).toBe('');
+  });
 });

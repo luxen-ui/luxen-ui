@@ -69,6 +69,18 @@ describe('The alert skin', () => {
     },
   );
 
+  // A callout a page builds from the same tokens looks like the alert beside it.
+  it.each(['info', 'success', 'warning', 'danger'])(
+    'draws the edge of a %s alert in the border token of its tone',
+    async (variant: string) => {
+      const alert = await mount(
+        `<l-alert variant="${variant}">Saved</l-alert><hr style="border-color: var(--l-color-border-${variant})" />`,
+      );
+      const callout = getComputedStyle(host.querySelector('hr')!).borderTopColor;
+      expect(getComputedStyle(alert).borderTopColor).toBe(callout);
+    },
+  );
+
   it('wraps its text on a 320px wide screen (WCAG 1.4.10 / RGAA 10.11)', async () => {
     // 1280 × 1024 zoomed to 400 % leaves a 320 × 256 viewport.
     await page.viewport(320, 256);
