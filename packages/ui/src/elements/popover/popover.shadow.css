@@ -1,6 +1,6 @@
 :host {
-  --background: var(--l-color-surface-overlay);
-  --color: var(--l-color-text-primary);
+  --background-color: var(--l-color-bg-surface-overlay);
+  --text-color: var(--l-color-text-primary);
   --border-radius: var(--l-popover-border-radius);
   --max-width: 320px;
   --shadow: var(--l-popover-shadow);
@@ -24,8 +24,8 @@
   padding: 0;
   border: 1px solid var(--_border-color);
   border-radius: var(--border-radius);
-  background: var(--background);
-  color: var(--color);
+  background: var(--background-color);
+  color: var(--text-color);
   font-size: var(--l-popover-font-size);
   line-height: var(--l-popover-line-height);
   /* The panel is a surface of its own: the text settings of the place its tag
@@ -68,7 +68,7 @@ i {
   display: block;
   width: var(--arrow-size);
   height: var(--arrow-size);
-  background: var(--background);
+  background: var(--background-color);
   transform: rotate(45deg);
   z-index: -1;
 }

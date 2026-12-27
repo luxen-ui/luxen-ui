@@ -47,7 +47,7 @@ export interface TreeItemContext {
  * @csspart content - The content slot wrapper (block area between the row and the children).
  * @csspart children - The nested items container.
  *
- * Layout tokens (`--chevron-size`, `--row-height`, `--row-padding-inline`, `--item-gap`) live on `<l-tree>` and cascade down — see its CSS custom properties.
+ * Layout tokens (`--caret-size`, `--row-height`, `--row-padding-inline`, `--item-gap`) live on `<l-tree>` and cascade down — see its CSS custom properties.
  *
  * @cssstate has-children - The item holds nested `<l-tree-item>` elements. A `lazy` item expands before its children load, so it does not have this state until they do.
  * @cssstate checkbox - The item shows a checkbox: its `<l-tree>` has `selection="multiple"`.

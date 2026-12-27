@@ -38,9 +38,9 @@ interface RatingEventMap {
  * @csspart clear - The button that clears the rating, with `with-clear`.
  *
  * @cssproperty [--icon-size=1.25rem] - The size of each icon.
- * @cssproperty [--active-color=var(--l-rating-active-color)] - The fill color for rated icons.
- * @cssproperty [--inactive-color=var(--l-rating-inactive-color)] - The fill color for empty icons.
- * @cssproperty [--spacing=0px] - The spacing between icons. Tailwind CSS uses the same name for its spacing scale, so its spacing utilities (`mt-4`) have no effect on the element itself: put them on a wrapper.
+ * @cssproperty [--icon-color-active=var(--l-rating-icon-color-active)] - The fill color for rated icons.
+ * @cssproperty [--icon-color=var(--l-rating-icon-color)] - The fill color for empty icons.
+ * @cssproperty [--gap=0px] - Space between the icons.
  * @cssproperty --icon - Custom SVG shape as a `url()`. Defaults to a 5-pointed star.
  *
  * @event change - Emitted when the user changes the rating in edit mode. Bubbles. Not cancelable. Properties: `name: string`, `value: string`, `checked: boolean`, `sourceEvent: Event`.

@@ -239,7 +239,7 @@ The code is drawn as SVG in the browser.
   { property: '--background-color', target: ':scope', side: 'end', at: 'end', x: 0.94, y: 0.5 },
   { property: '--color', target: ':scope', side: 'end', at: 'end', x: 0.87, y: 0.75, dy: 12 },
 ]">
-<l-qr-code value="https://luxen-ui.com" label="Luxen UI website QR code" class="[--color:var(--l-color-green-950)] [--corner-color:var(--l-color-green-700)] [--background-color:var(--l-color-green-100)]"></l-qr-code>
+<l-qr-code value="https://luxen-ui.com" label="Luxen UI website QR code" class="[--color:var(--l-palette-green-950)] [--corner-color:var(--l-palette-green-700)] [--background-color:var(--l-palette-green-100)]"></l-qr-code>
 </CssPropertiesFigure>
 
 <ApiTable element="qr-code" section="cssProperties" />

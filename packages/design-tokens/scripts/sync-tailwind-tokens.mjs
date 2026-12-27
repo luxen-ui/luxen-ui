@@ -79,19 +79,19 @@ function syncColors() {
   const out = {
     $description:
       'Primitive color palette. Values vendored verbatim from Tailwind CSS v4 default theme. Update via scripts/sync-tailwind-tokens.mjs when bumping Tailwind.',
-    color: {
+    palette: {
       white: { $type: 'color', $value: '#ffffff' },
       black: { $type: 'color', $value: '#000000' },
       transparent: { $type: 'color', $value: 'transparent' },
     },
   };
   for (const family of COLOR_FAMILIES) {
-    out.color[family] = {};
+    out.palette[family] = {};
     for (const step of COLOR_STEPS) {
       const re = new RegExp(`--color-${family}-${step}:\\s*(oklch\\([^)]+\\));`);
       const m = themeCss.match(re);
       if (!m) throw new Error(`Missing --color-${family}-${step} in Tailwind theme.css`);
-      out.color[family][String(step)] = { $type: 'color', $value: m[1] };
+      out.palette[family][String(step)] = { $type: 'color', $value: m[1] };
     }
   }
   writeJson('color.json', out);

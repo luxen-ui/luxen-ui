@@ -31,13 +31,25 @@
 
 @layer components {
   l-tab-nav {
+    /* Not inherited: tabs, a slider or a dialog around the nav set their own. */
+    --indicator-color: var(--l-color-text-primary);
+    --indicator-thickness: 2px;
+    --track-color: var(--l-color-border);
+    --track-thickness: 1px;
+    --tab-background-color-hover: var(--l-color-bg-state-hover);
+    --tab-inset-hover: var(--l-spacing-1);
+    --duration: 150ms;
+    --easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+
     display: block;
   }
 
-  l-tab-nav > nav {
-    --_duration: var(--duration, 150ms);
-    --_easing: var(--easing, cubic-bezier(0.25, 0.1, 0.25, 1));
+  /* `:where()`: a color set on `l-tab-nav` still wins. */
+  l-tab-nav:where([variant='enclosed']) {
+    --indicator-color: var(--l-color-bg-surface);
+  }
 
+  l-tab-nav > nav {
     position: relative;
     display: block;
     /* Keeps the anchor name below to this nav. Not strictly needed: the
@@ -67,8 +79,7 @@
       /* The track is an inset shadow, not a border: a border would sit
          outside the padding box, where the indicator (at the bottom edge)
          could not cover it without overflowing the scroller. */
-      box-shadow: inset 0 calc(-1 * var(--track-thickness, 1px)) 0 0
-        var(--track-color, var(--l-color-border));
+      box-shadow: inset 0 calc(-1 * var(--track-thickness)) 0 0 var(--track-color);
     }
 
     & li {
@@ -94,7 +105,7 @@
       white-space: nowrap;
       color: var(--l-color-text-secondary);
       text-decoration: none;
-      transition: color var(--_duration) var(--_easing);
+      transition: color var(--duration) var(--easing);
       -webkit-tap-highlight-color: transparent;
 
       /* Hover pill, detached from the track (same as l-tabs line). */
@@ -102,10 +113,10 @@
         content: '';
         position: absolute;
         z-index: -1;
-        inset-block: var(--hover-inset, var(--l-spacing-1));
+        inset-block: var(--tab-inset-hover);
         inset-inline: 0;
         border-radius: var(--l-radius-md);
-        transition: background-color var(--_duration) var(--_easing);
+        transition: background-color var(--duration) var(--easing);
       }
 
       /* Inset: the scroller would clip an outer ring. */
@@ -122,7 +133,7 @@
       }
 
       & a:hover::after {
-        background: var(--hover-color, var(--l-color-bg-state-hover));
+        background: var(--tab-background-color-hover);
       }
     }
 
@@ -158,15 +169,15 @@
     inset-inline-start: anchor(self-start, 0px);
     inset-inline-end: anchor(self-end, 100%);
     inset-block-end: 0;
-    block-size: var(--indicator-thickness, 2px);
-    background: var(--indicator-color, var(--l-color-text-primary));
+    block-size: var(--indicator-thickness);
+    background: var(--indicator-color);
     border-radius: var(--l-radius-full);
     pointer-events: none;
     /* Firefox does not animate anchor() yet: the script reads this duration and
        easing, and plays the slide there (shared/indicator-slide.ts).
        https://bugzilla.mozilla.org/show_bug.cgi?id=1924226 */
     @media (prefers-reduced-motion: no-preference) {
-      transition: inset var(--_duration) var(--_easing);
+      transition: inset var(--duration) var(--easing);
     }
   }
 
@@ -200,7 +211,7 @@
       inset-block-start: anchor(self-start, 0px);
       inset-block-end: anchor(self-end, 100%);
       block-size: auto;
-      background: var(--indicator-color, var(--l-color-surface));
+      background: var(--indicator-color);
       border-radius: var(--l-radius-md);
       box-shadow: var(--_pill-shadow);
     }
@@ -235,12 +246,11 @@
     }
 
     l-tab-nav > nav a[aria-current]:not([aria-current='false']) {
-      box-shadow: inset 0 calc(-1 * var(--indicator-thickness, 2px)) 0 0
-        var(--indicator-color, var(--l-color-text-primary));
+      box-shadow: inset 0 calc(-1 * var(--indicator-thickness)) 0 0 var(--indicator-color);
     }
 
     l-tab-nav[variant='enclosed'] > nav a[aria-current]:not([aria-current='false']) {
-      background: var(--indicator-color, var(--l-color-surface));
+      background: var(--indicator-color);
       box-shadow: var(--_pill-shadow);
     }
   }

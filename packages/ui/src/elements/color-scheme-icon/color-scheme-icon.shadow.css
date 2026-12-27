@@ -88,7 +88,7 @@ svg {
     transition: scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
     /* Staggered from the index each ray carries, so they retract and return as a
        ripple around the disc instead of blinking in unison. */
-    transition-delay: calc(var(--i) * 18ms);
+    transition-delay: calc(var(--_index) * 18ms);
   }
 }
 

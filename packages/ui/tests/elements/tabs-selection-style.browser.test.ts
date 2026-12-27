@@ -174,7 +174,7 @@ describe.each(['light', 'dark'])(
       document.documentElement.style.colorScheme = scheme;
       await mount('line');
       expect(
-        contrast(indicator().backgroundColor, token('--l-color-surface')),
+        contrast(indicator().backgroundColor, token('--l-color-bg-surface')),
       ).toBeGreaterThanOrEqual(3);
     });
 

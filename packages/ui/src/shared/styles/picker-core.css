@@ -13,7 +13,7 @@
 :host {
   --height: var(--l-form-control-height);
   --border-radius: var(--l-form-control-border-radius);
-  --background: var(--l-color-surface-overlay);
+  --background-color: var(--l-color-bg-surface-overlay);
 
   display: block;
   inline-size: 100%;
@@ -160,7 +160,7 @@
 /* Stretches over the row rather than taking a fixed block size: l-select's
    trigger has block padding, and a multiple trigger grows with its chips. */
 .chevron {
-  --_glyph: var(--chevron-icon);
+  --_glyph: var(--caret-icon);
 
   align-self: stretch;
   margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
@@ -221,7 +221,7 @@
   padding: 0;
   border: 1px solid var(--l-popover-border-color);
   border-radius: var(--border-radius);
-  background-color: var(--background);
+  background-color: var(--background-color);
   box-shadow: var(--l-popover-shadow);
   /* Same text as the l-dropdown panel, so rows read alike across overlays. */
   color: var(--l-color-text-primary);
@@ -309,7 +309,7 @@ mark.match {
      control. They default to the system icon tokens, which a brand re-skins on
      :root for every element at once — custom properties inherit into this
      shadow root. */
-  --chevron-icon: var(--l-icon-chevron-down);
+  --caret-icon: var(--l-icon-chevron-down);
   --clear-icon: var(--l-icon-clear);
   --_check-icon: var(--l-icon-check);
 }

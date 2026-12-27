@@ -19,7 +19,7 @@
    The checkmark and the indeterminate dash are masks on `::before`, which every
    engine paints on a checkbox with `appearance: none`. Their color is the
    switch thumb's, `--l-form-control-activated-content-color`: a light accent
-   needs a dark one there. Override `--checkmark` to swap the shape. `none`
+   needs a dark one there. Override `--checkmark-icon` to swap the shape. `none`
    does not hide it: a mask of `none` masks nothing, and the square paints whole. */
 
 @layer components {
@@ -27,8 +27,8 @@
   :where(l-form-field:not([unstyled])) > input[type='checkbox']:not([role='switch']) {
     /* Public knobs */
     --size: var(--l-form-control-toggle-size);
-    --accent: var(--l-form-control-activated-color);
-    --checkmark: var(--l-icon-check);
+    --accent-color: var(--l-form-control-activated-color);
+    --checkmark-icon: var(--l-icon-check);
     --_dash: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>');
 
     box-sizing: border-box;
@@ -59,15 +59,15 @@
 
     &:checked,
     &:indeterminate {
-      border-color: var(--accent);
-      background-color: var(--accent);
+      border-color: var(--accent-color);
+      background-color: var(--accent-color);
       /* Browsers drop backgrounds on paper: the box would print empty. The mark
          inherits it. */
       print-color-adjust: exact;
     }
 
     &:checked {
-      --_mark: var(--checkmark);
+      --_mark: var(--checkmark-icon);
     }
 
     &:indeterminate {
@@ -115,11 +115,11 @@
 
     /* Invalid: only after interaction (`:user-invalid`), or forced via
        `aria-invalid` (set by `l-form-field` / server-side validation).
-       Overriding `--accent` makes a checked invalid box fill with the error
+       Overriding `--accent-color` makes a checked invalid box fill with the error
        color too (not just the border). */
     &:user-invalid:not(:where(l-form-field:defined *)),
     &[aria-invalid='true'] {
-      --accent: var(--l-form-control-border-color-invalid);
+      --accent-color: var(--l-form-control-border-color-invalid);
       border-color: var(--l-form-control-border-color-invalid);
     }
 

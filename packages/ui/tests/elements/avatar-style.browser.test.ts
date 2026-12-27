@@ -110,7 +110,7 @@ describe('An interactive avatar reached with the keyboard', () => {
 
 const baseOf = (el: Element) => el.shadowRoot!.querySelector('.base')!;
 
-describe('The initials over a custom --color', () => {
+describe('The initials over a custom --background-color', () => {
   afterEach(() => (document.documentElement.style.colorScheme = ''));
 
   // `contrast-color()` is behind an @supports: elsewhere the fallback applies,
@@ -119,7 +119,9 @@ describe('The initials over a custom --color', () => {
     'contrast with the page showing through a transparent one, in both modes',
     async () => {
       for (const color of ['transparent', 'rgb(0 0 0 / 10%)']) {
-        const el = await mount(`<l-avatar name="Mary Cole" style="--color: ${color}"></l-avatar>`);
+        const el = await mount(
+          `<l-avatar name="Mary Cole" style="--background-color: ${color}"></l-avatar>`,
+        );
         document.documentElement.style.colorScheme = 'light';
         expect(getComputedStyle(baseOf(el)).color, `${color}, light`).toBe('rgb(0, 0, 0)');
         document.documentElement.style.colorScheme = 'dark';
@@ -132,10 +134,14 @@ describe('The initials over a custom --color', () => {
   it('ignore the mode of the page when it is opaque', async () => {
     for (const scheme of ['light', 'dark']) {
       document.documentElement.style.colorScheme = scheme;
-      const navy = await mount(`<l-avatar name="Mary Cole" style="--color: #2f489a"></l-avatar>`);
+      const navy = await mount(
+        `<l-avatar name="Mary Cole" style="--background-color: #2f489a"></l-avatar>`,
+      );
       expect(getComputedStyle(baseOf(navy)).color).toBe('rgb(255, 255, 255)');
       host.remove();
-      const pink = await mount(`<l-avatar name="Mary Cole" style="--color: #ffc9c9"></l-avatar>`);
+      const pink = await mount(
+        `<l-avatar name="Mary Cole" style="--background-color: #ffc9c9"></l-avatar>`,
+      );
       expect(getComputedStyle(baseOf(pink)).color).toBe('rgb(0, 0, 0)');
       host.remove();
     }
@@ -147,7 +153,7 @@ it('An avatar ignores the colors of the element around it', async () => {
   const expected = [plain.color, plain.backgroundColor];
   host.remove();
   const el = await mount(
-    `<div style="--color: red; --text-color: white"><l-avatar name="Mary Cole"></l-avatar></div>`,
+    `<div style="--background-color: red; --text-color: white"><l-avatar name="Mary Cole"></l-avatar></div>`,
   );
   const { color, backgroundColor } = getComputedStyle(baseOf(el));
   expect([color, backgroundColor]).toEqual(expected);

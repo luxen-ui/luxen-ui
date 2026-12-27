@@ -12,6 +12,8 @@
     --marker-size: 1.25rem;
     --marker-color: var(--l-color-text-tertiary);
     --marker-icon: var(--l-icon-chevron-down);
+    --border-radius: var(--l-radius-md);
+    --border-color: var(--l-color-border);
     --show-duration: 200ms;
     --hide-duration: 200ms;
 
@@ -140,10 +142,7 @@
   */
 
   .l-disclosure[data-variant='bordered'] {
-    --border-radius: var(--l-radius-md);
-    --border-color: var(--l-color-border);
-
-    background-color: var(--l-color-surface);
+    background-color: var(--l-color-bg-surface);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     overflow: clip;

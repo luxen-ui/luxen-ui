@@ -60,7 +60,7 @@ interface SegmentedControlEventMap {
  *
  * @event change - Fired when the user selects another segment, or when the selected one is removed or disabled and another takes over. Not fired when you set `value`. Not cancelable. Bubbles. Properties: `value: string`, `index: number`.
  *
- * @cssproperty [--indicator-color=var(--l-color-surface)] - Background of the sliding pill behind the selected segment.
+ * @cssproperty [--indicator-color=var(--l-color-bg-surface)] - Background of the sliding pill behind the selected segment.
  * @cssproperty [--border-radius=var(--l-radius-lg)] - Corner radius of the track.
  *
  * @customElement l-segmented-control

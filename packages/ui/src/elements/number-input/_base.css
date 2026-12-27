@@ -35,6 +35,12 @@
     ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
     */
 
+    /* Not inherited: the `--width` of a dialog around the field is not its own.
+       No specificity, so that a rule on the tag name alone still sets it. */
+    :where(:scope) {
+      --width: auto;
+    }
+
     :scope {
       --_button-size: var(--l-size-control-md);
       --border-color: var(--l-form-control-border-color);
@@ -46,7 +52,7 @@
       align-items: stretch;
       white-space: nowrap;
       box-sizing: border-box;
-      width: var(--width, auto);
+      width: var(--width);
       max-width: 100%;
     }
 

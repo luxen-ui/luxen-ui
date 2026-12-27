@@ -112,7 +112,7 @@ beforeAll(() => {
   registerTestIcons();
   // The page a consumer builds: axe reads a transparent body as white, and would
   // then measure the dark text of every element against white.
-  document.body.style.backgroundColor = 'var(--l-color-surface)';
+  document.body.style.backgroundColor = 'var(--l-color-bg-surface)';
   document.body.style.color = 'var(--l-color-text-primary)';
 });
 

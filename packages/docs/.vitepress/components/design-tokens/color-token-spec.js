@@ -56,8 +56,8 @@ export const COLOR_TOKEN_SPEC = {
   },
 
   // ─── Surface ───
-  '--l-color-surface': { preview: 'page', highlight: HL_FILL, touches: 'Page and field fill' },
-  '--l-color-surface-overlay': {
+  '--l-color-bg-surface': { preview: 'page', highlight: HL_FILL, touches: 'Page and field fill' },
+  '--l-color-bg-surface-overlay': {
     preview: 'menu',
     highlight: HL_FILL,
     touches: 'Menu, popover, dialog',

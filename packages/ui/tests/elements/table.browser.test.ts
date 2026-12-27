@@ -487,8 +487,8 @@ describe('A row under the pointer takes a tint', () => {
     expect(style(cell('#row-1a2b th')).backgroundImage).toBe('none');
   });
 
-  it('takes the tint from --row-hover-color', async () => {
-    mount(TABLE('style="--row-hover-color: rgb(0, 150, 0)"'));
+  it('takes the tint from --row-background-color-hover', async () => {
+    mount(TABLE('style="--row-background-color-hover: rgb(0, 150, 0)"'));
 
     await userEvent.hover(cell('#row-9f1c td.item'));
 
@@ -529,7 +529,10 @@ describe('Rows alternate when the table is striped', () => {
 
   it('keeps the stripe under the hover tint', async () => {
     mount(
-      TABLE('style="--row-stripe-color: rgb(0, 150, 0); --row-hover-color: rgb(0, 0, 200)"', FOUR),
+      TABLE(
+        'style="--row-stripe-color: rgb(0, 150, 0); --row-background-color-hover: rgb(0, 0, 200)"',
+        FOUR,
+      ),
     );
 
     await userEvent.hover(cell('#row-1a2b td.item'));

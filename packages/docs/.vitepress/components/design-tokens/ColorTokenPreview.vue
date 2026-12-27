@@ -65,7 +65,7 @@ const panelStyle = {
   padding: 'var(--l-popover-padding)',
   border: '1px solid var(--l-popover-border-color)',
   borderRadius: 'var(--l-popover-border-radius)',
-  background: 'var(--l-color-surface-overlay)',
+  background: 'var(--l-color-bg-surface-overlay)',
   color: 'var(--l-color-text-primary)',
   boxShadow: 'var(--l-popover-shadow)',
 };
@@ -160,7 +160,7 @@ const primaryStyle = computed(() => {
     <!-- Page: a framed page area with a real field on it. -->
     <div
       v-else-if="preview === 'page'"
-      class="flex w-full items-center rounded-md border border-(--vp-c-divider) bg-(--l-color-surface) p-2.5"
+      class="flex w-full items-center rounded-md border border-(--vp-c-divider) bg-(--l-color-bg-surface) p-2.5"
     >
       <input
         class="l-input"
@@ -273,7 +273,7 @@ const primaryStyle = computed(() => {
       v-else-if="preview === 'backdrop'"
       class="relative size-full overflow-hidden"
     >
-      <div class="absolute inset-0 grid content-start gap-1.5 bg-(--l-color-surface) p-2.5">
+      <div class="absolute inset-0 grid content-start gap-1.5 bg-(--l-color-bg-surface) p-2.5">
         <span class="h-1.5 w-3/4 rounded-full bg-(--l-color-text-tertiary)" />
         <span class="h-1.5 w-1/2 rounded-full bg-(--l-color-text-tertiary)" />
         <span class="h-1.5 w-2/3 rounded-full bg-(--l-color-text-tertiary)" />
@@ -284,7 +284,7 @@ const primaryStyle = computed(() => {
         :style="{ background: `var(${token.name})` }"
       />
       <div
-        class="absolute inset-x-[22%] inset-y-[22%] grid content-center gap-1.5 rounded-md bg-(--l-color-surface-overlay) px-3 shadow-md"
+        class="absolute inset-x-[22%] inset-y-[22%] grid content-center gap-1.5 rounded-md bg-(--l-color-bg-surface-overlay) px-3 shadow-md"
       >
         <span class="h-1.5 w-2/3 rounded-full bg-(--l-color-text-primary)" />
         <span class="h-1.5 w-full rounded-full bg-(--l-color-text-tertiary)" />

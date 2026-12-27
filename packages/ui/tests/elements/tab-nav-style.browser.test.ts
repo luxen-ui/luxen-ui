@@ -161,7 +161,9 @@ describe('The current link is marked by more than its text color', () => {
     'paints the indicator with `--indicator-color` (variant: %s)',
     (variant?: 'enclosed') => {
       mount({ variant });
-      host.style.setProperty('--indicator-color', 'rgb(1, 2, 3)');
+      host
+        .querySelector<HTMLElement>('l-tab-nav')!
+        .style.setProperty('--indicator-color', 'rgb(1, 2, 3)');
 
       expect(indicatorStyle().backgroundColor).toBe('rgb(1, 2, 3)');
     },

@@ -116,7 +116,7 @@ Restyle each part with a CSS custom property:
 - `--indicator-color`: the underline, or the pill of the enclosed variant.
 - `--indicator-thickness`: the underline.
 - `--track-color`, `--track-thickness`: the static bottom border.
-- `--hover-color`, `--hover-inset`: the hover pill, and its gap.
+- `--tab-background-color-hover`, `--tab-inset-hover`: the hover pill, and its gap.
 - `--duration`, `--easing`: the slide.
 
 <ComponentWrapper :html="colorsPreview" />

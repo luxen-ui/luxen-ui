@@ -59,7 +59,7 @@ export type AlertDialogVariant = 'danger';
  * @cssproperty [--show-duration=200ms] - Open transition duration.
  * @cssproperty [--hide-duration=150ms] - Close transition duration.
  * @cssproperty [--easing=cubic-bezier(0.32, 0.72, 0, 1)] - Timing function of the open and close transitions, backdrop included.
- * @cssproperty [--backdrop=var(--l-backdrop-strong)] - Backdrop color.
+ * @cssproperty [--backdrop-color=var(--l-backdrop-strong)] - Backdrop color.
  * @cssproperty [--backdrop-blur=2px] - Backdrop blur amount (any CSS length).
  * @cssproperty [--shadow=none] - Drop shadow of the dialog panel (any `box-shadow` value). Raise it when the backdrop is light, where the panel edge would otherwise fade into the page.
  *

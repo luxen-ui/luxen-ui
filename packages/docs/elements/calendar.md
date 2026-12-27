@@ -206,7 +206,7 @@ Add `with-outside-days` to fill the grid with the days of the previous and next 
 
 ### Custom colors
 
-Set `--selected-color` and `--selected-text-color` once in your app's stylesheet: the range band and the marks follow `--selected-color`.
+Set `--cell-background-color-selected` and `--cell-text-color-selected` once in your app's stylesheet: the range band and the marks follow `--cell-background-color-selected`.
 
 <ComponentWrapper surface :html="scopedExample(calendarColors)" />
 
@@ -296,7 +296,7 @@ calendar.month = inAWeek.slice(0, 7);
   { Check: 'Give each day state a label', Description: 'Return a `label` with each `part`, and show a legend', Note: 'A background alone says nothing to a screen reader', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships)' },
   { Check: 'Show a state by more than its fill', Description: 'Add a border or a mark to the days that matter', Note: 'Forced colors drop backgrounds, hatching included; a border stays, in a system color', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
   { Check: 'Keep the days at 24px or more', Description: 'Set `--cell-size` to `1.5rem` at least', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--selected-text-color` and `--selected-color`, and between a number and the fill of its state', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Check custom color pairs', Description: 'Keep 4.5:1 between `--cell-text-color-selected` and `--cell-background-color-selected`, and between a number and the fill of its state', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" />
 
 ### Keyboard interactions
@@ -346,12 +346,12 @@ import 'luxen-ui/calendar';
   { property: '--cell-border-radius', target: 'td[data-start] .day', side: 'start', at: 'top-start' },
   { property: '--cell-size', target: 'tbody tr:nth-child(4) td:first-child', side: 'start' },
   { property: '--range-color', target: 'tbody tr:nth-child(2) td:last-child', side: 'end', at: 'top-end' },
-  { property: '--selected-color', target: 'td[data-end] .day', side: 'end', at: 'top-end' },
-  { property: '--selected-text-color', target: 'td[data-end] .day', side: 'end', at: 'text-end' },
+  { property: '--cell-background-color-selected', target: 'td[data-end] .day', side: 'end', at: 'top-end' },
+  { property: '--cell-text-color-selected', target: 'td[data-end] .day', side: 'end', at: 'text-end' },
   { property: '--mark-color', target: '.day[data-mark]', side: 'end', at: 'end', x: 0.76, y: 0.8 },
   { property: '--mark-size', target: '.day[data-mark]', side: 'end', at: 'bottom', dy: 24 },
 ]">
-<l-calendar selection="range" month="2026-12" value="2026-12-06/2026-12-19" :marks="['2026-12-26']" class="[--mark-size:8px]"></l-calendar>
+<l-calendar selection="range" month="2026-05" value="2026-05-03/2026-05-16" :marks.prop="['2026-05-23']" class="[--cell-size:1.875rem] [--mark-size:5px]"></l-calendar>
 </CssPropertiesFigure>
 
 <ApiTable element="calendar" section="cssProperties" />

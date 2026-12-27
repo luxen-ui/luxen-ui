@@ -88,7 +88,7 @@ describe('A selected radio stands out', () => {
     'fills a %s radio at 3:1 or more against the page in %s mode (WCAG 1.4.11 / RGAA 3.3)',
     (_state: string, scheme: string, attrs: string) => {
       const el = mount(radio(attrs), scheme);
-      const page = resolve('--l-color-surface');
+      const page = resolve('--l-color-bg-surface');
       expect(contrast(paint(fill(el), page), paint(page))).toBeGreaterThanOrEqual(3);
     },
   );
@@ -120,9 +120,9 @@ describe('A selected radio stands out', () => {
     expect(dot(el).backgroundColor).toBe('rgb(1, 2, 3)');
   });
 
-  it('draws no dot, and no white square, with `--dot: none`', () => {
+  it('draws no dot, and no white square, with `--dot-icon: none`', () => {
     const el = mount(radio('checked'));
-    el.style.setProperty('--dot', 'none');
+    el.style.setProperty('--dot-icon', 'none');
     // `mask: none` alone would show the whole box: a transparent layer hides it.
     expect(dot(el).maskImage).toMatch(/^none, linear-gradient/);
   });
@@ -224,7 +224,7 @@ describe('Accessibility', () => {
       'keeps that ring at 3:1 or more against the page in %s mode (WCAG 1.4.11 / RGAA 3.3)',
       (scheme: string) => {
         mount(radio(), scheme);
-        const page = resolve('--l-color-surface');
+        const page = resolve('--l-color-bg-surface');
         expect(
           contrast(paint(resolve('--l-focus-ring-color'), page), paint(page)),
         ).toBeGreaterThanOrEqual(3);

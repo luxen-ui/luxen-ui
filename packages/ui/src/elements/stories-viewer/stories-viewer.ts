@@ -98,12 +98,12 @@ interface Gesture {
  *
  * @cssproperty [--width=420px] - Largest width of the frame. It shrinks to keep the whole frame on screen.
  * @cssproperty [--aspect-ratio=9 / 16] - Aspect ratio of the frame. Under 480px, the frame fills the screen instead.
- * @cssproperty [--progress-color=white] - Active progress fill color.
- * @cssproperty [--progress-bg=rgb(255 255 255 / 35%)] - Inactive progress segment background.
+ * @cssproperty [--progress-indicator-color=white] - Active progress fill color.
+ * @cssproperty [--progress-track-color=rgb(255 255 255 / 35%)] - Inactive progress segment background.
  * @cssproperty [--progress-gap=4px] - Gap between segments.
  * @cssproperty [--show-duration=200ms] - Open transition duration.
  * @cssproperty [--hide-duration=200ms] - Close transition duration.
- * @cssproperty [--backdrop=var(--l-backdrop-strong)] - Backdrop color.
+ * @cssproperty [--backdrop-color=var(--l-backdrop-strong)] - Backdrop color.
  *
  * @event show - Fired when the viewer is about to open. Cancelable — call `event.preventDefault()` to keep it closed.
  * @event after-show - Fired after the open transition completes. Not cancelable.
@@ -578,7 +578,7 @@ export class LuxenStoriesViewer extends LuxenElement {
     const part = end > start ? Math.max(0, Math.min((currentTime - start) / (end - start), 1)) : 0;
     this.renderRoot
       .querySelector<HTMLElement>('[data-state="active"] > .progress-fill')
-      ?.style.setProperty('--p', String(part));
+      ?.style.setProperty('--_progress', String(part));
   }
 
   private _seekToChapter() {

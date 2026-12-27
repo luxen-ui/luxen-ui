@@ -26,7 +26,7 @@
       --border-radius: var(--l-form-control-border-radius);
       --min-height: 8rem;
       --_icon-size: 1.25em;
-      --dragover-color: var(--l-form-control-activated-color);
+      --border-color-dragover: var(--l-form-control-activated-color);
 
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -109,10 +109,10 @@
     /* Files dragged over: a solid accent border, not only a tint. */
     :scope:state(dragover) > .l-file-input-zone {
       border-style: solid;
-      border-color: var(--dragover-color);
+      border-color: var(--border-color-dragover);
       background-color: color-mix(
         in oklab,
-        var(--dragover-color) 8%,
+        var(--border-color-dragover) 8%,
         var(--l-form-control-background-color)
       );
       color: var(--l-form-control-value-color);

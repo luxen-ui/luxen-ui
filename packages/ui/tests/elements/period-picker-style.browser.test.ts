@@ -210,7 +210,7 @@ describe('Period picker styles', () => {
 
     // Set on the picker, the colors reach the calendar inside it.
     const custom = await paint(
-      `<l-period-picker ${range} style="--selected-color: rgb(0, 128, 0)"></l-period-picker>`,
+      `<l-period-picker ${range} style="--cell-background-color-selected: rgb(0, 128, 0)"></l-period-picker>`,
     );
     expect(custom.fill).toBe('rgb(0, 128, 0)');
     expect(custom.band).not.toBe(none);

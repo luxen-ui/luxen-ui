@@ -37,7 +37,7 @@ function tokenColor(token: string) {
 
 describe('Popover panel', () => {
   it('keeps readable text in a dark header (WCAG 1.4.3 / RGAA 3.2)', async () => {
-    const panel = await open('color: white; background: black; --color: white');
+    const panel = await open('color: white; background: black; --text-color: white');
     expect(getComputedStyle(panel).color).toBe(tokenColor('--l-color-text-primary'));
   });
 

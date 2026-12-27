@@ -415,7 +415,7 @@ const attr = (on) => (on ? '' : null);
         <!-- Rating — a form-associated custom control, but not an
              input/select/textarea, so l-form-field can't auto-wire it; mirror the
              radio fieldset with a manual label, required indicator and error. The
-             shared size maps to --icon-size and the accent to --active-color.
+             shared size maps to --icon-size and the accent to --icon-color-active.
              Error clears a required rating (value 0) so it reads as invalid. -->
         <!-- A real `<fieldset>`, not a div dressed as one: `fieldset:disabled`
              greys the legend and the hint for free, exactly like the radio group,
@@ -443,7 +443,7 @@ const attr = (on) => (on ? '' : null);
             :required="attr(required)"
             :disabled="attr(disabled)"
             :aria-invalid="invalid ? 'true' : null"
-            :style="{ '--icon-size': ratingIconSize, '--active-color': accent }"
+            :style="{ '--icon-size': ratingIconSize, '--icon-color-active': accent }"
           ></l-rating>
           <p class="l-hint">{{ hint }}</p>
           <p

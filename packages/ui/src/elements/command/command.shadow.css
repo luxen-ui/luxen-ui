@@ -9,12 +9,12 @@
  */
 :host {
   --max-height: 20rem;
-  --background: var(--l-color-surface-overlay);
+  --background-color: var(--l-color-bg-surface-overlay);
   --border-color: var(--l-popover-border-color);
   --border-width: 1px;
   --border-radius: var(--l-popover-border-radius);
   --search-icon: var(--l-icon-search);
-  --search-background: var(--l-color-bg-fill-neutral-subtle);
+  --search-background-color: var(--l-color-bg-fill-neutral-subtle);
 
   display: block;
 }
@@ -25,7 +25,7 @@
   overflow: hidden;
   border: var(--border-width) solid var(--border-color);
   border-radius: var(--border-radius);
-  background-color: var(--background);
+  background-color: var(--background-color);
   color: var(--l-color-text-primary);
   font-size: var(--l-popover-font-size);
   line-height: var(--l-popover-line-height);
@@ -49,7 +49,7 @@
   padding-inline: var(--l-menu-item-padding-inline);
   border: 1px solid transparent;
   border-radius: var(--l-menu-item-border-radius);
-  background-color: var(--search-background);
+  background-color: var(--search-background-color);
   color: var(--l-form-control-placeholder-color);
 }
 

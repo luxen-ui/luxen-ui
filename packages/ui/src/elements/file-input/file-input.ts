@@ -188,7 +188,7 @@ function fileIcon(file: File): string {
  * @cssproperty [--border-color=var(--l-form-control-border-color)] - Dashed border of the drop zone.
  * @cssproperty [--border-radius=var(--l-form-control-border-radius)] - Corner radius of the zone and of the file rows.
  * @cssproperty [--min-height=8rem] - Minimum height of the drop zone.
- * @cssproperty [--dragover-color=var(--l-form-control-activated-color)] - Border of the zone while files are dragged over it, and the tint of its background.
+ * @cssproperty [--border-color-dragover=var(--l-form-control-activated-color)] - Border of the zone while files are dragged over it, and the tint of its background.
  *
  * @cssstate dragover - Files are dragged over the element and it would take them.
  *

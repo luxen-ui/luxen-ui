@@ -11,6 +11,8 @@
  *   4. An `@attribute` tag that repeats a reactive property of the element.
  *   5. An element the Vite plugin's `emitTypes` cannot type: missing from
  *      elements.json, or named there after a class the manifest doesn't declare.
+ *   6. A public CSS custom property whose name leaves the shared vocabulary
+ *      (.claude/rules/css-custom-properties.md).
  *
  * What the docs pages show of this metadata is checked by
  * packages/docs/scripts/check-api-reference.mjs.
@@ -33,6 +35,21 @@ const META_PATH = resolve(PKG_ROOT, 'dist/metadata/index.json');
 const MANIFEST_PATH = resolve(PKG_ROOT, 'dist/custom-elements.json');
 const REGISTRY_PATH = resolve(PKG_ROOT, 'elements.json');
 const ELEMENTS_SRC = resolve(PKG_ROOT, 'src/elements');
+
+// The words of the vocabulary that kept coming back under another name. The rule
+// file has the whole vocabulary: this only stops what a pattern can tell.
+const NAME_RULES = [
+  [/(^--|-)bg(-|$)/, 'write `background-color` in full, not `bg`'],
+  [/(^--|-)background(?!-color)(-|$)/, 'write `background-color`, not `background`'],
+  [/(?<!border)-radius(-|$)/, 'write `border-radius`, not `radius`'],
+  [/(^--|-)spacing(-|$)/, "`--spacing` is Tailwind's scale: `gap` inside, `margin` around"],
+  [/(^--|-)(accent|backdrop)$/, 'say what the value is: add `-color`'],
+  [/(^--|-)chevron(-|$)/, 'name the role, not the shape: `caret`'],
+  [
+    /^--(selected|hover|active|inactive|disabled|dragover)-/,
+    'put the state last: `--background-color-hover`',
+  ],
+];
 
 async function exists(p) {
   try {
@@ -75,6 +92,12 @@ async function main() {
     for (const p of el.cssProperties) {
       if (!p.description)
         warnings.push(`${el.name}: CSS custom property ${p.name} has no description`);
+      // 6: tokens (`--l-*`) follow the rules of the design-tokens package.
+      if (p.name.startsWith('--l-')) continue;
+      for (const [pattern, advice] of NAME_RULES) {
+        if (pattern.test(p.name))
+          errors.push(`${el.name}: CSS custom property ${p.name}: ${advice}`);
+      }
     }
     // A default stated only in prose ("Default is md.", "`neutral` (default)",
     // "Defaults to horizontal.") never reaches the API table: write it as

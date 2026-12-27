@@ -104,13 +104,13 @@ export type CarouselScrollButtonsPosition = 'inside' | 'outside';
  * @cssproperty --slide-size - Size of each slide along the carousel: its width, or its height with `orientation="vertical"`. Take the gaps out to fit several slides whole: `calc((100% - 2 * 1rem) / 3)` for three slides 1rem apart.
  * @cssproperty --slide-gap - Gap between slides.
  * @cssproperty --button-size - Size of the previous, next, rotation and fullscreen buttons.
- * @cssproperty --button-arrow-size - Size of the icons inside the buttons.
- * @cssproperty --button-arrow-color - Color of the icons inside the buttons.
+ * @cssproperty --button-icon-size - Size of the icons inside the buttons.
+ * @cssproperty --button-icon-color - Color of the icons inside the buttons.
  * @cssproperty --button-offset - Space between the edges and the buttons that sit over the slides.
  * @cssproperty --button-border-color - Border color of the buttons.
  * @cssproperty --button-border-radius - Border radius of the buttons.
- * @cssproperty --button-bg - Background color of the buttons.
- * @cssproperty --button-box-shadow-hover - Shadow of a button under the mouse.
+ * @cssproperty --button-background-color - Background color of the buttons.
+ * @cssproperty --button-shadow-hover - Shadow of a button under the mouse.
  * @cssproperty --dot-color - Color of the bar dots of the other slides.
  * @cssproperty --dot-color-active - Color of the current dot, and of the border of every circle dot.
  * @cssproperty --dot-margin - Margin around the row of dots.

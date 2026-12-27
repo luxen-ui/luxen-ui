@@ -75,7 +75,7 @@ function contrast(a: Rgba, b: Rgba): number {
 /** The page colour the controls sit on, in the host's colour scheme. */
 function surface(): Rgba {
   const probe = document.createElement('span');
-  probe.style.color = 'var(--l-color-surface)';
+  probe.style.color = 'var(--l-color-bg-surface)';
   host.append(probe);
   const color = parse(getComputedStyle(probe).color);
   probe.remove();
@@ -292,7 +292,7 @@ describe('The size of .l-switch', () => {
 describe('The shape of .l-switch', () => {
   const RECTANGLE = (attrs = '') =>
     SWITCH(
-      `style="--size: 32px; width: 64px; --radius: 6px; --thumb-gap: 2px; --thumb-width: 50%" ${attrs}`,
+      `style="--size: 32px; width: 64px; --border-radius: 6px; --thumb-gap: 2px; --thumb-width: 50%" ${attrs}`,
     );
 
   it('is a pill with a round thumb by default', () => {
@@ -318,7 +318,9 @@ describe('The shape of .l-switch', () => {
   });
 
   it('keeps square corners when the gap is larger than the radius', () => {
-    const input = mount(SWITCH('style="--radius: 1px; --thumb-gap: 3px"')).firstElementChild!;
+    const input = mount(
+      SWITCH('style="--border-radius: 1px; --thumb-gap: 3px"'),
+    ).firstElementChild!;
     expect(thumbOf(input).borderTopLeftRadius).toBe('0px');
   });
 });

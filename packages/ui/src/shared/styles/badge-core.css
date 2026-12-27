@@ -173,7 +173,7 @@ l-badge {
 
   &[appearance='accent'] {
     --_background-color: var(--l-color-bg-fill-neutral-strong);
-    --_text-color: var(--l-color-surface);
+    --_text-color: var(--l-color-bg-surface);
     --_border-color: transparent;
 
     &[variant='info'] {
@@ -255,9 +255,12 @@ l-badge:has(:is(iconify-icon, l-icon, svg):last-child:not(:first-child)) {
 }
 
 /* In a select or combobox popover only (`:host` matches nothing in the page,
-   where badge.css resets the four hooks). The popover sets `--border-radius` for
-   its own box, which would square a `pill`. Colors still inherit from the field:
-   the page's selectors can't reach this copy, so it is their only way in. */
+   where badge.css resets the four hooks). The popover sets `--border-radius` and
+   `--background-color` for its own box: the first would square a `pill`, the
+   second would hide the fill of the badge, white on white for an `accent` one.
+   The text and border colors still inherit from the field: the page's selectors
+   can't reach this copy. */
 :host l-badge {
+  --background-color: initial;
   --border-radius: initial;
 }

@@ -43,13 +43,13 @@
   --_padding-block: var(--l-spacing-1);
   --_padding-inline: var(--l-spacing-3);
   --_row-height: var(--row-height, calc(var(--_size) + 2 * var(--_padding-block)));
-  --_background-color: var(--background-color, var(--l-color-surface));
+  --_background-color: var(--background-color, var(--l-color-bg-surface));
   --_divider-color: var(--divider-color, var(--l-color-divider));
   --_border-color: var(--border-color, var(--l-color-border));
   --_border-radius: var(--border-radius, var(--l-radius-lg));
   --_header-background-color: var(--header-background-color, var(--l-color-bg-fill-neutral-soft));
-  --_header-color: var(--header-color, var(--l-color-text-secondary));
-  --_row-hover-color: var(--row-hover-color, var(--l-color-bg-state-hover));
+  --_header-color: var(--header-text-color, var(--l-color-text-secondary));
+  --_row-hover-color: var(--row-background-color-hover, var(--l-color-bg-state-hover));
   /* Set by the striped cells below. Reset here, so a table nested in a striped
      cell does not inherit that cell's stripe under its own hover tint. */
   --_stripe: initial;

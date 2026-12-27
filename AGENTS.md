@@ -23,15 +23,16 @@ Component naming convention: custom elements use the `l-` prefix by default (e.g
 
 This file covers the repository as a whole. Read the file that matches what you are changing:
 
-| Working on                                      | Read                                  |
-| ----------------------------------------------- | ------------------------------------- |
-| Anything in `packages/ui`                       | `packages/ui/AGENTS.md`               |
-| Element CSS                                     | `.claude/rules/element-css.md`        |
-| Element TypeScript                              | `.claude/rules/element-ts.md`         |
-| Tests in `packages/ui/tests`                    | `.claude/rules/element-tests.md`      |
-| Anything in `packages/docs`                     | `packages/docs/AGENTS.md`             |
-| The Accessibility section of a docs page        | `.claude/rules/docs-accessibility.md` |
-| A page mockup that consumes `<l-*>` tags by CDN | `packages/ui/MOCKUPS.md`              |
+| Working on                                      | Read                                     |
+| ----------------------------------------------- | ---------------------------------------- |
+| Anything in `packages/ui`                       | `packages/ui/AGENTS.md`                  |
+| Element CSS                                     | `.claude/rules/element-css.md`           |
+| The name of a CSS custom property               | `.claude/rules/css-custom-properties.md` |
+| Element TypeScript                              | `.claude/rules/element-ts.md`            |
+| Tests in `packages/ui/tests`                    | `.claude/rules/element-tests.md`         |
+| Anything in `packages/docs`                     | `packages/docs/AGENTS.md`                |
+| The Accessibility section of a docs page        | `.claude/rules/docs-accessibility.md`    |
+| A page mockup that consumes `<l-*>` tags by CDN | `packages/ui/MOCKUPS.md`                 |
 
 Claude Code loads the `.claude/rules/` files automatically when it touches a matching path; other agents must open them.
 

@@ -20,10 +20,10 @@
     --ring-color: var(--l-color-bg-fill-brand);
     /* A color, not only a fainter ring: the ring color may be a gradient. */
     --ring-color-seen: var(--l-color-border);
-    --ring-width: 2px;
+    --ring-thickness: 2px;
     /* Default 3 px gap between the image and the ring — matches the Instagram Stories pattern that consumers expect from this widget. Filled with `--ring-offset-color` (defaults to the page surface color). For pages with a non-default background, override `--ring-offset-color` to match. */
     --ring-offset: 3px;
-    --ring-offset-color: var(--l-color-surface);
+    --ring-offset-color: var(--l-color-bg-surface);
     --label-color: var(--l-color-text-primary);
     --_bleed-inline: 0.5rem;
     --_bleed-block: 0.5rem;
@@ -56,7 +56,7 @@
       --border-radius: 0.75rem;
       --_corner-shape: squircle;
       --ring-color: transparent;
-      --ring-width: 0;
+      --ring-thickness: 0;
       --ring-offset: 0px;
     }
 
@@ -67,7 +67,7 @@
       --border-radius: 1rem;
       --_corner-shape: squircle;
       --ring-color: transparent;
-      --ring-width: 0;
+      --ring-thickness: 0;
       --ring-offset: 0px;
     }
 
@@ -78,7 +78,7 @@
       --border-radius: 0.75rem;
       --_corner-shape: squircle;
       --ring-color: transparent;
-      --ring-width: 0;
+      --ring-thickness: 0;
       --ring-offset: 0px;
     }
 

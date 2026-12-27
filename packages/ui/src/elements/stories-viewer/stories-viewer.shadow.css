@@ -1,8 +1,8 @@
 :host {
   --width: 420px;
   --aspect-ratio: 9 / 16;
-  --progress-color: white;
-  --progress-bg: rgb(255 255 255 / 35%);
+  --progress-indicator-color: white;
+  --progress-track-color: rgb(255 255 255 / 35%);
   --progress-gap: 4px;
   --show-duration: 200ms;
   --hide-duration: 200ms;
@@ -10,8 +10,8 @@
      window its height decides, not its width. Percentages, not `100vw`, which
      counts the gutter kept for the scrollbar of the page. */
   --_width: min(var(--width), 100%, (100dvh - 2rem) * (var(--aspect-ratio)));
-  /* Semi-transparent backdrop so the underlying page (e.g. a product page) stays visible behind the player, but with enough darkness to focus attention on the frame. Override with `--backdrop: …` or set to `oklch(0% 0 0 / 90%)` for an opaque blackout. */
-  --backdrop: var(--l-backdrop-strong);
+  /* Semi-transparent backdrop so the underlying page (e.g. a product page) stays visible behind the player, but with enough darkness to focus attention on the frame. Override with `--backdrop-color: …` or set to `oklch(0% 0 0 / 90%)` for an opaque blackout. */
+  --backdrop-color: var(--l-backdrop-strong);
 
   display: contents;
 }
@@ -45,7 +45,7 @@ dialog {
   /* The backdrop does not inherit the dialog's opacity: without its own
      transition it pops in and out at full strength. */
   &::backdrop {
-    background: var(--backdrop);
+    background: var(--backdrop-color);
     opacity: 0;
 
     @media (prefers-reduced-motion: no-preference) {
@@ -189,7 +189,7 @@ dialog {
   flex: 1 1 0;
   height: 2.5px;
   border-radius: 999px;
-  background: var(--progress-bg);
+  background: var(--progress-track-color);
   overflow: clip;
 }
 
@@ -197,8 +197,8 @@ dialog {
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--progress-color);
-  transform: scaleX(var(--p, 0));
+  background: var(--progress-indicator-color);
+  transform: scaleX(var(--_progress, 0));
   transform-origin: left;
 
   @media (prefers-reduced-motion: no-preference) {
@@ -312,7 +312,7 @@ dialog {
      global tokens; in forced colors the shadow is dropped and the outline is
      repainted. */
   &:focus-visible {
-    outline: var(--l-focus-ring-width) solid var(--progress-color);
+    outline: var(--l-focus-ring-width) solid var(--progress-indicator-color);
     outline-offset: var(--l-focus-ring-offset);
     box-shadow: 0 0 0 calc(var(--l-focus-ring-offset) + var(--l-focus-ring-width) * 2)
       rgb(0 0 0 / 75%);

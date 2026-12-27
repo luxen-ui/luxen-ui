@@ -61,12 +61,12 @@ export type TreeSelection = 'single' | 'multiple' | 'leaf' | 'none';
  * @csspart tree - The root tree container.
  *
  * @cssproperty --indent-size - Horizontal indent per depth level. Default `1rem`.
- * @cssproperty --indent-guide-width - Thickness of the vertical guide line between a parent and its children. Default `1px`. Set to `0` to hide guides.
+ * @cssproperty --indent-guide-thickness - Thickness of the vertical guide line between a parent and its children. Default `1px`. Set to `0` to hide guides.
  * @cssproperty --indent-guide-style - Line style of the guide (`solid`, `dashed`, `dotted`, `double`…). Default `solid`.
  * @cssproperty --indent-guide-color - Color of the guide line.
  * @cssproperty --row-height - Minimum row height. Default `1.75rem`.
  * @cssproperty --row-padding-inline - Inner inline padding of the row; also drives the content slot left indent and the indent guide column. Default `0.25rem`.
- * @cssproperty --chevron-size - Size of the expand/collapse chevron box. Default `1.125rem`.
+ * @cssproperty --caret-size - Size of the expand/collapse chevron box. Default `1.125rem`.
  * @cssproperty --item-gap - Horizontal gap between chevron, prefix, label and suffix on the row; also drives the content slot left indent. Default `0.375rem`.
  *
  * @event selection-change - Fired when the user changes the selected items, not when the page writes `selected`. Not cancelable. Properties: `selection: TreeItem[]`.

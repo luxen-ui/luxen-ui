@@ -124,7 +124,7 @@ async function signIn() {
               Sign in
             </button>
 
-            <l-divider class="[--spacing:0px]">or</l-divider>
+            <l-divider class="[--margin:0px]">or</l-divider>
 
             <!-- Google and Apple set the label, and the colors of their logo:
                  Google's own, Apple's black or white. -->

@@ -73,8 +73,8 @@ function deepActiveElement(): Element | null {
  * @csspart panel - The popover container.
  * @csspart arrow - The directional arrow element.
  *
- * @cssproperty --background - Background color. Default `var(--l-color-surface-overlay)`.
- * @cssproperty --color - Text color. Default `var(--l-color-text-primary)`.
+ * @cssproperty --background-color - Background color. Default `var(--l-color-bg-surface-overlay)`.
+ * @cssproperty --text-color - Text color. Default `var(--l-color-text-primary)`.
  * @cssproperty --border-radius - Border radius. Default `var(--l-popover-border-radius)` (6px).
  * @cssproperty --max-width - Maximum width. Default `320px`; the panel never gets wider than the viewport.
  * @cssproperty --shadow - Box shadow. Default `var(--l-popover-shadow)`.

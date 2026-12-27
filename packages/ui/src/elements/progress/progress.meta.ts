@@ -19,7 +19,7 @@
  *
  * @cssClass .l-progress - Base progress bar style.
  *
- * @cssproperty [--size=0.25rem] - Bar thickness.
+ * @cssproperty [--thickness=0.25rem] - Bar thickness.
  * @cssproperty [--track-color=light-dark(color-mix(in oklab, var(--indicator-color) 20%, transparent), color-mix(in oklab, var(--indicator-color) 12%, transparent))] - Track color. Defaults to a tint of `--indicator-color`, fainter in dark mode.
  * @cssproperty [--indicator-color=var(--l-form-control-activated-color)] - Color of the filled part.
  *

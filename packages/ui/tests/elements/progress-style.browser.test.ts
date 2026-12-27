@@ -20,14 +20,14 @@ afterEach(async () => {
 
 function mount(html: string, scheme = 'light'): HTMLElement {
   host = document.createElement('div');
-  host.style.cssText = `width: 200px; background: var(--l-color-surface); color-scheme: ${scheme}`;
+  host.style.cssText = `width: 200px; background: var(--l-color-bg-surface); color-scheme: ${scheme}`;
   host.innerHTML = html;
   document.body.append(host);
   return host.querySelector('.l-progress')!;
 }
 
 /** Black on white, whatever the theme: what is dark is the fill. */
-const INK = '--indicator-color: black; --track-color: white; --size: 10px';
+const INK = '--indicator-color: black; --track-color: white; --thickness: 10px';
 
 const bar = (attrs = '', style = INK) =>
   `<progress class="l-progress" aria-label="Upload" style="${style}" ${attrs}></progress>`;
@@ -113,7 +113,7 @@ describe('The bar keeps its size', () => {
     return [Math.round(width), Math.round(height)];
   };
 
-  it('is as wide as its container and as thick as `--size`', () => {
+  it('is as wide as its container and as thick as `--thickness`', () => {
     expect(size(mount(bar('value="0.6"')))).toEqual([200, 10]);
   });
 
@@ -169,7 +169,10 @@ describe('The bar keeps its size', () => {
 describe('The colors follow the CSS custom properties', () => {
   it('paints the track with `--track-color`, in every engine', async () => {
     const el = mount(
-      bar('value="0.5"', '--track-color: rgb(0, 128, 0); --indicator-color: black; --size: 10px'),
+      bar(
+        'value="0.5"',
+        '--track-color: rgb(0, 128, 0); --indicator-color: black; --thickness: 10px',
+      ),
     );
     expect(at(await scan(el), 0.75)).toEqual([0, 128, 0]);
   });
@@ -180,7 +183,7 @@ describe('Accessibility', () => {
     it.each(['light', 'dark'])(
       'keeps the fill at 3:1 or more against the track and the page in %s mode (WCAG 1.4.11 / RGAA 3.3)',
       async (scheme: string) => {
-        const el = mount(bar('value="0.5"', '--size: 10px'), scheme);
+        const el = mount(bar('value="0.5"', '--thickness: 10px'), scheme);
         const pixels = await scan(el);
         el.style.setProperty('--track-color', 'transparent');
         const surface = at(await scan(el), 0.75);
@@ -196,7 +199,7 @@ describe('Accessibility', () => {
       'keeps the fill and the outline apart from the page %s (WCAG 1.4.11 / RGAA 3.3)',
       async (orientation: string) => {
         const el = mount(
-          `<div style="height: 100px">${bar(`value="0.5" ${orientation}`, '--size: 10px')}</div>`,
+          `<div style="height: 100px">${bar(`value="0.5" ${orientation}`, '--thickness: 10px')}</div>`,
         );
         await emulateForcedColors(true);
         const pixels = await scan(el, orientation ? 'y' : 'x');

@@ -96,11 +96,11 @@ const WATCHED_ATTRIBUTES = ['disabled', 'hidden', 'keywords', 'label', 'no-filte
  * @csspart loading - The "Loading" row shown under the items while `loading`.
  *
  * @cssproperty [--max-height=20rem] - Height of the list before it scrolls.
- * @cssproperty [--background=var(--l-color-surface-overlay)] - Background of the whole element.
+ * @cssproperty [--background-color=var(--l-color-bg-surface-overlay)] - Background of the whole element.
  * @cssproperty [--border-color=var(--l-popover-border-color)] - Color of the outer border.
  * @cssproperty [--border-width=1px] - Width of the outer border.
  * @cssproperty [--border-radius=var(--l-popover-border-radius)] - Corner radius.
- * @cssproperty [--search-background=var(--l-color-bg-fill-neutral-subtle)] - Fill of the search field.
+ * @cssproperty [--search-background-color=var(--l-color-bg-fill-neutral-subtle)] - Fill of the search field.
  * @cssproperty [--search-icon=var(--l-icon-search)] - Search glyph as a `url()`, for this element alone. Masked, so its color comes from the input. Re-skin `--l-icon-search` on `:root` to change it everywhere.
  *
  * @customElement l-command

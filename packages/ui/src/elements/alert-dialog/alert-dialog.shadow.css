@@ -11,9 +11,9 @@
 
 /* Interruptive by nature: a stronger backdrop (the token meant for immersive
    overlays) plus a touch of blur pulls focus firmly onto the confirmation.
-   Consumers can still retune --backdrop / --backdrop-blur. */
+   Consumers can still retune --backdrop-color / --backdrop-blur. */
 :host {
-  --backdrop: var(--l-backdrop-strong);
+  --backdrop-color: var(--l-backdrop-strong);
   --backdrop-blur: 2px;
 
   /* A confirmation often sits where it is triggered, such as the actions cell of

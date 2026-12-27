@@ -11,9 +11,9 @@ export default defineA11yFixture({
     // slotted text stays readable.
     nameless: `<l-avatar></l-avatar>`,
     'slotted-count': `<l-avatar>+5</l-avatar>`,
-    // --color is the page's: the initials pick black or white against it.
-    'custom-color': `<l-avatar name="Jane Cooper" style="--color: #b91c1c"></l-avatar>
-      <l-avatar name="Wade Warren" style="--color: #fde68a"></l-avatar>`,
+    // --background-color is the page's: the initials pick black or white against it.
+    'custom-color': `<l-avatar name="Jane Cooper" style="--background-color: #b91c1c"></l-avatar>
+      <l-avatar name="Wade Warren" style="--background-color: #fde68a"></l-avatar>`,
     'with-badge': `<l-avatar name="Jane Cooper" badge="3"></l-avatar>`,
     interactive: {
       html: `<l-avatar name="Jane Cooper" interactive></l-avatar>`,

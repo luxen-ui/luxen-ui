@@ -3,6 +3,10 @@
 
 @layer components {
   l-skeleton {
+    /* Not inherited: the `--width` of a dialog around it is not its own. */
+    --width: initial;
+    --height: initial;
+
     position: relative;
     isolation: isolate;
     overflow: hidden;

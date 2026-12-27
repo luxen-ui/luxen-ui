@@ -132,6 +132,21 @@ function expectStyledBadge(row: Element) {
   expect(parseFloat(cs.paddingInlineStart)).toBeGreaterThan(0);
 }
 
+/**
+ * The panel's own `--background-color` stays out of the badge, which would lose its
+ * fill: white on white for an `accent` one. A value on the badge itself applies.
+ */
+const ACCENT = '<l-badge appearance="accent" variant="danger">New</l-badge>';
+const FILLED =
+  ACCENT + '<l-badge appearance="accent" style="--background-color: rgb(4, 5, 6)">Own</l-badge>';
+
+function expectBadgeFills(row: Element) {
+  const [accent, own] = row.querySelectorAll('l-badge');
+  const inPage = host.querySelector(':scope > l-badge')!;
+  expect(getComputedStyle(accent).backgroundColor).toBe(getComputedStyle(inPage).backgroundColor);
+  expect(getComputedStyle(own).backgroundColor).toBe('rgb(4, 5, 6)');
+}
+
 const middle = (r: DOMRect) => r.top + r.height / 2;
 const contentTop = (row: Element) =>
   row.getBoundingClientRect().top + parseFloat(getComputedStyle(row).paddingTop);
@@ -268,6 +283,17 @@ describe('l-select shows a suffix on rich options', () => {
     const badge = el.shadowRoot!.querySelector('[role="option"] l-badge')!;
     expect(getComputedStyle(badge).color).toBe('rgb(1, 2, 3)');
   });
+
+  it('keeps the fill of a badge', async () => {
+    const el = mount(
+      `${ACCENT}<l-select label="Pool"><datalist>${option('filled', 'Filled', { suffix: FILLED })}</datalist></l-select>`,
+    ).querySelector<Select>('l-select')!;
+    await customElements.whenDefined('l-select');
+    await settle(el);
+    await userEvent.click(page.getByRole('combobox', { name: 'Pool' }));
+    await settle(el);
+    expectBadgeFills(el.shadowRoot!.querySelector('[role="option"]')!);
+  });
 });
 
 describe('l-combobox shows a suffix on rich options', () => {
@@ -306,5 +332,16 @@ describe('l-combobox shows a suffix on rich options', () => {
     await userEvent.keyboard('in use');
     await settle(el);
     expect(page.getByRole('option').elements()).toHaveLength(0);
+  });
+
+  it('keeps the fill of a badge', async () => {
+    const el = mount(
+      `${ACCENT}<l-combobox label="Pool"><datalist>${option('filled', 'Filled', { suffix: FILLED })}</datalist></l-combobox>`,
+    ).querySelector<Combobox>('l-combobox')!;
+    await customElements.whenDefined('l-combobox');
+    await settle(el);
+    await userEvent.click(page.getByRole('combobox', { name: 'Pool' }));
+    await settle(el);
+    expectBadgeFills(el.shadowRoot!.querySelector('[role="option"]')!);
   });
 });

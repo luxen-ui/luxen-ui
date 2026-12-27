@@ -264,8 +264,8 @@ import 'luxen-ui/popover';
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
-  { property: '--background', target: '[part=panel]', side: 'start', at: 'top-start', x: 0.04, y: 0.2 },
-  { property: '--color', target: 'p', side: 'start', at: 'start', x: 0.045 },
+  { property: '--background-color', target: '[part=panel]', side: 'start', at: 'top-start', x: 0.04, y: 0.2 },
+  { property: '--text-color', target: 'p', side: 'start', at: 'start', x: 0.045 },
   { property: '--shadow', target: '[part=panel]', side: 'start', at: 'bottom-start', x: 0.1, y: 1.05 },
   { property: '--border-radius', target: '[part=panel]', side: 'end', at: 'top-end' },
   { property: '--max-width', target: '[part=panel]', side: 'end', at: 'end' },

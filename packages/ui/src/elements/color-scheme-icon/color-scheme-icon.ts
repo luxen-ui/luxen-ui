@@ -161,7 +161,7 @@ export class ColorSchemeIcon extends LuxenElement {
               cx=${ray.cx}
               cy=${ray.cy}
               r="1.5"
-              style="--i:${ray.i}"
+              style="--_index:${ray.i}"
             />
           `,
         )}

@@ -121,7 +121,7 @@ Deliberate departures from the three tokens, each for a reason:
 | Invalid field                         | Border, stroke and halo in `--l-form-control-border-color-invalid` | The error stays readable while the field is focused                |
 | Destructive menu item                 | Ring in `--l-color-text-danger`                                    | Matches the item's own danger color                                |
 | Tree row, prose editor toolbar button | Half the offset                                                    | Rows and buttons sit edge to edge; a full gap reaches the neighbor |
-| Carousel buttons                      | Gap filled with `--l-color-surface`                                | They float over slides: the ring always sits next to a known color |
+| Carousel buttons                      | Gap filled with `--l-color-bg-surface`                             | They float over slides: the ring always sits next to a known color |
 | Stories viewer buttons                | Light ring edged with a dark band                                  | They float over video, whose brightness is unknown                 |
 | `l-otp-input`, `l-prose-editor`       | `--cell-focus-color`, `--border-color-focus`                       | Per-element color override, defaulting to `--l-focus-ring-color`   |
 

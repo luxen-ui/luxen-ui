@@ -3,7 +3,7 @@
     --height: 1.625rem;
     --font-size: 0.8125rem;
     --border-radius: var(--l-radius-md);
-    --selected-text-color: var(--l-color-text-success);
-    --selected-background-color: var(--l-color-bg-fill-success-soft);
+    --text-color-selected: var(--l-color-text-success);
+    --background-color-selected: var(--l-color-bg-fill-success-soft);
   }
 }

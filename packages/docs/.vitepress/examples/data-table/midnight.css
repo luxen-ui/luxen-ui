@@ -8,8 +8,8 @@
   --background-color: light-dark(oklch(0.99 0.006 275), oklch(0.2 0.03 275));
   --divider-color: light-dark(oklch(0.92 0.02 275), oklch(0.3 0.04 275));
   --header-background-color: var(--ink);
-  --header-color: oklch(0.85 0.03 275);
-  --row-hover-color: light-dark(oklch(0.72 0.17 152 / 18%), oklch(0.72 0.17 152 / 22%));
+  --header-text-color: oklch(0.85 0.03 275);
+  --row-background-color-hover: light-dark(oklch(0.72 0.17 152 / 18%), oklch(0.72 0.17 152 / 22%));
 
   font-family: var(--l-font-mono);
 }

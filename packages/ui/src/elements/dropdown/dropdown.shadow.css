@@ -3,7 +3,7 @@
 :host {
   --padding: var(--l-popover-padding);
 
-  --background: var(--l-color-surface-overlay);
+  --background-color: var(--l-color-bg-surface-overlay);
   --border-radius: var(--l-popover-border-radius);
   --shadow: var(--l-popover-shadow);
   --min-width: 10rem;

@@ -49,7 +49,7 @@ Put the whole group in an [`l-form-field`](./form-field.md#radio-group) with an 
 
 ### Size & accent
 
-Override `--size` for the box and `--accent` for the selected fill. With a light accent, darken the dot with `--l-form-control-activated-content-color`.
+Override `--size` for the box and `--accent-color` for the selected fill. With a light accent, darken the dot with `--l-form-control-activated-content-color`.
 
 <ComponentWrapper :html="sizingExample" />
 
@@ -106,7 +106,7 @@ Make each option its own [`l-form-field`](./form-field.md) to give it a `.l-hint
   { Check: 'Link errors to the group', Description: 'When your own validation fails, set `role=&quot;radiogroup&quot;` and `aria-invalid=&quot;true&quot;` on the `<fieldset>`, and link a visible text message with `aria-describedby`; `l-form-field` does all three', Note: 'ARIA allows `aria-invalid` on the group, not on a single radio, and the red border is a color cue only', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Check: 'Keep 24px between small targets', Description: 'The box is under 24px at usual text sizes: keep the centers of two of them 24px apart or more, and other targets out of that distance, or raise `--size`', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)', Details: 'spacing' },
   { Check: 'Don’t use a single radio for on/off', Description: 'Use a checkbox or a switch instead', Note: 'A selected radio cannot be unselected by the user' },
-  { Check: 'Check custom color pairs', Description: 'Keep `--accent` at 3:1 or more against the page and against the dot, in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Check custom color pairs', Description: 'Keep `--accent-color` at 3:1 or more against the page and against the dot, in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]">
 
 <template #spacing>
@@ -153,8 +153,8 @@ The size is `1.25em` of the control’s own font size. A browser gives form cont
 
 <CssPropertiesFigure :parts="[
   { property: '--size', target: ':scope', side: 'start' },
-  { property: '--dot', target: ':scope', side: 'end', x: 0.677, y: 0.323 },
-  { property: '--accent', target: ':scope', side: 'end', x: 0.77, y: 0.77 },
+  { property: '--dot-icon', target: ':scope', side: 'end', x: 0.677, y: 0.323 },
+  { property: '--accent-color', target: ':scope', side: 'end', x: 0.77, y: 0.77 },
 ]">
 <input type="radio" class="l-radio [--size:2.5rem]" checked aria-label="Express shipping" />
 </CssPropertiesFigure>

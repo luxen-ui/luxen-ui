@@ -111,7 +111,7 @@ To recolor every tooltip at once, set the global tokens. The value bubble of [`<
 
 ```css
 :root {
-  --l-tooltip-background-color: var(--l-color-surface-overlay);
+  --l-tooltip-background-color: var(--l-color-bg-surface-overlay);
   --l-tooltip-border-color: var(--l-popover-border-color);
 }
 ```
@@ -258,7 +258,7 @@ import 'luxen-ui/tooltip';
   { property: '--text-color', target: 'span:last-child', side: 'end', at: 'text-end' },
   { property: '--background-color', target: '[part=body]', side: 'end', at: 'bottom-end', x: 0.93, y: 0.72, dy: 12 },
 ]">
-<l-tooltip data-placement="top" class="relative inline-block [--arrow-size:10px] [--background-color:var(--l-color-surface-overlay)] [--border-color:var(--l-color-border-control)] [&::part(arrow)]:absolute [&::part(arrow)]:block [&::part(arrow)]:-bottom-[7px] [&::part(arrow)]:left-6 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
+<l-tooltip data-placement="top" class="relative inline-block [--arrow-size:10px] [--background-color:var(--l-color-bg-surface-overlay)] [--border-color:var(--l-color-border-control)] [&::part(arrow)]:absolute [&::part(arrow)]:block [&::part(arrow)]:-bottom-[7px] [&::part(arrow)]:left-6 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
 </CssPropertiesFigure>
 
 <ApiTable element="tooltip" section="cssProperties" />

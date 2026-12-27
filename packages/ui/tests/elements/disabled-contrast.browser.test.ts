@@ -36,7 +36,7 @@ const MIN_MARK_CONTRAST = 3;
 
 /** Every token this suite measures through — see the preconditions below. */
 const MEASURED_TOKENS = [
-  '--l-color-surface',
+  '--l-color-bg-surface',
   '--l-form-control-background-color-disabled',
   '--l-form-control-border-color-disabled',
   '--l-form-control-mark-color-disabled',
@@ -136,7 +136,7 @@ type Scheme = (typeof SCHEMES)[number];
 function surfaceOf(scheme: Scheme): Rgba {
   const probe = document.createElement('div');
   probe.style.colorScheme = scheme;
-  probe.style.color = 'var(--l-color-surface)';
+  probe.style.color = 'var(--l-color-bg-surface)';
   host.append(probe);
   const surface = parse(getComputedStyle(probe).color);
   probe.remove();

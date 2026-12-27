@@ -3,7 +3,7 @@
 
 @layer components {
   .l-progress {
-    --size: 0.25rem;
+    --thickness: 0.25rem;
     /* The fill reads the shared accent (checkbox, radio, switch, slider), the
        counterpart of native `accent-color`, which tints `<progress>` too. */
     --indicator-color: var(--l-form-control-activated-color);
@@ -15,7 +15,7 @@
       color-mix(in oklab, var(--indicator-color) 12%, transparent)
     );
 
-    --_box-size: var(--size);
+    --_box-size: var(--thickness);
     --_animation: l-progress-slide 1s linear infinite;
     --_origin: left;
     --_direction: 1;
@@ -127,10 +127,10 @@
   }
 
   /* Forced colors repaint every background like the page. The outline is added
-     to `--size`, so the fill keeps its thickness. */
+     to `--thickness`, so the fill keeps its thickness. */
   @media (forced-colors: active) {
     .l-progress {
-      --_box-size: calc(var(--size) + 2px);
+      --_box-size: calc(var(--thickness) + 2px);
 
       border: 1px solid CanvasText;
       background-color: Canvas;

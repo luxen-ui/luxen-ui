@@ -129,7 +129,7 @@
     @media (forced-colors: none) {
       border-color: color-mix(in srgb, var(--border-color) 40%, transparent);
       background-color: color-mix(in srgb, var(--background-color) 40%, transparent);
-      color: color-mix(in srgb, var(--text-color) 40%, var(--l-color-surface));
+      color: color-mix(in srgb, var(--text-color) 40%, var(--l-color-bg-surface));
     }
   }
 }

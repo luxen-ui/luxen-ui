@@ -3,6 +3,6 @@
     --indicator-color: var(--l-color-bg-fill-info-strong);
     --indicator-thickness: 0.1875rem;
     --track-color: var(--l-color-divider);
-    --hover-color: var(--l-color-bg-fill-info-soft);
+    --tab-background-color-hover: var(--l-color-bg-fill-info-soft);
   }
 }

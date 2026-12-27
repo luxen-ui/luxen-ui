@@ -13,9 +13,9 @@ function run(css: string, opts: { elementPrefix?: string; cssPrefix?: string }):
 // A trimmed-down slice of the real token preset: a couple of literal tokens, a
 // `light-dark()` alias referencing primitives, and a self-reference alias.
 const TOKENS = `:root {
-  --l-color-gray-900: #111;
+  --l-palette-gray-900: #111;
   --l-focus-ring-color: #d9461f;
-  --l-color-text-primary: light-dark(var(--l-color-gray-700), var(--l-color-gray-200));
+  --l-color-text-primary: light-dark(var(--l-palette-gray-700), var(--l-palette-gray-200));
   --l-popover-border-color: var(--l-color-border);
 }`;
 
@@ -23,15 +23,15 @@ describe('postcss-plugin-prefix — design-token bridging (RFC custom-prefix)', 
   it('renames every --l-* token declaration to the custom prefix', () => {
     const out = run(TOKENS, { cssPrefix: 'p' });
     expect(out).toContain('--p-focus-ring-color: #d9461f;');
-    expect(out).toContain('--p-color-gray-900: #111;');
+    expect(out).toContain('--p-palette-gray-900: #111;');
     // var() references inside values are rewritten too.
-    expect(out).toContain('light-dark(var(--p-color-gray-700), var(--p-color-gray-200))');
+    expect(out).toContain('light-dark(var(--p-palette-gray-700), var(--p-palette-gray-200))');
   });
 
   it('emits a :root alias bridging each canonical --l-* token to --{prefix}-*', () => {
     const out = run(TOKENS, { cssPrefix: 'p' });
     expect(out).toContain('--l-focus-ring-color: var(--p-focus-ring-color);');
-    expect(out).toContain('--l-color-gray-900: var(--p-color-gray-900);');
+    expect(out).toContain('--l-palette-gray-900: var(--p-palette-gray-900);');
     expect(out).toContain('--l-color-text-primary: var(--p-color-text-primary);');
     expect(out).toContain('--l-popover-border-color: var(--p-popover-border-color);');
   });

@@ -61,7 +61,7 @@ type Scheme = (typeof SCHEMES)[number];
 
 // Tertiary text sits on the page, and on the overlay surface in menus, pickers
 // and dialogs — a step lighter in dark mode, so the closest call.
-const SURFACES = ['--l-color-surface', '--l-color-surface-overlay'] as const;
+const SURFACES = ['--l-color-bg-surface', '--l-color-bg-surface-overlay'] as const;
 type Surface = (typeof SURFACES)[number];
 
 /** Mount markup in a pane painted with one surface, in one color scheme. */
@@ -111,7 +111,7 @@ describe('Tertiary text stays readable', () => {
     (scheme: Scheme) => {
       const { pane, background } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<nav class="l-breadcrumb" aria-label="Breadcrumb"><ol>
           <li><a href="#home">Home</a></li>
           <li><a aria-current="page">Settings</a></li>

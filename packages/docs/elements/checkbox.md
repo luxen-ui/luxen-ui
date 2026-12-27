@@ -76,7 +76,7 @@ Styled via `:user-invalid` (after interaction) or by setting `aria-invalid="true
 
 ### Size & accent
 
-Override `--size` for the box and `--accent` for the checked fill. With a light accent, set `--l-form-control-activated-content-color` to a dark color: it colors the mark.
+Override `--size` for the box and `--accent-color` for the checked fill. With a light accent, set `--l-form-control-activated-content-color` to a dark color: it colors the mark.
 
 <ComponentWrapper :html="sizingExample" />
 
@@ -179,7 +179,7 @@ Put the input and its text in a `<label>`. The box stays beside the first line o
   { Check: 'Link errors to the field', Description: 'When your own validation fails, set `aria-invalid=&quot;true&quot;` on the input and link a visible text message with `aria-describedby`; `l-form-field` does both', Note: 'The red border is a color cue only: the text is what identifies the error', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Check: 'Keep 24px between small targets', Description: 'The box is under 24px at usual text sizes: keep the centers of two of them 24px apart or more, and other targets out of that distance, or raise `--size`', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)', Details: 'spacing' },
   { Check: 'Reserve `indeterminate` for a group’s parent', Description: 'Set it from script when only some of the boxes it stands for are checked; never offer it as a third answer', Note: 'It changes the look and what is announced, not the submitted value', Details: 'mixed' },
-  { Check: 'Check custom accents', Description: 'Keep 3:1 between `--accent` and the page, and between the mark and `--accent`, in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
+  { Check: 'Check custom accents', Description: 'Keep 3:1 between `--accent-color` and the page, and between the mark and `--accent-color`, in light and dark mode', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
 ]">
 
 <template #spacing>
@@ -230,8 +230,8 @@ The size is `1.25em` of the control’s own font size. A browser gives form cont
 
 <CssPropertiesFigure :parts="[
   { property: '--size', target: ':scope', side: 'start', at: 'top-start' },
-  { property: '--checkmark', target: ':scope', side: 'end', x: 0.9, y: 0.16 },
-  { property: '--accent', target: ':scope', side: 'end', x: 0.78, y: 0.8 },
+  { property: '--checkmark-icon', target: ':scope', side: 'end', x: 0.9, y: 0.16 },
+  { property: '--accent-color', target: ':scope', side: 'end', x: 0.78, y: 0.8 },
 ]">
 <input type="checkbox" class="l-checkbox [--size:2rem]" checked aria-label="Subscribe" />
 </CssPropertiesFigure>

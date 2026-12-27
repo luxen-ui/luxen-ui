@@ -1,11 +1,11 @@
 :host {
   --indent-size: 1rem;
-  --indent-guide-width: 1px;
+  --indent-guide-thickness: 1px;
   --indent-guide-style: solid;
   --indent-guide-color: var(--l-color-border-interactive);
   --row-height: 1.75rem;
   --row-padding-inline: 0.25rem;
-  --chevron-size: 1.125rem;
+  --caret-size: 1.125rem;
   --item-gap: 0.375rem;
 
   display: block;

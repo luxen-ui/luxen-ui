@@ -67,7 +67,7 @@ Set `--thickness` to a length.
 
 ### Spacing
 
-Set `--spacing` to the space wanted on each side of the line, a length.
+Set `--margin` to the space wanted on each side of the line, a length.
 
 <ComponentWrapper surface :html="dividerSpacing" />
 
@@ -142,13 +142,13 @@ import 'luxen-ui/divider';
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
-  { property: '--spacing', target: 'div:first-child', side: 'end', at: 'bottom', x: 0.92 },
+  { property: '--margin', target: 'div:first-child', side: 'end', at: 'bottom', x: 0.92 },
   { property: '--thickness', target: 'l-divider', side: 'end', at: 'end' },
   { property: '--color', target: 'l-divider', side: 'end', at: 'bottom', x: 0.84 },
 ]">
 <div class="w-48 text-sm">
   <div>Shipping address</div>
-  <l-divider class="[--spacing:1.5rem] [--thickness:2px]"></l-divider>
+  <l-divider class="[--margin:1.5rem] [--thickness:2px]"></l-divider>
   <div>Billing address</div>
 </div>
 </CssPropertiesFigure>

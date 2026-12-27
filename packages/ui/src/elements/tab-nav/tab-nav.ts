@@ -103,12 +103,12 @@ function scrollParent(el: Element): Element | null {
  * </l-tab-nav>
  * ```
  *
- * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the current link: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-surface` by default there).
+ * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the current link: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-bg-surface` by default there).
  * @cssproperty [--indicator-thickness=2px] - `line` variant: thickness of the underline.
  * @cssproperty [--track-color=var(--l-color-border)] - `line` variant: color of the static bottom border the links sit on.
  * @cssproperty [--track-thickness=1px] - `line` variant: thickness of the static bottom border.
- * @cssproperty [--hover-color=var(--l-color-bg-state-hover)] - Fill of the pill behind a hovered link.
- * @cssproperty [--hover-inset=4px] - `line` variant: block-axis gap between the hover pill and the link edges.
+ * @cssproperty [--tab-background-color-hover=var(--l-color-bg-state-hover)] - Fill of the pill behind a hovered link.
+ * @cssproperty [--tab-inset-hover=4px] - `line` variant: block-axis gap between the hover pill and the link edges.
  * @cssproperty [--duration=150ms] - Duration of the slide, the color change and the hover fill. The indicator does not slide under `prefers-reduced-motion: reduce`.
  * @cssproperty [--easing=cubic-bezier(0.25, 0.1, 0.25, 1)] - Timing function of the slide.
  *

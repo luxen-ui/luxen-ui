@@ -24,8 +24,8 @@ slot {
   --border-color: initial;
   --border-radius: initial;
   --header-background-color: initial;
-  --header-color: initial;
-  --row-hover-color: initial;
+  --header-text-color: initial;
+  --row-background-color-hover: initial;
   --row-stripe-color: initial;
   --sub-row-indent: initial;
   --sub-row-background-color: initial;

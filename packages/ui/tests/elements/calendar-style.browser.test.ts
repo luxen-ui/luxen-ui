@@ -297,7 +297,7 @@ describe('Days of other months stay readable', () => {
     const day = cell.querySelector<HTMLElement>('.day')!;
     // The page, then the band, then the fill of the day, painted one over the other.
     const probe = document.createElement('i');
-    probe.style.color = 'var(--l-color-surface)';
+    probe.style.color = 'var(--l-color-bg-surface)';
     host.append(probe);
     ctx.clearRect(0, 0, 1, 1);
     for (const color of [
@@ -433,7 +433,7 @@ describe('Forced colors', () => {
 
   it('draws the dot of a selected day in the color of its number', async () => {
     const el = await mount(
-      `<l-calendar value="2026-12-17" marks="2026-12-17" style="--selected-text-color: lime"></l-calendar>`,
+      `<l-calendar value="2026-12-17" marks="2026-12-17" style="--cell-text-color-selected: lime"></l-calendar>`,
     );
     await emulateForcedColors(true);
     const day = dayOf(el, '2026-12-17');

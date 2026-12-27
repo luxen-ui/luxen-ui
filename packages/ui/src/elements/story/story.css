@@ -50,7 +50,7 @@
       flex-direction: column;
       align-items: center;
       gap: 0.5rem;
-      /* `--size` is the outer thumbnail diameter (image + ring + offset gap). The image inside is `--size − 2×(--ring-width + --ring-offset)`. Matches the convention of avatar/badge libraries: layout footprint stays fixed regardless of ring config. */
+      /* `--size` is the outer thumbnail diameter (image + ring + offset gap). The image inside is `--size − 2×(--ring-thickness + --ring-offset)`. Matches the convention of avatar/badge libraries: layout footprint stays fixed regardless of ring config. */
       width: var(--size);
       padding: 0;
       border: 0;
@@ -73,7 +73,7 @@
          - border-box layer: ring color (solid, linear-gradient, conic-gradient, image…)
          - padding-box layer: gap color (a `linear-gradient` wrapper on the offset color so it's a valid background-image and works in non-final layers)
          The image fills content-box and covers the inner area. */
-      border: var(--ring-width) solid transparent;
+      border: var(--ring-thickness) solid transparent;
       padding: var(--ring-offset);
       box-sizing: border-box;
       background:

@@ -198,7 +198,7 @@ const ctaButton =
       </button>
       <!-- The links of the nav, which has no room on a phone. -->
       <l-dropdown
-        class="md:hidden [--background:var(--ln-panel)] [--l-color-bg-state-hover:color-mix(in_oklab,var(--ln-text)_7%,transparent)] [--l-color-text-primary:var(--ln-text)] [--l-popover-border-color:var(--ln-line2)]"
+        class="md:hidden [--background-color:var(--ln-panel)] [--l-color-bg-state-hover:color-mix(in_oklab,var(--ln-text)_7%,transparent)] [--l-color-text-primary:var(--ln-text)] [--l-popover-border-color:var(--ln-line2)]"
         placement="bottom-end"
         @select="onMenuSelect"
       >

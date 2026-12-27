@@ -34,8 +34,8 @@
   --l-color-text-neutral: var(--_stone);
   --l-color-text-on-fill-brand: #ffffff;
 
-  --l-color-surface: light-dark(#f7f1e8, #1c1a17);
-  --l-color-surface-overlay: light-dark(#ffffff, #26231f);
+  --l-color-bg-surface: light-dark(#f7f1e8, #1c1a17);
+  --l-color-bg-surface-overlay: light-dark(#ffffff, #26231f);
   --l-color-border: light-dark(#cccac7, #4a4741);
   --l-color-border-interactive: light-dark(#e1dcd3, #3a3631);
   /* Field edge: --l-color-border pushed toward the ink until it keeps 3:1 on

@@ -49,10 +49,10 @@ describe('A vertical divider is as tall as its row', () => {
   });
 });
 
-describe('--spacing and --thickness measure what they say', () => {
+describe('--margin and --thickness measure what they say', () => {
   it('leaves the spacing alone between a vertical divider and its neighbors', () => {
     const el = mount(
-      `<div style="display: flex"><span>Left</span><l-divider orientation="vertical" style="--spacing: 0px"></l-divider><span>Right</span></div>`,
+      `<div style="display: flex"><span>Left</span><l-divider orientation="vertical" style="--margin: 0px"></l-divider><span>Right</span></div>`,
     );
 
     expect(box(el.nextElementSibling!).left - box(el.previousElementSibling!).right).toBe(1);
@@ -60,7 +60,7 @@ describe('--spacing and --thickness measure what they say', () => {
 
   it('adds a thick line to the space above and below it', () => {
     const el = mount(
-      `<p style="margin: 0">Above</p><l-divider style="--spacing: 16px; --thickness: 8px"></l-divider><p style="margin: 0">Below</p>`,
+      `<p style="margin: 0">Above</p><l-divider style="--margin: 16px; --thickness: 8px"></l-divider><p style="margin: 0">Below</p>`,
     );
 
     expect(box(el.nextElementSibling!).top - box(el.previousElementSibling!).bottom).toBe(40);

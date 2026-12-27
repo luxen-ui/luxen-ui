@@ -210,7 +210,7 @@ With `searchable`, the query is highlighted inside `.l-select-item-title` and `.
 <<< @/.vitepress/examples/select/SelectRich.html [HTML]
 :::
 
-The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the trigger, the chips and the search. Rich options are copied into the popover's shadow root: an [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy. To theme it, set the badge's color properties (`--text-color`, `--background-color`, `--border-color`) on the `<l-select>`: they inherit into the popover.
+The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the trigger, the chips and the search. Rich options are copied into the popover's shadow root: an [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy. To theme it, set `--text-color` and `--border-color` on the `<l-select>`: they inherit into the popover. Its fill comes from its `variant` and `appearance`; for another one, set `--background-color` in the badge's own `style` (on the `<l-select>`, it colors the popover).
 
 <ComponentWrapper :html="selectRichSuffix" />
 
@@ -481,7 +481,7 @@ import 'luxen-ui/select';
   { property: '--border-radius', target: '.trigger', side: 'start', at: 'top-start' },
   { property: '--height', target: '.trigger', side: 'start', at: 'bottom-start', dy: 14 },
   { property: '--clear-icon', target: '.clear-button', side: 'end', at: 'top-end', x: 0.68, y: 0.32 },
-  { property: '--chevron-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.37 },
+  { property: '--caret-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.37 },
   { property: '--l-form-control-icon-size', target: '.chevron', side: 'end', at: 'bottom-end', x: 0.76, y: 0.83, dy: 14 },
 ]">
 <l-select label="Country" size="lg" :with-clear="true" class="w-56 [--l-form-control-icon-size:1.25rem]"><datalist><option value="fr" selected>France</option><option value="de">Germany</option></datalist></l-select>

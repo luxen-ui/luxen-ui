@@ -8,7 +8,7 @@
   l-divider {
     --color: var(--l-color-divider);
     --thickness: 1px;
-    --spacing: var(--l-spacing-4);
+    --margin: var(--l-spacing-4);
 
     display: flex;
     justify-content: center;
@@ -45,7 +45,7 @@
   */
 
   l-divider:not([orientation='vertical']) {
-    margin-block: var(--spacing);
+    margin-block: var(--margin);
     width: 100%;
   }
 
@@ -85,7 +85,7 @@
     display: inline-flex;
     flex-direction: column;
     align-self: stretch;
-    margin-inline: var(--spacing);
+    margin-inline: var(--margin);
     min-height: 1em;
     vertical-align: middle;
   }

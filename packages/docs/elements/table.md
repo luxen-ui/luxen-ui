@@ -219,7 +219,7 @@ A scrolling area that holds no link or button is not keyboard-focusable in every
   { property: '--divider-color', target: 'tbody tr:nth-child(2) th', side: 'start', at: 'bottom-start' },
   { property: '--row-height', target: 'tbody tr:nth-child(4) th', side: 'start' },
   { property: '--header-background-color', target: 'thead th:last-child', side: 'end', at: 'top-end', x: 0.97, y: 0.12 },
-  { property: '--header-color', target: 'thead th:last-child', side: 'end', at: 'text-end' },
+  { property: '--header-text-color', target: 'thead th:last-child', side: 'end', at: 'text-end' },
   { property: '--border-radius', target: ':scope', side: 'end', at: 'bottom-end' },
   { property: '--border-color', target: ':scope', side: 'end', at: 'bottom', x: 0.85, dy: 18 },
 ]">

@@ -9,17 +9,17 @@
 
 /* One avatar color per product category. */
 .category-lighting {
-  --color: oklch(85% 0.12 85);
+  --background-color: oklch(85% 0.12 85);
 }
 .category-seating {
-  --color: oklch(80% 0.09 250);
+  --background-color: oklch(80% 0.09 250);
 }
 .category-storage {
-  --color: oklch(82% 0.08 320);
+  --background-color: oklch(82% 0.08 320);
 }
 .category-desks {
-  --color: oklch(82% 0.1 150);
+  --background-color: oklch(82% 0.1 150);
 }
 .category-accessories {
-  --color: oklch(84% 0.08 30);
+  --background-color: oklch(84% 0.08 30);
 }

@@ -34,7 +34,7 @@ const image = (icon: Element) => getComputedStyle(icon).backgroundImage;
 
 describe('The stars', () => {
   it('fill the last one by its own fraction, whatever the spacing', async () => {
-    const el = await mount(`<l-rating value="3.5" style="--spacing: 10px"></l-rating>`);
+    const el = await mount(`<l-rating value="3.5" style="--gap: 10px"></l-rating>`);
     expect(icons(el).map((i) => i.style.getPropertyValue('--_fill'))).toEqual([
       '100%',
       '100%',
@@ -59,8 +59,8 @@ describe('The stars', () => {
       const [filled, , empty] = icons(el).map(image);
       expect(filled).toContain('gradient');
       const colors = getComputedStyle(icons(el)[0]);
-      expect(colors.getPropertyValue('--active-color')).not.toBe(
-        colors.getPropertyValue('--inactive-color'),
+      expect(colors.getPropertyValue('--icon-color-active')).not.toBe(
+        colors.getPropertyValue('--icon-color'),
       );
       expect(colors.forcedColorAdjust ?? 'none').toBe('none');
       expect(empty).toContain('gradient');

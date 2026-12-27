@@ -76,7 +76,9 @@ describe('An OTP cell takes the look of the other text fields', () => {
   it('keeps the default look: tinted surface, default border, 1px', async () => {
     await mount();
     expect(cell().backgroundColor).toBe(
-      resolveColor('color-mix(in oklab, var(--l-color-text-primary) 4%, var(--l-color-surface))'),
+      resolveColor(
+        'color-mix(in oklab, var(--l-color-text-primary) 4%, var(--l-color-bg-surface))',
+      ),
     );
     expect(cell().borderTopColor).toBe(resolveColor('var(--l-form-control-border-color)'));
     expect(cell().borderTopWidth).toBe('1px');

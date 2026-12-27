@@ -62,7 +62,7 @@ Without `name` and `src`, the avatar shows a person icon, or the `<l-icon>` you 
 
 ### Custom colors
 
-Set `--color` to any color: the initials turn black or white to stay readable on it.
+Set `--background-color` to any color: the initials turn black or white to stay readable on it.
 
 <ComponentWrapper :html="avatarColors" />
 
@@ -172,7 +172,7 @@ Wrap the avatar in a link, without `interactive`: the link takes its name from t
   { Check: 'Menu button state exposed', Description: 'As the trigger of an `l-dropdown`, the button carries the `aria-haspopup` and `aria-expanded` the dropdown sets', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Focus ring on keyboard focus', Description: 'The button of an `interactive` avatar draws a 2px outline, 2px away from its edge, via `:focus-visible`', Note: 'In a group, the focused avatar comes to the front, so the next one does not cover it', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Check: '24px minimum target', Description: 'Every `size` step is 24px or more, `xs` included', Note: 'In a group, the next avatar covers `--overlap` of it, 8px by default', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Check: 'Text contrast passes', Description: 'Initials and the default icon use the secondary text color on the neutral fill', Note: 'Over a custom `--color` they turn black or white, whichever the browser finds more readable on it', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)', Details: 'contrast' },
+  { Check: 'Text contrast passes', Description: 'Initials and the default icon use the secondary text color on the neutral fill', Note: 'Over a custom `--background-color` they turn black or white, whichever the browser finds more readable on it', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)', Details: 'contrast' },
   { Check: 'Outline kept in forced-colors mode', Description: 'A 1px border in a system color draws the avatar and its badge, whose fills are dropped' },
 ]" :rules="[
   { Check: 'Name the avatar', Description: 'Set `name` to the person’s name', Note: 'It is announced in place of the picture, and gives the initials shown when there is no picture', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)' },
@@ -180,7 +180,7 @@ Wrap the avatar in a link, without `interactive`: the link takes its name from t
   { Check: 'Say the badge count in text', Description: 'The badge is `aria-hidden=&quot;true&quot;`: add the count to an `aria-label` on the avatar, or write it in the text nearby', WCAG: '[WCAG 1.1.1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content), [RGAA 1.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#1.1)', Code: 'badge' },
   { Check: 'Use `interactive` only for an action', Description: 'It turns the avatar into a button: add it when pressing the avatar does something, such as opening a profile menu, and always with a `name` or an `aria-label`', Note: 'A button that does nothing, or has no name, misleads keyboard and screen reader users', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },
   { Check: 'Space out small interactive avatars', Description: 'In a group of `interactive` avatars in `xs` or `sm`, set `--overlap` to `0px`', Note: 'The default overlap leaves less than 24px of them to press', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
-  { Check: 'Check the contrast of custom colors', Description: 'Keep 4.5:1 between the initials and a `--color` you set, above all when you also set `--text-color`, which switches off the automatic black or white', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Check the contrast of custom colors', Description: 'Keep 4.5:1 between the initials and a `--background-color` you set, above all when you also set `--text-color`, which switches off the automatic black or white', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]">
 
 <template #image>
@@ -191,9 +191,9 @@ The name is on the avatar itself, not in the `alt` of the `<img>` inside, which 
 
 <template #contrast>
 
-The choice between black and white is made by the CSS [`contrast-color()`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/contrast-color) function where the browser has it; the browser picks the algorithm, so the result is readable on most colors, not a measured ratio on every one. Elsewhere the stylesheet estimates the luminance of `--color` and switches near the point where black and white contrast equally.
+The choice between black and white is made by the CSS [`contrast-color()`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/contrast-color) function where the browser has it; the browser picks the algorithm, so the result is readable on most colors, not a measured ratio on every one. Elsewhere the stylesheet estimates the luminance of `--background-color` and switches near the point where black and white contrast equally.
 
-A translucent `--color` is weighed over a light page in light mode and a dark one in dark mode. The estimate for older browsers leaves the transparency out.
+A translucent `--background-color` is weighed over a light page in light mode and a dark one in dark mode. The estimate for older browsers leaves the transparency out.
 
 </template>
 
@@ -270,10 +270,10 @@ import 'luxen-ui/avatar';
 <CssPropertiesFigure :parts="[
   { property: '--appearance', target: ':scope', side: 'start', at: 'top-start', x: 0.146, y: 0.146 },
   { property: '--size', target: ':scope', side: 'start', at: 'bottom-start', x: 0.146, y: 0.854, dy: 18 },
-  { property: '--color', target: ':scope', side: 'end', at: 'top-end', x: 0.75, y: 0.25 },
+  { property: '--background-color', target: ':scope', side: 'end', at: 'top-end', x: 0.75, y: 0.25 },
   { property: '--text-color', target: '.initials', side: 'end', at: 'text-end', dy: 18 },
 ]">
-<l-avatar name="Elena Moretti" class="[--size:4rem] [--appearance:circle] [--color:#2f489a]"></l-avatar>
+<l-avatar name="Elena Moretti" class="[--size:4rem] [--appearance:circle] [--background-color:#2f489a]"></l-avatar>
 </CssPropertiesFigure>
 
 <ApiTable element="avatar" section="cssProperties" />

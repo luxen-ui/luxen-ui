@@ -337,7 +337,7 @@ export default defineNuxtPlugin(async () =&gt; {
 }
 
 .surface-glass {
-  background: color-mix(in oklab, var(--ds-color-surface), transparent 25%);
+  background: color-mix(in oklab, var(--ds-color-bg-surface), transparent 25%);
 }
 
 .pill {
@@ -358,7 +358,7 @@ export default defineNuxtPlugin(async () =&gt; {
 }
 
 .card {
-  background: color-mix(in oklab, var(--ds-color-surface) 80%, transparent);
+  background: color-mix(in oklab, var(--ds-color-bg-surface) 80%, transparent);
   border: 1px solid var(--ds-color-border);
   border-radius: 1.25rem;
   padding: 1.5rem;

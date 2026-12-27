@@ -5,7 +5,7 @@
       "tier": "primitive"
     }
   },
-  "color": {
+  "palette": {
     "white": {
       "$type": "color",
       "$value": "#ffffff"

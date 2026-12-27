@@ -47,4 +47,4 @@ import 'luxen-ui/tree-item';
 
 ### CSS custom properties
 
-All layout tokens (`--row-height`, `--row-padding-inline`, `--chevron-size`, `--item-gap`, `--indent-*`) are declared on `<l-tree>` and cascade to every item. See [Tree › CSS custom properties](/elements/tree#css-custom-properties).
+All layout tokens (`--row-height`, `--row-padding-inline`, `--caret-size`, `--item-gap`, `--indent-*`) are declared on `<l-tree>` and cascade to every item. See [Tree › CSS custom properties](/elements/tree#css-custom-properties).

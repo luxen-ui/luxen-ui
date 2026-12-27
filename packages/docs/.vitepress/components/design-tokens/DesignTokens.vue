@@ -178,10 +178,10 @@ function fmtPx(n) {
 
 /**
  * Legend shown under each swatch: the underlying CSS custom property name.
- *   var(--l-color-gray-700)   →  "--l-color-gray-700"
- *   var(--l-color-white)      →  "--l-color-white"
- *   var(--l-color-border)     →  "--l-color-border"   (alias-of-alias)
- *   var(--l-spacing-4)        →  "--l-spacing-4"
+ *   var(--l-palette-gray-700)   →  "--l-palette-gray-700"
+ *   var(--l-palette-white)      →  "--l-palette-white"
+ *   var(--l-color-border)       →  "--l-color-border"   (alias-of-alias)
+ *   var(--l-spacing-4)          →  "--l-spacing-4"
  *   #d9461f, oklch(…), calc(…)  →  kept raw
  */
 function legend(value) {
@@ -193,11 +193,11 @@ function legend(value) {
 
 /**
  * Default-cell legend of a color token: its light and dark primitives with
- * `--l-color-` dropped, the shared hue said once (`gray-700 · 200`). `full`
+ * `--l-palette-` dropped, the shared hue said once (`gray-700 · 200`). `full`
  * keeps both names whole, for the tooltip.
  */
 function colorLegend(t, full = false) {
-  const short = (v) => legend(v).replace(/^--l-color-/, '');
+  const short = (v) => legend(v).replace(/^--l-(color|palette)-/, '');
   if (!hasModes(t)) return short(t.value);
   const [light, dark] = [short(t.light), short(t.dark)];
   const hue = light.match(/^([a-z]+)-\d+$/)?.[1];
@@ -383,7 +383,7 @@ function copy(name) {
               <div class="tokens__cell-viz">
                 <div
                   class="viz-focus"
-                  :style="{ background: 'var(--l-color-surface)' }"
+                  :style="{ background: 'var(--l-color-bg-surface)' }"
                 >
                   <div
                     inert
@@ -713,24 +713,24 @@ function copy(name) {
   inline-size: 60%;
   block-size: 1.5rem;
   border-radius: 0.375rem;
-  background: var(--l-color-surface-overlay);
+  background: var(--l-color-bg-surface-overlay);
 }
 /* Forced color-scheme per cell so the token's light-dark() shadow resolves to
    each cast — independent of the page theme. Fixed primitive backdrops/cards
    keep both cells legible regardless of the active site theme. */
 .viz-shadow--light {
   color-scheme: light;
-  background: var(--l-color-gray-50);
+  background: var(--l-palette-gray-50);
 }
 .viz-shadow--light .viz-shadow__card {
-  background: var(--l-color-white);
+  background: var(--l-palette-white);
 }
 .viz-shadow--dark {
   color-scheme: dark;
-  background: var(--l-color-gray-900);
+  background: var(--l-palette-gray-900);
 }
 .viz-shadow--dark .viz-shadow__card {
-  background: var(--l-color-gray-800);
+  background: var(--l-palette-gray-800);
 }
 
 .viz-focus {

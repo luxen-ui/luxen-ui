@@ -66,7 +66,7 @@ const opened = ref('start');
       >
         <div
           v-if="active === p.value"
-          class="absolute border-default bg-(--l-color-surface-overlay) transition-transform duration-300 motion-reduce:transition-none"
+          class="absolute border-default bg-(--l-color-bg-surface-overlay) transition-transform duration-300 motion-reduce:transition-none"
           :class="[p.from, inset ? 'inset-2 rounded-md border shadow-lg' : ['inset-0', p.line]]"
         ></div>
         <button

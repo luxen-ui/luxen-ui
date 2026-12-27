@@ -1,5 +1,7 @@
 :host {
   --background-color: var(--l-tooltip-background-color);
+  /* Not inherited: a button around the tooltip sets its own. */
+  --text-color: initial;
   --border-color: var(--l-tooltip-border-color);
   --border-radius: 4px;
   --max-width: 11.25rem;
