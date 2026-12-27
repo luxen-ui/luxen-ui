@@ -815,6 +815,113 @@ describe('Options can come from a server', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Empty message
+// ---------------------------------------------------------------------------
+
+describe('The page can say why the list is empty', () => {
+  const ADDRESS = `
+    <l-combobox label="Address" no-filter>
+      <datalist></datalist>
+      <span slot="empty">Type a number, then a street</span>
+    </l-combobox>
+  `;
+  const address = () => page.getByRole('combobox', { name: 'Address' });
+  const announced = (el: Combobox) =>
+    el.shadowRoot!.querySelector('[aria-live="polite"]')!.textContent.trim();
+
+  it('shows and announces its message in place of "No results" (WCAG 4.1.3 / RGAA 7.5)', async () => {
+    const el = await mount(ADDRESS);
+    const hint = el.querySelector('[slot="empty"]')!;
+    expect(hint.checkVisibility()).toBe(false);
+    expect(announced(el)).toBe('');
+    await userEvent.click(address());
+    await settle(el);
+    expect(hint.checkVisibility()).toBe(true);
+    expect(announced(el)).toBe('Type a number, then a street');
+  });
+
+  it('follows the message when it is reworded while the list is open', async () => {
+    const el = await mount(ADDRESS);
+    await userEvent.click(address());
+    // In place, as a framework patches a text node: no `slotchange`.
+    el.querySelector('[slot="empty"]')!.firstChild!.nodeValue = 'Address search unavailable';
+    await settle(el);
+    expect(announced(el)).toBe('Address search unavailable');
+  });
+
+  it('goes back to "No results" once the message is removed', async () => {
+    const el = await mount(ADDRESS);
+    await userEvent.click(address());
+    el.querySelector('[slot="empty"]')!.remove();
+    await settle(el);
+    expect(announced(el)).toBe('No results');
+    expect(
+      el.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="empty"]')!.textContent.trim(),
+    ).toBe('No results');
+  });
+
+  it('takes a message added while the list is open', async () => {
+    const el = await mount(
+      '<l-combobox label="Address" no-filter><datalist></datalist></l-combobox>',
+    );
+    await userEvent.click(address());
+    await settle(el);
+    expect(announced(el)).toBe('No results');
+    el.insertAdjacentHTML('beforeend', '<span slot="empty">No address found</span>');
+    await settle(el);
+    expect(announced(el)).toBe('No address found');
+  });
+
+  it('reads the words of a message in two blocks apart, without what is hidden', async () => {
+    const el = await mount(`
+      <l-combobox label="Address" no-filter>
+        <datalist></datalist>
+        <div slot="empty"><div>No address found</div><div>Check the street</div><i aria-hidden="true">?</i></div>
+      </l-combobox>`);
+    await userEvent.click(address());
+    await settle(el);
+    expect(announced(el)).toBe('No address found Check the street');
+  });
+
+  it('says "Loading" instead while the options are fetched, then counts them', async () => {
+    const el = await mount(ADDRESS);
+    const hint = el.querySelector('[slot="empty"]')!;
+    el.loading = true;
+    await userEvent.click(address());
+    await settle(el);
+    expect(hint.checkVisibility()).toBe(false);
+    expect(announced(el)).toBe('Loading');
+    el.querySelector('datalist')!.append(new Option('12 Harbor Street', '12'));
+    el.loading = false;
+    await settle(el);
+    expect(hint.checkVisibility()).toBe(false);
+    expect(announced(el)).toBe('1 result');
+  });
+
+  it('wraps a long message instead of widening the list past the field', async () => {
+    const el = await mount(ADDRESS);
+    el.style.width = '200px';
+    el.querySelector('[slot="empty"]')!.textContent =
+      'Address search unavailable for now. Check your connection, then type it again.';
+    await userEvent.click(address());
+    await settle(el);
+    const width = (selector: string) =>
+      el.shadowRoot!.querySelector<HTMLElement>(selector)!.offsetWidth;
+    expect(width('.panel')).toBe(width('.control'));
+  });
+
+  it('keeps the focus in the input when the message is clicked', async () => {
+    const el = await mount(ADDRESS);
+    await userEvent.click(address());
+    await settle(el);
+    await userEvent.click(page.elementLocator(el.querySelector('[slot="empty"]')));
+    await settle(el);
+    expect(deepActiveElement()).toBe(address().element());
+    expect(address().element().getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Opening and closing
 // ---------------------------------------------------------------------------
 

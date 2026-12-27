@@ -4,6 +4,7 @@ import { property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
+import { SlotTextController } from '../../shared/controllers/slot-text.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { normalize } from '../../shared/highlight.js';
 import { followLastInput } from '../../shared/last-input.js';
@@ -135,6 +136,9 @@ export class Command extends LuxenElement {
     open: () => {},
     getOptionElements: () => this._visible,
   });
+
+  // The page's own empty message: the live region says the same words.
+  private _emptyText = new SlotTextController(this, 'empty');
 
   /** Accessible name of the search input and the list. Required: the placeholder is not a name. */
   @property()
@@ -587,7 +591,7 @@ export class Command extends LuxenElement {
       : this.loading
         ? this._localize.term('loading')
         : count === 0
-          ? this._localize.term('noResults')
+          ? this._emptyText.text || this._localize.term('noResults')
           : this._localize.term('resultCount', count);
 
     return html`

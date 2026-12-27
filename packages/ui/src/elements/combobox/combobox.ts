@@ -9,6 +9,7 @@ import { PopoverController } from '../../shared/controllers/popover.js';
 import { ListboxNavController } from '../../shared/controllers/listbox-nav.js';
 import { DatalistObserverController } from '../../shared/controllers/datalist-observer.js';
 import { FormLabelsController } from '../../shared/controllers/form-labels.js';
+import { SlotTextController } from '../../shared/controllers/slot-text.js';
 import { LocalizeController } from '../../shared/localize.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, uniqueId } from '../../registry.js';
@@ -84,6 +85,7 @@ interface ComboboxEventMap {
  * @event hide - Fired before the list closes. Cancelable.
  *
  * @slot prefix - An icon or short text before the input.
+ * @slot empty - Shown when the list has no option to show. Defaults to a localized "No results". Text only: the focus stays in the input, so a link or a button there is out of reach of the keyboard.
  *
  * @csspart combobox - The host wrapper.
  * @csspart control - The input control row (input + clear + chevron).
@@ -93,7 +95,7 @@ interface ComboboxEventMap {
  * @csspart panel - The floating popover panel.
  * @csspart listbox - The options container.
  * @csspart option - Each option row.
- * @csspart empty - The "no results" message.
+ * @csspart empty - The message shown when the list has no option to show.
  * @csspart loading - The "Loading" row shown under the options while `loading`.
  *
  * @cssproperty [--height=var(--l-form-control-height)] - Control height. The clear button and the chevron
@@ -160,6 +162,9 @@ export class Combobox extends LuxenFormAssociatedElement {
   // copy the labels' text onto the input and the listbox. A stopgap until
   // Reference Target is Baseline: see FormLabelsController.
   private _labels = new FormLabelsController(this);
+
+  // The page's own empty message: the live region says the same words.
+  private _emptyText = new SlotTextController(this, 'empty');
 
   /**
    * Selected value: the chosen option's `value`, or the typed text with `allow-custom`. Without it,
@@ -780,7 +785,7 @@ export class Combobox extends LuxenFormAssociatedElement {
       : this.loading
         ? this._localize.term('loading')
         : filtered.length === 0
-          ? this._localize.term('noResults')
+          ? this._emptyText.text || this._localize.term('noResults')
           : this._localize.term('resultCount', filtered.length);
 
     return html`
@@ -887,7 +892,7 @@ export class Combobox extends LuxenFormAssociatedElement {
                     class="empty"
                     part="empty"
                   >
-                    ${this._localize.term('noResults')}
+                    <slot name="empty">${this._localize.term('noResults')}</slot>
                   </div>`
                 : nothing
           }

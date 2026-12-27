@@ -142,4 +142,9 @@
   l-dropdown:not(:defined) > :not([slot='trigger']) {
     display: none;
   }
+
+  /* The message of an empty list: shown by the open list only. */
+  :is(l-combobox, l-command, l-select):not(:defined) > [slot='empty'] {
+    display: none;
+  }
 }

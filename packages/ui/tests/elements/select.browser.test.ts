@@ -416,6 +416,43 @@ describe('A rich option is named by its text, not its suffix', () => {
 // Loading (options fetched by the page)
 // ---------------------------------------------------------------------------
 
+describe('The page can say why the list is empty', () => {
+  const CUSTOMER = `
+    <l-select searchable label="Country">
+      <datalist></datalist>
+      <span slot="empty">Type a name to search</span>
+    </l-select>
+  `;
+  const announced = (el: Select) =>
+    el.shadowRoot!.querySelector('[aria-live="polite"]')!.textContent.trim();
+
+  it('shows and announces its message in place of "No results" (WCAG 4.1.3 / RGAA 7.5)', async () => {
+    const el = await mount(CUSTOMER);
+    const hint = el.querySelector('[slot="empty"]')!;
+    expect(hint.checkVisibility()).toBe(false);
+    await userEvent.click(trigger());
+    await settle(el);
+    expect(hint.checkVisibility()).toBe(true);
+    expect(announced(el)).toBe('Type a name to search');
+  });
+
+  it('follows the message when it is reworded while the list is open', async () => {
+    const el = await mount(CUSTOMER);
+    await userEvent.click(trigger());
+    el.querySelector('[slot="empty"]')!.firstChild!.nodeValue = 'Search unavailable';
+    await settle(el);
+    expect(announced(el)).toBe('Search unavailable');
+  });
+
+  it('keeps the search box focused when the message is clicked', async () => {
+    const el = await mount(CUSTOMER);
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.click(page.elementLocator(el.querySelector('[slot="empty"]')));
+    expect(deepActiveElement()).toBe(inShadow(el, '.search'));
+  });
+});
+
 describe('While the page fetches the options, the list says so', () => {
   const LOADING = `
     <l-select loading label="Country" placeholder="Select a country">

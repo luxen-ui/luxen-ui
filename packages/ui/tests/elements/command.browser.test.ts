@@ -925,6 +925,18 @@ describe('Accessibility', () => {
       await settle(el);
       expect(live.textContent.trim()).toBe('No results');
     });
+
+    it('announces the app’s own text when nothing matches (WCAG 4.1.3 / RGAA 7.5)', async () => {
+      const el = await mount(
+        FIXTURE.replace('</l-command>', '<p slot="empty">No command found</p></l-command>'),
+      );
+      const live = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+      await typeQuery(el, 'zzz');
+      expect(live.textContent.trim()).toBe('No command found');
+      el.querySelector('[slot="empty"]')!.firstChild!.nodeValue = 'Search unavailable';
+      await settle(el);
+      expect(live.textContent.trim()).toBe('Search unavailable');
+    });
   });
 
   describe('Keyboard interaction (APG combobox, list autocomplete with automatic selection)', () => {

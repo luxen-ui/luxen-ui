@@ -177,7 +177,7 @@ Set `size` to `xs`, `sm`, `md` (default), `lg` or `xl`.
 
 ### Searchable
 
-Add `searchable` for a filter box above a long list; case and accents don't matter. To search on your server instead, listen to `search`: its `value` is the query.
+Add `searchable` for a filter box above a long list; case and accents don't matter. To search on your server instead, listen to `search`: its `value` is the query. A text in the `empty` slot replaces “No results”, as in the [combobox](/elements/combobox#empty-message).
 
 <ComponentWrapper :html="selectSearchable" />
 
@@ -378,7 +378,7 @@ The native tier is a `<select>`: the browser provides its role, its states and i
   { Category: 'Focus and keyboard', Check: 'Focus ring on keyboard focus', Description: 'The trigger and the search box take the focus color on their border; the active option draws a ring inside its row', WCAG: '[WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [RGAA 10.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.7)' },
   { Category: 'Focus and keyboard', Check: 'Focus kept when a chip is removed', Description: 'It moves to the next chip’s button, else to the previous one, else to the trigger', WCAG: '[WCAG 2.4.3](https://www.w3.org/WAI/WCAG22/Understanding/focus-order), [RGAA 12.8](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.8)' },
   { Category: 'Focus and keyboard', Check: 'Chips removable from the keyboard', Description: '`Tab` reaches each chip’s remove button; `Enter`, `Space`, `Backspace` or `Delete` removes the chip', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
-  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 results”, or “No results”, when the list opens and each time it is filtered; “Loading” while `loading`, then the count once the options arrive', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
+  { Category: 'Motion', Check: 'Number of matches announced', Description: 'A polite live region says “3 results”, or “No results” or your `empty` message, when the list opens and each time it is filtered; “Loading” while `loading`, then the count once the options arrive', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
   { Category: 'Motion', Check: 'Reduced motion respected', Description: 'The list opens and the chevron turns without transition under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
   { Category: 'Display', Check: 'List taller than the screen scrolls', Description: 'The panel is never taller than the room left in the viewport; the options that do not fit scroll inside the list; the search box stays in place', Note: 'The panel is fixed to the viewport, so the page cannot scroll it into view, which happens quickly at 400% zoom', WCAG: '[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [RGAA 10.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11)' },
   { Category: 'Display', Check: '24px minimum target', Description: 'An option is at least `--l-menu-item-min-height` tall, 36px by default; the clear button and each chip’s remove button are at least 24px', WCAG: '[WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)' },
@@ -389,6 +389,7 @@ The native tier is a `<select>`: the browser provides its role, its states and i
   { Check: 'Label the field', Description: 'Use a `<label>`, in an `<l-form-field>` or with `for`; with no visible label, `aria-label` on a native `<select>` or `label` on `<l-select>`', Note: 'On `<l-select>`, `label` wins over a `<label>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)', Details: 'label' },
   { Check: 'Show the label on the page', Description: 'With `label` on `<l-select>`, put the same text in a visible heading next to the field', Note: '`label` is read by assistive tech only; voice-control users say the text they see', WCAG: '[WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
   { Check: 'Keep real text in every `<option>`', Description: 'Text, not only an image or an icon', Note: 'It is the option’s name, what typing a letter matches, and all that is left in a browser without customizable select', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'native' },
+  { Check: 'Keep the empty message to text', Description: 'No link and no button in the `empty` slot: put them next to the field', Note: '`Tab` closes the list, so the keyboard cannot use them', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Write option suffixes as words', Description: 'A `.l-select-item-suffix` and a description are read with their option: write “12 members”, not “12”', Note: 'Give a decorative image in an option an empty `alt`' },
 ]">
 
@@ -462,6 +463,10 @@ import 'luxen-ui/select';
 ### Events
 
 <ApiTable element="select" section="events" />
+
+### Slots
+
+<ApiTable element="select" section="slots" />
 
 ### CSS parts
 

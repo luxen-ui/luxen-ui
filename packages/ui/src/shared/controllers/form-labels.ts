@@ -1,9 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+import { SPOKEN_TEXT_ATTRIBUTES, spokenText } from '../spoken-text.js';
 
 type FormLabelsHost = ReactiveControllerHost & HTMLElement & { readonly formLabels: NodeList };
-
-/** Elements whose text never reaches an accessible name. */
-const SKIPPED = new Set(['SCRIPT', 'STYLE', 'TEMPLATE']);
 
 /** Whether a node is, or holds, a `<label>`. */
 const hasLabel = (node: Node) =>
@@ -103,8 +101,7 @@ export class FormLabelsController implements ReactiveController {
         subtree: true,
         childList: true,
         characterData: true,
-        // `hidden` and `aria-hidden` change which text of a label counts.
-        attributeFilter: ['for', 'id', 'hidden', 'aria-hidden'],
+        attributeFilter: ['for', 'id', ...SPOKEN_TEXT_ATTRIBUTES],
       });
       watcher = { observer, controllers };
       watchers.set(this._root, watcher);
@@ -132,36 +129,13 @@ export class FormLabelsController implements ReactiveController {
   private _sync() {
     this._labels = [...this.host.formLabels] as Element[];
     const text = this._labels
-      .map((label) => this._labelText(label))
+      // Without the host's own text: a `<label>` wrapping the host would hand it
+      // the text of its options.
+      .map((label) => spokenText(label, { exclude: this.host }))
       .filter(Boolean)
       .join(' ');
     if (text === this._text) return;
     this._text = text;
     this.host.requestUpdate();
-  }
-
-  /**
-   * A label's text as it reaches an accessible name: without the host's own
-   * text (a `<label>` wrapping the host would otherwise hand it the text of
-   * its options), nor text hidden from assistive technology.
-   */
-  private _labelText(label: Node): string {
-    const walker = document.createTreeWalker(
-      label,
-      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-      (node) =>
-        node instanceof Element &&
-        (node === this.host ||
-          SKIPPED.has(node.tagName) ||
-          node.hasAttribute('hidden') ||
-          node.getAttribute('aria-hidden') === 'true')
-          ? NodeFilter.FILTER_REJECT
-          : NodeFilter.FILTER_ACCEPT,
-    );
-    let text = '';
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (node.nodeType === Node.TEXT_NODE) text += node.nodeValue;
-    }
-    return text.replace(/\s+/g, ' ').trim();
   }
 }
