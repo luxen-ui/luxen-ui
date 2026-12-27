@@ -178,7 +178,7 @@ Set `size` to `xs`, `sm`, `md` (default), `lg` or `xl`.
 
 ### Searchable
 
-Add `searchable` for a filter box above a long list; case and accents don't matter. To search on your server instead, listen to `search`: its `value` is the query. A text in the `empty` slot replaces “No results”, as in the [combobox](/elements/combobox#empty-message).
+Add `searchable` for a filter box above a long list; case and accents don't matter. To search on your server instead, listen to `search`: its `value` is the query, and is empty once the list closes, to load all the options again. Keep the chosen option among them, or the field goes back to its placeholder. A text in the `empty` slot replaces “No results”, as in the [combobox](/elements/combobox#empty-message).
 
 <ComponentWrapper :html="selectSearchable" />
 

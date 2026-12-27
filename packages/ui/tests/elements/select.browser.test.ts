@@ -105,6 +105,29 @@ describe('A user can open, search, and select', () => {
     expect(deepActiveElement()).toBe(el.shadowRoot!.querySelector('.trigger'));
   });
 
+  const closings = {
+    'Escape closed it': () => userEvent.keyboard('{Escape}'),
+    'an option was picked': () => userEvent.click(page.getByRole('option', { name: 'France' })),
+  };
+  for (const [how, close] of Object.entries(closings)) {
+    it(`opens again on an empty search box and every option after ${how}`, async () => {
+      const el = await mount(FIXTURE);
+      const searchBox = () => page.getByRole('searchbox').element() as HTMLInputElement;
+      await userEvent.click(trigger());
+      await settle(el);
+      await userEvent.keyboard('fr');
+      await settle(el);
+      expect(searchBox().value).toBe('fr');
+      const closed = waitForEvent(el, 'after-hide');
+      await close();
+      await closed;
+      await userEvent.click(trigger());
+      await settle(el);
+      expect(searchBox().value).toBe('');
+      expect(page.getByRole('option').elements()).toHaveLength(4);
+    });
+  }
+
   it('shows a no-results message when nothing matches', async () => {
     const el = await mount(FIXTURE);
     await userEvent.click(trigger());
@@ -129,6 +152,76 @@ describe('A host page can follow what the user searches', () => {
       { value: 'fr', isComposing: false },
     ]);
     expect(inputs).toBe(0);
+  });
+
+  it('hears an empty `search` once the list closes on a query, and none without one', async () => {
+    const el = await mount(FIXTURE);
+    const seen: string[] = [];
+    el.addEventListener('hide', () => seen.push('hide'));
+    el.addEventListener('search', ({ value }) => seen.push(`search "${value}"`));
+    el.addEventListener('after-hide', () => seen.push('after-hide'));
+    await userEvent.click(trigger());
+    await settle(el);
+    let closed = waitForEvent(el, 'after-hide');
+    await userEvent.keyboard('{Escape}');
+    await closed;
+    expect(seen).toEqual(['hide', 'after-hide']);
+
+    seen.length = 0;
+    await userEvent.click(trigger());
+    await settle(el);
+    closed = waitForEvent(el, 'after-hide');
+    await userEvent.keyboard('f{Escape}');
+    await closed;
+    expect(seen).toEqual(['search "f"', 'hide', 'search ""', 'after-hide']);
+  });
+
+  it('hears it too when the list opens again before it has faded out', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(trigger());
+    await settle(el);
+    await userEvent.keyboard('f');
+    await settle(el);
+    const seen: string[] = [];
+    el.addEventListener('search', ({ value }) => seen.push(value));
+    el.hide();
+    el.show();
+    await settle(el);
+    expect(seen).toEqual(['']);
+    expect((page.getByRole('searchbox').element() as HTMLInputElement).value).toBe('');
+    expect(page.getByRole('option').elements()).toHaveLength(4);
+  });
+
+  it('opens again on every option when a server does the search', async () => {
+    const el = await mount(FIXTURE);
+    const list = el.querySelector('datalist')!;
+    const all = [...list.options];
+    el.addEventListener('search', ({ value }) =>
+      list.replaceChildren(...all.filter((o) => o.text.toLowerCase().startsWith(value))),
+    );
+    await userEvent.click(trigger());
+    await userEvent.keyboard('fr');
+    await settle(el);
+    expect(page.getByRole('option').elements()).toHaveLength(1);
+    await userEvent.click(page.getByRole('option', { name: 'France' }));
+    await settle(el);
+    await userEvent.click(trigger());
+    await settle(el);
+    expect(page.getByRole('option').elements()).toHaveLength(4);
+  });
+
+  it('may close the list from `search`, which then opens on an empty box', async () => {
+    const el = await mount(FIXTURE);
+    el.addEventListener('search', () => el.hide(), { once: true });
+    await userEvent.click(trigger());
+    await settle(el);
+    const closed = waitForEvent(el, 'after-hide');
+    await userEvent.keyboard('f');
+    await closed;
+    await userEvent.click(trigger());
+    await settle(el);
+    expect((page.getByRole('searchbox').element() as HTMLInputElement).value).toBe('');
+    expect(page.getByRole('option').elements()).toHaveLength(4);
   });
 });
 
