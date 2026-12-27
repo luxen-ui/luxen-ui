@@ -222,6 +222,10 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   @state() private accessor _open = false;
   @state() private accessor _query = '';
+  /** The last query, for the list to keep its results while it fades out. `null` once closed. */
+  @state() private accessor _closingQuery: string | null = null;
+  /** Changes on each opening and closing: only the latest one ends the fade-out. */
+  private _transition = 0;
   @state() private accessor _items: ComboboxItem[] = [];
 
   /**
@@ -407,7 +411,12 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   private get _filtered(): ComboboxItem[] {
     if (this.noFilter) return this._items;
-    return this._items.filter((i) => this.filter(i, this._query));
+    return this._items.filter((i) => this.filter(i, this._shownQuery));
+  }
+
+  /** The query the list shows the results of. */
+  private get _shownQuery(): string {
+    return this._closingQuery ?? this._query;
   }
 
   private _resetDisplay() {
@@ -445,6 +454,8 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._readItems();
     if (!this.dispatchEvent(new ShowEvent())) return;
     this._open = true;
+    this._transition++;
+    this._closingQuery = null;
     // Pre-activate the chosen option so a screen reader announces the current
     // selection when the list opens (only when not actively filtering, nor
     // when the user has just emptied the text).
@@ -479,6 +490,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._open = false;
     // The input goes back to the value's label: a query left behind would
     // filter the next opening by text that is no longer there.
+    this._closingQuery = this._query;
     this._query = '';
     this._nav.reset();
     this._nav.keyboard = false;
@@ -487,6 +499,10 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._floating.stopPositioning();
     document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
     this._resetDisplay();
+    const transition = ++this._transition;
+    void Promise.allSettled(panel?.getAnimations().map((a) => a.finished) ?? []).then(() => {
+      if (transition === this._transition) this._closingQuery = null;
+    });
   }
 
   /**
@@ -527,7 +543,6 @@ export class Combobox extends LuxenFormAssociatedElement {
     const changed = value !== this.value;
     this.value = value;
     this._known = { value, label };
-    this._query = '';
     this._edited = false;
     this._seedable = false;
     this.hasInteracted = true;
@@ -537,6 +552,9 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._updateValidity();
     if (changed) this.dispatchEvent(new ComboboxChangeEvent(value));
     this.hide();
+    // After `hide()`, which keeps the results for the fade-out. A list that a
+    // listener keeps open shows every option again.
+    this._query = '';
   }
 
   private _commit(item: ComboboxItem) {
@@ -607,6 +625,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     if (hadText) this.dispatchEvent(new ComboboxInputEvent(''));
     if (hadValue) this.dispatchEvent(new ComboboxChangeEvent(''));
     this._inputEl?.focus();
+    void this._scrollToTop();
   }
 
   // --- Keyboard (navigation delegated to ListboxNavController) ---
@@ -692,7 +711,14 @@ export class Combobox extends LuxenFormAssociatedElement {
     this.dispatchEvent(
       new ComboboxInputEvent(this._query, e instanceof InputEvent && e.isComposing),
     );
+    void this._scrollToTop();
   };
+
+  /** Once the text changes: the former scroll position means nothing in another list. */
+  private async _scrollToTop() {
+    await this.updateComplete;
+    this.shadowRoot?.querySelector('.listbox')?.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   private _onControlPointerDown = (e: PointerEvent) => {
     // A right-click asks for the context menu (paste), not for the list.
@@ -741,11 +767,11 @@ export class Combobox extends LuxenFormAssociatedElement {
   // --- Render ---
 
   private _highlight(label: string): TemplateResult | string {
-    return this.noHighlight ? label : highlightText(label, this._query);
+    return this.noHighlight ? label : highlightText(label, this._shownQuery);
   }
 
   private _highlightRich(markup: string): string {
-    return this.noHighlight ? markup : this._richHighlighter.highlight(markup, this._query);
+    return this.noHighlight ? markup : this._richHighlighter.highlight(markup, this._shownQuery);
   }
 
   /** Decorative: the "Loading" text and the live region carry the state. */
@@ -839,7 +865,7 @@ export class Combobox extends LuxenFormAssociatedElement {
             aria-label=${this._name || this._localize.term('suggestions')}
             aria-busy=${this.loading ? 'true' : nothing}
             data-nav=${this._nav.keyboard ? 'keyboard' : 'pointer'}
-            ?data-divided=${!this._query}
+            ?data-divided=${!this._shownQuery}
             @pointermove=${this._nav.onPointerMove}
             @pointerleave=${this._nav.onPointerLeave}
           >

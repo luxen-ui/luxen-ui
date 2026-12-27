@@ -318,6 +318,7 @@ export class Select extends LuxenFormAssociatedElement {
     super.disconnectedCallback();
     // The browser closes the popover of a removed element: follow it.
     if (this._open) this._resetOpenState();
+    this._query = '';
     clearTimeout(this._typeaheadTimer);
     this._typeahead = '';
   }
@@ -518,14 +519,16 @@ export class Select extends LuxenFormAssociatedElement {
     this._resetOpenState();
     const transition = this._transition;
     void this._afterTransitions(panel).then(() => {
-      if (transition === this._transition) this.dispatchEvent(new AfterHideEvent());
+      if (transition !== this._transition) return;
+      // Only now: the panel would change size while it fades out.
+      this._query = '';
+      this.dispatchEvent(new AfterHideEvent());
     });
   }
 
   private _resetOpenState() {
     this._open = false;
     this._transition++;
-    this._query = '';
     this._nav.reset();
     this._floating.stopPositioning();
     document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
@@ -555,7 +558,11 @@ export class Select extends LuxenFormAssociatedElement {
    * where `scrollIntoView()` could scroll the page.
    */
   private _scrollToActive() {
-    const option = this.shadowRoot?.querySelector<HTMLElement>('.option[data-active]');
+    this._scrollToOption('.option[data-active]');
+  }
+
+  private _scrollToOption(selector: string) {
+    const option = this.shadowRoot?.querySelector<HTMLElement>(selector);
     const list = this.shadowRoot?.querySelector<HTMLElement>('.listbox');
     if (!option || !list) return;
     list.scrollTop = option.offsetTop - list.offsetTop - option.offsetHeight;
@@ -753,7 +760,20 @@ export class Select extends LuxenFormAssociatedElement {
     this.dispatchEvent(
       new SelectSearchEvent(this._query, e instanceof InputEvent && e.isComposing),
     );
+    void this._scrollToResults();
   };
+
+  /**
+   * The former scroll position means nothing in another list: show the first
+   * results, or the chosen option again once the search box is emptied.
+   */
+  private async _scrollToResults() {
+    await this.updateComplete;
+    const list = this.shadowRoot?.querySelector('.listbox');
+    if (!list || !this._open) return;
+    list.scrollTop = 0;
+    if (!this._query) this._scrollToOption('.option[data-current]');
+  }
 
   // --- Render ---
 
