@@ -15,7 +15,12 @@
 
   l-tabs[variant='enclosed'] {
     & > :first-child {
-      --_pill-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
+      /* A thin edge, then the shadow. Translucent, to suit any --indicator-color.
+         Inset: outside, it would draw a dot when no tab is active and the pill is
+         an empty box. */
+      --_pill-shadow:
+        inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.24)),
+        0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
 
       /* Hugs its tabs: stretched, it would follow the width of the open panel
          wherever l-tabs shrinks to its content. */
@@ -55,9 +60,9 @@
     }
   }
 
-  /* The soft pill is about 1.1:1 against the track. A ring brings it to 3:1 for
-     readers who ask for more contrast. The control border only reaches 2.1:1 on
-     the dark track. */
+  /* The pill and its edge stay under 3:1 against the track. A stronger ring
+     reaches it for readers who ask for more contrast. The control border only
+     reaches 2.1:1 on the dark track. */
   @media (prefers-contrast: more) {
     l-tabs[variant='enclosed'] > :first-child {
       --_pill-shadow: inset 0 0 0 1px

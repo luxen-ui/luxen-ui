@@ -27,7 +27,12 @@
     --_duration: 150ms;
     --_easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 
-    --_pill-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
+    /* A thin edge, then the shadow. Translucent, to suit any --indicator-color.
+       Inset: outside, it would draw a dot when no segment is selected and the pill is
+       an empty box. */
+    --_pill-shadow:
+      inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.24)),
+      0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
 
     display: inline-flex;
     position: relative;
@@ -47,11 +52,10 @@
     gap: var(--l-spacing-0_5);
     background: var(--l-color-bg-fill-neutral-subtle);
     border-radius: var(--border-radius);
-    /* A light neutral outline, not the form-control border of the fields and
-       buttons beside it: the track has its own fill, so it needs no 3:1 edge to
-       be seen, and the darker border weighed it down. Stronger than the
-       --l-color-divider that enclosed tabs use. */
-    box-shadow: inset 0 0 0 1px var(--l-color-border);
+    /* Lighter than the edge of the pill, so the selected segment stands out
+       before the track does. Not the form-control border of the fields beside
+       it: the track has its own fill, so it needs no 3:1 edge to be seen. */
+    box-shadow: inset 0 0 0 1px var(--l-color-divider);
 
     &::-webkit-scrollbar {
       display: none;
@@ -228,9 +232,9 @@
     }
   }
 
-  /* The soft pill is about 1.1:1 against the track. A ring brings it to 3:1 for
-     readers who ask for more contrast. The control border only reaches 2.1:1 on
-     the dark track. */
+  /* The pill and its edge stay under 3:1 against the track. A stronger ring
+     reaches it for readers who ask for more contrast. The control border only
+     reaches 2.1:1 on the dark track. */
   @media (prefers-contrast: more) {
     l-segmented-control {
       --_pill-shadow: inset 0 0 0 1px

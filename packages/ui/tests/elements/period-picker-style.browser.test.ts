@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { server } from 'vite-plus/test/browser/context';
 import '../../src/elements/period-picker/index.js';
 import type { PeriodPicker } from '../../src/elements/period-picker/period-picker.js';
-import { emulateForcedColors } from './support/media.js';
+import { emulateForcedColors, emulateMoreContrast } from './support/media.js';
 import { userEvent } from './support/user-event.js';
 
 // The picker's shadow stylesheet ships with the element, but its tokens do
 // not: this suite loads them and measures what is painted — target sizes, the
-// focus ring, and the selection under the system's forced colors.
+// focus ring, and the selection under the system's contrast and forced-colors settings.
 import '../../src/css/tokens.css';
 
 let host: HTMLElement;
@@ -14,6 +15,7 @@ let host: HTMLElement;
 afterEach(async () => {
   host?.remove();
   await emulateForcedColors(false);
+  await emulateMoreContrast(false);
 });
 
 async function mount(html: string): Promise<ShadowRoot> {
@@ -59,6 +61,25 @@ function resolveTranslate(value: string, width: number): number {
   const percent = Number.parseFloat(/(-?[\d.]+)%/.exec(value)?.[1] ?? '0');
   const px = /([+-])\s*([\d.]+)px/.exec(value);
   return (percent / 100) * width + (px ? Number(px[1] + px[2]) : 0);
+}
+
+/** Relative luminance of any CSS color, over nothing: the colors tested here are opaque. */
+function luminance(color: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
 describe('Period picker styles', () => {
@@ -215,6 +236,24 @@ describe('Period picker styles', () => {
     expect(custom.fill).toBe('rgb(0, 128, 0)');
     expect(custom.band).not.toBe(none);
   });
+
+  // Playwright's Firefox reports the emulated contrast to `matchMedia` but does
+  // not apply it to the stylesheets already in the page.
+  it.skipIf(server.browser === 'firefox').each(['light', 'dark'])(
+    'rings the open tab at 3:1 on its rail in the %s theme when more contrast is asked for (WCAG 1.4.11 / RGAA 3.3)',
+    async (scheme: string) => {
+      const root = await mount(
+        `<l-period-picker value="2026-Q4" max="2026-12-17" style="color-scheme: ${scheme}"></l-period-picker>`,
+      );
+      const rail = root.querySelector('.tabs')!;
+      const pill = () => getComputedStyle(rail, '::before').boxShadow;
+      await emulateMoreContrast(true);
+      // The ring replaces the soft edge and its 3px blur.
+      await expect.poll(pill).not.toContain('3px');
+      const ring = pill().match(/[a-z]+\([^)]*\)/)![0];
+      expect(contrast(ring, getComputedStyle(rail).backgroundColor)).toBeGreaterThanOrEqual(3);
+    },
+  );
 
   // WebKit has no forced colors mode.
   it.skipIf(!CSS.supports('forced-color-adjust', 'none'))(

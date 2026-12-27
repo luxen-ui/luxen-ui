@@ -95,8 +95,8 @@ describe('The selected tab is marked by more than its text color', () => {
     expect(pill.height).toBeCloseTo(target.height, 0);
     expect(indicator().backgroundColor).not.toBe(TRANSPARENT);
     expect(indicator().boxShadow).not.toBe('none');
-    // Soft by default: the ring is for `prefers-contrast: more`.
-    expect(indicator().boxShadow).not.toContain('inset');
+    // Its thin edge. The 3:1 ring is for `prefers-contrast: more`.
+    expect(indicator().boxShadow).toContain('inset');
   });
 
   it('marks the selected tab of a vertical tablist on the side of the panels (WCAG 1.4.1 / RGAA 3.1)', async () => {
@@ -186,11 +186,11 @@ describe.each(['light', 'dark'])(
         document.documentElement.style.colorScheme = scheme;
         await mount('enclosed');
         await emulateMoreContrast(true);
-        expect(indicator().boxShadow).toContain('inset');
+        // The ring replaces the soft edge and its 3px blur.
+        await expect.poll(() => indicator().boxShadow).not.toContain('3px');
         const ring = indicator().boxShadow.match(/[a-z]+\([^)]*\)/)![0];
-        expect(contrast(ring, getComputedStyle(tablist()).backgroundColor)).toBeGreaterThanOrEqual(
-          3,
-        );
+        const track = getComputedStyle(tablist()).backgroundColor;
+        expect(contrast(ring, track)).toBeGreaterThanOrEqual(3);
       },
     );
   },
