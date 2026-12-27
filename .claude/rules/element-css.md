@@ -177,9 +177,12 @@ are not layered: the shadow root already scopes them.
 - **Never hide a panel for a moment to show it again**: a newly displayed element
   plays its CSS animations again, its content included. And wait for an exit by
   its transitions only: an endless `CSSAnimation` of the page never finishes.
-- **Layout goes on the base rule**, never under `[open]` alone: that attribute is
-  gone from the first frame of the exit while the element is still drawn, so the
-  content would jump (`grid-template-rows` in `dialog.shadow.css`).
+- **Layout goes on the base rule**, never under `[open]` or `:popover-open` alone:
+  they stop matching from the first frame of the exit while the element is still
+  drawn, so the content would jump (`grid-template-rows` in `dialog.shadow.css`,
+  `flex-direction` in `picker-core.css`). Same for the content: empty a search
+  once the exit is over, or the whole list comes back while the panel fades out
+  (`tree-select.ts`, `_close`).
 - **An open panel ends on `translate: none` and `scale: none`**, not `0 0` or
   `1`: any other value makes it the containing block of the `position: fixed`
   content inside it.

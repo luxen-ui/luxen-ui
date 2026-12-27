@@ -216,6 +216,13 @@
 */
 
 .panel {
+  /* A column, so the listbox is what shrinks when the panel is capped at the
+     room left in the viewport (PopoverController `fitViewport`): the search
+     row stays, the options scroll — a short window, a phone in landscape, a
+     400% zoom. Set here and not on `:popover-open`, which stops matching as
+     soon as the panel starts to close: the list would jump beside the search
+     row while they fade out. */
+  flex-direction: column;
   inset: auto;
   margin: 0;
   padding: 0;
@@ -241,12 +248,7 @@
 }
 
 .panel:popover-open {
-  /* A column, so the listbox is what shrinks when the panel is capped at the
-     room left in the viewport (PopoverController `fitViewport`): the search
-     row stays, the options scroll — a short window, a phone in landscape, a
-     400% zoom. */
   display: flex;
-  flex-direction: column;
   opacity: 1;
   scale: 1;
 }

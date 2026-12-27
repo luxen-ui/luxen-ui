@@ -238,6 +238,7 @@ export class TreeSelect extends LuxenFormAssociatedElement {
     this._observer?.disconnect();
     // The browser closes the popover of a removed element: follow it.
     if (this._open) this._resetOpenState();
+    this._endSearch();
   }
 
   protected override willUpdate(changed: PropertyValues) {
@@ -423,6 +424,8 @@ export class TreeSelect extends LuxenFormAssociatedElement {
   show() {
     if (this._open || this.disabled || !this.isConnected) return;
     if (!this.dispatchEvent(new ShowEvent())) return;
+    // Opened again while it was closing.
+    this._endSearch();
     this._open = true;
     this._transition++;
     // The branches that lead to the picked item open, so it is in view.
@@ -466,15 +469,16 @@ export class TreeSelect extends LuxenFormAssociatedElement {
     this._resetOpenState();
     const transition = this._transition;
     void this._afterTransitions(panel).then(() => {
-      if (transition === this._transition) this.dispatchEvent(new AfterHideEvent());
+      if (transition !== this._transition) return;
+      // Only now: the panel would change size while it fades out.
+      this._endSearch();
+      this.dispatchEvent(new AfterHideEvent());
     });
   }
 
   private _resetOpenState() {
     this._open = false;
     this._transition++;
-    this._search('');
-    this._treeBox?.style.removeProperty('min-inline-size');
     this._floating.stopPositioning();
     document.removeEventListener('pointerdown', this._onDocumentPointerDown, true);
   }
@@ -488,7 +492,8 @@ export class TreeSelect extends LuxenFormAssociatedElement {
   private _scrollTo(item: TreeItem | undefined) {
     const box = this._treeBox;
     const row = item?.shadowRoot?.querySelector('[part="row"]')?.getBoundingClientRect();
-    if (!box || !row) return;
+    // No height: the item is left out by the page, or in a closed branch.
+    if (!box || !row?.height) return;
     const { top, height } = box.getBoundingClientRect();
     box.scrollTop += row.top - top - (height - row.height) / 2;
   }
@@ -550,6 +555,12 @@ export class TreeSelect extends LuxenFormAssociatedElement {
     if (this._tree) this._tree.query = query;
   }
 
+  private _endSearch() {
+    // A `query` the page wrote on the tree itself is not ours to empty.
+    if (this._query) this._search('');
+    this._treeBox?.style.removeProperty('min-inline-size');
+  }
+
   private _onSearchInput = (e: Event) => {
     // The native `input` is composed: the page and an `l-form-field` would take
     // the query for a change of the value.
@@ -558,7 +569,23 @@ export class TreeSelect extends LuxenFormAssociatedElement {
     const box = this._treeBox;
     if (box && !this._query) box.style.minInlineSize = `${box.offsetWidth}px`;
     this._search((e.target as HTMLInputElement).value);
+    void this._scrollToResults();
   };
+
+  /**
+   * The former scroll position means nothing in another list: show the first
+   * results, or the picked item again once the search box is emptied.
+   */
+  private async _scrollToResults() {
+    // The tree filters its items, then the box shows again after "No results":
+    // it cannot scroll before.
+    await this._tree?.updateComplete;
+    await this.updateComplete;
+    const box = this._treeBox;
+    if (!box || !this._open) return;
+    box.scrollTop = 0;
+    if (!this._query.trim()) this._scrollTo(this._pickedItem());
+  }
 
   // --- Keyboard and pointer ---
 
@@ -706,13 +733,14 @@ export class TreeSelect extends LuxenFormAssociatedElement {
     // A disabled field is not validated.
     const invalid =
       !this.disabled && (this._flaggedInvalid || (this.hasInteracted && !this.validity.valid));
-    const searching = this._open && this._query.trim() !== '';
+    const searching = this._query.trim() !== '';
     const empty = searching && this._matchCount === 0;
-    const status = !searching
-      ? ''
-      : empty
-        ? this._localize.term('noResults')
-        : this._localize.term('resultCount', this._matchCount);
+    const status =
+      !this._open || !searching
+        ? ''
+        : empty
+          ? this._localize.term('noResults')
+          : this._localize.term('resultCount', this._matchCount);
 
     return html`
       <div

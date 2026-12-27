@@ -462,6 +462,60 @@ describe('A user searches the tree', () => {
   });
 });
 
+describe('A user searches a tree taller than its panel', () => {
+  // 12 buildings of 8 floors, the picked one near the end.
+  const tall = `
+    <l-tree-select label="Location" searchable value="b11-f7">
+      <l-tree>${Array.from(
+        { length: 12 },
+        (_, b) => `
+        <l-tree-item value="b${b}" expanded>Building ${b}${Array.from(
+          { length: 8 },
+          (_, f) => `<l-tree-item value="b${b}-f${f}">Floor ${b}.${f}</l-tree-item>`,
+        ).join('')}</l-tree-item>`,
+      ).join('')}</l-tree>
+    </l-tree-select>`;
+
+  const inView = (el: TreeSelect, value: string) => {
+    const list = el.shadowRoot!.querySelector('[part="tree"]')!.getBoundingClientRect();
+    const row = el
+      .querySelector(`[value="${value}"]`)!
+      .shadowRoot!.querySelector('[part="row"]')!
+      .getBoundingClientRect();
+    return row.height > 0 && row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+  };
+
+  it('sees the first results, not those around the picked item', async () => {
+    const el = await mount(tall);
+    await open(el);
+    expect(inView(el, 'b11-f7')).toBe(true);
+    await userEvent.type(searchBox(), 'floor');
+    await settle(el);
+    expect(inView(el, 'b0-f0')).toBe(true);
+  });
+
+  it('sees the first results after a search that found nothing', async () => {
+    const el = await mount(tall);
+    await open(el);
+    await userEvent.type(searchBox(), 'x');
+    await settle(el);
+    await userEvent.fill(searchBox(), 'floor');
+    await settle(el);
+    expect(inView(el, 'b0-f0')).toBe(true);
+  });
+
+  it('comes back to the picked item when the search box is emptied', async () => {
+    const el = await mount(tall);
+    await open(el);
+    await userEvent.type(searchBox(), 'building');
+    await settle(el);
+    expect(inView(el, 'b11-f7')).toBe(false);
+    await userEvent.clear(searchBox());
+    await settle(el);
+    expect(inView(el, 'b11-f7')).toBe(true);
+  });
+});
+
 describe('A tree that comes during a search', () => {
   const live = (el: TreeSelect) => el.shadowRoot!.querySelector('[aria-live]')!.textContent.trim();
   const shown = (el: TreeSelect) =>

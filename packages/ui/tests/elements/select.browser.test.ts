@@ -1436,3 +1436,41 @@ it('fires `after-show` once when reopened while it fades in', async () => {
   await new Promise((r) => setTimeout(r, 400));
   expect(shown).toBe(1);
 });
+
+describe('A user searches a list taller than its panel', () => {
+  const tall = `
+    <l-select searchable label="Country" value="n90">
+      <datalist>${Array.from(
+        { length: 100 },
+        (_, i) => `<option value="n${i}">Country ${i}</option>`,
+      ).join('')}</datalist>
+    </l-select>`;
+
+  const inView = (el: Select, label: string) => {
+    const list = el.shadowRoot!.querySelector('.listbox')!.getBoundingClientRect();
+    const row = [...el.shadowRoot!.querySelectorAll('.option')]
+      .find((option) => option.textContent.trim() === label)
+      ?.getBoundingClientRect();
+    return row !== undefined && row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+  };
+
+  it('sees the first results, not those around the chosen option', async () => {
+    const el = await mount(tall);
+    await userEvent.click(trigger());
+    await waitUntil(() => inView(el, 'Country 90'));
+    expect(inView(el, 'Country 90')).toBe(true);
+    await userEvent.fill(page.getByRole('searchbox'), 'country');
+    await settle(el);
+    expect(inView(el, 'Country 0')).toBe(true);
+  });
+
+  it('comes back to the chosen option when the search box is emptied', async () => {
+    const el = await mount(tall);
+    await userEvent.click(trigger());
+    await userEvent.fill(page.getByRole('searchbox'), 'country');
+    await settle(el);
+    await userEvent.clear(page.getByRole('searchbox'));
+    await settle(el);
+    expect(inView(el, 'Country 90')).toBe(true);
+  });
+});

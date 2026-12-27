@@ -1652,3 +1652,40 @@ describe('Forced colors keep the icons and the active option visible', () => {
     expect(getComputedStyle(row).outlineStyle).toBe('solid');
   });
 });
+
+describe('A user searches a list taller than its panel', () => {
+  const tall = `
+    <l-combobox label="Country" value="n90">
+      <datalist>${Array.from(
+        { length: 100 },
+        (_, i) => `<option value="n${i}">Country ${i}</option>`,
+      ).join('')}</datalist>
+    </l-combobox>`;
+
+  const inView = (el: Combobox, label: string) => {
+    const list = el.shadowRoot!.querySelector('.listbox')!.getBoundingClientRect();
+    const row = [...el.shadowRoot!.querySelectorAll('.option')]
+      .find((option) => option.textContent.trim() === label)
+      ?.getBoundingClientRect();
+    return row !== undefined && row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+  };
+
+  it('sees the first results, not those around the chosen option', async () => {
+    const el = await mount(tall);
+    await userEvent.click(combobox());
+    await waitUntil(() => inView(el, 'Country 90'));
+    expect(inView(el, 'Country 90')).toBe(true);
+    await userEvent.fill(combobox(), 'country');
+    await settle(el);
+    expect(inView(el, 'Country 0')).toBe(true);
+  });
+
+  it('starts from the top once the text is cleared', async () => {
+    const el = await mount(tall.replace('<l-combobox', '<l-combobox with-clear'));
+    await userEvent.click(combobox());
+    await waitUntil(() => inView(el, 'Country 90'));
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await settle(el);
+    expect(inView(el, 'Country 0')).toBe(true);
+  });
+});
