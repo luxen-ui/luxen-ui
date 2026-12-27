@@ -99,6 +99,14 @@
   outline-offset: calc(var(--l-focus-ring-width) * -1);
 }
 
+/* With no search box, the listbox holds the focus, and the active option shows
+   it: the browser's own outline would frame the whole panel on top. The outline
+   stays for a keyboard user with no active option (all disabled, none at all),
+   or nothing would show the focus. */
+.listbox:is([aria-activedescendant], [data-nav='pointer']) {
+  outline: none;
+}
+
 /* Selected indicator in the reserved inline-start column, pinned to the first
  * line so a wrapping description never shifts it (matches the native
  * `::checkmark` in src/elements/select/select.css). */

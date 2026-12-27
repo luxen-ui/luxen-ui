@@ -237,6 +237,45 @@ describe('The active option of a listbox', () => {
     const cs = getComputedStyle(active);
     expect([cs.outlineStyle, cs.outlineWidth, cs.outlineOffset]).toEqual(['solid', '2px', '-2px']);
   });
+
+  it('is the only thing ringed in an l-select, not the list around it', async () => {
+    await mount(`<l-select label="Country">${OPTIONS}</l-select>`);
+    await userEvent.keyboard('{Enter}');
+    await settle();
+    const root = host.querySelector('l-select')!.shadowRoot!;
+    const list = root.querySelector<HTMLElement>('.listbox')!;
+    expect(list.matches(':focus-visible')).toBe(true);
+    expect(getComputedStyle(list).outlineStyle).toBe('none');
+    const active = root.querySelector<HTMLElement>('.option[data-active]')!;
+    expect(getComputedStyle(active).outlineStyle).toBe('solid');
+  });
+
+  it('does not move to the list of an l-select when the mouse leaves it', async () => {
+    await mount(`<l-select label="Country">${OPTIONS}</l-select>`);
+    await userEvent.keyboard('{Enter}');
+    await settle();
+    const root = host.querySelector('l-select')!.shadowRoot!;
+    const list = root.querySelector<HTMLElement>('.listbox')!;
+    await userEvent.hover(root.querySelectorAll<HTMLElement>('.option')[1]);
+    await userEvent.hover(host.querySelector('button')!);
+    await settle();
+    expect(root.querySelector('.option[data-active]')).toBeNull();
+    expect(list.matches(':focus-visible')).toBe(true);
+    expect(getComputedStyle(list).outlineStyle).toBe('none');
+  });
+
+  it('leaves the ring to the list of an l-select when no option can be active', async () => {
+    await mount(
+      '<l-select label="Country"><datalist><option value="fr" disabled>France</option></datalist></l-select>',
+    );
+    await userEvent.keyboard('{Enter}');
+    await settle();
+    const root = host.querySelector('l-select')!.shadowRoot!;
+    const list = root.querySelector<HTMLElement>('.listbox')!;
+    expect(root.querySelector('.option[data-active]')).toBeNull();
+    expect(list.matches(':focus-visible')).toBe(true);
+    expect(getComputedStyle(list).outlineStyle).not.toBe('none');
+  });
 });
 
 describe('The active cell of l-otp-input', () => {

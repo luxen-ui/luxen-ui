@@ -327,6 +327,54 @@ describe('l-combobox shows a suffix on rich options', () => {
     expectTallSuffixKeepsTitle(rows[3]);
   });
 
+  /** Opens the list on its chosen option: that row, and the middle of its checkmark. */
+  async function openChosen(options: string) {
+    const el = mount(
+      `<l-combobox label="Pool" value="chosen"><datalist>${options}</datalist></l-combobox>`,
+    ).querySelector<Combobox>('l-combobox')!;
+    await customElements.whenDefined('l-combobox');
+    await settle(el);
+    await userEvent.click(page.getByRole('combobox', { name: 'Pool' }));
+    await settle(el);
+    await finishOpening(el.shadowRoot);
+    const row = el.shadowRoot!.querySelector('[role="option"]')!;
+    const check = getComputedStyle(row, '::after');
+    return {
+      row,
+      checkMiddle:
+        row.getBoundingClientRect().top + parseFloat(check.top) + parseFloat(check.height) / 2,
+    };
+  }
+
+  it.each([
+    ['a badge', {}],
+    ['a text', { suffix: '3 open' }],
+    ['a badge, after a tall media', { media: TALL }],
+  ])(
+    'puts the checkmark on the line of the title and of %s',
+    async (_: string, content: { suffix?: string; media?: string }) => {
+      const { row, checkMiddle } = await openChosen(option('chosen', 'Chosen', content));
+      expect(Math.abs(checkMiddle - middle(rect(row, 'l-select-item-title')))).toBeLessThanOrEqual(
+        1,
+      );
+      expect(Math.abs(checkMiddle - middle(rect(row, 'l-select-item-suffix')))).toBeLessThanOrEqual(
+        1,
+      );
+    },
+  );
+
+  it('keeps the checkmark centred on a row with no suffix', async () => {
+    const { row, checkMiddle } = await openChosen(`
+      <option value="chosen" label="Chosen">
+        <span class="l-select-item-text">
+          <span class="l-select-item-title">Chosen</span>
+          <span class="l-select-item-description">Secondary line</span>
+        </span>
+      </option>
+    `);
+    expect(Math.abs(checkMiddle - middle(row.getBoundingClientRect()))).toBeLessThanOrEqual(1);
+  });
+
   it('filters by the title, never by the suffix text', async () => {
     const el = await open();
     await userEvent.keyboard('in use');

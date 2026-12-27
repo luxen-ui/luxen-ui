@@ -97,6 +97,13 @@
   mask: var(--_check-icon) center / contain no-repeat;
 }
 
+/* Beside a suffix, which sits on the title's line, the checkmark takes that line
+   too. With nothing beside it, it stays centred on the row. */
+.option[data-current]:has(> .l-select-item-suffix)::after {
+  inset-block-start: var(--l-menu-item-padding-block);
+  block-size: 1lh;
+}
+
 /* Rich options — same authoring classes as l-select, copied straight into the
    row, so an option is rich by its content alone. */
 .option .l-select-item-media {

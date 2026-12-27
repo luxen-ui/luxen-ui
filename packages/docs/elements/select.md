@@ -17,12 +17,15 @@ import selectFilter from '../.vitepress/examples/select/SelectFilter.html?raw'
 import selectTall from '../.vitepress/examples/select/SelectTall.html?raw'
 import selectNativeRichSuffix from '../.vitepress/examples/select/SelectRichSuffix.html?raw'
 import selectRichSuffix from '../.vitepress/examples/select/SelectRichSuffixEnhanced.html?raw'
+import selectRichPart from '../.vitepress/examples/select/SelectRichPart.html?raw'
+import selectRichPartCss from '../.vitepress/examples/select/SelectRichPart.css?raw'
 import selectLoading from '../.vitepress/examples/select/SelectLoading.html?raw'
 import selectNativeSizes from '../.vitepress/examples/select/SelectSizes.html?raw'
 import selectSizes from '../.vitepress/examples/select/SelectSizesEnhanced.html?raw'
 import selectClearable from '../.vitepress/examples/select/SelectClearable.html?raw'
 import selectForm from '../.vitepress/examples/select/SelectForm.html?raw'
 import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
+import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 
 const builtOn = platformFeatures
   .flatMap((group) => group.features)
@@ -222,13 +225,28 @@ With `searchable`, the query is highlighted inside `.l-select-item-title` and `.
 <<< @/.vitepress/examples/select/SelectRich.html [HTML]
 :::
 
-The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the trigger, the chips and the search. Rich options are copied into the popover's shadow root: an [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy. To theme it, set `--text-color` and `--border-color` on the `<l-select>`: they inherit into the popover. Its fill comes from its `variant` and `appearance`; for another one, set `--background-color` in the badge's own `style` (on the `<l-select>`, it colors the popover).
+The [`.l-select-item-suffix`](#suffix) works the same way, and stays out of the trigger, the chips and the search. An [`<l-badge>`](/elements/badge) keeps its look there. To change its colors, give it a `part` and set its CSS custom properties there: see [Your own styles](#your-own-styles).
 
 <ComponentWrapper :html="selectRichSuffix" />
 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/select/SelectRichSuffixEnhanced.html [HTML]
+:::
+
+#### Your own styles
+
+Your page's selectors don't reach the content of an option, copied into the popover's shadow root. Name an element of that content with `part`, then style it with `l-select::part()`, in the list and in the trigger. Any name works, except those of the [CSS parts](#css-parts).
+
+<ComponentWrapper :html="scopedExample(selectRichPart, selectRichPartCss)" />
+
+::: details Code
+::: code-group
+
+<<< @/.vitepress/examples/select/SelectRichPart.css [CSS]
+
+<<< @/.vitepress/examples/select/SelectRichPart.html [HTML]
+
 :::
 
 ### Clearable
