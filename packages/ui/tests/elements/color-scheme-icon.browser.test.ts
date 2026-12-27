@@ -44,7 +44,7 @@ function pageDeclares(colorScheme: string) {
 
 const icon = () => host.querySelector<ColorSchemeIcon>('l-color-scheme-icon')!;
 
-/** The glyph on screen, from its shapes: a small disc and its rays, or a full disc and none. */
+/** The glyph on screen, from its shapes: a small disc and its dots, or a full disc and none. */
 function drawn(el = icon()): string {
   const scale = (selector: string) =>
     Number(getComputedStyle(el.shadowRoot!.querySelector(selector)!).scale);
@@ -130,7 +130,7 @@ describe('A glyph showing the current scheme', () => {
     expect(icon().matches('[data-scheme]')).toBe(false);
   });
 
-  it('centers the moon in its box', async () => {
+  it('centers the moon and its star in their box', async () => {
     // Read from the pixels: a shape inside a `<mask>` reports no box of its own.
     await mount(
       `<div style="width: 240px; background: white">
@@ -167,8 +167,48 @@ describe('A glyph showing the current scheme', () => {
 
     expect(rays).toHaveLength(8);
     // A nested Lit template inside <svg> is parsed as HTML unless it is built
-    // with the `svg` tag — the circles then exist but paint nothing.
+    // with the `svg` tag — the shapes then exist but paint nothing.
     for (const ray of rays) expect(ray.namespaceURI).toBe('http://www.w3.org/2000/svg');
+  });
+
+  it('stands the pointed rays upright, with the dots on the diagonals', async () => {
+    await mount(`<l-color-scheme-icon scheme="light" style="--size: 240px"></l-color-scheme-icon>`);
+    const box = icon().getBoundingClientRect();
+    /** Degrees from the centre of the icon to that of each shape, clockwise from the right. */
+    const directions = (selector: string) =>
+      Array.from(icon().shadowRoot!.querySelectorAll(selector), (shape) => {
+        const { x, y, width, height } = shape.getBoundingClientRect();
+        const [dx, dy] = [
+          x + width / 2 - box.x - box.width / 2,
+          y + height / 2 - box.y - box.height / 2,
+        ];
+        return (Math.round((Math.atan2(dy, dx) * 180) / Math.PI) + 360) % 360;
+      }).sort((a, b) => a - b);
+
+    expect(directions('polygon.ray')).toEqual([0, 90, 180, 270]);
+    expect(directions('circle.ray')).toEqual([45, 135, 225, 315]);
+  });
+
+  it('gathers the four points into one star, to the upper right of the moon', async () => {
+    await mount(`<l-color-scheme-icon scheme="dark" style="--size: 240px"></l-color-scheme-icon>`);
+    const box = icon().getBoundingClientRect();
+    const points = Array.from(icon().shadowRoot!.querySelectorAll('polygon.ray'), (point) =>
+      point.getBoundingClientRect(),
+    );
+    const left = Math.min(...points.map((point) => point.left));
+    const right = Math.max(...points.map((point) => point.right));
+    const top = Math.min(...points.map((point) => point.top));
+    const bottom = Math.max(...points.map((point) => point.bottom));
+
+    expect(points).toHaveLength(4);
+    // As wide as it is tall, about a third of the icon, and inside it. Firefox
+    // counts the stroke in the box, the others do not.
+    expect(right - left).toBeCloseTo(bottom - top, 0);
+    expect((right - left) / box.width).toBeLessThan(0.4);
+    expect(left).toBeGreaterThan(box.left + box.width / 2);
+    expect(right).toBeLessThan(box.right);
+    expect(bottom).toBeLessThan(box.top + box.height / 2);
+    expect(top).toBeGreaterThan(box.top);
   });
 
   it('gives each instance its own mask, so two glyphs cannot corrupt each other', async () => {
