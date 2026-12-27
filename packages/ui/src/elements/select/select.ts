@@ -2,6 +2,7 @@ import { html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { property, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { Placement } from '../../shared/placement.js';
@@ -87,7 +88,7 @@ interface SelectEventMap {
  * ```
  *
  * @event change - Fired when the user changes the selection. Bubbles. Not cancelable. Properties: `value: string | string[]`.
- * @event search - Fired as the user types in the search box. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
+ * @event search - Fired as the user types in the search box, and with an empty `value` when the list closes on a query. Not cancelable. Properties: `value: string` (the query), `isComposing: boolean` (text still being composed, IME).
  * @event show - Fired before the list opens. Cancelable.
  * @event after-show - Fired after the open animation completes. Not cancelable.
  * @event hide - Fired before the list closes. Cancelable.
@@ -318,9 +319,9 @@ export class Select extends LuxenFormAssociatedElement {
     super.disconnectedCallback();
     // The browser closes the popover of a removed element: follow it.
     if (this._open) this._resetOpenState();
-    this._query = '';
     clearTimeout(this._typeaheadTimer);
     this._typeahead = '';
+    this._clearQuery();
   }
 
   protected override willUpdate(changed: PropertyValues) {
@@ -356,10 +357,10 @@ export class Select extends LuxenFormAssociatedElement {
 
   override formResetCallback() {
     this._values = [...this._defaultValues];
-    this._query = '';
     this._nav.reset();
     super.formResetCallback();
     this._syncState();
+    this._clearQuery();
   }
 
   override formStateRestoreCallback(state: string | FormData) {
@@ -480,7 +481,8 @@ export class Select extends LuxenFormAssociatedElement {
     if (!this.dispatchEvent(new ShowEvent())) return;
     this._open = true;
     this._transition++;
-    this._query = '';
+    // Still there when the list opens again before it has faded out.
+    this._clearQuery();
     this._activateInitial();
     void this.updateComplete.then(() => {
       const panel = this._panelEl;
@@ -521,8 +523,9 @@ export class Select extends LuxenFormAssociatedElement {
     void this._afterTransitions(panel).then(() => {
       if (transition !== this._transition) return;
       // Only now: the panel would change size while it fades out.
-      this._query = '';
-      this.dispatchEvent(new AfterHideEvent());
+      this._clearQuery();
+      // A `search` listener may have opened the list again.
+      if (transition === this._transition) this.dispatchEvent(new AfterHideEvent());
     });
   }
 
@@ -775,6 +778,17 @@ export class Select extends LuxenFormAssociatedElement {
     if (!this._query) this._scrollToOption('.option[data-current]');
   }
 
+  /**
+   * Empty the search, and tell a page that searches on its server: its options
+   * are still the results of the former query. A listener may open or close the
+   * list.
+   */
+  private _clearQuery() {
+    if (!this._query) return;
+    this._query = '';
+    this.dispatchEvent(new SelectSearchEvent(''));
+  }
+
   // --- Render ---
 
   private _renderSingleValue() {
@@ -936,6 +950,7 @@ export class Select extends LuxenFormAssociatedElement {
                     role="searchbox"
                     autocomplete="off"
                     spellcheck="false"
+                    .value=${live(this._query)}
                     .placeholder=${this._localize.term('search') ?? ''}
                     aria-label=${this._localize.term('search') ?? nothing}
                     aria-controls=${this._listId}

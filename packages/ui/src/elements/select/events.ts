@@ -8,9 +8,9 @@ export class SelectChangeEvent extends Event {
   }
 }
 
-/** Fired as the user types in the search box. Does not bubble; not composed. */
+/** Fired as the user types in the search box, and when the query is cleared as the list closes. Does not bubble; not composed. */
 export class SelectSearchEvent extends Event {
-  /** The current query text. */
+  /** The current query text, empty once the list closed. */
   readonly value: string;
   /** Whether the text is still being composed (IME), like `InputEvent.isComposing`. */
   readonly isComposing: boolean;
