@@ -28,8 +28,8 @@
   --l-color-text-neutral: light-dark(#3f3f3f, #dddddd);
   --l-color-text-on-fill-brand: #ffffff;
 
-  --l-color-surface: light-dark(#ffffff, #121212);
-  --l-color-surface-overlay: light-dark(#ffffff, #1e1e1e);
+  --l-color-bg-surface: light-dark(#ffffff, #121212);
+  --l-color-bg-surface-overlay: light-dark(#ffffff, #1e1e1e);
   --l-color-border: light-dark(#c1c1c1, #484848);
   --l-color-border-interactive: light-dark(#dddddd, #3f3f3f);
   /* Field edge: --l-color-border pushed toward the ink until it keeps 3:1 on

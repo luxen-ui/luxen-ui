@@ -11,6 +11,7 @@ Audit the **$ARGUMENTS** element. **Only report problems — skip anything corre
 
 - `packages/ui/AGENTS.md` — element types, reference metadata
 - `.claude/rules/element-css.md`
+- `.claude/rules/css-custom-properties.md`
 - `.claude/rules/element-ts.md` (when the element has TypeScript)
 - `packages/docs/AGENTS.md` → "Writing Guidelines", "Element doc structure",
   "When Adding a New Element" and "Checklist Before Merging Element Docs", for

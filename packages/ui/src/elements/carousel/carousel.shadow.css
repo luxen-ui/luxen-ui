@@ -4,13 +4,13 @@
   --slide-gap: 0;
 
   --button-size: 48px;
-  --button-arrow-size: 20px;
-  --button-arrow-color: var(--l-color-text-secondary);
+  --button-icon-size: 20px;
+  --button-icon-color: var(--l-color-text-secondary);
   --button-offset: 8px;
   --button-border-color: var(--l-color-border);
   --button-border-radius: 8px;
-  --button-bg: color-mix(in oklab, var(--l-color-surface) 80%, transparent);
-  --button-box-shadow-hover: var(--l-shadow-md);
+  --button-background-color: color-mix(in oklab, var(--l-color-bg-surface) 80%, transparent);
+  --button-shadow-hover: var(--l-shadow-md);
 
   --dot-color: var(--l-color-text-tertiary);
   --dot-color-active: var(--l-color-text-primary);
@@ -142,7 +142,7 @@
   border-radius: var(--button-border-radius);
   width: var(--button-size);
   height: var(--button-size);
-  background-color: var(--button-bg);
+  background-color: var(--button-background-color);
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: rgba(49, 49, 49, 0.5);
@@ -211,7 +211,7 @@
 
 @media (hover: hover) {
   .button:hover:not(:disabled) {
-    box-shadow: var(--button-box-shadow-hover);
+    box-shadow: var(--button-shadow-hover);
   }
 }
 
@@ -222,14 +222,14 @@
 .button:not(:disabled):focus-visible {
   outline: var(--l-focus-ring-width) solid var(--l-focus-ring-color);
   outline-offset: var(--l-focus-ring-offset);
-  box-shadow: 0 0 0 var(--l-focus-ring-offset) var(--l-color-surface);
+  box-shadow: 0 0 0 var(--l-focus-ring-offset) var(--l-color-bg-surface);
 }
 
 /* Drawn pointing right, the way "next" goes; the other three directions turn it. */
 .arrow {
-  width: var(--button-arrow-size);
-  height: var(--button-arrow-size);
-  color: var(--button-arrow-color);
+  width: var(--button-icon-size);
+  height: var(--button-icon-size);
+  color: var(--button-icon-color);
   background-color: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M505 273c9.4-9.4 9.4-24.6 0-33.9L337 71c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l127 127-406.1 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-127 127c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z'/%3E%3C/svg%3E")
     center / contain no-repeat;
@@ -253,8 +253,8 @@
 }
 
 .icon {
-  font-size: var(--button-arrow-size);
-  color: var(--button-arrow-color);
+  font-size: var(--button-icon-size);
+  color: var(--button-icon-color);
 }
 
 /*

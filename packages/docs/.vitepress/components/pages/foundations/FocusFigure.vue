@@ -35,7 +35,7 @@ const halo = { background: 'color-mix(in oklab, var(--l-focus-ring-color) 22%, t
 
 /** A ring drawn with box-shadow alone — what forced colors drops. */
 const shadowRing = {
-  boxShadow: '0 0 0 2px var(--l-color-surface), 0 0 0 4px var(--l-focus-ring-color)',
+  boxShadow: '0 0 0 2px var(--l-color-bg-surface), 0 0 0 4px var(--l-focus-ring-color)',
 };
 
 /** Ring color on a surface, with its contrast against that surface. */
@@ -45,7 +45,7 @@ const SURFACES = [
     label: 'Dark surface',
     ratio: '4.1:1',
     pass: true,
-    style: 'color-scheme: dark; background: var(--l-color-surface)',
+    style: 'color-scheme: dark; background: var(--l-color-bg-surface)',
   },
   {
     label: 'Navy band',
@@ -64,7 +64,7 @@ const SURFACES = [
 const PANEL = 'flex min-w-0 flex-col gap-3 p-4';
 const TITLE = 'text-xs font-semibold tracking-wide text-(--vp-c-text-2) uppercase';
 const STAGE =
-  'flex min-h-20 items-center justify-center gap-4 rounded-md bg-(--l-color-surface) p-4';
+  'flex min-h-20 items-center justify-center gap-4 rounded-md bg-(--l-color-bg-surface) p-4';
 const BAND = 'grid place-items-center self-stretch';
 /** Magnified cross-section: label row, bracket row, band row (+ bracket and
  * label rows under it for a part drawn over another one). */
@@ -128,7 +128,7 @@ const VERDICT = 'inline-flex items-center gap-1 text-xs font-semibold';
           >
           <span
             :class="BAND"
-            class="row-start-3 col-2 bg-(--l-color-surface)"
+            class="row-start-3 col-2 bg-(--l-color-bg-surface)"
           />
           <span
             :class="BAND"
@@ -136,7 +136,7 @@ const VERDICT = 'inline-flex items-center gap-1 text-xs font-semibold';
           />
           <span
             :class="BAND"
-            class="row-start-3 col-4 rounded-e-md bg-(--l-color-surface) text-(--vp-c-text-2)"
+            class="row-start-3 col-4 rounded-e-md bg-(--l-color-bg-surface) text-(--vp-c-text-2)"
             >page</span
           >
         </div>
@@ -178,12 +178,12 @@ const VERDICT = 'inline-flex items-center gap-1 text-xs font-semibold';
           />
           <span
             :class="BAND"
-            class="row-start-3 col-1 rounded-s-md bg-(--l-color-surface) text-(--vp-c-text-2)"
+            class="row-start-3 col-1 rounded-s-md bg-(--l-color-bg-surface) text-(--vp-c-text-2)"
             >page</span
           >
           <span
             :class="BAND"
-            class="row-start-3 col-2 bg-(--l-color-surface)"
+            class="row-start-3 col-2 bg-(--l-color-bg-surface)"
             ><span
               class="size-full"
               :style="halo"
@@ -333,7 +333,7 @@ const VERDICT = 'inline-flex items-center gap-1 text-xs font-semibold';
           {{ fixed ? '✓ With scroll-padding' : '✗ Without' }}
         </p>
         <div
-          class="relative h-40 overflow-hidden rounded-md border border-(--vp-c-divider) bg-(--l-color-surface)"
+          class="relative h-40 overflow-hidden rounded-md border border-(--vp-c-divider) bg-(--l-color-bg-surface)"
         >
           <div
             class="absolute inset-x-0 top-0 z-1 flex h-10 items-center border-b border-(--vp-c-divider) bg-(--vp-c-bg-soft) px-3 text-xs font-semibold"

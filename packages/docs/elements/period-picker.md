@@ -182,7 +182,7 @@ The exact dates are two native date fields, From and To, above an [`<l-calendar>
   { Check: 'Name the field when “Period” says too little', Description: 'Give it a `<label>`, or `label`, when the page has more than one period, such as “Period compared”', WCAG: '[WCAG 2.4.6](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels), [RGAA 11.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.2)' },
   { Check: 'Name the period in a custom label', Description: 'Have `valueFormatter` return a text that still names the period, such as `text` followed by its days', Note: 'Screen readers read it as the value of the field', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Set the page’s language', Description: 'Set `lang` on `<html>` and import its translation, such as `luxen-ui/translations/fr`', Note: 'Without a translation, the panel’s own words fall back to English', WCAG: '[WCAG 3.1.1](https://www.w3.org/WAI/WCAG22/Understanding/language-of-page), [RGAA 8.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#8.3)' },
-  { Check: 'Check custom color pairs', Description: 'Keep `--selected-text-color` at 4.5:1 on `--selected-color`, and the text at 4.5:1 on `--range-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Check custom color pairs', Description: 'Keep `--cell-text-color-selected` at 4.5:1 on `--cell-background-color-selected`, and the text at 4.5:1 on `--range-color`', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]" />
 
 ### Keyboard interactions
@@ -241,9 +241,9 @@ import 'luxen-ui/period-picker';
 <CssPropertiesFigure :parts="[
   { property: '--border-radius', target: '.trigger', side: 'start', at: 'top-start' },
   { property: '--height', target: '.trigger', side: 'start', at: 'bottom-start', dy: 14 },
-  { property: '--selected-color', target: '.cell[data-range=edge]', side: 'start', at: 'start', y: 0.3 },
-  { property: '--selected-text-color', target: '.cell[data-range=edge] span', side: 'start', at: 'start', x: -0.25, dy: 14 },
-  { property: '--chevron-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.37 },
+  { property: '--cell-background-color-selected', target: '.cell[data-range=edge]', side: 'start', at: 'start', y: 0.3 },
+  { property: '--cell-text-color-selected', target: '.cell[data-range=edge] span', side: 'start', at: 'start', x: -0.25, dy: 14 },
+  { property: '--caret-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.37 },
   { property: '--width', target: ['.popover', '[part=panel]'], side: 'end', at: 'end', y: 0.12 },
   { property: '--range-color', target: '.row:last-child .cell:last-child', side: 'end', at: 'end' },
 ]">

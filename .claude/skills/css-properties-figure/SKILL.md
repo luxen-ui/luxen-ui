@@ -53,17 +53,17 @@ mistake this order prevents.
    them in your reply or your notes. A group is a set of properties the reader
    compares or sets together:
    - **One part**: its shape and size (`--icon`, `--icon-size`), its fill and
-     the ink on it (`--selected-color`, `--selected-text-color`), its thickness
-     and color (`--track-size`, `--track-color`).
+     the ink on it (`--cell-background-color-selected`, `--cell-text-color-selected`), its thickness
+     and color (`--track-thickness`, `--track-color`).
    - **One role across states**: the same property for two states of a part
-     (`--active-color`, `--inactive-color`; filled and unfilled rail,
+     (`--icon-color-active`, `--icon-color`; filled and unfilled rail,
      `--indicator-color` and `--track-color`; default and selected).
-   - **Layout**: spacings and gaps (`--spacing`, `--cell-gap`) join the shape
+   - **Layout**: spacings and gaps (`--gap`, `--cell-gap`) join the shape
      and size group of the parts they separate.
 
    Rating, for example:
-   - shape: `--icon-size`, `--icon`, `--spacing`
-   - color: `--active-color`, `--inactive-color`
+   - shape: `--icon-size`, `--icon`, `--gap`
+   - color: `--icon-color-active`, `--icon-color`
 
    **A group is never split** between the two sides, never interleaved with
    another group in a column. When two groups share a column, one ends before
@@ -98,15 +98,15 @@ mistake this order prevents.
      (the slider's thumb at 30% put its badge on the rail's). Move the value.
      A badge sits 10px off its point, toward the point's side: a `top` point
      inside a grid puts its badge on the row above (the calendar's
-     `--selected-color` covered the 12). Prefer a corner on the element's
+     `--cell-background-color-selected` covered the 12). Prefer a corner on the element's
      outer edge (`top-end` of the last column), whose badge falls outside.
    - **A gap narrower than a number** (16px) puts the gap's badge on the
-     part beside it: widen the gap in the figure (`[--spacing:1.5rem]` on
+     part beside it: widen the gap in the figure (`[--gap:1.5rem]` on
      the divider). The same for a corner between two words, whose badge
      lands on the letters (`[--gap:0.75rem]` on the breadcrumb keeps the
      separator's badges off "Products").
    - **An element that needs neighbors to show a property** (a divider's
-     `--spacing`) goes in a wrapper: the slot's first element is the one
+     `--gap`) goes in a wrapper: the slot's first element is the one
      the targets are looked up in, so they then select inside the wrapper
      (`l-divider`, `div:first-child`).
    - **Fit 343px.** At 375px the element must fit in the figure, or its badges
@@ -180,14 +180,14 @@ mistake this order prevents.
    `end`, `top`, `bottom`, `center`, `top-start`, `top-end`, `bottom-start`,
    `bottom-end`, `text-end`; default: the edge facing the name).
    - **Order a column like the parts**: top to bottom as the points sit
-     (`--track-size` at the top of the rail, `--track-color` along it,
+     (`--track-thickness` at the top of the rail, `--track-color` along it,
      `--indicator-color` at the fill below). List `:parts` in that order too:
      it is the order of the numbers on a narrow screen.
    - **A color of text** uses `text-end`: the line ends just after the
      letters, where `center` would hide them.
    - **A drawn mark** (a checkmark image) is the same: work out where its
      tip falls in the box from the image's geometry and end the line just
-     past it, along its stroke (`--checkmark` at `x: 0.9, y: 0.16`). A
+     past it, along its stroke (`--checkmark-icon` at `x: 0.9, y: 0.16`). A
      masked icon drawn by a pseudo-element (the disclosure's
      `summary::after` chevron) takes its color just past a tip of the
      stroke, and its size at a corner of its box, off the glyph: a dot on
@@ -207,12 +207,12 @@ mistake this order prevents.
      across another one. A part one step in from the edge (the rating's 4th
      star) is reached from the free edge under or over the outer part: its
      point is the `bottom` (or `top`) of the inner part, and the outer part
-     takes the other end (`--inactive-color` on the 5th star's `top`,
-     `--active-color` on the 4th star's `bottom`).
+     takes the other end (`--icon-color` on the 5th star's `top`,
+     `--icon-color-active` on the 4th star's `bottom`).
    - **No two level strokes side by side**: two neighbors of a column that
      both run level read as a pair of rails. Set the one that reaches farther
      in off its part with `dy` (pixels; positive puts the name lower), so its
-     line comes in at an angle: `--active-color` takes `dy: 18`. The audit
+     line comes in at an angle: `--icon-color-active` takes `dy: 18`. The audit
      does not flag them: look. A line from below to a gap under a label (the
      stories' `--gap`) takes `dy` too, about 16, to pass clear of the text.
    - **A number goes the way of `at`**, not toward the point: `top-end`
@@ -227,30 +227,32 @@ mistake this order prevents.
      one step in from the edge may take up to ~90px.
    - **Balance the two columns**: names of one side are spread 30px apart, a
      crowded run centered on its points, so more than four or five crowd.
-   - **Long names** (`--selected-text-color`) need room. When one does not
+   - **Long names** (`--cell-text-color-selected`) need room. When one does not
      fit, the whole figure turns to numbers: shorten nothing, put the long
-     names' group on the side with more room or pick a narrower state.
+     names' group on the side with more room or pick a narrower state (the
+     calendar takes small cells and a short month name). An element that breaks
+     before the names fit keeps the numbers (the period picker).
 
 6. **Write the element in the slot**, one line.
    - Vue sets a custom element's properties, not its attributes: a property
-     that takes an array needs an array (`:marks="['2026-12-20']"`, not
-     `marks="…"`), and a boolean needs `true` (a bare `edit-mode` sets
+     that takes an array or an object needs one, with `.prop`
+     (`:marks.prop="['2026-12-20']"`, not `marks="…"`): without `.prop` it
+     works in dev and is lost on the built site. A boolean needs `true` (a bare `edit-mode` sets
      `editMode` to `""`, which is false; write `:edit-mode="true"`). Same for
-     a number (`:start-snap="2"`). A property with no attribute takes
-     `.prop` (`:columns.prop="[…]"`, `:expanded.prop="{ … }"`).
+     a number (`:start-snap="2"`).
    - A CSS custom property goes in a Tailwind arbitrary property, never a
      `style` attribute (`packages/docs/AGENTS.md`):
-     `class="[--icon-size:32px] [--spacing:6px]"`.
+     `class="[--icon-size:32px] [--gap:6px]"`.
 
 ```md
 <CssPropertiesFigure :parts="[
   { property: '--icon-size', target: '.icon-wrapper:first-child .icon', side: 'start', at: 'top-start' },
   { property: '--icon', target: '.icon-wrapper:first-child .icon', side: 'start' },
-  { property: '--spacing', target: '.icon-wrapper:first-child', side: 'start', at: 'bottom-end' },
-  { property: '--inactive-color', target: '.icon-wrapper:last-child .icon', side: 'end', at: 'top' },
-  { property: '--active-color', target: '.icon-wrapper:nth-child(4) .icon', side: 'end', at: 'bottom', dy: 18 },
+  { property: '--gap', target: '.icon-wrapper:first-child', side: 'start', at: 'bottom-end' },
+  { property: '--icon-color', target: '.icon-wrapper:last-child .icon', side: 'end', at: 'top' },
+  { property: '--icon-color-active', target: '.icon-wrapper:nth-child(4) .icon', side: 'end', at: 'bottom', dy: 18 },
 ]">
-<l-rating :edit-mode="true" value="4" class="[--icon-size:32px] [--spacing:6px]"></l-rating>
+<l-rating :edit-mode="true" value="4" class="[--icon-size:32px] [--gap:6px]"></l-rating>
 </CssPropertiesFigure>
 ```
 

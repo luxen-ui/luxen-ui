@@ -191,8 +191,8 @@
       --border-color: var(--vp-c-divider);
       --divider-color: var(--vp-c-divider);
       --header-background-color: var(--vp-c-bg-alt);
-      --header-color: var(--vp-c-text-2);
-      --row-hover-color: transparent;
+      --header-text-color: var(--vp-c-text-2);
+      --row-background-color-hover: transparent;
     }
 
     .doc-table > .l-table {

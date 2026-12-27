@@ -89,7 +89,7 @@ are not layered: the shadow root already scopes them.
   `-moz-available`, which Firefox takes, then treats as `auto`, even inside
   `@supports (height: stretch)`. Leave Firefox out (`progress.css`), and check
   the built CSS, not only the source.
-- **Never cover something with `--l-color-surface`** to hide it behind a text: the
+- **Never cover something with `--l-color-bg-surface`** to hide it behind a text: the
   patch shows on a dialog in dark mode and on any tinted background.
 - **A panel takes the text settings of the place it is written in**, even in the top
   layer: in a `nowrap` table cell its text stays on one line. Reset `white-space`,
@@ -348,7 +348,7 @@ rewrites them.
 
 ### Don't switch on a mode signal when contrast depends on a public CSS variable
 
-When a property like `background-color` is driven by a consumer-controlled custom property (e.g. `--color`), the matching text/foreground color must **not** be switched via `light-dark()` or `@media (prefers-color-scheme: dark)`. Both signals are decoupled from the actual background — the consumer's `--color` doesn't change with the document mode, but the mode-based rule will still flip the text and break contrast.
+When a property like `background-color` is driven by a consumer-controlled custom property (e.g. `--background-color`), the matching text/foreground color must **not** be switched via `light-dark()` or `@media (prefers-color-scheme: dark)`. Both signals are decoupled from the actual background — the consumer's `--background-color` doesn't change with the document mode, but the mode-based rule will still flip the text and break contrast.
 
 Decide on the **luminance of the actual background** instead. Prefer native
 `contrast-color()` — Baseline Newly Available (2026): Safari 26+, Firefox 146+,
@@ -378,12 +378,12 @@ and flip just above the WCAG black/white crossover (~0.179):
     ) /
     2
 );
-color: rgb(from var(--color) var(--_on) var(--_on) var(--_on));
+color: rgb(from var(--background-color) var(--_on) var(--_on) var(--_on));
 
-/* Primary: native guaranteed-contrast choice. No bg fallback inside var(--color),
+/* Primary: native guaranteed-contrast choice. No bg fallback inside var(--background-color),
  * so a bare element keeps inheriting its default text color. */
 @supports (color: contrast-color(red)) {
-  color: contrast-color(var(--color));
+  color: contrast-color(var(--background-color));
 }
 ```
 
@@ -403,9 +403,9 @@ Primitives live in `packages/design-tokens/src/tokens/1-primitives/`. Colors, ra
 
 Components reference design tokens (defined in `packages/design-tokens/src/tokens/`, shipped as CSS via `@luxen-ui/design-tokens` and re-exported as `luxen-ui/css/tokens`), never raw values. This ensures dark mode, theming, and future token changes propagate automatically. Which tier an element may read depends on the token family:
 
-- **Colors** — semantic (`--l-color-text-*`, `--l-color-bg-*`, `--l-color-surface*`, …) or component tokens only, never palette primitives (`--l-color-gray-700`, `light-dark(var(--l-color-gray-100), …)`). A palette step carries no intent and has no theming reach: re-theming `--l-color-bg-fill-neutral-subtle` restyles every subtle fill, but nothing can retarget a hardcoded `gray-100`. When no semantic token fits, add one to `2-aliases/default.json` with a `$description` that says when to use it.
+- **Colors** — semantic (`--l-color-text-*`, `--l-color-bg-*`, `--l-color-border*`, …) or component tokens only, never palette primitives (`--l-palette-gray-700`, `light-dark(var(--l-palette-gray-100), …)`). A palette step carries no intent and has no theming reach: re-theming `--l-color-bg-fill-neutral-subtle` restyles every subtle fill, but nothing can retarget a hardcoded `gray-100`. When none fits, take the closest or derive it with `color-mix()`; a new token is the last resort ("Few semantic colors, used everywhere" in `.claude/rules/css-custom-properties.md`).
 - **Dimension scales** — `--l-spacing-*`, `--l-radius-*`, `--l-text-*`, `--l-font-weight-*` may be read directly in element CSS. They are steps on a scale, not intents, and they are themable at their source: every spacing step is `calc(var(--l-spacing) * N)`.
-- **Family knobs** — when a group of elements needs its own handle on a dimension, add a component token that points at the step (`--l-popover-padding → --l-spacing-1`) and read that instead.
+- **Family knobs** — when three elements or more need their own handle on a dimension, add a component token that points at the step (`--l-popover-padding → --l-spacing-1`) and read that instead.
 
 ### Never write fallback values for `--l-*` tokens
 
@@ -419,9 +419,9 @@ border: 1px solid var(--l-popover-border-color);
 border: 1px solid var(--l-popover-border-color, light-dark(#e5e7eb, #374151));
 ```
 
-A fallback is worse than dead code: it silently masks a typo'd or renamed token. (Dropdown and popover panels once referenced a non-existent `--l-color-bg-surface` and rendered with their `Canvas` fallback instead of the intended `--l-color-surface-overlay` — the bug was invisible until the fallbacks were removed.) When adding a token reference, verify the name exists in `@luxen-ui/design-tokens` rather than guarding it.
+A fallback is worse than dead code: it silently masks a typo'd or renamed token. (Dropdown and popover panels once referenced a token that did not exist and rendered with their `Canvas` fallback instead of the overlay surface — the bug was invisible until the fallbacks were removed.) When adding a token reference, verify the name exists in `@luxen-ui/design-tokens` rather than guarding it.
 
-Fallbacks remain correct for **public component variables**, which consumers may legitimately not set: `var(--padding, 0.25rem)`, `var(--border-radius, 6px)`.
+A public property takes no fallback either: the element declares it with its default (`.claude/rules/css-custom-properties.md`, "Declare it on the element").
 
 ### Never hardcode a numeric `font-weight`
 
@@ -437,26 +437,12 @@ rather than a point on the scale.
 `tests/font-weight-tokens.test.ts` enforces this across every `.css` and `.ts`
 under `src/` — inline `style="font-weight:…"` in a template included.
 
-### Naming convention
+### Names
 
-| Scope                      | Prefix           | Example                                  | Where defined                                                |
-| -------------------------- | ---------------- | ---------------------------------------- | ------------------------------------------------------------ |
-| Global semantic token      | `--l-`           | `--l-color-text-primary`, `--l-backdrop` | `packages/design-tokens` (via `@luxen-ui/design-tokens/css`) |
-| Private component variable | `--_`            | `--_ring-thickness`, `--_button-size-md` | Element CSS file                                             |
-| Public local variable      | `--` (no prefix) | `--width`, `--size`, `--icon-color`      | Element CSS file                                             |
-
-### Public local variable naming
-
-Public local variables are the component's API — the knobs consumers tweak. Keep names **simple and DX-friendly**:
-
-- **Good**: `--width`, `--size`, `--color`, `--icon-size`, `--border-radius`
-- **Avoid**: `--background-color`, `--padding-inline`, `--font-size` (too implementation-specific — unless the property is genuinely the main thing consumers need to control)
-
-A property read inside a `calc()` takes a single length with its unit: `0` or
-`0.5rem 1rem` makes the whole declaration invalid. Say so in its `@cssproperty`
-(`--padding` in `alert.ts`).
-
-The test: if a name reads like a CSS property, it's probably too low-level. Prefer semantic names that describe _what_ the consumer is adjusting.
+The three prefixes (`--l-`, `--`, `--_`), the three tiers of tokens and when to add
+one, the vocabulary and the grammar of a CSS custom property name, and why it is
+declared on the element:
+`.claude/rules/css-custom-properties.md`.
 
 ### Token descriptions
 
@@ -537,10 +523,10 @@ Use `color-mix()` or CSS relative color syntax to compute hover, active, and dis
 ```css
 /* Good — derived from base color */
 &:hover {
-  background-color: color-mix(in oklab, var(--color), white 10%);
+  background-color: color-mix(in oklab, var(--background-color), white 10%);
 }
 &:active {
-  background-color: oklch(from var(--color) calc(l - 0.05) c h);
+  background-color: oklch(from var(--background-color) calc(l - 0.05) c h);
 }
 
 /* Avoid — hardcoded state colors */
@@ -566,11 +552,11 @@ Never write inline `<svg>` / `<path>` markup in an element template. Pick the te
   }
   ```
 
-  **The URL is a system icon token, never a local copy.** `--l-icon-chevron-down`, `-chevron-right`, `-check`, `-close`, `-clear`, `-increment`, `-decrement`, `-calendar` (`packages/design-tokens/src/tokens/2-aliases/icons.json`) are the one source: a brand re-skins one on `:root` and every element follows, shadow DOM included (custom properties inherit across the boundary). A public per-element glyph property defaults to the token (`--chevron-icon: var(--l-icon-chevron-down)`). Need a glyph the set lacks and that two elements share? Add a token rather than a second data URI. A single-use glyph (the input clock, the table sort arrows) may stay local. `tests/elements/icon-tokens-style.browser.test.ts` checks that each site reads its token.
+  **The URL is a system icon token, never a local copy.** `--l-icon-chevron-down`, `-chevron-right`, `-check`, `-close`, `-clear`, `-increment`, `-decrement`, `-calendar` (`packages/design-tokens/src/tokens/2-aliases/icons.json`) are the one source: a brand re-skins one on `:root` and every element follows, shadow DOM included (custom properties inherit across the boundary). A public per-element glyph property defaults to the token (`--caret-icon: var(--l-icon-chevron-down)`). Need a glyph the set lacks and that two elements share? Add a token rather than a second data URI. A single-use glyph (the input clock, the table sort arrows) may stay local. `tests/elements/icon-tokens-style.browser.test.ts` checks that each site reads its token.
 
   Drive the color through `color`, never through `background-color: var(--some-color)`. When the element exposes a public color knob, map it onto `color` (`color: var(--caret-color)`) so both work. Reference: `.submenu-indicator` in `dropdown-item.shadow.css`.
 
-  When the glyph sits on a **clickable action at the end of a form control** (a picker's clear and chevron, a native date/search action), the box is the hit area and the glyph moves to a `::before` (or the native pseudo-element's own mask size): the box is a square of the control height inside its borders, the glyph is sized by `--l-form-control-icon-size`, and its URL is a **public** custom property (`--chevron-icon`, `--clear-icon`, `--calendar-icon`) so consumers re-skin it without styling the box. References: `.chevron` / `.clear-button` in `shared/styles/picker-core.css` (l-select, l-combobox), the native pickers in `src/elements/input/input.css`.
+  When the glyph sits on a **clickable action at the end of a form control** (a picker's clear and chevron, a native date/search action), the box is the hit area and the glyph moves to a `::before` (or the native pseudo-element's own mask size): the box is a square of the control height inside its borders, the glyph is sized by `--l-form-control-icon-size`, and its URL is a **public** custom property (`--caret-icon`, `--clear-icon`, `--calendar-icon`) so consumers re-skin it without styling the box. References: `.chevron` / `.clear-button` in `shared/styles/picker-core.css` (l-select, l-combobox), the native pickers in `src/elements/input/input.css`.
 
 - **Content icons** — media controls, actions, anything that reads as content rather than as the element's own affordance: `<l-icon name="set:icon">` from an Iconify collection, rendered through the registry tag (see `stories-viewer`), sized with `font-size` and colored with `color`.
 

@@ -35,7 +35,7 @@ export type DrawerPlacement = 'start' | 'end' | 'top' | 'bottom';
  * @cssproperty [--show-duration=300ms] - Open transition duration.
  * @cssproperty [--hide-duration=200ms] - Close transition duration.
  * @cssproperty [--easing=cubic-bezier(0.32, 0.72, 0, 1)] - Timing function of the open and close transitions, backdrop included.
- * @cssproperty --backdrop - Backdrop color.
+ * @cssproperty --backdrop-color - Backdrop color.
  * @omitCssProperty --width
  *
  * @event show - Fired when the drawer is about to open. Cancelable — call `event.preventDefault()` to keep it closed.

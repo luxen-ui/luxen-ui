@@ -100,7 +100,7 @@ Set `--icon-size` to a CSS length.
 
 ### Custom colors
 
-Set `--active-color` for the filled stars and `--inactive-color` for the empty ones.
+Set `--icon-color-active` for the filled stars and `--icon-color` for the empty ones.
 
 <ComponentWrapper :html="ratingCustomColors" />
 
@@ -194,7 +194,7 @@ A read-only rating is an image.
   { Category: 'Display', Check: 'Stars visible in forced-colors mode', Description: 'Filled and empty stars take system colors that differ in lightness', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)' },
 ]" :rules="[
   { Check: 'Say what is being rated', Description: 'In edit mode, use a `<label>`, in an `<l-form-field>` or with `for`; with no visible label, set `label`', Note: 'Each star says “3 stars”, not what they are about. `label` wins over a `<label>`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.6](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.6)', Code: 'group' },
-  { Check: 'Check the star colors', Description: 'Set `--active-color` and `--inactive-color` to colors that reach 3:1 against the background and against each other', Note: 'The default filled star reaches 3.1:1 on white, but the empty one stays at 1.5:1 to read as empty, 2.1:1 from the filled one (4.8:1 in dark mode)', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)', Details: 'colors' },
+  { Check: 'Check the star colors', Description: 'Set `--icon-color-active` and `--icon-color` to colors that reach 3:1 against the background and against each other', Note: 'The default filled star reaches 3.1:1 on white, but the empty one stays at 1.5:1 to read as empty, 2.1:1 from the filled one (4.8:1 in dark mode)', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)', Details: 'colors' },
   { Check: 'Write `labels` in the page’s language', Description: 'One entry per star, such as “Poor” or “Excellent”', Note: 'Your entries are read as written: they are not translated', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.1)' },
 ]">
 
@@ -267,11 +267,11 @@ import 'luxen-ui/rating';
 <CssPropertiesFigure :parts="[
   { property: '--icon-size', target: '.icon-wrapper:first-child .icon', side: 'start', at: 'top-start' },
   { property: '--icon', target: '.icon-wrapper:first-child .icon', side: 'start' },
-  { property: '--spacing', target: '.icon-wrapper:first-child', side: 'start', at: 'bottom-end' },
-  { property: '--inactive-color', target: '.icon-wrapper:last-child .icon', side: 'end', at: 'top' },
-  { property: '--active-color', target: '.icon-wrapper:nth-child(4) .icon', side: 'end', at: 'bottom', dy: 18 },
+  { property: '--gap', target: '.icon-wrapper:first-child', side: 'start', at: 'bottom-end' },
+  { property: '--icon-color', target: '.icon-wrapper:last-child .icon', side: 'end', at: 'top' },
+  { property: '--icon-color-active', target: '.icon-wrapper:nth-child(4) .icon', side: 'end', at: 'bottom', dy: 18 },
 ]">
-<l-rating :edit-mode="true" label="Rate this product" value="4" class="[--icon-size:32px] [--spacing:6px]"></l-rating>
+<l-rating :edit-mode="true" label="Rate this product" value="4" class="[--icon-size:32px] [--gap:6px]"></l-rating>
 </CssPropertiesFigure>
 
 <ApiTable element="rating" section="cssProperties" />

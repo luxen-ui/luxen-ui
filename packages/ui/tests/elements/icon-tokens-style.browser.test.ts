@@ -350,9 +350,9 @@ describe('An element-level icon property still beats the token', () => {
     },
   );
 
-  it('lets --chevron-icon re-skin one l-select', async () => {
+  it('lets --caret-icon re-skin one l-select', async () => {
     const el = await mount<LitElement>(
-      `<l-select label="Country" style='--chevron-icon: url("data:,own-chevron")'>${OPTIONS}</l-select>`,
+      `<l-select label="Country" style='--caret-icon: url("data:,own-chevron")'>${OPTIONS}</l-select>`,
       'l-select',
     );
     const chevron = el.shadowRoot!.querySelector('.chevron')!;

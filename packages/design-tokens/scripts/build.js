@@ -79,7 +79,7 @@ function collectRefs(value, dictionary, acc = new Set()) {
 /**
  * Build the set of color primitive names referenced by any alias or component
  * token. Both ship in `luxen-ui/css/tokens`, so a step only a component token
- * reads (the dark star of `--l-rating-active-color`, yellow 400) must ship in
+ * reads (the dark star of `--l-rating-icon-color-active`, yellow 400) must ship in
  * `primitives.css` too: left in the opt-in palette, its `var()` is undefined
  * and turns the whole `light-dark()` value invalid.
  */
@@ -89,15 +89,15 @@ function reachableColorPrimitives(dictionary) {
     if (!tokenSubset(t, 'aliases') && !tokenSubset(t, 'components')) continue;
     collectRefs(t.original.$value, dictionary, acc);
   }
-  const colors = new Set([...acc].filter((n) => n.startsWith('l-color-')));
+  const colors = new Set([...acc].filter((n) => n.startsWith('l-palette-')));
   // Always ship base colors — they're tiny and universally useful as fallbacks.
-  colors.add('l-color-white');
-  colors.add('l-color-black');
-  colors.add('l-color-transparent');
+  colors.add('l-palette-white');
+  colors.add('l-palette-black');
+  colors.add('l-palette-transparent');
   // Published steps no alias reads any more. Dropping one would also remove its
   // Tailwind utilities (`text-green-600`) from apps, with no error.
-  colors.add('l-color-green-600');
-  colors.add('l-color-blue-500');
+  colors.add('l-palette-green-600');
+  colors.add('l-palette-blue-500');
   return colors;
 }
 
@@ -120,11 +120,11 @@ StyleDictionary.registerFormat({
       if (subset === 'palette-extended') {
         // Only color primitives that are NOT in the core
         if (!tokenSubset(token, 'primitives')) continue;
-        if (token.path[0] !== 'color') continue;
+        if (token.path[0] !== 'palette') continue;
         if (core.has(token.name)) continue;
       } else {
         if (!tokenSubset(token, subset)) continue;
-        if (core && token.path[0] === 'color' && !core.has(token.name)) continue;
+        if (core && token.path[0] === 'palette' && !core.has(token.name)) continue;
       }
       const v = renderValue(token.original.$value, dictionary);
       const desc = token.original.$description
@@ -144,7 +144,7 @@ StyleDictionary.registerFormat({
 /*
  * Custom format: Tailwind v4 bridge.
  * Resets Tailwind defaults, then re-exposes Luxen primitives under Tailwind's
- * native names (`--color-gray-700`, etc.) so utilities like `text-gray-500` or
+ * native names (`--l-palette-gray-700` → `--color-gray-700`, etc.) so utilities like `text-gray-500` or
  * `bg-blue-100` resolve to the Luxen palette without any other Tailwind config.
  */
 /**
@@ -152,8 +152,8 @@ StyleDictionary.registerFormat({
  * Returns { className, prop } or null to skip.
  *
  *   color.text.primary       → text-primary             (color)
- *   color.surface             → bg-surface              (background-color)
- *   color.surface-overlay     → bg-surface-overlay      (background-color)
+ *   color.bg.surface          → bg-surface              (background-color)
+ *   color.bg.surface-overlay  → bg-surface-overlay      (background-color)
  *   color.bg.disabled         → bg-disabled             (background-color)
  *   color.bg.state.hover      → bg-state-hover          (background-color)
  *   color.bg.fill.brand       → bg-fill-brand           (background-color)
@@ -174,12 +174,6 @@ function utilityFor(token) {
   }
   if (p[1] === 'bg') {
     return { className: `bg-${p.slice(2).join('-')}`, prop: 'background-color' };
-  }
-  if (p[1] === 'surface') {
-    return { className: 'bg-surface', prop: 'background-color' };
-  }
-  if (p[1] === 'surface-overlay') {
-    return { className: 'bg-surface-overlay', prop: 'background-color' };
   }
   if (p[1] === 'border') {
     return { className: 'border-default', prop: 'border-color' };
@@ -226,7 +220,7 @@ function themeVarFor(util) {
  */
 function primitiveCategory(token) {
   const head = token.path[0];
-  if (head === 'color') return null;
+  if (head === 'palette') return null;
   if (head === 'spacing' || head.startsWith('spacing-')) return 'spacing';
   if (head === 'radius' || head.startsWith('radius-')) return 'radius';
   if (head.startsWith('text-')) return 'typography';
@@ -260,7 +254,7 @@ StyleDictionary.registerFormat({
     //     with all Tailwind modifiers (hover:, dark:, /opacity, …).
 
     const reachable = reachableColorPrimitives(dictionary);
-    const isCoreColor = (t) => t.path[0] === 'color' && reachable.has(t.name);
+    const isCoreColor = (t) => t.path[0] === 'palette' && reachable.has(t.name);
 
     // Group non-color primitives by category.
     const nonColorByCategory = {};
@@ -278,8 +272,9 @@ StyleDictionary.registerFormat({
     for (const token of dictionary.allTokens) {
       if (!tokenSubset(token, 'primitives')) continue;
       const p = token.path;
-      if (p[0] !== 'color') continue;
-      const tailwindName = token.name.replace(/^l-/, '');
+      if (p[0] !== 'palette') continue;
+      // Tailwind's own name for a palette step: `--color-gray-300`.
+      const tailwindName = `color-${p.slice(1).join('-')}`;
       if (isCoreColor(token)) {
         coreColorMappings.push(`  --${tailwindName}: var(--${token.name});`);
       } else {
@@ -418,7 +413,7 @@ function categorize(token) {
     if (second === 'bg' && rest[1] === 'fill') return 'fill';
     // Anything under color.border-*, color.divider → border bucket.
     if (second && (second.startsWith('border') || second === 'divider')) return 'border';
-    // Everything else under color (surface, surface-overlay, bg.disabled, bg.state.*) → surface.
+    // Everything else under color (bg.surface, bg.disabled, bg.state.*) → surface.
     return 'surface';
   }
   return 'other';

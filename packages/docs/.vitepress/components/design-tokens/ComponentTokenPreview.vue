@@ -41,7 +41,7 @@ const panelStyle = {
   padding: 'var(--l-popover-padding)',
   border: '1px solid var(--l-popover-border-color)',
   borderRadius: 'var(--l-popover-border-radius)',
-  background: 'var(--l-color-surface-overlay)',
+  background: 'var(--l-color-bg-surface-overlay)',
   color: 'var(--l-color-text-primary)',
   boxShadow: 'var(--l-popover-shadow)',
   fontSize: 'var(--l-popover-font-size)',
@@ -69,7 +69,7 @@ const iconMenuStyle = {
   padding: '0.25rem',
   border: '1px solid var(--l-popover-border-color)',
   borderRadius: 'var(--l-popover-border-radius)',
-  background: 'var(--l-color-surface-overlay)',
+  background: 'var(--l-color-bg-surface-overlay)',
 };
 
 /** Copies the l-tooltip bubble (tooltip.shadow.css). Text: white on the dark default and on the violet highlight, near-black on the light dark-mode default. */
@@ -80,8 +80,8 @@ const bubbleStyle = computed(() => ({
   background: 'var(--l-tooltip-background-color)',
   color:
     props.highlight && props.token.name === '--l-tooltip-background-color'
-      ? 'var(--l-color-white)'
-      : 'light-dark(var(--l-color-white), var(--l-color-gray-900))',
+      ? 'var(--l-palette-white)'
+      : 'light-dark(var(--l-palette-white), var(--l-palette-gray-900))',
   fontSize: '0.8125rem',
   lineHeight: 1.4,
   filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 16%))',

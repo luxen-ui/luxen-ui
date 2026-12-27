@@ -2,7 +2,7 @@
 // Vite+ runner at runtime, so its types aren't resolvable to the lint checker).
 // oxlint-disable-next-line typescript/triple-slash-reference -- required: test files aren't in any tsconfig include.
 /// <reference path="./vitest.d.ts" />
-import { basename, dirname, relative } from 'node:path';
+import { relative } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import { SRC, loadSources } from './helpers/source-files.js';
 
@@ -21,12 +21,8 @@ import { SRC, loadSources } from './helpers/source-files.js';
  * Use the `--l-spacing-*` tokens instead: they ship with `luxen-ui/css/tokens`,
  * a required dependency of every element, and hold the same values.
  *
- * An element may still expose its own `--spacing` as a public knob (see
- * `divider.css` and `rating.shadow.css`). Declaring it makes the reference resolve on
- * its own terms, so those are exempt. The declaration does not have to sit in
- * the same file — `rating.ts` builds inline styles that read the knob its
- * co-located `rating.shadow.css` defines — so the exemption is checked across the
- * files an element is made of: same directory, same basename.
+ * No element exposes a `--spacing` of its own either: it would change what
+ * Tailwind's `mt-4` computes on that element. `check-metadata.mjs` refuses it.
  *
  * Comments are stripped before matching (see `helpers/source-files.ts`). The
  * rule is worth explaining where it bites, and an explanation has to name the
@@ -36,22 +32,12 @@ import { SRC, loadSources } from './helpers/source-files.js';
 
 const files = loadSources();
 
-/** Every file making up the same element: same directory, same basename. */
-const declaresSpacing = (path: string) =>
-  files.some(
-    (other) =>
-      dirname(other.path) === dirname(path) &&
-      basename(other.path).replace(/\.\w+$/, '') === basename(path).replace(/\.\w+$/, '') &&
-      other.code.includes('--spacing:'),
-  );
-
 const offenders = files
   .filter(({ code }) => code.includes('var(--spacing)'))
-  .filter(({ path }) => !declaresSpacing(path))
   .map(({ path }) => relative(SRC, path));
 
 describe("Element styles never read Tailwind's --spacing", () => {
-  it('has no file referencing it without declaring it', () => {
+  it('has no file referencing it', () => {
     expect(offenders).toEqual([]);
   });
 });

@@ -73,7 +73,7 @@ Styled via `:user-invalid` (after interaction) or by setting `aria-invalid="true
 
 ### Size & accent
 
-Override `--size` for the track height (the whole control scales from it) and `--accent` for the on fill.
+Override `--size` for the track height (the whole control scales from it) and `--accent-color` for the on fill.
 
 <ComponentWrapper :html="sizingExample" />
 
@@ -231,9 +231,9 @@ The track is `1.25em` high, so it follows the size of the text around it: 20px b
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
-  { property: '--radius', target: ':scope', side: 'start', at: 'top-start', x: 0.084, y: 0.146 },
+  { property: '--border-radius', target: ':scope', side: 'start', at: 'top-start', x: 0.084, y: 0.146 },
   { property: '--size', target: ':scope', side: 'start', at: 'start', y: 0.5 },
-  { property: '--accent', target: ':scope', side: 'start', at: 'bottom-start', x: 0.22, y: 0.7 },
+  { property: '--accent-color', target: ':scope', side: 'start', at: 'bottom-start', x: 0.22, y: 0.7 },
   { property: '--thumb-width', target: ':scope', side: 'end', at: 'top', x: 0.72, y: 0.12 },
   { property: '--thumb-gap', target: ':scope', side: 'end', at: 'end', x: 0.985 },
 ]">

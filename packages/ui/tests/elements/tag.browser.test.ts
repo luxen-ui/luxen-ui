@@ -179,7 +179,7 @@ describe('l-tag renders a chip', () => {
     // fill — the exact chip the Applied filters example teaches consumers to
     // build. Colors are literal: this suite loads no token stylesheet.
     const el = await mount(
-      `<l-tag selectable style="--border-color: rgb(0, 128, 0); --selected-text-color: rgb(0, 0, 255)">A3</l-tag>`,
+      `<l-tag selectable style="--border-color: rgb(0, 128, 0); --text-color-selected: rgb(0, 0, 255)">A3</l-tag>`,
     );
     const base = el.shadowRoot!.querySelector<HTMLElement>('[part="tag"]')!;
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(0, 128, 0)');
@@ -190,9 +190,9 @@ describe('l-tag renders a chip', () => {
     expect(getComputedStyle(base).borderTopColor).not.toBe('rgb(0, 128, 0)');
   });
 
-  it('lets --selected-border-color pin the line a selected chip draws', async () => {
+  it('lets --border-color-selected pin the line a selected chip draws', async () => {
     const el = await mount(
-      `<l-tag selectable selected style="--selected-border-color: rgb(255, 0, 0)">A3</l-tag>`,
+      `<l-tag selectable selected style="--border-color-selected: rgb(255, 0, 0)">A3</l-tag>`,
     );
     const base = el.shadowRoot!.querySelector('[part="tag"]')!;
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(255, 0, 0)');

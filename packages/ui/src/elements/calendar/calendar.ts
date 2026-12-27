@@ -117,10 +117,10 @@ export interface CalendarDayState {
  *
  * @cssproperty [--cell-size=var(--l-size-control-lg)] - Height and minimum width of a day cell, its click target. The day drawn inside is 4px smaller.
  * @cssproperty [--cell-border-radius=var(--l-radius-md)] - Corner radius of a day.
- * @cssproperty [--selected-color=var(--l-form-control-activated-color)] - Fill of the selected day and of the ends of a range. Defaults to the accent of checkboxes, radios and switches.
- * @cssproperty [--selected-text-color=var(--l-form-control-activated-content-color)] - Text on a selected day.
- * @cssproperty [--range-color=color-mix(in oklab, var(--selected-color) 14%, transparent)] - Band behind the days inside a range.
- * @cssproperty [--mark-color=var(--selected-color)] - Dot under a marked day.
+ * @cssproperty [--cell-background-color-selected=var(--l-form-control-activated-color)] - Fill of the selected day and of the ends of a range. Defaults to the accent of checkboxes, radios and switches.
+ * @cssproperty [--cell-text-color-selected=var(--l-form-control-activated-content-color)] - Text on a selected day.
+ * @cssproperty [--range-color=color-mix(in oklab, var(--cell-background-color-selected) 14%, transparent)] - Band behind the days inside a range.
+ * @cssproperty [--mark-color=var(--cell-background-color-selected)] - Dot under a marked day.
  * @cssproperty [--mark-size=4px] - Diameter of the dot.
  *
  * @csspart day - A day, together with the parts of its built-in states below and the one `dayState` gives it.

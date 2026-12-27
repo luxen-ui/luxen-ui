@@ -72,7 +72,7 @@ function token(name: string): Rgba {
 }
 
 /** Text against its own fill, both composited over what is behind: the page surface by default. */
-function textContrast(el: Element, behind = token('--l-color-surface')): number {
+function textContrast(el: Element, behind = token('--l-color-bg-surface')): number {
   const cs = getComputedStyle(el);
   const fill = over(parse(cs.backgroundColor), behind);
   return contrast(over(parse(cs.color), fill), fill);
@@ -109,7 +109,7 @@ describe('A badge stays readable (WCAG 1.4.3 / RGAA 3.2)', () => {
             scheme,
           );
           const fill = parse(getComputedStyle(host.querySelector('button')!).backgroundColor);
-          const behind = over(fill, token('--l-color-surface'));
+          const behind = over(fill, token('--l-color-bg-surface'));
           for (const badge of host.querySelectorAll('l-badge')) {
             expect(textContrast(badge, behind), badge.outerHTML).toBeGreaterThanOrEqual(4.5);
           }

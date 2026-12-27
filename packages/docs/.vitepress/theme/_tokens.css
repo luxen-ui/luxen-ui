@@ -143,8 +143,8 @@
 .dark :is(.site-header, .site-drawer, .search-dialog, .doc-outline-bar, .forms-overview__bar) {
   --l-color-text-primary: var(--vp-c-text-1);
   --l-color-text-secondary: var(--vp-c-text-2);
-  --l-color-surface: var(--vp-c-bg);
-  --l-color-surface-overlay: var(--vp-c-bg-elv);
+  --l-color-bg-surface: var(--vp-c-bg);
+  --l-color-bg-surface-overlay: var(--vp-c-bg-elv);
   --l-color-border: var(--vp-c-border);
   --l-color-divider: var(--vp-c-divider);
   --l-color-bg-fill-neutral-soft: var(--vp-c-bg-soft);

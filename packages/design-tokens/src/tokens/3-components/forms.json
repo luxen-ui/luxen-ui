@@ -14,17 +14,17 @@
       },
       "activated-color": {
         "$type": "color",
-        "$value": "{color.blue.600}",
+        "$value": "{palette.blue.600}",
         "$description": "Color of a control when activated (checked checkbox, selected radio, on switch). Form-wide accent, akin to native `accent-color`. A stable, saturated color that does not invert between light and dark, so the white mark stays legible in both modes. Override per brand; with a light accent, also set --l-form-control-activated-content-color."
       },
       "activated-content-color": {
         "$type": "color",
-        "$value": "{color.white}",
+        "$value": "{palette.white}",
         "$description": "Color of what sits on the activated color: the checkmark and dash of a checkbox, the dot of a selected radio, and the switch thumb. Keep it at 3:1 or more against --l-form-control-activated-color (WCAG 1.4.11): use a dark color with a light accent."
       },
       "background-color": {
         "$type": "color",
-        "$value": "{color.surface}",
+        "$value": "{color.bg.surface}",
         "$description": "Background of every form control at rest: text fields (input, textarea, select) and the box of an unchecked checkbox or radio."
       },
       "value-color": {
@@ -89,7 +89,7 @@
       },
       "mark-color-disabled": {
         "$type": "color",
-        "$value": "{color.gray.500}",
+        "$value": "{palette.gray.500}",
         "$description": "Mark on a disabled control that greys out through tokens rather than fading — currently the switch's thumb when it is off and disabled, sitting on the pale --l-form-control-background-color-disabled. A mid grey that holds in both light and dark, so the mark keeps past 3:1 against that fill either way; the lighter --l-form-control-text-color-disabled would drop below it. Decoupled from text tokens for the same reason as --l-form-control-track-color-off. Activated controls (checked checkbox, selected radio, on switch) do not use this — they fade instead, keeping their accent tint."
       },
       "toggle-size": {
@@ -104,7 +104,7 @@
       },
       "track-color-off": {
         "$type": "color",
-        "$value": "{color.gray.500}",
+        "$value": "{palette.gray.500}",
         "$description": "Off-state track fill of the switch. A mid grey that holds in both light and dark so the white thumb keeps ~5:1 contrast either way — decoupled from text tokens so re-theming body text never moves the track."
       },
       "height": {
@@ -165,8 +165,8 @@
       "match-background-color": {
         "$type": "color",
         "$value": {
-          "light": "{color.yellow.100}",
-          "dark": "{color.yellow.900}"
+          "light": "{palette.yellow.100}",
+          "dark": "{palette.yellow.900}"
         },
         "$description": "Background of the `<mark>` wrapping the part of an option that matches the search query, in the listbox of `l-combobox` and searchable `l-select` (plain label, or a rich option's title and description). A soft marker tint, light enough to keep the option text readable on a hovered or active row. Setting it to `transparent` leaves only --l-form-control-match-font-weight to mark the match — pick a weight above the option text's then, since a rich `l-select` title is already semibold."
       },

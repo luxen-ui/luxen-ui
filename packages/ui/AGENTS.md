@@ -3,11 +3,12 @@
 Guidance for the `luxen-ui` package. This file holds what applies to every
 change; the detailed rules are split by the files they govern:
 
-| Working on                         | Read                             |
-| ---------------------------------- | -------------------------------- |
-| Element CSS (`src/**/*.css`)       | `.claude/rules/element-css.md`   |
-| Element TypeScript (`src/**/*.ts`) | `.claude/rules/element-ts.md`    |
-| Tests (`tests/`)                   | `.claude/rules/element-tests.md` |
+| Working on                         | Read                                     |
+| ---------------------------------- | ---------------------------------------- |
+| Element CSS (`src/**/*.css`)       | `.claude/rules/element-css.md`           |
+| CSS custom property names          | `.claude/rules/css-custom-properties.md` |
+| Element TypeScript (`src/**/*.ts`) | `.claude/rules/element-ts.md`            |
+| Tests (`tests/`)                   | `.claude/rules/element-tests.md`         |
 
 Paths are from the repository root. Claude Code loads each rule automatically
 when it touches a matching file; other agents must open it.

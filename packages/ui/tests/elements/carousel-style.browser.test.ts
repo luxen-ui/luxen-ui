@@ -68,7 +68,7 @@ type Scheme = (typeof SCHEMES)[number];
 async function mount(scheme: Scheme) {
   host = document.createElement('div');
   host.style.colorScheme = scheme;
-  host.style.backgroundColor = 'var(--l-color-surface)';
+  host.style.backgroundColor = 'var(--l-color-bg-surface)';
   host.innerHTML = `
     <l-carousel with-dots loop style="width: 300px">
       <l-carousel-item aria-label="1 of 3" style="height: 120px">One</l-carousel-item>

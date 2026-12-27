@@ -177,8 +177,8 @@ const BUTTON =
 }
 
 .bg-surface-sunken--surface {
-  --surface-background-color: var(--l-color-surface);
-  --surface-sunken: var(--l-color-surface);
+  --surface-background-color: var(--l-color-bg-surface);
+  --surface-sunken: var(--l-color-bg-surface);
 
   /* The surface matches the page: a full border keeps the preview's edges visible. */
   border: 1px solid light-dark(#091e4224, #30363d);

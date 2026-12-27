@@ -60,11 +60,9 @@ Add `variant="line"`, the default, for a tablist with a sliding underline indica
 
 Hovering a tab reveals a subtle pill behind its label, detached from the bottom border. Restyle each part:
 
-- `--hover-color`, `--hover-inset`: the hover pill, and its gap.
+- `--tab-background-color-hover`, `--tab-inset-hover`: the hover pill, and its gap.
 - `--indicator-color`, `--indicator-thickness`: the active underline.
 - `--track-color`, `--track-thickness`: the static bottom border.
-
-Set them on the tablist, the first child, when a panel holds an element that reads the same names (`l-segmented-control`, a nested `l-tabs`): a CSS custom property set on `l-tabs` reaches the panels too.
 
 <ComponentWrapper :html="scopedExample(tabsLineColors, tabsLineColorsCss)" />
 

@@ -238,8 +238,8 @@ import 'luxen-ui/command';
 
 <CssPropertiesFigure :parts="[
   { property: '--search-icon', target: '[part=search]', side: 'start', at: 'start', x: 0.025 },
-  { property: '--search-background', target: '[part=search]', side: 'start', at: 'bottom-start', dy: 6 },
-  { property: '--background', target: '[part=listbox]', side: 'start', at: 'start', y: 0.7 },
+  { property: '--search-background-color', target: '[part=search]', side: 'start', at: 'bottom-start', dy: 6 },
+  { property: '--background-color', target: '[part=listbox]', side: 'start', at: 'start', y: 0.7 },
   { property: '--max-height', target: '[part=list]', side: 'start', at: 'bottom-start', dy: 14 },
   { property: '--border-radius', target: '[part=panel]', side: 'end', at: 'top-end' },
   { property: '--border-width', target: '[part=panel]', side: 'end', at: 'end', y: 0.45 },

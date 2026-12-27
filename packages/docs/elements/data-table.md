@@ -266,8 +266,8 @@ table.addEventListener('sort-change', async (event) => {
 Restyle the table from outside with CSS custom properties, and reach further with CSS parts:
 
 - `--border-color`, `--border-radius`: the frame around the table.
-- `--header-background-color`, `--header-color`: the header row.
-- `--background-color`, `--divider-color`, `--row-hover-color`: the rows, their rules and the hovered row.
+- `--header-background-color`, `--header-text-color`: the header row.
+- `--background-color`, `--divider-color`, `--row-background-color-hover`: the rows, their rules and the hovered row.
 - `--row-stripe-color`: every other row, unset by default. Detail rows stay out of the count.
 - `::part(header-cell)`, `::part(sort-button)`, `::part(row)`, `::part(cell)`: fonts, letter case, any other property. `sorted`, `sub-row`, `selected` and `current` name the states: `::part(sort-button sorted)`, `::part(row selected)`.
 
@@ -447,7 +447,7 @@ The keys Luxen adds to a TanStack column definition, on `meta`:
   { property: '--border-radius', target: '.scroller', side: 'start', at: 'bottom-start' },
   { property: '--border-color', target: '.scroller', side: 'start', at: 'bottom', x: 0.1, dy: 18 },
   { property: '--header-background-color', target: 'thead th:last-child', side: 'end', at: 'top-end', x: 0.97, y: 0.12 },
-  { property: '--header-color', target: 'thead th:last-child button', side: 'end', at: 'text-end' },
+  { property: '--header-text-color', target: 'thead th:last-child button', side: 'end', at: 'text-end' },
   { property: '--background-color', target: 'tbody tr:nth-child(1) td', side: 'end' },
   { property: '--row-stripe-color', target: 'tbody tr:nth-child(2) td', side: 'end' },
   { property: '--divider-color', target: 'tbody tr:nth-child(2) td', side: 'end', at: 'bottom-end' },

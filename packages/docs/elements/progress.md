@@ -43,7 +43,7 @@ Leave `value` out when the amount done is unknown: the bar keeps moving until yo
 
 ### Thickness and color
 
-Set `--size` to a length and `--indicator-color` to a color: the track takes a tint of it.
+Set `--thickness` to a length and `--indicator-color` to a color: the track takes a tint of it.
 
 <ComponentWrapper :html="progressBarCustom" class="w-full" />
 
@@ -133,11 +133,11 @@ A visible label names the bar, and the percentage follows `value`.
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
-  { property: '--size', target: ':scope', side: 'end', at: 'top', x: 0.9 },
+  { property: '--thickness', target: ':scope', side: 'end', at: 'top', x: 0.9 },
   { property: '--track-color', target: ':scope', side: 'end', at: 'end' },
   { property: '--indicator-color', target: ':scope', side: 'end', at: 'bottom', x: 0.74 },
 ]">
-<progress class="l-progress w-32 [--size:8px]" value="80" max="100" aria-label="Upload"></progress>
+<progress class="l-progress w-32 [--thickness:8px]" value="80" max="100" aria-label="Upload"></progress>
 </CssPropertiesFigure>
 
 <ApiTable element="progress" section="cssProperties" />

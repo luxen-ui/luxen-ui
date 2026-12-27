@@ -12,7 +12,7 @@
     display: flex;
     isolation: isolate;
     /* Inherited, so avatars wrapped in a list item or a link get it too. */
-    --_group-ring: 0 0 0 2px var(--l-color-surface);
+    --_group-ring: 0 0 0 2px var(--l-color-bg-surface);
 
     > * + * {
       margin-inline-start: calc(var(--overlap, 0.5rem) * -1);

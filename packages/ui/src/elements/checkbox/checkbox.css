@@ -28,7 +28,7 @@
 
     &:checked,
     &:indeterminate {
-      --_halo: var(--accent);
+      --_halo: var(--accent-color);
     }
 
     &:user-invalid:not(:where(l-form-field:defined *)),

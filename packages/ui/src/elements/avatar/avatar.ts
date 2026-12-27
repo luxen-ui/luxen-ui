@@ -72,12 +72,12 @@ function getInitials(name: string = ''): string {
  * @slot - Text or an icon to show in place of the default icon, such as a count ("+5"). Shown only without `name` and `src`.
  *
  * @cssproperty [--size=2.5rem] - Box size (any length; rem follows the text size the user sets). Set it inline (e.g. `style="--size: 1.25rem"`) for an arbitrary size beyond the `size` token scale; the font then follows proportionally. The `size` attribute sets it to the matching token.
- * @cssproperty --color - Background fill color for initials and the default icon.
- * @cssproperty --text-color - Initials/icon color over `--color`. Defaults to an auto-derived readable color; set it to enforce a specific brand color (overrides the automatic choice).
+ * @cssproperty --background-color - Background fill color for initials and the default icon.
+ * @cssproperty --text-color - Initials/icon color over `--background-color`. Defaults to an auto-derived readable color; set it to enforce a specific brand color (overrides the automatic choice).
  * @cssproperty [--overlap=0.5rem] - On `.l-avatar-group`: how much each avatar covers the one before it.
  * @cssproperty --appearance - Set to `circle` for a fully circular avatar (default is a rounded square).
  *
- * @csspart avatar - The avatar container that paints `--color`; style it (e.g. `color`) to override the auto-derived text color.
+ * @csspart avatar - The avatar container that paints `--background-color`; style it (e.g. `color`) to override the auto-derived text color.
  *
  * @cssClass .l-avatar-group - Flex wrapper that overlaps a row of stacked avatars.
  */

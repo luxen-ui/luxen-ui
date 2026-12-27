@@ -21,13 +21,13 @@
  * @attribute aria-sort - ascending | descending — On the sorted column's `<th>`, which holds a `<button>` (or a link, when the server sorts): shows the direction. A button with `disabled` or `aria-disabled="true"` marks a column the current query cannot sort by; an `.l-button` in a header is another action and keeps its own look.
  *
  * @cssproperty [--row-height=calc(var(--l-size-control-md) + 2 * var(--l-spacing-1))] - Minimum row height; content taller than it grows the row.
- * @cssproperty [--background-color=var(--l-color-surface)] - Background of the rows.
+ * @cssproperty [--background-color=var(--l-color-bg-surface)] - Background of the rows.
  * @cssproperty [--divider-color=var(--l-color-divider)] - Rules between rows. The stronger rule above the totals uses `--l-color-border`.
  * @cssproperty [--border-color=var(--l-color-border)] - Border around the table and rule under the header. Set it to `transparent`, with `--border-radius: 0`, for a table without a frame.
  * @cssproperty [--border-radius=var(--l-radius-lg)] - Corner radius of the frame.
  * @cssproperty [--header-background-color=var(--l-color-bg-fill-neutral-soft)] - Fill of the header rows, opaque so the sticky header covers the rows scrolling under it.
- * @cssproperty [--header-color=var(--l-color-text-secondary)] - Text color of the column titles.
- * @cssproperty [--row-hover-color=var(--l-color-bg-state-hover)] - Tint of the body row under the pointer.
+ * @cssproperty [--header-text-color=var(--l-color-text-secondary)] - Text color of the column titles.
+ * @cssproperty [--row-background-color-hover=var(--l-color-bg-state-hover)] - Tint of the body row under the pointer.
  * @cssproperty [--row-stripe-color] - Tint of every other body row. Unset, the rows stay plain; hidden rows are left out of the count.
  *
  * @example Basic

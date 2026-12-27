@@ -22,7 +22,7 @@
         color-mix(in oklab, #663399 14%, transparent),
         transparent 60%
       ),
-      var(--ds-color-surface);
+      var(--ds-color-bg-surface);
     background-attachment: fixed;
     color: var(--ds-color-text-primary);
     font-family:

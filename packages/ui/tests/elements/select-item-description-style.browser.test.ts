@@ -68,6 +68,12 @@ function expectTuned(description: Element) {
   expect(cs.fontSize).toBe('20px');
 }
 
+/** Set on a parent, for all the fields inside. */
+function expectTunedByParent(description: Element) {
+  host.style.cssText += TUNED;
+  expectTuned(description);
+}
+
 describe('A native select paints a readable, tunable description', () => {
   const native = (style = '') => `
     <select class="l-select" aria-label="Pool" style="${style}">
@@ -84,6 +90,11 @@ describe('A native select paints a readable, tunable description', () => {
   it('follows --description-color and --description-font-size', () => {
     const select = mount(native(TUNED)).querySelector('select')!;
     expectTuned(select.querySelector('option .l-select-item-description')!);
+  });
+
+  it('takes both from a parent', () => {
+    const select = mount(native()).querySelector('select')!;
+    expectTunedByParent(select.querySelector('option .l-select-item-description')!);
   });
 });
 
@@ -106,6 +117,10 @@ describe('l-select paints a readable, tunable description', () => {
   it('follows --description-color and --description-font-size', async () => {
     expectTuned(await open(TUNED));
   });
+
+  it('takes both from a parent', async () => {
+    expectTunedByParent(await open());
+  });
 });
 
 describe('l-combobox paints a readable, tunable description', () => {
@@ -126,5 +141,9 @@ describe('l-combobox paints a readable, tunable description', () => {
 
   it('follows --description-color and --description-font-size', async () => {
     expectTuned(await open(TUNED));
+  });
+
+  it('takes both from a parent', async () => {
+    expectTunedByParent(await open());
   });
 });

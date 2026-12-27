@@ -31,7 +31,7 @@ const PAINT_ROW = { row: { background: HL_FILL } };
 /** Paints the row violet but gives its icon and label the panel color back, so only the spacing around them shows. */
 const PAINT_ROW_SPACING = {
   ...PAINT_ROW,
-  content: { background: 'var(--l-color-surface-overlay)' },
+  content: { background: 'var(--l-color-bg-surface-overlay)' },
 };
 
 /**
@@ -76,7 +76,7 @@ export const COMPONENT_TOKEN_SPEC = {
     highlight: '1rem',
     paint: {
       panel: { background: HL_FILL },
-      rowHost: { background: 'var(--l-color-surface-overlay)' },
+      rowHost: { background: 'var(--l-color-bg-surface-overlay)' },
     },
     touches: 'Panel inset',
   },
@@ -150,8 +150,8 @@ export const COMPONENT_TOKEN_SPEC = {
     touches: 'Tooltip outline',
   },
 
-  '--l-rating-active-color': { preview: 'rating', highlight: HL, touches: 'Rated stars' },
-  '--l-rating-inactive-color': { preview: 'rating', highlight: HL, touches: 'Empty stars' },
+  '--l-rating-icon-color-active': { preview: 'rating', highlight: HL, touches: 'Rated stars' },
+  '--l-rating-icon-color': { preview: 'rating', highlight: HL, touches: 'Empty stars' },
 
   '--l-icon-chevron-down': {
     preview: 'icon-chevron-down',

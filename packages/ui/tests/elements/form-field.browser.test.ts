@@ -964,7 +964,7 @@ describe('Accessibility', () => {
       async (scheme: string) => {
         const field = await mount(`<div style="color-scheme: ${scheme}">${EMAIL_FIELD}</div>`);
         const probe = document.createElement('span');
-        probe.style.color = 'var(--l-color-surface)';
+        probe.style.color = 'var(--l-color-bg-surface)';
         field.append(probe);
         const surface = getComputedStyle(probe).color;
 

@@ -333,13 +333,13 @@ export type DataTableSelection = 'single' | 'multiple' | 'none';
  *
  * @cssproperty [--max-height=none] - Maximum height of the scroller. Set it (or a height on the element) for the header to stick while the rows scroll.
  * @cssproperty [--row-height=calc(var(--l-size-control-md) + 2 * var(--l-spacing-1))] - Minimum row height; content taller than it grows the row.
- * @cssproperty [--background-color=var(--l-color-surface)] - Background of the rows, repeated by pinned columns.
+ * @cssproperty [--background-color=var(--l-color-bg-surface)] - Background of the rows, repeated by pinned columns.
  * @cssproperty [--divider-color=var(--l-color-divider)] - Rules between rows.
  * @cssproperty [--border-color=var(--l-color-border)] - Border around the table and rule under the header.
  * @cssproperty [--border-radius=var(--l-radius-lg)] - Corner radius of the frame.
  * @cssproperty [--header-background-color=var(--l-color-bg-fill-neutral-soft)] - Fill of the header row.
- * @cssproperty [--header-color=var(--l-color-text-secondary)] - Text color of the column titles.
- * @cssproperty [--row-hover-color=var(--l-color-bg-state-hover)] - Tint of the row under the pointer.
+ * @cssproperty [--header-text-color=var(--l-color-text-secondary)] - Text color of the column titles.
+ * @cssproperty [--row-background-color-hover=var(--l-color-bg-state-hover)] - Tint of the row under the pointer.
  * @cssproperty [--row-stripe-color] - Tint of every other row. Unset, the rows stay plain; detail rows are left out of the count.
  * @cssproperty [--sub-row-indent=1rem] - Indent per level of sub-rows. At `0px`, a sub-row's content lines up with its parent's.
  * @cssproperty [--sub-row-background-color=var(--l-color-bg-fill-neutral-soft)] - Background of sub-rows, a level below their parent.

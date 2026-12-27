@@ -237,7 +237,7 @@ import 'luxen-ui/slider';
 ### CSS custom properties
 
 <CssPropertiesFigure :parts="[
-  { property: '--track-size', target: '.track', side: 'start', at: 'top' },
+  { property: '--track-thickness', target: '.track', side: 'start', at: 'top' },
   { property: '--track-color', target: '.track', side: 'start' },
   { property: '--indicator-color', target: '.indicator', side: 'start' },
   { property: '--thumb-size', target: '.thumb', side: 'end', at: 'top' },

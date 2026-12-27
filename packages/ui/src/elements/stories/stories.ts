@@ -31,9 +31,9 @@ export type StoriesAppearance = 'rounded' | 'squared' | 'portrait' | 'landscape'
  * @cssproperty [--gap=1rem] - Gap between thumbnails.
  * @cssproperty [--ring-color=var(--l-color-bg-fill-brand)] - Ring around the thumbnails: a color or a gradient. `transparent` except for `rounded`.
  * @cssproperty [--ring-color-seen=var(--l-color-border)] - Ring around the thumbnails already seen.
- * @cssproperty [--ring-width=2px] - Ring width. `0` except for `rounded`.
+ * @cssproperty [--ring-thickness=2px] - Ring thickness. `0` except for `rounded`.
  * @cssproperty [--ring-offset=3px] - Space between the ring and the picture. `0px` except for `rounded`.
- * @cssproperty [--ring-offset-color=var(--l-color-surface)] - Color of that space: the background the row sits on.
+ * @cssproperty [--ring-offset-color=var(--l-color-bg-surface)] - Color of that space: the background the row sits on.
  * @cssproperty [--label-color=var(--l-color-text-primary)] - Label text color.
  *
  * @customElement l-stories

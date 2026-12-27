@@ -86,8 +86,8 @@
 }
 
 .expand {
-  inline-size: var(--chevron-size);
-  block-size: var(--chevron-size);
+  inline-size: var(--caret-size);
+  block-size: var(--caret-size);
   display: grid;
   place-items: center;
   flex: none;
@@ -100,11 +100,11 @@
 /* The chevron toggles the branch where the rest of the row selects it, so it
    is a target of its own: widen its click area to 24px (WCAG 2.5.8) without
    growing the glyph. It stays inside the row's own spacing (the padding before
-   it, the gap after it); a larger `--chevron-size` needs no help. */
+   it, the gap after it); a larger `--caret-size` needs no help. */
 .expand::after {
   content: '';
   position: absolute;
-  inset: min(0px, (var(--chevron-size) - 24px) / 2);
+  inset: min(0px, (var(--caret-size) - 24px) / 2);
 }
 
 /* The DEFAULT chevron, the fallback of the expand-icon / collapse-icon slots:
@@ -146,7 +146,7 @@ slot[name='expand-icon'] > .expand-glyph {
 
 /* Hide the default chevron on a leaf — slotted content (user-provided icon,
    avatar, etc.) remains visible because it lives outside the slot in the DOM
-   tree. The `.expand` span keeps its fixed --chevron-size so leaf rows stay
+   tree. The `.expand` span keeps its fixed --caret-size so leaf rows stay
    aligned with branches. */
 :host(:not(:state(has-children)):not([lazy])) .expand > slot > .expand-glyph {
   display: none;
@@ -192,7 +192,7 @@ slot[name='expand-icon'] > .expand-glyph {
 .content {
   display: block;
   padding-inline-start: calc(
-    var(--indent-size) * var(--_depth, 0) + var(--row-padding-inline) + var(--chevron-size) +
+    var(--indent-size) * var(--_depth, 0) + var(--row-padding-inline) + var(--caret-size) +
       var(--item-gap)
   );
   padding-inline-end: var(--row-padding-inline);
@@ -218,11 +218,12 @@ slot[name='expand-icon'] > .expand-glyph {
   position: absolute;
   inset-block: 0;
   inset-inline-start: calc(
-    var(--indent-size) * var(--_depth, 0) + var(--row-padding-inline) + (var(--chevron-size) / 2) -
-      (var(--indent-guide-width) / 2)
+    var(--indent-size) * var(--_depth, 0) + var(--row-padding-inline) + (var(--caret-size) / 2) -
+      (var(--indent-guide-thickness) / 2)
   );
   inline-size: 0;
-  border-inline-start: var(--indent-guide-width) var(--indent-guide-style) var(--indent-guide-color);
+  border-inline-start: var(--indent-guide-thickness) var(--indent-guide-style)
+    var(--indent-guide-color);
   pointer-events: none;
 }
 

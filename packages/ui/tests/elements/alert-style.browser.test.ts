@@ -62,7 +62,7 @@ describe('The alert skin', () => {
         `<l-alert variant="${variant}"><strong class="l-alert-title">Title</strong>Text <a href="#">link</a></l-alert>`,
       );
       // The axe suite reads the light scheme only.
-      host.style.cssText = 'color-scheme: dark; background: var(--l-color-surface)';
+      host.style.cssText = 'color-scheme: dark; background: var(--l-color-bg-surface)';
       const { violations, passes } = await runAxe(host);
       expect(violations, formatViolations(violations)).toEqual([]);
       expect(passes.some((rule) => rule.id === 'color-contrast')).toBe(true);

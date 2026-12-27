@@ -138,11 +138,11 @@ export type PeriodPickerSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
  *
  * @cssproperty [--height=var(--l-form-control-height)] - Height of the field.
  * @cssproperty [--border-radius=var(--l-form-control-border-radius)] - Radius of the field.
- * @cssproperty [--chevron-icon=var(--l-icon-chevron-down)] - Chevron glyph as a `url()`, for this element alone.
+ * @cssproperty [--caret-icon=var(--l-icon-chevron-down)] - Chevron glyph as a `url()`, for this element alone.
  * @cssproperty [--width=20rem] - Width of the panel.
- * @cssproperty [--selected-color=var(--l-form-control-activated-color)] - Fill of the selected cell and of the ends of a range, in the grids and in the calendar.
- * @cssproperty [--selected-text-color=var(--l-form-control-activated-content-color)] - Text on the selected fill.
- * @cssproperty [--range-color] - Tint of the cells the selection covers, in the grids and in the calendar. Default: `--selected-color` at 22%.
+ * @cssproperty [--cell-background-color-selected=var(--l-form-control-activated-color)] - Fill of the selected cell and of the ends of a range, in the grids and in the calendar.
+ * @cssproperty [--cell-text-color-selected=var(--l-form-control-activated-content-color)] - Text on the selected fill.
+ * @cssproperty [--range-color] - Tint of the cells the selection covers, in the grids and in the calendar. Default: `--cell-background-color-selected` at 22%.
  *
  * @customElement l-period-picker
  */

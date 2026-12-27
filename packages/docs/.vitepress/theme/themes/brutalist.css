@@ -27,8 +27,8 @@
   --l-color-text-neutral: var(--_ink);
   --l-color-text-on-fill-brand: #0a0a0a;
 
-  --l-color-surface: var(--_paper);
-  --l-color-surface-overlay: light-dark(#ffffff, #161616);
+  --l-color-bg-surface: var(--_paper);
+  --l-color-bg-surface-overlay: light-dark(#ffffff, #161616);
   --l-color-border: var(--_ink);
   --l-color-border-interactive: var(--_ink);
   --l-color-border-control: var(--_ink);

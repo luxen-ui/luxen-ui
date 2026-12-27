@@ -11,7 +11,7 @@
 
    The thumb is the `::before` of the input, which can't hold child nodes but
    takes a pseudo-element once `appearance: none` is set. A box, unlike a
-   gradient, can have rounded corners: that is what lets `--radius` turn the
+   gradient, can have rounded corners: that is what lets `--border-radius` turn the
    whole control from a pill into a rectangle. It slides from one end of the
    track to the other, and swells on hover and squishes on press. Dragging it is
    out of scope by design.
@@ -33,10 +33,10 @@
   :where(l-form-field:not([unstyled])) > input[type='checkbox'][role='switch'] {
     /* Public knobs */
     --size: var(--l-form-control-toggle-size);
-    --accent: var(--l-form-control-activated-color);
+    --accent-color: var(--l-form-control-activated-color);
     /* Corners of the track. The thumb follows, a gap smaller, so that the two
        curves stay parallel. */
-    --radius: 999px;
+    --border-radius: 999px;
     /* Between the thumb and the edge of the track. Whole pixels: the browser
        snaps each edge of a box on its own, and a round thumb would come out
        oval, or off center. */
@@ -122,7 +122,7 @@
     padding: 0;
     appearance: none;
     border: none;
-    border-radius: var(--radius);
+    border-radius: var(--border-radius);
     /* Track, thumb and marks are backgrounds, which browsers leave out of a
        printed page. The thumb inherits this. */
     print-color-adjust: exact;
@@ -151,7 +151,7 @@
       grid-column: 2;
       box-sizing: border-box;
       block-size: var(--_thumb-height);
-      border-radius: max(0px, var(--radius) - var(--thumb-gap));
+      border-radius: max(0px, var(--border-radius) - var(--thumb-gap));
       background-color: var(--_thumb-color);
       scale: var(--_thumb-scale);
       /* Against the edge it rests on, which stays put. */
@@ -166,7 +166,7 @@
     }
 
     &:checked {
-      --_track: var(--accent);
+      --_track: var(--accent-color);
       grid-template-columns: calc(100% - var(--thumb-gap) - var(--thumb-width)) var(--thumb-width);
       background-image: var(--_on-mark-image);
       background-position: var(--_on-mark-position);
@@ -221,10 +221,10 @@
 
     /* Invalid: after interaction (`:user-invalid`) or forced via `aria-invalid`
        (set by `l-form-field` / server-side validation). The error ring shows in
-       both states; overriding `--accent` turns an *on* invalid switch red too.
+       both states; overriding `--accent-color` turns an *on* invalid switch red too.
        Not when disabled: a disabled control never reads as erroring. */
     &:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):not(:disabled) {
-      --accent: var(--l-form-control-border-color-invalid);
+      --accent-color: var(--l-form-control-border-color-invalid);
       /* Sets only the ring layer, so a hovered invalid switch keeps both its
          error ring and the hover halo. */
       --_ring: 0 0 0 1.5px var(--l-form-control-border-color-invalid);

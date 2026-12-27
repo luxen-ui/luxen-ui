@@ -6,9 +6,9 @@
    in the same `name` group already enforce single selection and roving focus,
    so there is no JS — this is a CSS-only `appearance: none` skin.
 
-   The dot is a `::before` masked by `--dot`, painted with
+   The dot is a `::before` masked by `--dot-icon`, painted with
    `--l-form-control-activated-content-color`: a radio with `appearance: none`
-   renders its pseudo-elements in Chromium, Firefox and WebKit. Override `--dot`
+   renders its pseudo-elements in Chromium, Firefox and WebKit. Override `--dot-icon`
    to swap the shape.
 
    `l-form-field` auto-styles a bare radio via a zero-specificity `:where()`
@@ -22,8 +22,8 @@
   :where(l-form-field:not([unstyled])) > input[type='radio'] {
     /* Public knobs */
     --size: var(--l-form-control-toggle-size);
-    --accent: var(--l-form-control-activated-color);
-    --dot: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>');
+    --accent-color: var(--l-form-control-activated-color);
+    --dot-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>');
     /* Hover-halo tint — neutral when unselected, accent when selected (set
        below); mirrors the switch so the toggle family shares one hover language. */
     --_halo: var(--l-form-control-border-color-hover);
@@ -61,9 +61,9 @@
     }
 
     &:checked {
-      --_halo: var(--accent);
-      border-color: var(--accent);
-      background-color: var(--accent);
+      --_halo: var(--accent-color);
+      border-color: var(--accent-color);
+      background-color: var(--accent-color);
       /* Browsers drop backgrounds in print, and the choice with them. */
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -73,10 +73,10 @@
         display: block;
         block-size: 100%;
         background-color: var(--l-form-control-activated-content-color);
-        /* The transparent layer keeps `--dot: none` a radio without a dot:
+        /* The transparent layer keeps `--dot-icon: none` a radio without a dot:
            `mask: none` alone would show the whole box. */
         mask:
-          var(--dot) center / 100% no-repeat,
+          var(--dot-icon) center / 100% no-repeat,
           linear-gradient(transparent, transparent);
       }
     }
@@ -90,7 +90,7 @@
        `aria-invalid`, on the radio or on the `<fieldset>` of its group (set by
        `l-form-field` / server-side validation), but not of a valid group nested
        in that one. Never on a disabled radio, which the user cannot fix.
-       Overriding `--accent` makes a checked invalid radio fill with the error
+       Overriding `--accent-color` makes a checked invalid radio fill with the error
        color too (not just the border). */
     &:is(
         :user-invalid:not(:where(l-form-field:defined *)),
@@ -100,7 +100,7 @@
             :not(fieldset[aria-invalid='true'] fieldset:not([aria-invalid='true']) *)
         )
       ):where(:not(:disabled)) {
-      --accent: var(--l-form-control-border-color-invalid);
+      --accent-color: var(--l-form-control-border-color-invalid);
       border-color: var(--l-form-control-border-color-invalid);
     }
 

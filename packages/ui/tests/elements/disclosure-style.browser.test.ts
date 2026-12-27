@@ -433,7 +433,7 @@ describe('The marker follows the page', () => {
       host.style.colorScheme = scheme;
 
       expect(
-        contrast(marker().color, systemColor('var(--l-color-surface)')),
+        contrast(marker().color, systemColor('var(--l-color-bg-surface)')),
       ).toBeGreaterThanOrEqual(3);
     },
   );

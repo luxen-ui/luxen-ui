@@ -71,7 +71,7 @@ interface SliderEventMap {
  * @csspart thumb - Each draggable thumb.
  * @csspart tooltip - The value tooltip shown above a thumb when `with-tooltip` is set.
  *
- * @cssproperty [--track-size] - Thickness of the rail.
+ * @cssproperty [--track-thickness] - Thickness of the rail.
  * @cssproperty [--thumb-size] - Diameter of each thumb.
  * @cssproperty [--track-color=color-mix(in oklab, var(--indicator-color) 20%, transparent)] - Color of the unfilled rail.
  * @cssproperty [--indicator-color=var(--l-form-control-activated-color)] - Color of the filled portion.
@@ -458,7 +458,7 @@ export class Slider extends LuxenFormAssociatedElement {
       aria-disabled=${this.disabled ? 'true' : nothing}
       aria-invalid=${this._flaggedInvalid ? 'true' : nothing}
       ?data-active=${this._drag?.thumb === thumb}
-      style="--pos:${this._ratio(v)}"
+      style="--_pos:${this._ratio(v)}"
       @keydown=${(e: KeyboardEvent) => this._onKeyDown(thumb, e)}
     >
       ${
@@ -499,7 +499,7 @@ export class Slider extends LuxenFormAssociatedElement {
           <div
             class="indicator"
             part="indicator"
-            style="--start:${this._ratio(low)};--end:${this._ratio(high ?? low)}"
+            style="--_start:${this._ratio(low)};--_end:${this._ratio(high ?? low)}"
           ></div>
         </div>
         ${

@@ -60,7 +60,7 @@ const focusStyle = {
 /** The toggles' own hover halo, pinned on so the ratio is visible without hovering. */
 const haloStyle = {
   boxShadow:
-    '0 0 0 calc(var(--size) * var(--l-form-control-toggle-halo-ratio)) color-mix(in oklab, var(--accent), transparent 84%)',
+    '0 0 0 calc(var(--size) * var(--l-form-control-toggle-halo-ratio)) color-mix(in oklab, var(--accent-color), transparent 84%)',
 };
 
 /** Mirrors the `<mark>` styling of the l-combobox / l-select listbox (rendered in shadow DOM). */

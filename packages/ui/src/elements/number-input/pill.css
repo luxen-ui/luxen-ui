@@ -35,7 +35,7 @@
          therefore steps off the surface itself, which also keeps the capsule
          correct on a themed page rather than pinned to one grey. */
       --_fill: light-dark(
-        color-mix(in oklab, var(--l-color-surface) 92%, var(--l-color-text-primary)),
+        color-mix(in oklab, var(--l-color-bg-surface) 92%, var(--l-color-text-primary)),
         var(--l-color-bg-fill-neutral-subtle)
       );
 

@@ -163,9 +163,9 @@ panel.addEventListener('change', (event) => {
 
 ### Theming the selected state
 
-- `--selected-text-color`: the label, the border and the checkbox. The background is a light tint of it.
-- `--selected-background-color`: another background.
-- `--selected-border-color`: another border.
+- `--text-color-selected`: the label, the border and the checkbox. The background is a light tint of it.
+- `--background-color-selected`: another background.
+- `--border-color-selected`: another border.
 - `--height` and `--font-size`: a step between two sizes.
 - `--border-radius`: the corners. Set it on each tag, not on their container.
 
@@ -202,7 +202,7 @@ panel.addEventListener('change', (event) => {
   { Check: 'Group related selectable tags', Description: 'Give their container `role=&quot;group&quot;`, named by a visible heading with `aria-labelledby`, or by `aria-label`', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 11.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.5)' },
   { Check: 'Don’t use tags for a single choice', Description: 'For one value among several, use `&lt;l-segmented-control&gt;` or radio buttons', Note: 'Each tag turns on and off on its own: nothing tells a screen reader user that they exclude each other', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Check: 'Announce the filtered results', Description: 'When toggling or removing a tag updates a list, write the new count (`12 results`) in a `role=&quot;status&quot;` element', WCAG: '[WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages), [RGAA 7.5](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.5)' },
-  { Check: 'Check custom color pairs', Description: 'Test your own `--text-color` on your `--background-color` at 4.5:1, and the `--selected-*` pair too; a `-soft` fill and its text color pass together', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
+  { Check: 'Check custom color pairs', Description: 'Test your own `--text-color` on your `--background-color` at 4.5:1, and the `--*-selected` pair too; a `-soft` fill and its text color pass together', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]">
 
 <template #remove-name>
@@ -263,11 +263,11 @@ import 'luxen-ui/tag';
   { property: '--border-color', target: 'l-tag:first-child', side: 'end', at: 'top', x: 0.8 },
   { property: '--text-color', target: 'l-tag:first-child', side: 'end', at: 'text-end' },
   { property: '--background-color', target: 'l-tag:first-child', side: 'end', at: 'bottom', x: 0.8, y: 0.85 },
-  { property: '--selected-border-color', target: 'l-tag:last-child', side: 'end', at: 'top', x: 0.8 },
-  { property: '--selected-text-color', target: 'l-tag:last-child', side: 'end', at: 'text-end' },
-  { property: '--selected-background-color', target: 'l-tag:last-child', side: 'end', at: 'bottom', x: 0.8, y: 0.85 },
+  { property: '--border-color-selected', target: 'l-tag:last-child', side: 'end', at: 'top', x: 0.8 },
+  { property: '--text-color-selected', target: 'l-tag:last-child', side: 'end', at: 'text-end' },
+  { property: '--background-color-selected', target: 'l-tag:last-child', side: 'end', at: 'bottom', x: 0.8, y: 0.85 },
 ]">
-<div class="flex flex-col items-start gap-12 [--font-size:1rem] [--height:2.5rem] [--padding-inline:1rem]"><l-tag :selectable="true">Remote</l-tag><l-tag :selectable="true" :selected="true">Hybrid</l-tag></div>
+<div class="flex flex-col items-start gap-12 *:[--font-size:1rem] *:[--height:2.5rem] *:[--padding-inline:1rem]"><l-tag :selectable="true">Remote</l-tag><l-tag :selectable="true" :selected="true">Hybrid</l-tag></div>
 </CssPropertiesFigure>
 
 <ApiTable element="tag" section="cssProperties" />

@@ -153,7 +153,7 @@ Add a `.l-select-item-suffix` after `.l-select-item-text` to pin a badge, a coun
 
 - **Layout**: it sits on the title's line and keeps its natural width while the title truncates.
 - **Filter**: it is never matched by the filter or written into the input.
-- **Theming**: rich options are copied into the popover's shadow root. An [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy: set the badge's color properties (`--text-color`, `--background-color`, `--border-color`) on the `<l-combobox>`, they inherit into the popover.
+- **Theming**: rich options are copied into the popover's shadow root. An [`<l-badge>`](/elements/badge) is styled there, but your page's own selectors don't reach that copy: set `--text-color` and `--border-color` on the `<l-combobox>`, they inherit into the popover. Its fill comes from its `variant` and `appearance`; for another one, set `--background-color` in the badge's own `style` (on the `<l-combobox>`, it colors the popover).
 - **Wording**: screen readers announce the suffix with its option, so write it as words ("12 members", not "12").
 
 <ComponentWrapper :html="comboboxRichSuffix" />
@@ -395,7 +395,7 @@ import 'luxen-ui/combobox';
   { property: '--border-radius', target: '.control', side: 'start', at: 'top-start' },
   { property: '--height', target: '.control', side: 'start', at: 'bottom-start', dy: 14 },
   { property: '--clear-icon', target: '.clear-button', side: 'end', at: 'top-end', x: 0.68, y: 0.32 },
-  { property: '--chevron-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.39 },
+  { property: '--caret-icon', target: '.chevron', side: 'end', at: 'end', x: 0.71, y: 0.39 },
   { property: '--l-form-control-icon-size', target: '.chevron', side: 'end', at: 'bottom-end', x: 0.76, y: 0.76, dy: 14 },
 ]">
 <l-combobox label="City" value="lyon" size="lg" :with-clear="true" class="w-56 [--l-form-control-icon-size:1.25rem]"><datalist><option value="lyon">Lyon</option><option value="lille">Lille</option></datalist></l-combobox>

@@ -138,7 +138,7 @@ Good (`tabs.md`):
 ```md
 Hovering a tab reveals a subtle pill behind its label. Restyle each part:
 
-- `--hover-color`, `--hover-inset`: the hover pill, and its gap.
+- `--tab-background-color-hover`, `--tab-inset-hover`: the hover pill, and its gap.
 - `--indicator-color`, `--indicator-thickness`: the active underline.
 - `--track-color`, `--track-thickness`: the static bottom border.
 ```
@@ -146,8 +146,8 @@ Hovering a tab reveals a subtle pill behind its label. Restyle each part:
 Bad:
 
 ```md
-Hovering a tab reveals a subtle pill behind its label. Restyle it with `--hover-color`
-(and `--hover-inset` for the gap), along with the active underline and the static
+Hovering a tab reveals a subtle pill behind its label. Restyle it with `--tab-background-color-hover`
+(and `--tab-inset-hover` for the gap), along with the active underline and the static
 bottom border via `--indicator-color`, `--indicator-thickness`, `--track-color` and
 `--track-thickness`.
 ```
@@ -230,7 +230,7 @@ HTML examples must use Tailwind CSS utility classes for layout and spacing. Neve
 
 This is a **docs-site convention**, not a Luxen requirement. Luxen elements work in projects without Tailwind (consumers can substitute equivalent CSS or use Luxen's `var(--l-color-*)`/`var(--l-size-control-*)` tokens directly). Keep examples Tailwind-flavored anyway — copy-pasteability for the largest consumer base, and the patterns translate cleanly.
 
-**An example that gives an element a new look for a whole app does it in CSS** (rectangular switches, round avatars), never with Tailwind classes (`[--radius:6px]`) repeated on each tag. Every other setting stays a Tailwind class on its tag: the width of one dialog, a comparison of sizes or colors, a toolbar. For the new look, the HTML has no class for the custom properties. When the CSS and the HTML fit together in about twenty lines, they share one file and one Code block: a `<style>`, then the HTML, and the line above the example says to set it once in the app's stylesheet. Past that, the Code block has two tabs: CSS first, from a `.css` file next to the example, then HTML. The CSS reads like a real app's: `@layer components`, and the shortest selector that beats Luxen's own there, with no edge case (`:not([unstyled])`) nor a class the HTML does not use. In one layer the specificity counts before the order: `input[type='checkbox'][role='switch']` wins, `[role='switch']` loses. An element whose own CSS sits in an `@scope` beats its tag alone, and a class alone: `l-otp-input[digits]` wins. In the preview's own `@scope`, a selector that starts outside the example (`:root l-otp-input`) matches nothing. Its values are Luxen tokens when one fits (`var(--l-radius-md)`), `rem` otherwise, never `px` beside `rem`. No comment to explain our choices: the reader copies this code. Give the preview `scopedExample(html)` for one file or `scopedExample(html, css)` for two (`.vitepress/lib/scoped-example.js`), or the CSS restyles the whole docs page. A new example of this kind goes under Examples, not Options. References: `avatar.md` → "Circle" (one block), `switch.md` → "Rectangular switches" (two tabs).
+**An example that gives an element a new look for a whole app does it in CSS** (rectangular switches, round avatars), never with Tailwind classes (`[--border-radius:6px]`) repeated on each tag. Every other setting stays a Tailwind class on its tag: the width of one dialog, a comparison of sizes or colors, a toolbar. For the new look, the HTML has no class for the custom properties. When the CSS and the HTML fit together in about twenty lines, they share one file and one Code block: a `<style>`, then the HTML, and the line above the example says to set it once in the app's stylesheet. Past that, the Code block has two tabs: CSS first, from a `.css` file next to the example, then HTML. The CSS reads like a real app's: `@layer components`, and the shortest selector that beats Luxen's own there, with no edge case (`:not([unstyled])`) nor a class the HTML does not use. In one layer the specificity counts before the order: `input[type='checkbox'][role='switch']` wins, `[role='switch']` loses. An element whose own CSS sits in an `@scope` beats its tag alone, and a class alone: `l-otp-input[digits]` wins. In the preview's own `@scope`, a selector that starts outside the example (`:root l-otp-input`) matches nothing. Its values are Luxen tokens when one fits (`var(--l-radius-md)`), `rem` otherwise, never `px` beside `rem`. No comment to explain our choices: the reader copies this code. Give the preview `scopedExample(html)` for one file or `scopedExample(html, css)` for two (`.vitepress/lib/scoped-example.js`), or the CSS restyles the whole docs page. A new example of this kind goes under Examples, not Options. References: `avatar.md` → "Circle" (one block), `switch.md` → "Rectangular switches" (two tabs).
 
 **Use only the colors the bridge defines.** The bridge resets Tailwind's palette and keeps five families, with gaps in their steps:
 

@@ -9,6 +9,10 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
+  :where(l-tabs[variant='enclosed']) {
+    --indicator-color: var(--l-color-bg-surface);
+  }
+
   l-tabs[variant='enclosed'] {
     & > :first-child {
       --_pill-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
@@ -27,7 +31,7 @@
 
     & > :first-child::before,
     & > :first-child > .l-tabs-indicator {
-      background: var(--indicator-color, var(--l-color-surface));
+      background: var(--indicator-color);
       border-radius: var(--l-radius-md);
       box-shadow: var(--_pill-shadow);
     }
@@ -46,7 +50,7 @@
 
   @supports not (anchor-name: --tabs-selected) {
     l-tabs[variant='enclosed'] > :first-child button[aria-selected='true'] {
-      background: var(--indicator-color, var(--l-color-surface));
+      background: var(--indicator-color);
       box-shadow: var(--_pill-shadow);
     }
   }

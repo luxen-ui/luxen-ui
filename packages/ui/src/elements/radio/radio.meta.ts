@@ -23,8 +23,8 @@
  * @attribute aria-invalid - Set to `true` on the `<fieldset role="radiogroup">` of the group to force the invalid style on its radios (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
  *
  * @cssproperty [--size=1.25em] - Box size. Defaults to `--l-form-control-toggle-size`.
- * @cssproperty [--accent=var(--l-form-control-activated-color)] - Selected fill color.
- * @cssproperty --dot - Shape of the selected dot, as a `url()` used as a mask: only its opacity counts. An image from another origin needs CORS headers. The color is `--l-form-control-activated-content-color`.
+ * @cssproperty [--accent-color=var(--l-form-control-activated-color)] - Selected fill color.
+ * @cssproperty --dot-icon - Shape of the selected dot, as a `url()` used as a mask: only its opacity counts. An image from another origin needs CORS headers. The color is `--l-form-control-activated-content-color`.
  *
  * @example Default
  * <input type="radio" class="l-radio" name="plan" value="free" checked />

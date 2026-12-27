@@ -7,8 +7,8 @@
      the title and the buttons. Unset by `--padding: 0`, a number `min()` refuses:
      the content then goes to the edges. */
   --_ring-room: min(4px, var(--padding));
-  --header-padding: var(--padding) var(--padding) calc(var(--padding) - var(--_ring-room));
-  --footer-padding: calc(var(--padding) - var(--_ring-room)) var(--padding) var(--padding);
+  --_header-padding: var(--padding) var(--padding) calc(var(--padding) - var(--_ring-room));
+  --_footer-padding: calc(var(--padding) - var(--_ring-room)) var(--padding) var(--padding);
   --show-duration: 200ms;
   /* Closing is shorter: the reader has already decided, so the exit must not
      make them wait. */
@@ -16,7 +16,7 @@
   /* Fast start, soft landing: the surface is nearly in place early, the
      tail only settles it. */
   --easing: cubic-bezier(0.32, 0.72, 0, 1);
-  --backdrop: var(--l-backdrop);
+  --backdrop-color: var(--l-backdrop);
   --backdrop-blur: 0;
   /* No shadow by default: on the standard backdrop the contrast already lifts
      the surface. A lighter backdrop needs one to keep the edge readable. */
@@ -36,7 +36,7 @@ dialog {
   padding: 0;
   border: 0;
   border-radius: var(--border-radius);
-  background-color: var(--l-color-surface-overlay);
+  background-color: var(--l-color-bg-surface-overlay);
   color: var(--l-color-text-primary);
   box-shadow: var(--shadow);
 
@@ -84,7 +84,7 @@ dialog {
   /* The backdrop does not inherit the dialog's opacity: without its own
      transition it pops in and out at full strength. */
   &::backdrop {
-    background: var(--backdrop);
+    background: var(--backdrop-color);
     backdrop-filter: blur(var(--backdrop-blur));
     opacity: 0;
 
@@ -162,7 +162,7 @@ dialog {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: var(--header-padding);
+  padding: var(--_header-padding);
 }
 
 [part='title'] {
@@ -203,7 +203,7 @@ dialog {
   flex-wrap: wrap;
   place-content: end;
   gap: 0.5rem;
-  padding: var(--footer-padding);
+  padding: var(--_footer-padding);
 }
 
 /* Collapse the footer row when nothing is slotted into it, so an empty

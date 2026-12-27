@@ -65,16 +65,16 @@ interface TagEventMap {
  * @csspart checkbox - The native checkbox rendered by `control="checkbox"`.
  * @csspart remove - The remove button — a full-height segment at the end of the chip.
  *
- * @cssproperty [--text-color] - Label color.
- * @cssproperty [--background-color] - Chip fill.
+ * @cssproperty [--text-color=var(--l-color-text-neutral)] - Label color.
+ * @cssproperty [--background-color=var(--l-color-bg-fill-neutral-subtle)] - Chip fill.
  * @cssproperty [--border-color] - Chip border, and the rule that splits off the remove button. Defaults to a tint of `--text-color`; setting it pins the line in every state, so a token-based theme keeps its own value on hover.
- * @cssproperty [--selected-text-color] - Label, border, and checkbox accent when selected. Defaults to the library's form-control accent, lightened in dark mode.
- * @cssproperty [--selected-background-color] - Chip fill when selected. Defaults to a 6% tint of `--selected-text-color`.
- * @cssproperty [--selected-border-color] - Chip border when selected. Defaults to `--selected-text-color`. Selection replaces the line the same way it replaces the fill and the ink, so a chip themed with `--border-color` still gets its emphasis step; set this to theme that step too.
+ * @cssproperty [--text-color-selected] - Label, border, and checkbox accent when selected. Defaults to the library's form-control accent, lightened in dark mode. The three `--*-selected` properties are inherited: set them on a parent to color a group of tags.
+ * @cssproperty [--background-color-selected] - Chip fill when selected. Defaults to a 6% tint of `--text-color-selected`.
+ * @cssproperty [--border-color-selected] - Chip border when selected. Defaults to `--text-color-selected`. Selection replaces the line the same way it replaces the fill and the ink, so a chip themed with `--border-color` still gets its emphasis step; set this to theme that step too.
  * @cssproperty [--height] - Chip height. Defaults to the `size` step (a selectable chip is taller, to keep a comfortable target).
  * @cssproperty [--font-size] - Label size. Defaults to the `size` step — 12px, or 14px at `size="lg"`. Set it with `--height` to land between the two steps in a dense filter panel.
  * @cssproperty [--padding-inline] - Horizontal padding. Defaults to the `size` step.
- * @cssproperty [--border-radius] - Corner radius. Defaults to a full pill. Set it on the tag itself: it is not inherited from a container.
+ * @cssproperty [--border-radius=var(--l-radius-full)] - Corner radius. Set it on the tag itself: it is not inherited from a container.
  *
  * @customElement l-tag
  */

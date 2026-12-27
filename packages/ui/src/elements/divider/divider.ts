@@ -13,7 +13,7 @@ export type DividerOrientation = 'horizontal' | 'vertical';
  *
  * @cssproperty [--color=var(--l-color-divider)] - Color of the line.
  * @cssproperty [--thickness=1px] - Thickness of the line.
- * @cssproperty [--spacing=var(--l-spacing-4)] - Space on each side of the line: above and below it, or left and right with `orientation="vertical"`. Tailwind CSS uses the same name for its spacing scale, so its margin utilities (`mt-4`) give a wrong size on the element itself: set `--spacing` instead.
+ * @cssproperty [--margin=var(--l-spacing-4)] - Space on each side of the line: above and below it, or left and right with `orientation="vertical"`.
  *
  * @customElement l-divider
  */

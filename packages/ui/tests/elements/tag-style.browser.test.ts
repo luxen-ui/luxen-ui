@@ -84,7 +84,7 @@ describe('A selected tag stands out', () => {
         '<l-tag selectable>Remote</l-tag><l-tag selectable selected>Hybrid</l-tag>',
         scheme,
       );
-      const page = resolve('--l-color-surface');
+      const page = resolve('--l-color-bg-surface');
       const [off, on] = tags.map((tag) =>
         paint(page, paintOf(tag).backgroundColor, paintOf(tag).borderTopColor),
       );
@@ -93,7 +93,7 @@ describe('A selected tag stands out', () => {
     },
   );
 
-  // `--selected-text-color` alone: the fill is a tint of it, which must stay pale.
+  // `--text-color-selected` alone: the fill is a tint of it, which must stay pale.
   it.each(
     SCHEMES.flatMap((scheme) =>
       ['success', 'warning', 'danger', 'info'].map((name) => [name, scheme] as const),
@@ -102,7 +102,7 @@ describe('A selected tag stands out', () => {
     'keeps a label in the %s text color at 4.5:1 on its own tint in %s mode (WCAG 1.4.3 / RGAA 3.2)',
     async (name: string, scheme: string) => {
       const [tag] = await mount(
-        `<l-tag selectable selected style="--selected-text-color: var(--l-color-text-${name})">Delivered</l-tag>`,
+        `<l-tag selectable selected style="--text-color-selected: var(--l-color-text-${name})">Delivered</l-tag>`,
         scheme,
       );
       const fill = paintOf(tag).backgroundColor;

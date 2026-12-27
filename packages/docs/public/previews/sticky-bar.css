@@ -9,7 +9,7 @@ body {
   font-family: system-ui, sans-serif;
   font-size: 0.875rem;
   line-height: 1.5;
-  background: var(--l-color-surface);
+  background: var(--l-color-bg-surface);
   color: var(--l-color-text-secondary);
 }
 
@@ -21,7 +21,7 @@ header {
   height: var(--header-height);
   display: grid;
   place-items: center;
-  background: var(--l-color-surface);
+  background: var(--l-color-bg-surface);
   border-block-end: 1px solid var(--l-color-divider);
   color: var(--l-color-text-primary);
   font-weight: var(--l-font-weight-semibold);
@@ -62,7 +62,7 @@ main .l-button {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  background: var(--l-color-surface);
+  background: var(--l-color-bg-surface);
   color: var(--l-color-text-primary);
 }
 

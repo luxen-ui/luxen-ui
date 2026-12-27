@@ -8,6 +8,18 @@
   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
   */
 
+  /* Not inherited: the tabs around these ones, or a tab nav, set their own.
+     `:where()`: every variant file inlines its own copy of this block, so a
+     copy loaded later must not beat a color set on `l-tabs`. The variant files
+     declare `--indicator-color`, which differs between them. */
+  :where(l-tabs) {
+    --indicator-thickness: 2px;
+    --track-color: var(--l-color-border);
+    --track-thickness: 1px;
+    --tab-background-color-hover: var(--l-color-bg-state-hover);
+    --tab-inset-hover: var(--l-spacing-1);
+  }
+
   l-tabs {
     display: block;
   }

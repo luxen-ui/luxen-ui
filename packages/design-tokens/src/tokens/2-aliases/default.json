@@ -8,124 +8,123 @@
     "text": {
       "primary": {
         "$type": "color",
-        "$value": { "light": "{color.gray.700}", "dark": "{color.gray.200}" },
+        "$value": { "light": "{palette.gray.700}", "dark": "{palette.gray.200}" },
         "$description": "Main body text, headings, and high-emphasis content. Use as the default text color throughout the UI."
       },
       "secondary": {
         "$type": "color",
         "$value": {
-          "light": "{color.gray.600}",
-          "dark": "color-mix(in oklab, {color.gray.400} 75%, {color.gray.300})"
+          "light": "{palette.gray.600}",
+          "dark": "color-mix(in oklab, {palette.gray.400} 75%, {palette.gray.300})"
         },
         "$description": "Supporting text, descriptions, captions, and medium-emphasis content like helper text beneath form fields. Keeps 4.5:1 (WCAG 1.4.3) on every neutral background in both modes, down to --l-color-bg-fill-neutral-subtle (the track of the enclosed tabs, the week numbers of a calendar): 4.6:1 there in dark mode, where gray 400 alone gives 4:1."
       },
       "tertiary": {
         "$type": "color",
         "$value": {
-          "light": "{color.gray.500}",
-          "dark": "color-mix(in oklab, {color.gray.400} 75%, {color.gray.500})"
+          "light": "{palette.gray.500}",
+          "dark": "color-mix(in oklab, {palette.gray.400} 75%, {palette.gray.500})"
         },
         "$description": "Low-emphasis text like timestamps, metadata, dropdown group labels, option suffixes and empty-state messages. Keeps 4.5:1 (WCAG 1.4.3) on both surfaces: 4.8:1 on white in light mode; 5.9:1 on the surface and 4.9:1 on the overlay surface (menus, popovers, dialogs) in dark mode. Not for text on --l-color-bg-fill-neutral-subtle, where it falls under 4.5:1: use --l-color-text-secondary there. For placeholder text use --l-color-text-placeholder."
       },
       "placeholder": {
         "$type": "color",
-        "$value": { "light": "{color.gray.500}", "dark": "{color.gray.400}" },
+        "$value": { "light": "{palette.gray.500}", "dark": "{palette.gray.400}" },
         "$description": "Placeholder text in form controls (input, textarea, l-select, l-combobox, l-prose-editor). Keeps 4.5:1 against the field surface in both modes (WCAG 1.4.3): 4.8:1 in light mode, 6.8:1 in dark mode. Read through --l-form-control-placeholder-color."
       },
       "neutral": {
         "$type": "color",
-        "$value": { "light": "{color.gray.700}", "dark": "{color.gray.300}" },
+        "$value": { "light": "{palette.gray.700}", "dark": "{palette.gray.300}" },
         "$description": "Neutral semantic text for default-state badges, tags, and status labels with no specific severity."
       },
       "info": {
         "$type": "color",
-        "$value": { "light": "{color.blue.700}", "dark": "{color.blue.300}" },
+        "$value": { "light": "{palette.blue.700}", "dark": "{palette.blue.300}" },
         "$description": "Informational semantic text for badges, alerts, banners, and status indicators conveying neutral information."
       },
       "warning": {
         "$type": "color",
-        "$value": { "light": "{color.yellow.700}", "dark": "{color.yellow.300}" },
+        "$value": { "light": "{palette.yellow.700}", "dark": "{palette.yellow.300}" },
         "$description": "Warning semantic text for badges, alerts, and status indicators conveying caution or non-blocking issues."
       },
       "danger": {
         "$type": "color",
-        "$value": { "light": "{color.red.700}", "dark": "{color.red.300}" },
+        "$value": { "light": "{palette.red.700}", "dark": "{palette.red.300}" },
         "$description": "Danger/error semantic text for badges, alerts, validation messages, and destructive action labels."
       },
       "success": {
         "$type": "color",
-        "$value": { "light": "{color.green.700}", "dark": "{color.green.300}" },
+        "$value": { "light": "{palette.green.700}", "dark": "{palette.green.300}" },
         "$description": "Success semantic text for badges, alerts, and status indicators conveying completion or positive outcomes."
       },
       "disabled": {
         "$type": "color",
-        "$value": { "light": "{color.gray.400}", "dark": "{color.gray.500}" },
+        "$value": { "light": "{palette.gray.400}", "dark": "{palette.gray.500}" },
         "$description": "Text color for disabled labels, values, and icons in form controls, buttons, and interactive elements."
       },
       "on-fill-brand": {
         "$type": "color",
-        "$value": { "light": "{color.white}", "dark": "{color.gray.900}" },
+        "$value": { "light": "{palette.white}", "dark": "{palette.gray.900}" },
         "$description": "Text on brand-filled surfaces like primary buttons. Maximum contrast against --l-color-bg-fill-brand."
       }
     },
 
-    "surface": {
-      "$type": "color",
-      "$value": { "light": "{color.white}", "dark": "{color.gray.900}" },
-      "$description": "Default page-level background. Use on <body>, main content areas, and cards at the base layer."
-    },
-    "surface-overlay": {
-      "$type": "color",
-      "$value": { "light": "{color.white}", "dark": "{color.gray.800}" },
-      "$description": "Elevated overlay background for modals, dialogs, drawers, popovers, and any surface that floats above the page with a backdrop. Slightly lighter than --l-color-surface in dark mode to create visual separation from the page beneath."
-    },
-
     "border": {
       "$type": "color",
-      "$value": { "light": "{color.gray.300}", "dark": "{color.gray.600}" },
+      "$value": { "light": "{palette.gray.300}", "dark": "{palette.gray.600}" },
       "$description": "Default border for cards, list rows, tables and any element that needs a thin neutral outline. Visible enough to delimit the element without competing with surrounding content. Not for form controls: their border is what shows a field is there, so they use the stronger --l-color-border-control — and so do buttons, through --l-button-border-color, so a button keeps the same edge as the field beside it."
     },
     "border-control": {
       "$type": "color",
       "$value": {
-        "light": "color-mix(in oklab, {color.gray.500} 41%, {color.gray.400})",
-        "dark": "{color.gray.500}"
+        "light": "color-mix(in oklab, {palette.gray.500} 41%, {palette.gray.400})",
+        "dark": "{palette.gray.500}"
       },
       "$description": "Border of a form control at rest: text fields (input, textarea, select, l-select, l-combobox, l-prose-editor, l-otp-input cells, l-number-input) and the box of a checkbox or radio. A field's fill is the page surface, so this border is the only cue that a control is there and keeps 3:1 against it (WCAG 1.4.11): 3.3:1 on white and 3:1 on gray 100 in light mode (41% is the lightest mix that still clears 3:1 on gray 100 once rendered to 8-bit sRGB), 3.7:1 on the surface and 3:1 on the overlay surface in dark mode. Read through --l-form-control-border-color."
     },
     "border-interactive": {
       "$type": "color",
-      "$value": { "light": "{color.gray.300}", "dark": "{color.gray.600}" },
+      "$value": { "light": "{palette.gray.300}", "dark": "{palette.gray.600}" },
       "$description": "Subtle border or ring for interactive elements like close buttons, toggles, and icon buttons on hover. Provides low-contrast visual feedback without competing with primary content."
     },
     "border-disabled": {
       "$type": "color",
-      "$value": { "light": "{color.gray.300}", "dark": "{color.gray.700}" },
+      "$value": { "light": "{palette.gray.300}", "dark": "{palette.gray.700}" },
       "$description": "Border color for disabled form controls, buttons, and interactive elements. Faded to signal non-interactivity."
     },
     "divider": {
       "$type": "color",
       "$value": {
-        "light": "color-mix(in oklab, {color.gray.200}, {color.gray.300})",
-        "dark": "{color.gray.700}"
+        "light": "color-mix(in oklab, {palette.gray.200}, {palette.gray.300})",
+        "dark": "{palette.gray.700}"
       },
       "$description": "Subtle divider line for separating content sections, list items, and card groups. Lighter than --l-color-border to avoid visual competition with interactive element borders: halfway between gray 200 and that border in light mode. Gives 1.35:1 on white in light mode and 1.7:1 on the surface in dark mode: a structure cue, not a boundary, so it needs no 3:1 (WCAG 1.4.11). Inside a panel anchored to a trigger, separators use --l-popover-divider-color instead."
     },
 
     "bg": {
+      "surface": {
+        "$type": "color",
+        "$value": { "light": "{palette.white}", "dark": "{palette.gray.900}" },
+        "$description": "Default page-level background. Use on <body>, main content areas, and cards at the base layer."
+      },
+      "surface-overlay": {
+        "$type": "color",
+        "$value": { "light": "{palette.white}", "dark": "{palette.gray.800}" },
+        "$description": "Elevated overlay background for modals, dialogs, drawers, popovers, and any surface that floats above the page with a backdrop. Slightly lighter than --l-color-bg-surface in dark mode to create visual separation from the page beneath."
+      },
       "disabled": {
         "$type": "color",
-        "$value": { "light": "{color.gray.100}", "dark": "{color.gray.800}" },
+        "$value": { "light": "{palette.gray.100}", "dark": "{palette.gray.800}" },
         "$description": "Background color for disabled form controls, buttons, and interactive elements. Subtle tint to reinforce non-interactivity."
       },
       "loading": {
         "$type": "color",
-        "$value": { "light": "{color.gray.200}", "dark": "{color.gray.700}" },
+        "$value": { "light": "{palette.gray.200}", "dark": "{palette.gray.700}" },
         "$description": "Fill for loading states that stand in for content not yet loaded — skeleton blocks, lines, and avatars. Opaque and neutral so the shape reads without competing with real content. Not for form-field placeholders: those use --l-form-control-placeholder-color."
       },
       "loading-shimmer": {
         "$type": "color",
-        "$value": { "light": "{color.gray.100}", "dark": "{color.gray.600}" },
+        "$value": { "light": "{palette.gray.100}", "dark": "{palette.gray.600}" },
         "$description": "Highlight of the sheen that sweeps across a loading fill (skeleton `wave` animation). Lighter than --l-color-bg-loading in both schemes so the sweep reads as light passing over the fill."
       },
       "state": {
@@ -143,107 +142,107 @@
       "fill": {
         "brand": {
           "$type": "color",
-          "$value": { "light": "{color.gray.900}", "dark": "{color.gray.50}" },
+          "$value": { "light": "{palette.gray.900}", "dark": "{palette.gray.50}" },
           "$description": "Primary brand fill for CTA buttons, active toggles, and primary action backgrounds."
         },
         "brand-hover": {
           "$type": "color",
-          "$value": { "light": "{color.gray.800}", "dark": "{color.gray.200}" },
+          "$value": { "light": "{palette.gray.800}", "dark": "{palette.gray.200}" },
           "$description": "Hover state of brand-filled elements like primary buttons and active toggles."
         },
         "brand-active": {
           "$type": "color",
-          "$value": { "light": "{color.gray.700}", "dark": "{color.gray.300}" },
+          "$value": { "light": "{palette.gray.700}", "dark": "{palette.gray.300}" },
           "$description": "Active/pressed state of brand-filled elements like primary buttons during click or tap."
         },
         "secondary": {
           "$type": "color",
-          "$value": { "light": "{color.white}", "dark": "{color.gray.700}" },
+          "$value": { "light": "{palette.white}", "dark": "{palette.gray.700}" },
           "$description": "Secondary control fill for buttons, toggles, and non-primary interactive surfaces."
         },
 
         "neutral": {
           "soft": {
             "$type": "color",
-            "$value": { "light": "{color.gray.50}", "dark": "{color.gray.800}" },
+            "$value": { "light": "{palette.gray.50}", "dark": "{palette.gray.800}" },
             "$description": "Soft neutral fill — palest tint for toast backgrounds, alert containers, and callout boxes."
           },
           "subtle": {
             "$type": "color",
-            "$value": { "light": "{color.gray.100}", "dark": "{color.gray.700}" },
+            "$value": { "light": "{palette.gray.100}", "dark": "{palette.gray.700}" },
             "$description": "Subtle neutral fill — tinted background for badges, tags, selected states, and secondary highlights."
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.gray.800}", "dark": "{color.gray.200}" },
-            "$description": "Strong neutral fill — solid background for solid badges and high-emphasis status indicators. Pair with --l-color-surface for foreground."
+            "$value": { "light": "{palette.gray.800}", "dark": "{palette.gray.200}" },
+            "$description": "Strong neutral fill — solid background for solid badges and high-emphasis status indicators. Pair with --l-color-bg-surface for foreground."
           }
         },
         "info": {
           "soft": {
             "$type": "color",
-            "$value": { "light": "{color.blue.50}", "dark": "{color.blue.950}" },
+            "$value": { "light": "{palette.blue.50}", "dark": "{palette.blue.950}" },
             "$description": "Soft info fill — palest tint for toast backgrounds, alert containers, and callout boxes."
           },
           "subtle": {
             "$type": "color",
-            "$value": { "light": "{color.blue.100}", "dark": "{color.blue.900}" },
+            "$value": { "light": "{palette.blue.100}", "dark": "{palette.blue.900}" },
             "$description": "Subtle info fill — tinted background for badges, tags, selected states, and secondary highlights."
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.blue.600}", "dark": "{color.blue.600}" },
+            "$value": { "light": "{palette.blue.600}", "dark": "{palette.blue.600}" },
             "$description": "Strong info fill — solid background for solid badges and high-emphasis status indicators."
           }
         },
         "warning": {
           "soft": {
             "$type": "color",
-            "$value": { "light": "{color.yellow.50}", "dark": "{color.yellow.950}" },
+            "$value": { "light": "{palette.yellow.50}", "dark": "{palette.yellow.950}" },
             "$description": "Soft warning fill — palest tint for toast backgrounds, alert containers, and callout boxes."
           },
           "subtle": {
             "$type": "color",
-            "$value": { "light": "{color.yellow.100}", "dark": "{color.yellow.900}" },
+            "$value": { "light": "{palette.yellow.100}", "dark": "{palette.yellow.900}" },
             "$description": "Subtle warning fill — tinted background for badges, tags, selected states, and secondary highlights."
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.yellow.700}", "dark": "{color.yellow.500}" },
+            "$value": { "light": "{palette.yellow.700}", "dark": "{palette.yellow.500}" },
             "$description": "Strong warning fill — solid background for solid badges and high-emphasis status indicators."
           }
         },
         "danger": {
           "soft": {
             "$type": "color",
-            "$value": { "light": "{color.red.50}", "dark": "{color.red.950}" },
+            "$value": { "light": "{palette.red.50}", "dark": "{palette.red.950}" },
             "$description": "Soft danger fill — palest tint for toast backgrounds, alert containers, and callout boxes."
           },
           "subtle": {
             "$type": "color",
-            "$value": { "light": "{color.red.100}", "dark": "{color.red.900}" },
+            "$value": { "light": "{palette.red.100}", "dark": "{palette.red.900}" },
             "$description": "Subtle danger fill — tinted background for badges, tags, selected states, and secondary highlights."
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.red.600}", "dark": "{color.red.600}" },
+            "$value": { "light": "{palette.red.600}", "dark": "{palette.red.600}" },
             "$description": "Strong danger fill — solid background for solid badges, high-emphasis status indicators, and destructive buttons. Dark uses red-600 (not red-500) so white text clears WCAG AA 4.5:1."
           }
         },
         "success": {
           "soft": {
             "$type": "color",
-            "$value": { "light": "{color.green.50}", "dark": "{color.green.950}" },
+            "$value": { "light": "{palette.green.50}", "dark": "{palette.green.950}" },
             "$description": "Soft success fill — palest tint for toast backgrounds, alert containers, and callout boxes."
           },
           "subtle": {
             "$type": "color",
-            "$value": { "light": "{color.green.100}", "dark": "{color.green.900}" },
+            "$value": { "light": "{palette.green.100}", "dark": "{palette.green.900}" },
             "$description": "Subtle success fill — tinted background for badges, tags, selected states, and secondary highlights."
           },
           "strong": {
             "$type": "color",
-            "$value": { "light": "{color.green.700}", "dark": "{color.green.500}" },
+            "$value": { "light": "{palette.green.700}", "dark": "{palette.green.500}" },
             "$description": "Strong success fill — solid background for solid badges and high-emphasis status indicators."
           }
         }

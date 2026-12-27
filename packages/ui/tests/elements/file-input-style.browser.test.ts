@@ -98,9 +98,9 @@ describe('The zone shows its state', () => {
     expect(getComputedStyle(zoneOf(el)).borderTopStyle).toBe('solid');
   });
 
-  it('paints that border in `--dragover-color`', async () => {
+  it('paints that border in `--border-color-dragover`', async () => {
     const el = await mount();
-    el.style.setProperty('--dragover-color', 'rgb(0, 128, 96)');
+    el.style.setProperty('--border-color-dragover', 'rgb(0, 128, 96)');
     drag(el, 'dragenter', [PLAN]);
     expect(getComputedStyle(zoneOf(el)).borderTopColor).toBe('rgb(0, 128, 96)');
   });

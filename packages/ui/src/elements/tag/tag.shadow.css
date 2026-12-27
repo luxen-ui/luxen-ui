@@ -1,24 +1,27 @@
 @layer components {
   :host {
-    /* Not inherited: a dialog, a popover or an alert around the tag sets its
-       own corner, and the tag would lose its pill. Set it on the tag itself. */
-    --border-radius: initial;
+    /* Not inherited: a dialog, a tooltip, a button or a table around the tag
+       sets its own, and the tag would take its corner, its fill or its height.
+       Set them on the tag itself. The `--*-selected` trio is inherited on
+       purpose: set once on a group of filter chips, it colors them all. */
+    --background-color: var(--l-color-bg-fill-neutral-subtle);
+    --text-color: var(--l-color-text-neutral);
+    --border-radius: var(--l-radius-full);
+    /* No single default: a tint of the text, stronger on hover (below). */
+    --border-color: initial;
 
     /* Size defaults (md). A removable tag is always ≥24px tall (target-size).
-       The three public knobs are folded into the private vars here rather than
-       at each use site, so an override also carries to what derives from them —
-       the toggle's negative inline margins and the × button's spacing math. The
-       trio mirrors `.l-button` (`--height` / `--padding-inline` / `--font-size`)
+       The trio mirrors `.l-button` (`--height` / `--padding-inline` / `--font-size`)
        so a chip can be tuned to a dense filter panel without ::part(tag). */
-    --_height: var(--height, 1.5rem);
-    --_font-size: var(--font-size, var(--l-text-xs));
-    --_padding-inline: var(--padding-inline, 0.5rem);
+    --height: 1.5rem;
+    --font-size: var(--l-text-xs);
+    --padding-inline: 0.5rem;
     --_gap: 0.25rem;
 
     /* Skin, resolved once so `[selected]` can swap all three at the source
        instead of re-declaring the properties that consume them. */
-    --_background: var(--background-color, var(--l-color-bg-fill-neutral-subtle));
-    --_color: var(--text-color, var(--l-color-text-neutral));
+    --_background: var(--background-color);
+    --_color: var(--text-color);
     --_border-strength: 14%;
     /* By default the line is a tint of the ink, so a chip stays coherent under
        any `--text-color` with one declaration. `--border-color` replaces that
@@ -36,9 +39,6 @@
       --border-color,
       color-mix(in oklab, currentColor calc(var(--_border-strength) + 12%), transparent)
     );
-    /* Resolved here rather than at `.base`, because the × segment has to round
-       its outer end to the same curve. */
-    --_border-radius: var(--border-radius, var(--l-radius-full));
     --_remove-glyph: 0.75rem;
 
     display: inline-flex;
@@ -47,14 +47,14 @@
   }
 
   :host([size='sm']) {
-    --_padding-inline: var(--padding-inline, 0.375rem);
+    --padding-inline: 0.375rem;
     --_gap: 0.125rem;
   }
 
   :host([size='lg']) {
-    --_height: var(--height, 1.75rem);
-    --_font-size: var(--font-size, var(--l-text-sm));
-    --_padding-inline: var(--padding-inline, 0.625rem);
+    --height: 1.75rem;
+    --font-size: var(--l-text-sm);
+    --padding-inline: 0.625rem;
     --_remove-glyph: 0.875rem;
   }
 
@@ -81,14 +81,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--_gap);
-    min-block-size: var(--_height);
-    padding-inline: var(--_padding-inline);
+    min-block-size: var(--height);
+    padding-inline: var(--padding-inline);
     border: 1px solid var(--_border-color);
-    border-radius: var(--_border-radius);
+    border-radius: var(--border-radius);
     background-color: var(--_background);
     color: var(--_color);
     font-family: var(--l-font-neo-grotesque);
-    font-size: var(--_font-size);
+    font-size: var(--font-size);
     font-weight: var(--l-font-weight-medium);
     line-height: 1;
     min-inline-size: 0;
@@ -102,7 +102,7 @@
      under the 24px minimum (WCAG 2.5.8). Without this the promise held only for
      the default value. */
   :host([removable]) .base {
-    min-block-size: max(1.5rem, var(--_height));
+    min-block-size: max(1.5rem, var(--height));
   }
 
   /* Whole-chip hover — only on a chip that is *wholly* a control. A display chip
@@ -166,7 +166,7 @@
        target (WCAG 2.5.8), and this is the dense step between `sm` and `lg` —
        more room, same 12px label, where `lg` would jump the label to body size.
        `--height` / `--font-size` tune it from there. */
-    --_height: var(--height, 1.75rem);
+    --height: 1.75rem;
 
     /* The selection accent is the same one the library's checkbox, radio and
        switch use, so a chip with a checkbox inside reads as a single control. */
@@ -177,28 +177,28 @@
        `light-dark()`, in `tag.ts`: the minifier breaks it here. */
     --_accent-on-light: color-mix(in oklab, var(--_accent), black 14%);
     --_accent-on-dark: color-mix(in oklab, var(--_accent), white 45%);
-    --_selected-color: var(--selected-text-color, var(--_accent-text));
-    /* Derived from the text color, so overriding `--selected-text-color` alone
+    --_selected-color: var(--text-color-selected, var(--_accent-text));
+    /* Derived from the text color, so overriding `--text-color-selected` alone
        repaints the whole chip coherently. Kept at 6%: a consumer accent skips
        the mode correction above, so the tint has to stay pale enough for a
        semantic token (`--l-color-text-success` and friends) to clear 4.5:1 on
        it unaided (4.31:1 at 10%). The border carries the emphasis. */
     --_selected-background: var(
-      --selected-background-color,
-      color-mix(in oklab, var(--_selected-color) 6%, var(--l-color-surface))
+      --background-color-selected,
+      color-mix(in oklab, var(--_selected-color) 6%, var(--l-color-bg-surface))
     );
-    /* The third member of the trio, beside `--selected-text-color` and
-       `--selected-background-color`. Selection already replaces the fill and the ink
+    /* The third member of the trio, beside `--text-color-selected` and
+       `--background-color-selected`. Selection already replaces the fill and the ink
        outright, so the line has to be replaceable the same way — without this,
        a chip that sets `--border-color` keeps that exact line when picked and
        the emphasis step that says "selected" never happens. The full ink by
        default: without a checkbox, the line is what tells a selected chip from
        the next one by more than its hue, at 3:1 (WCAG 1.4.1, 1.4.11). */
-    --_selected-border-color: var(--selected-border-color, var(--_selected-color));
+    --_selected-border-color: var(--border-color-selected, var(--_selected-color));
   }
 
   :host([selectable][size='lg']) {
-    --_height: var(--height, 2rem);
+    --height: 2rem;
   }
 
   :host([selectable][selected]) {
@@ -238,8 +238,8 @@
     align-self: stretch;
     gap: var(--_gap);
     min-inline-size: 0;
-    margin-inline: calc(var(--_padding-inline) * -1);
-    padding-inline: var(--_padding-inline);
+    margin-inline: calc(var(--padding-inline) * -1);
+    padding-inline: var(--padding-inline);
     border: 0;
     background: none;
     color: inherit;
@@ -285,7 +285,7 @@
      accent follows the selected color, so a themed chip keeps its checkbox in
      the same hue. */
   .checkbox {
-    --accent: var(--selected-text-color, var(--l-form-control-activated-color));
+    --accent-color: var(--text-color-selected, var(--l-form-control-activated-color));
     /* Hover halo — same ratio and same token flip as the light-DOM
        `.l-checkbox`, which keeps this rule out of the shared partial (see
        `src/elements/checkbox/checkbox.css`). Repeated here rather than moved into the
@@ -302,7 +302,7 @@
 
   .checkbox:checked,
   .checkbox:indeterminate {
-    --_halo: var(--accent);
+    --_halo: var(--accent-color);
   }
 
   /* Driven by the chip, not by the box: the chip is the label and the whole
@@ -360,7 +360,7 @@
     align-self: stretch;
     /* Square, and never under the 24px hit target (WCAG 2.5.8) however a
        consumer tunes `--height`. */
-    inline-size: max(1.5rem, var(--_height));
+    inline-size: max(1.5rem, var(--height));
     /* The segment spans `.base`'s *border* box, not its content box: the −1px
        block margins cancel the border on each side (a stretched flex item is
        sized by the line minus its own margins), which both lands the target on
@@ -372,9 +372,8 @@
        (icon ↔ label) and is deliberately tighter than the chip's padding, so
        letting it also front the rule left the label with 8px on its left and
        4px on its right — visibly crammed against the divider. This tops the gap
-       back up to a full `--_padding-inline`, at every size. */
-    margin-inline: calc(var(--_padding-inline) - var(--_gap))
-      calc(var(--_padding-inline) * -1 - 1px);
+       back up to a full `--padding-inline`, at every size. */
+    margin-inline: calc(var(--padding-inline) - var(--_gap)) calc(var(--padding-inline) * -1 - 1px);
     padding: 0;
     /* Transparent on three sides, so `background-clip` below keeps the hover
        fill off the 1px the chip's own border occupies. */
@@ -382,8 +381,8 @@
     border-inline-start-color: var(--_border-color);
     /* The chip's own curve — the padding box rounds to one pixel less on its
        own, so the fill stops on the arc rather than squaring off the pill. */
-    border-start-end-radius: var(--_border-radius);
-    border-end-end-radius: var(--_border-radius);
+    border-start-end-radius: var(--border-radius);
+    border-end-end-radius: var(--border-radius);
     background-color: transparent;
     background-clip: padding-box;
     color: inherit;

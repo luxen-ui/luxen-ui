@@ -275,12 +275,12 @@ function firstContentTakesTabStop(panel: Element, measured: boolean): FirstConte
  *
  * @event change - Fired when the user selects another tab, when find-in-page reveals the panel of another tab, or when the active tab is removed or disabled and another one takes over. Not fired when you set `active`. Bubbles, like the native `change` of a field in a panel: check `event.target` when a panel holds fields or other tabs. Not cancelable. Properties: `index: number`, `name: string | null`.
  *
- * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the active tab: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-surface` by default there).
+ * @cssproperty [--indicator-color=var(--l-color-text-primary)] - Color of the indicator that slides to the active tab: the underline of the `line` variant, the pill of the `enclosed` variant (`--l-color-bg-surface` by default there).
  * @cssproperty [--indicator-thickness=2px] - `line` variant: thickness of the active underline.
  * @cssproperty [--track-color=var(--l-color-border)] - `line` variant: color of the static border the tabs sit on.
  * @cssproperty [--track-thickness=1px] - `line` variant: thickness of the static border the tabs sit on.
- * @cssproperty [--hover-color=var(--l-color-bg-state-hover)] - `line` variant: fill of the pill that appears behind a hovered tab label.
- * @cssproperty [--hover-inset=4px] - `line` variant: block-axis gap between the hover pill and the tab edges, keeping it detached from the track.
+ * @cssproperty [--tab-background-color-hover=var(--l-color-bg-state-hover)] - `line` variant: fill of the pill that appears behind a hovered tab label.
+ * @cssproperty [--tab-inset-hover=4px] - `line` variant: block-axis gap between the hover pill and the tab edges, keeping it detached from the track.
  *
  * @customElement l-tabs
  */

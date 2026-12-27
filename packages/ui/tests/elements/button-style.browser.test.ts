@@ -80,7 +80,7 @@ function token(name: string): Rgba {
 /** Text against its own fill, both composited over the page surface. */
 function textContrast(el: Element): number {
   const cs = getComputedStyle(el);
-  const fill = over(parse(cs.backgroundColor), token('--l-color-surface'));
+  const fill = over(parse(cs.backgroundColor), token('--l-color-bg-surface'));
   return contrast(over(parse(cs.color), fill), fill);
 }
 const VARIANTS = ['', 'primary', 'destructive'];
@@ -161,7 +161,7 @@ describe('A button stays readable (WCAG 1.4.3 / RGAA 3.2)', () => {
     it(`draws a focus ring at 3:1 against the page — ${scheme} (WCAG 1.4.11 / RGAA 3.3)`, () => {
       mount('', scheme);
       expect(
-        contrast(token('--l-focus-ring-color'), token('--l-color-surface')),
+        contrast(token('--l-focus-ring-color'), token('--l-color-bg-surface')),
       ).toBeGreaterThanOrEqual(3);
     });
   }
@@ -249,7 +249,7 @@ describe('A busy button keeps a clear focus ring (WCAG 1.4.11 / RGAA 3.3)', () =
 
     const style = getComputedStyle(button);
     const [r, g, b, a] = parse(style.outlineColor);
-    const surface = token('--l-color-surface');
+    const surface = token('--l-color-bg-surface');
     const ring = over([r, g, b, a * parseFloat(style.opacity)], surface);
     expect(contrast(ring, surface)).toBeGreaterThanOrEqual(3);
     // Still greyed: well under the contrast of a usable label.
@@ -445,7 +445,7 @@ describe('A button that opens a menu shows a caret', () => {
 
         const fill = over(
           parse(getComputedStyle(button).backgroundColor),
-          token('--l-color-surface'),
+          token('--l-color-bg-surface'),
         );
         // WCAG 1.4.11 asks 3:1 of a graphic. The chevron keeps the 4.5:1 of
         // text: muted, it still reads as firmly as its label's own words do.

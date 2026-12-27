@@ -18,6 +18,10 @@
   */
 
   l-segmented-control {
+    /* Not inherited: an alert, or the tabs around the control, set their own. */
+    --indicator-color: var(--l-color-bg-surface);
+    --border-radius: var(--l-radius-lg);
+
     --_height: var(--l-size-control-md);
     --_pad: 0.1875rem;
     --_duration: 150ms;
@@ -42,7 +46,7 @@
     padding: var(--_pad);
     gap: var(--l-spacing-0_5);
     background: var(--l-color-bg-fill-neutral-subtle);
-    border-radius: var(--border-radius, var(--l-radius-lg));
+    border-radius: var(--border-radius);
     /* A light neutral outline, not the form-control border of the fields and
        buttons beside it: the track has its own fill, so it needs no 3:1 edge to
        be seen, and the darker border weighed it down. Stronger than the
@@ -72,7 +76,7 @@
     position-anchor: --segment-selected;
     inset-inline: anchor(self-start, 0px) anchor(self-end, 100%);
     inset-block: anchor(self-start, 0px) anchor(self-end, 100%);
-    background: var(--indicator-color, var(--l-color-surface));
+    background: var(--indicator-color);
     border-radius: var(--l-radius-md);
     box-shadow: var(--_pill-shadow);
     pointer-events: none;
@@ -219,7 +223,7 @@
     }
 
     l-segmented-control button[aria-checked='true'] {
-      background: var(--indicator-color, var(--l-color-surface));
+      background: var(--indicator-color);
       box-shadow: var(--_pill-shadow);
     }
   }

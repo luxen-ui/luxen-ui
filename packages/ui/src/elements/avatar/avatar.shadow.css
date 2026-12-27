@@ -3,7 +3,7 @@
      sets, not only the browser zoom. */
   --size: 2.5rem;
   /* Not inherited: a `l-tag` or a button around the avatar has its own. */
-  --color: initial;
+  --background-color: initial;
   --text-color: initial;
   /* Scale of the initials: the circle lowers it. */
   --_initials-scale: 1;
@@ -87,8 +87,8 @@ img {
   justify-content: center;
   padding-inline: 2px;
   border-radius: 3px;
-  box-shadow: 0 0 0 2px var(--l-color-surface);
-  background-color: var(--l-color-surface);
+  box-shadow: 0 0 0 2px var(--l-color-bg-surface);
+  background-color: var(--l-color-bg-surface);
   font-size: 0.625rem;
   font-weight: var(--l-font-weight-medium);
   font-variant-numeric: tabular-nums;
@@ -125,13 +125,13 @@ img {
   letter-spacing: inherit;
   border-radius: var(--_border-radius);
   corner-shape: squircle;
-  background-color: var(--color, var(--l-color-bg-fill-neutral-soft));
+  background-color: var(--background-color, var(--l-color-bg-fill-neutral-soft));
   /* The ring that parts the avatars of a group, set by `.l-avatar-group`. Drawn
      here because only this box knows the shape set by `--appearance`. */
   box-shadow: var(--_group-ring, none);
   /*
-   * Text over --color, decided by the background's own luminance — never the
-   * document mode, since --color is consumer-set and ignores light/dark.
+   * Text over --background-color, decided by the background's own luminance — never the
+   * document mode, since --background-color is consumer-set and ignores light/dark.
    * The contrast-color() block below is the primary path (Baseline 2026); this
    * --_on calc() is the fallback for browsers predating it (Chrome ≤146,
    * Safari <26, Firefox <146). It approximates WCAG relative luminance with
@@ -153,7 +153,7 @@ img {
       ) /
       2
   );
-  color: var(--text-color, rgb(from var(--color) var(--_on) var(--_on) var(--_on)));
+  color: var(--text-color, rgb(from var(--background-color) var(--_on) var(--_on) var(--_on)));
   /* The initials take 0.4 of the box at every size, so a small avatar keeps
      the margin of a large one; the circle scales that down. The 0.6875rem
      (11px) floor applies after the circle scale, so `xs` stays legible. A
@@ -172,23 +172,23 @@ img {
  * declaration order) is required: the value contains var(), so a non-supporting
  * browser would treat contrast-color() as invalid-at-computed-value-time and reset
  * to `inherit` rather than falling back to the calc() line. No bg fallback inside,
- * so a bare avatar (no --color) keeps inheriting --l-color-text-secondary.
+ * so a bare avatar (no --background-color) keeps inheriting --l-color-text-secondary.
  * --text-color still wins here, overriding contrast-color()'s choice.
  * (The earlier `… vs black, white to AA` extended syntax was dropped from the spec.) */
 @supports (color: contrast-color(red)) {
   .base {
-    /* What the eye sees when --color is translucent: the color over the surface,
+    /* What the eye sees when --background-color is translucent: the color over the surface,
        taken as white in light mode and near-black (24) in dark. The mode only
-       counts for the transparent share, so an opaque --color ignores it.
+       counts for the transparent share, so an opaque --background-color ignores it.
        contrast-color() alone ignores the alpha: `transparent` gave white text
        on a white page. */
     --_fill-on-light: rgb(
-      from var(--color) calc(r * alpha + 255 * (1 - alpha)) calc(g * alpha + 255 * (1 - alpha))
-        calc(b * alpha + 255 * (1 - alpha)) / 1
+      from var(--background-color) calc(r * alpha + 255 * (1 - alpha))
+        calc(g * alpha + 255 * (1 - alpha)) calc(b * alpha + 255 * (1 - alpha)) / 1
     );
     --_fill-on-dark: rgb(
-      from var(--color) calc(r * alpha + 24 * (1 - alpha)) calc(g * alpha + 24 * (1 - alpha))
-        calc(b * alpha + 24 * (1 - alpha)) / 1
+      from var(--background-color) calc(r * alpha + 24 * (1 - alpha))
+        calc(g * alpha + 24 * (1 - alpha)) calc(b * alpha + 24 * (1 - alpha)) / 1
     );
     color: var(--text-color, contrast-color(var(--_fill)));
   }

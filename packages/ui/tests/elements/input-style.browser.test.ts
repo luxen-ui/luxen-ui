@@ -67,7 +67,7 @@ function contrast(a: Rgba, b: Rgba): number {
 /** The page colour the fields sit on, in the host's colour scheme. */
 function surface(): Rgba {
   const probe = document.createElement('span');
-  probe.style.color = 'var(--l-color-surface)';
+  probe.style.color = 'var(--l-color-bg-surface)';
   host.append(probe);
   const color = parse(getComputedStyle(probe).color);
   probe.remove();

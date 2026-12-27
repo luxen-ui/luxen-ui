@@ -72,7 +72,7 @@ type Scheme = (typeof SCHEMES)[number];
 
 // A field sits on the page surface, or on the overlay surface inside a dialog,
 // drawer or popover — the closest call in dark mode, where it is a step lighter.
-const SURFACES = ['--l-color-surface', '--l-color-surface-overlay'] as const;
+const SURFACES = ['--l-color-bg-surface', '--l-color-bg-surface-overlay'] as const;
 type Surface = (typeof SURFACES)[number];
 
 /** Mount markup in a pane painted with one surface, in one color scheme. */
@@ -153,7 +153,7 @@ describe('A placeholder stays readable', () => {
     (scheme: Scheme) => {
       const { control } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<input class="l-input" placeholder="Search" />`,
       );
       const placeholder = parse(getComputedStyle(control, '::placeholder').color);
@@ -168,7 +168,7 @@ describe('A placeholder stays readable', () => {
     async (scheme: Scheme) => {
       const { control, background } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<l-prose-editor placeholder="Write something"></l-prose-editor>`,
       );
       await settleEditor(control);
@@ -204,7 +204,7 @@ describe('The text of an empty invalid field stays readable on its red backgroun
   )(
     'keeps the placeholder of %s at 4.5:1 in %s mode (WCAG 1.4.3 / RGAA 3.2)',
     (_name: string, scheme: Scheme, html: string) => {
-      const { control } = mount(scheme, '--l-color-surface', html);
+      const { control } = mount(scheme, '--l-color-bg-surface', html);
 
       expect(
         contrastOnRed(getComputedStyle(control, '::placeholder'), control),
@@ -217,7 +217,7 @@ describe('The text of an empty invalid field stays readable on its red backgroun
     (scheme: Scheme) => {
       const { control } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<l-input-group><input placeholder="0.00" aria-invalid="true" /><span>kg</span></l-input-group>`,
       );
       const placeholder = getComputedStyle(control.querySelector('input')!, '::placeholder');
@@ -233,7 +233,7 @@ describe('The text of an empty invalid field stays readable on its red backgroun
     async (scheme: Scheme) => {
       const { control } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<l-select required label="Country" placeholder="Choose a country"></l-select>`,
       );
       const select = control as Select;
@@ -254,7 +254,7 @@ describe('The text of an empty invalid field stays readable on its red backgroun
     async (scheme: Scheme) => {
       const { control } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<l-combobox label="Country" placeholder="Search a country" aria-invalid="true"></l-combobox>`,
       );
       await (control as Select).updateComplete;
@@ -272,7 +272,7 @@ describe('The text of an empty invalid field stays readable on its red backgroun
     async (scheme: Scheme) => {
       const { control } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<l-period-picker label="Period" aria-invalid="true"></l-period-picker>`,
       );
       await (control as Select).updateComplete;
@@ -290,7 +290,7 @@ describe('The text of an empty invalid field stays readable on its red backgroun
     async (scheme: Scheme) => {
       const { control } = mount(
         scheme,
-        '--l-color-surface',
+        '--l-color-bg-surface',
         `<l-prose-editor placeholder="Write something" aria-invalid="true"></l-prose-editor>`,
       );
       await settleEditor(control);

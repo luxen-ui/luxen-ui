@@ -122,10 +122,10 @@ for (const tag of Object.keys(PICKERS) as Tag[]) {
     });
 
     describe('The glyphs can be re-skinned without styling the parts', () => {
-      it('draws the --chevron-icon and --clear-icon set on the element', async () => {
+      it('draws the --caret-icon and --clear-icon set on the element', async () => {
         const marker = '%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E';
         const url = `url(&quot;data:image/svg+xml,${marker}&quot;)`;
-        const el = await mount(markup(`style="--chevron-icon: ${url}; --clear-icon: ${url}"`));
+        const el = await mount(markup(`style="--caret-icon: ${url}; --clear-icon: ${url}"`));
         const root = el.shadowRoot!;
         for (const action of ['.chevron', '.clear-button']) {
           const { maskImage } = getComputedStyle(root.querySelector(action)!, '::before');

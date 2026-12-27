@@ -75,7 +75,7 @@ function contrast(a: Rgba, b: Rgba): number {
 /** The page colour the controls sit on, in the host's colour scheme. */
 function surface(): Rgba {
   const probe = document.createElement('span');
-  probe.style.color = 'var(--l-color-surface)';
+  probe.style.color = 'var(--l-color-bg-surface)';
   host.append(probe);
   const color = parse(getComputedStyle(probe).color);
   probe.remove();
@@ -209,8 +209,8 @@ describe('The mark of .l-checkbox', () => {
     },
   );
 
-  it('takes the shape of --checkmark', () => {
-    const box = mountStill('checked style="--checkmark: url(data:,custom)"');
+  it('takes the shape of --checkmark-icon', () => {
+    const box = mountStill('checked style="--checkmark-icon: url(data:,custom)"');
     expect(markImage(box)).toContain('data:,custom');
   });
 

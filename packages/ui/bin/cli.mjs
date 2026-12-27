@@ -77,7 +77,7 @@ const IMPORTABLES = {
       "     Deleting an alias here keeps the preset's value; set it to",
       '     `initial` to unset it.',
       '',
-      '  3. Tokens reference primitives via `var(--l-color-*)`. Either keep the',
+      '  3. Tokens reference the palette via `var(--l-palette-*)`. Either keep the',
       '     Luxen primitives, or remap them (e.g. to Radix UI colors) after the',
       '     preset import so the aliases pick up your palette.',
     ],

@@ -208,7 +208,7 @@ interface FocusOnOpen {
  *
  * @csspart panel - The floating menu container.
  *
- * @cssproperty [--background=var(--l-color-surface-overlay)] - Panel background color.
+ * @cssproperty [--background-color=var(--l-color-bg-surface-overlay)] - Panel background color.
  * @cssproperty [--border-radius=var(--l-popover-border-radius)] - Panel border radius.
  * @cssproperty [--padding=var(--l-popover-padding)] - Panel inner padding. Slotted `<l-divider>` elements bleed by this amount on each side to span the panel edges.
  * @cssproperty [--shadow=var(--l-popover-shadow)] - Panel box shadow.
