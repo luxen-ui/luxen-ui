@@ -17,8 +17,16 @@
   z-index: 1;
   margin: 0;
   padding: 1.125rem 0;
+  border-radius: inherit;
   overflow-x: auto;
   text-align: start;
+}
+
+/* Shiki makes the block focusable, to scroll it with the arrow keys. Its ring is
+   drawn inside: the block clips what is around it. */
+.vp-doc div[class*='language-'] pre:focus-visible {
+  outline-color: var(--l-focus-ring-color);
+  outline-offset: calc(var(--l-focus-ring-width) * -1);
 }
 
 .vp-doc div[class*='language-'] code {
@@ -151,7 +159,7 @@
 
 .vp-code-group > div[class*='language-'] {
   margin: 0;
-  border-radius: 0;
+  border-radius: 0 0 0.75rem 0.75rem;
 }
 
 /* Before the element is defined, and without JavaScript: the first block. */

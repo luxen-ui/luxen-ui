@@ -30,6 +30,10 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
   test tools cannot do there.
 - **Test a transition by what is drawn halfway** (position, opacity), in the three
   engines. `transition-duration` reads the same in a browser that plays nothing.
+- **Never wait for a frame of a precise part of an animation** (its first 40%):
+  a slow CI machine skips the first frames. To check where it starts, pause
+  `getAnimations()` and set their `currentTime`
+  (`indicator-slide-style.browser.test.ts`).
 - **The viewport is narrow** (414px wide by default). An anchored overlay placed
   past that edge is clamped back by `shift()`, so a position assertion measures
   the clamp, not the placement. Keep anchors inside the viewport.
