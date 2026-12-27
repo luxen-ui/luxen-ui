@@ -29,6 +29,9 @@
    it (ComponentWrapper): only the frame that joins them is ours. */
 .vp-doc details.custom-block.details {
   --marker-size: 1rem;
+  /* The corners of the frame, inside its border: what fills them takes the
+     same, or the frame cuts its focus ring. */
+  --_inner-radius: calc(0.75rem - 1px);
 
   margin-block: 1rem;
   border: 1px solid var(--vp-c-divider);
@@ -46,6 +49,11 @@
   font-size: 0.8125rem;
   color: var(--vp-c-text-2);
   user-select: none;
+  border-radius: 0 0 var(--_inner-radius) var(--_inner-radius);
+}
+
+.vp-doc details.custom-block.details[open] > summary {
+  border-radius: 0;
 }
 
 .vp-doc details.custom-block.details > summary:hover {
@@ -59,5 +67,5 @@
 
 .vp-doc details.custom-block.details .vp-code-group,
 .vp-doc details.custom-block.details div[class*='language-'] {
-  border-radius: 0;
+  border-radius: 0 0 var(--_inner-radius) var(--_inner-radius);
 }

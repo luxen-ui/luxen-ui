@@ -137,14 +137,24 @@ describe('The indicator slides to the item the user picks', () => {
   });
 
   it('starts from the former item inside a scaled box', async () => {
+    // Long enough to still run when it is read: the test sets its time itself,
+    // since a busy machine may not draw the first frames.
     await mount(
-      `<div style="transform: scale(0.5); transform-origin: 0 0">${tabs('variant="enclosed"')}</div>`,
+      `<div style="transform: scale(0.5); transform-origin: 0 0">${tabs('variant="enclosed"')}</div>
+      <style>l-tabs > div:first-child { --_duration: 30s }</style>`,
     );
     const start = at(item('One').element(), 'left');
     const end = at(item('Three').element(), 'left');
-    const positions = await expectSlide('left');
+    await userEvent.click(item('Three'));
+    await expect.poll(() => indicator().getAnimations().length).toBeGreaterThan(0);
 
-    expect(between(positions, start, start + (end - start) * 0.4)).not.toEqual([]);
+    const slide = indicator().getAnimations();
+    const seek = (time: number) => slide.forEach((animation) => (animation.currentTime = time));
+    slide.forEach((animation) => animation.pause());
+    seek(0);
+    expect(at(indicator(), 'left')).toBeCloseTo(start, 0);
+    seek(15_000);
+    expect(between([at(indicator(), 'left')], start, end)).toHaveLength(1);
   });
 
   it.each([
