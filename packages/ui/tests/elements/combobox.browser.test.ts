@@ -747,6 +747,234 @@ describe('Only what the user chose changes the value', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Picking the first match with Enter
+// ---------------------------------------------------------------------------
+
+describe('With auto-select, Enter picks the first match', () => {
+  const AUTO = FIXTURE.replace('<l-combobox', '<l-combobox auto-select');
+  const SERVER = AUTO.replace('<l-combobox', '<l-combobox no-filter');
+  const active = () => {
+    const rows: Element[] = page.getByRole('option', { selected: true }).elements();
+    return rows.map((row) => row.textContent.trim());
+  };
+
+  const search = async (el: Combobox, text: string) => {
+    await userEvent.click(combobox());
+    await userEvent.keyboard(text);
+    await settle(el);
+  };
+
+  it('picks it without an arrow key', async () => {
+    const el = await mount(AUTO);
+    await search(el, 'an');
+    expect(active()).toEqual(['France']);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('fr');
+    expect(displayed(el)).toBe('France');
+    expect(combobox().element().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('does nothing on Enter without the attribute', async () => {
+    const el = await mount(FIXTURE);
+    await search(el, 'fr');
+    expect(active()).toEqual([]);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('');
+    expect(combobox().element().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('follows the text as it narrows the list', async () => {
+    const el = await mount(AUTO);
+    await search(el, 'an');
+    await userEvent.keyboard('y');
+    await settle(el);
+    expect(active()).toEqual(['Germany']);
+  });
+
+  it('skips a disabled option', async () => {
+    const el = await mount(AUTO.replace('value="fr"', 'value="fr" disabled'));
+    await search(el, 'an');
+    expect(active()).toEqual(['Germany']);
+  });
+
+  it('starts the arrow keys from the first match', async () => {
+    const el = await mount(AUTO);
+    await search(el, 'an');
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(el);
+    expect(active()).toEqual(['Germany']);
+  });
+
+  it('activates nothing until something is typed, nor once the text is erased', async () => {
+    const el = await mount(AUTO);
+    await userEvent.click(combobox());
+    await settle(el);
+    expect(active()).toEqual([]);
+    await userEvent.keyboard('f{Backspace}');
+    await settle(el);
+    expect(active()).toEqual([]);
+  });
+
+  it('leaves the value alone when the user tabs away or clicks elsewhere', async () => {
+    const el = await mount(`<button>Before</button>${AUTO}<input aria-label="After" />`);
+    await search(el, 'fr');
+    await userEvent.tab();
+    await settle(el);
+    expect(el.value).toBe('');
+    await search(el, 'fr');
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await settle(el);
+    expect(el.value).toBe('');
+  });
+
+  it('comes back to the first match once the pointer leaves the list', async () => {
+    const el = await mount(AUTO);
+    await search(el, 'an');
+    await userEvent.hover(page.getByRole('option', { name: 'Germany' }));
+    await settle(el);
+    expect(active()).toEqual(['Germany']);
+    await userEvent.hover(combobox());
+    await settle(el);
+    expect(active()).toEqual(['France']);
+  });
+
+  it('keeps the typed text as the value with allow-custom', async () => {
+    const el = await mount(AUTO.replace('<l-combobox', '<l-combobox allow-custom'));
+    await search(el, 'Fra');
+    expect(active()).toEqual([]);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('Fra');
+  });
+
+  it('waits for the results of a server before it activates one', async () => {
+    const el = await mount(SERVER);
+    // The request starts a moment after the last key, as with a debounce.
+    await search(el, 'be');
+    expect(active()).toEqual([]);
+    el.loading = true;
+    await settle(el);
+    expect(active()).toEqual([]);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('');
+    el.querySelector('datalist')!.replaceChildren(
+      new Option('Belgium', 'be'),
+      new Option('Belarus', 'by'),
+    );
+    await settle(el);
+    expect(active()).toEqual([]);
+    el.loading = false;
+    await settle(el);
+    expect(active()).toEqual(['Belgium']);
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(el.value).toBe('be');
+  });
+
+  it('activates the first result when a server returns the same ones again', async () => {
+    const el = await mount(SERVER);
+    el.addEventListener('input', () => (el.loading = true));
+    await search(el, 'u');
+    expect(active()).toEqual([]);
+    el.loading = false;
+    await settle(el);
+    expect(active()).toEqual(['United States']);
+  });
+
+  it('activates the first new result when `loading` ends just before they arrive', async () => {
+    const el = await mount(SERVER);
+    el.addEventListener('input', () => (el.loading = true));
+    await search(el, 'fr');
+    el.loading = false;
+    // The former first option is still there, further down.
+    el.querySelector('datalist')!.replaceChildren(
+      new Option('France', 'fr'),
+      new Option('United States', 'us'),
+    );
+    await settle(el);
+    expect(active()).toEqual(['France']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Searching again once an option is picked
+// ---------------------------------------------------------------------------
+
+describe('Typing replaces the text of a picked option', () => {
+  const PICKED = FIXTURE.replace('<l-combobox', '<l-combobox value="fr"');
+
+  it('after a click in the field', async () => {
+    const el = await mount(PICKED);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('ger');
+    await settle(el);
+    expect(displayed(el)).toBe('ger');
+    expect(page.getByRole('option').elements()).toHaveLength(1);
+  });
+
+  it('after a click in the field that kept the focus since the pick', async () => {
+    const el = await mount(FIXTURE);
+    await userEvent.click(combobox());
+    await userEvent.click(page.getByRole('option', { name: 'France' }));
+    await settle(el);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('ger');
+    await settle(el);
+    expect(displayed(el)).toBe('ger');
+  });
+
+  it('after a click on the chevron, or a focus set by the page', async () => {
+    const el = await mount('<button>Edit</button>' + PICKED);
+    await userEvent.click(
+      page.elementLocator(el.shadowRoot!.querySelector<HTMLElement>('.chevron')!),
+    );
+    await userEvent.keyboard('ger');
+    await settle(el);
+    expect(displayed(el)).toBe('ger');
+    const edit = page.getByRole('button', { name: 'Edit' });
+    edit.element().addEventListener('click', () => el.focus());
+    await userEvent.click(edit);
+    await userEvent.keyboard('spa');
+    await settle(el);
+    expect(displayed(el)).toBe('spa');
+  });
+
+  it('places the caret with a second click', async () => {
+    const el = await mount(PICKED);
+    await userEvent.click(combobox());
+    await userEvent.click(combobox(), { delay: 20 });
+    await settle(el);
+    const input = combobox().element() as HTMLInputElement;
+    expect(input.selectionStart).toBe(input.selectionEnd);
+  });
+
+  it('keeps the search being typed on a click in it', async () => {
+    const el = await mount(PICKED);
+    await userEvent.click(combobox());
+    await userEvent.keyboard('ge');
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{End}r');
+    await settle(el);
+    expect(displayed(el)).toBe('ger');
+  });
+
+  it('leaves the text to edit with allow-custom', async () => {
+    const el = await mount(PICKED.replace('<l-combobox', '<l-combobox allow-custom'));
+    await userEvent.click(combobox());
+    await userEvent.keyboard('{End}s');
+    await settle(el);
+    expect(displayed(el)).toBe('Frances');
+    const input = combobox().element() as HTMLInputElement;
+    await userEvent.tab();
+    await userEvent.click(combobox());
+    expect(input.selectionStart).toBe(input.selectionEnd);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Options that come from a server
 // ---------------------------------------------------------------------------
 
@@ -1678,6 +1906,19 @@ describe('A user searches a list taller than its panel', () => {
     await userEvent.fill(combobox(), 'country');
     await settle(el);
     expect(inView(el, 'Country 0')).toBe(true);
+  });
+
+  it('sees the first match `auto-select` picked, under a screen of disabled options', async () => {
+    const el = await mount(
+      tall
+        .replace('<l-combobox', '<l-combobox auto-select')
+        .replace(/value="n([1-5]?\d)">/g, 'value="n$1" disabled>'),
+    );
+    await userEvent.click(combobox());
+    await userEvent.keyboard('country');
+    await settle(el);
+    await waitUntil(() => inView(el, 'Country 60'));
+    expect(inView(el, 'Country 60')).toBe(true);
   });
 
   it('starts from the top once the text is cleared', async () => {

@@ -8,6 +8,7 @@ import { onMounted } from 'vue'
 import { titleAndDescriptionFilter } from '../.vitepress/examples/rich-option-filter.js'
 import comboboxDefault from '../.vitepress/examples/combobox/ComboboxDefault.html?raw'
 import comboboxClearable from '../.vitepress/examples/combobox/ComboboxClearable.html?raw'
+import comboboxAutoSelect from '../.vitepress/examples/combobox/ComboboxAutoSelect.html?raw'
 import comboboxTall from '../.vitepress/examples/combobox/ComboboxTall.html?raw'
 import comboboxCustom from '../.vitepress/examples/combobox/ComboboxCustom.html?raw'
 import comboboxGroups from '../.vitepress/examples/combobox/ComboboxGroups.html?raw'
@@ -144,6 +145,17 @@ The clear button and the chevron each take a square as tall as the field, border
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/combobox/ComboboxTall.html [HTML]
+:::
+
+### First match
+
+Add `auto-select` to pick the first match with Enter, without pressing an arrow key first.
+
+<ComponentWrapper :html="comboboxAutoSelect" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/combobox/ComboboxAutoSelect.html [HTML]
 :::
 
 ### Custom values
@@ -371,7 +383,7 @@ An empty field shows its error when the user leaves it or submits the form. `che
 ### APG pattern
 
 <ApgPattern :data="[
-  { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: 'With list autocomplete: the list filters as the user types, and nothing is completed inline' },
+  { Pattern: '[Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)', Description: 'With list autocomplete: the list filters as the user types, and nothing is completed inline', Difference: 'With `auto-select`, only `Enter` selects the first match: leaving the field does not' },
 ]" />
 
 ### Criteria
@@ -404,7 +416,7 @@ An empty field shows its error when the user leaves it or submits the form. `che
 
 <template #active>
 
-The [APG combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#wai-ariaroles,states,andproperties) keeps DOM focus on the input and moves a virtual cursor in the list. Here `aria-selected="true"` therefore marks the option the arrow keys or the pointer are on, not the committed value.
+The [APG combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#wai-ariaroles,states,andproperties) keeps DOM focus on the input and moves a virtual cursor in the list. Here `aria-selected="true"` therefore marks the option the arrow keys or the pointer are on, or the first match with `auto-select`, not the committed value.
 
 The committed value is the text shown in the input. In the list it carries a check mark, which is not exposed; when the list opens, that option is made the active one, so a screen reader announces it first.
 
@@ -431,7 +443,7 @@ A `<label for>`, or the one `<l-form-field>` links, names the `<l-combobox>` ele
   { Key: 'ArrowUp', Description: 'Opens the list and makes the last option active, or the selected one if there is one; then moves to the previous option (wraps, skips disabled options)' },
   { Key: 'Alt + ArrowDown / Alt + ArrowUp', Description: 'Opens the list without moving in it / closes it, treating the typed text as when leaving the field' },
   { Key: 'Any printable character', Description: 'Types in the input, opens the list and filters it' },
-  { Key: 'Enter', Description: 'Selects the active option and closes the list. With no active option: clears the value if the text was emptied, or with `allow-custom` keeps the typed text as the value' },
+  { Key: 'Enter', Description: 'Selects the active option (with `auto-select`, the first match as soon as the user types) and closes the list. With no active option: clears the value if the text was emptied, or with `allow-custom` keeps the typed text as the value' },
   { Key: 'Escape', Description: 'Closes the list and puts the selected value’s text back. When the list is already closed, clears the field; on an empty field, left to the page (an enclosing dialog closes)' },
   { Key: 'Home / End', Description: 'Move the text cursor to the start or the end of the input' },
   { Key: 'Tab', Description: 'Selects the option reached with the arrow keys, if any, closes the list and moves focus to the next element. Emptied text clears the value; with `allow-custom`, typed text is kept as the value' },
