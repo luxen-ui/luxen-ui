@@ -1,5 +1,33 @@
 # luxen-ui
 
+## 0.42.0
+
+### Minor Changes
+
+- 2747e0e: `l-combobox`: Enter picks the first match, a new search replaces the label
+  
+  - **First match**: with the new `auto-select` attribute, the first match becomes the active option as the user types, and Enter selects it with no arrow key first. Leaving the field never does. It has no effect with `allow-custom`, where Enter keeps the typed text. With `no-filter`, it waits for the results of the server.
+  - **Searching again**: a click in the field, or `focus()`, now selects the label of the picked option, so the new search replaces it instead of being added to it. A second click places the caret. Nothing changes with `allow-custom`.
+
+### Patch Changes
+
+- f6cbd01: `l-select`, `l-combobox`, `l-tree-select`: a search shows its first results
+  
+  Typing a search used to leave the list scrolled to the chosen item, with the first results hidden above. It now goes back to the top. Emptying the search box of `l-select` and `l-tree-select` comes back to the chosen item.
+  
+  The panel also fades out as it was: the search box stays above the list, the list keeps its width, and the results of a search stay until the panel is gone.
+- db6b17b: `l-combobox`: the checkmark sits on the same line as the option's suffix
+  
+  In an option with a `.l-select-item-suffix` (a badge, a count, a price), the checkmark of the chosen option was centred on the whole row, below the suffix when the option also has a description. It now sits on the title's line, like the suffix. Options with no suffix don't change.
+- db6b17b: `l-select`: the open list no longer shows the browser's blue outline
+  
+  Without a search box, the list takes the focus when it opens, and the browser drew its own outline around the whole panel, sometimes after a click too. The active option already shows where the focus is. The outline stays for a keyboard user when no option can be active, in an empty list for example.
+- 50a671d: `l-select`: the search box is empty each time the list opens
+  
+  With `searchable`, the box kept the text of the previous search while every option was listed again. What the user typed next was added to that text, which often led to "No results".
+  
+  A page that searches on its server now gets a `search` event with an empty `value` when the list closes on a query, so it can load all the options again. Without it, the list would open on the results of the previous search under an empty box. Keep the chosen option among those you load, or the field goes back to its placeholder.
+
 ## 0.41.0
 
 ### Minor Changes
