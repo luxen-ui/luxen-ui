@@ -94,8 +94,8 @@ describe('The selected segment is marked by more than its text color', () => {
     expect(pillOffset('List')).toEqual([0, 0, 0]);
     expect(pill().backgroundColor).not.toBe(getComputedStyle(control()).backgroundColor);
     expect(pill().boxShadow).not.toBe('none');
-    // Soft by default: the ring is for `prefers-contrast: more`.
-    expect(pill().boxShadow).not.toContain('inset');
+    // Its thin edge. The 3:1 ring is for `prefers-contrast: more`.
+    expect(pill().boxShadow).toContain('inset');
   });
 
   it('slides the pill to the segment the user selects', async () => {
@@ -130,7 +130,8 @@ describe('The selected segment is marked by more than its text color', () => {
       async () => {
         await mount(`<div style="color-scheme: ${scheme}">${VIEWS}</div>`);
         await emulateMoreContrast(true);
-        await expect.poll(() => pill().boxShadow).toContain('inset');
+        // The ring replaces the soft edge and its 3px blur.
+        await expect.poll(() => pill().boxShadow).not.toContain('3px');
         const ring = pill().boxShadow.match(/[a-z]+\([^)]*\)/)![0];
         const track = getComputedStyle(control()).backgroundColor;
         expect(contrast(ring, track)).toBeGreaterThanOrEqual(3);

@@ -1,4 +1,4 @@
-import { html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit';
+import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit';
 import { html as staticHtml } from 'lit/static-html.js';
 import { live } from 'lit/directives/live.js';
 import { property, state } from 'lit/decorators.js';
@@ -58,6 +58,30 @@ export {
 } from './period.js';
 
 const styles = unsafeCSS(rawStyles);
+
+/**
+ * The edge and the shadow of the pill behind the open tab, as on
+ * `l-segmented-control`. The edge stays under 3:1 against the rail; a stronger
+ * ring reaches it for readers who ask for more contrast.
+ *
+ * Kept out of the `.css` file: for older targets, Vite's CSS minifier rewrites
+ * `light-dark()` into variables set by the page's own stylesheet, which a shadow
+ * root cannot count on, and the pill would lose both.
+ */
+const schemeStyles = css`
+  .tabs {
+    --_pill-shadow:
+      inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.24)),
+      0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
+  }
+
+  @media (prefers-contrast: more) {
+    .tabs {
+      --_pill-shadow: inset 0 0 0 1px
+        light-dark(var(--l-color-border-control), var(--l-color-text-secondary));
+    }
+  }
+`;
 
 type View = 'year' | 'years' | 'rolling' | 'days';
 /** The tabs: calendar periods (the year grid and the year list), rolling periods, exact dates. */
@@ -148,7 +172,13 @@ export type PeriodPickerSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
  */
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- typed addEventListener overloads merged below; no uninitialized properties.
 export class PeriodPicker extends LuxenFormAssociatedElement {
-  static override styles = [hostStyles, visuallyHiddenStyles, pickerCoreStyles, styles];
+  static override styles = [
+    hostStyles,
+    visuallyHiddenStyles,
+    pickerCoreStyles,
+    schemeStyles,
+    styles,
+  ];
 
   private _localize = new LocalizeController(this);
   // A `<label for>` or an `l-form-field` names the host, not the shadow

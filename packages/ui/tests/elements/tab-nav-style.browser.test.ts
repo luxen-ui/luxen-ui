@@ -136,8 +136,8 @@ describe('The current link is marked by more than its text color', () => {
     expect(pill.top).toBeCloseTo(target.top, 0);
     expect(pill.height).toBeCloseTo(target.height, 0);
     expect(indicatorStyle().boxShadow).not.toBe('none');
-    // Soft by default: the ring is for `prefers-contrast: more`.
-    expect(indicatorStyle().boxShadow).not.toContain('inset');
+    // Its thin edge. The 3:1 ring is for `prefers-contrast: more`.
+    expect(indicatorStyle().boxShadow).toContain('inset');
   });
 
   // Playwright's Firefox reports the emulated contrast to `matchMedia` but does
@@ -148,12 +148,12 @@ describe('The current link is marked by more than its text color', () => {
       mount({ variant: 'enclosed' });
       host.style.colorScheme = scheme;
       await emulateMoreContrast(true);
-      await expect.poll(() => indicatorStyle().boxShadow).toContain('inset');
-      const ring = indicatorStyle().boxShadow.match(/^(.+?\)) 0px 0px 0px 1px inset/)?.[1];
+      // The ring replaces the soft edge and its 3px blur.
+      await expect.poll(() => indicatorStyle().boxShadow).not.toContain('3px');
+      const ring = indicatorStyle().boxShadow.match(/^(.+?\)) 0px 0px 0px 1px inset/)![1];
       const rail = getComputedStyle(navs()[0].querySelector('ul')!).backgroundColor;
 
-      expect(ring).toBeDefined();
-      expect(contrast(ring!, rail)).toBeGreaterThanOrEqual(3);
+      expect(contrast(ring, rail)).toBeGreaterThanOrEqual(3);
     },
   );
 
