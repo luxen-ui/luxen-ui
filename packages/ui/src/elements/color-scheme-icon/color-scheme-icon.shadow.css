@@ -1,7 +1,8 @@
 /* Sun ↔ moon, morphed rather than swapped.
 
    The two glyphs are one shape: a disc that grows, a mask circle that slides in
-   to bite a crescent out of it, and eight ray dots that collapse to nothing.
+   to bite a crescent out of it, and eight rays: the four dots collapse to
+   nothing, the four points gather into the star of the moon.
    Nothing is added or removed between the states — which is the whole reason
    this is authored SVG and not an `<l-icon>`. An Iconify icon is an opaque
    document fetched from a set: you can cross-fade two of them, but you cannot
@@ -39,8 +40,8 @@ svg {
   fill: currentColor;
   /* The tilt is what sells the transition: the glyph turns as it changes, so the
      eye reads one object moving instead of two states cross-fading. The sun is
-     the one that is turned: with eight rays it looks the same every 45°, and
-     the moon ends upright, open to the upper right. */
+     the one that is turned: the points stand upright once tilted, and the moon
+     ends upright too, open to the upper right. */
   rotate: -45deg;
 
   @media (prefers-reduced-motion: no-preference) {
@@ -48,12 +49,11 @@ svg {
   }
 }
 
-/* Every animated part scales about its own centre. `fill-box` is what makes
-   `center` mean the shape's own box rather than the whole viewBox. */
+/* Every part moves about the centre of the viewBox: the disc sits on it, and the
+   rays are drawn there before they are sent to their place. */
 .disc,
-.ray,
-.biter {
-  transform-box: fill-box;
+.ray {
+  transform-box: view-box;
   transform-origin: center;
 }
 
@@ -71,10 +71,10 @@ svg {
   /* Parked far enough out that it clears the sun entirely. The clearance must be
      computed against the disc's *authored* r=9, not the 5.04 the sun appears to
      be: masking happens in the element's own user space, before its `scale` is
-     applied, so the mask sees the full-size circle. 16px on both axes puts the
-     centres 22.6 apart against a 9+9 sum.
+     applied, so the mask sees the full-size circle. 11.3px on both axes puts the
+     centres 22.6 apart, against a sum of 16.8 for the radii.
      It slides in rather than fading, so the crescent is carved, never dissolved. */
-  translate: 16px -16px;
+  translate: 11.3px -11.3px;
 
   @media (prefers-reduced-motion: no-preference) {
     transition: translate 500ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -82,6 +82,10 @@ svg {
 }
 
 .ray {
+  --_angle: calc(var(--_index) * 45deg);
+  --_distance: 8.9px;
+
+  translate: calc(cos(var(--_angle)) * var(--_distance)) calc(sin(var(--_angle)) * var(--_distance));
   scale: 1;
 
   @media (prefers-reduced-motion: no-preference) {
@@ -89,6 +93,25 @@ svg {
     /* Staggered from the index each ray carries, so they retract and return as a
        ripple around the disc instead of blinking in unison. */
     transition-delay: calc(var(--_index) * 18ms);
+  }
+}
+
+polygon.ray {
+  --_distance: 6.9px;
+
+  rotate: var(--_angle);
+  /* The stroke is what rounds the corners. */
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 500ms cubic-bezier(0.16, 1, 0.3, 1),
+      rotate 500ms cubic-bezier(0.16, 1, 0.3, 1);
+    /* In step with the tilt of the glyph, which `rotate` undoes: a point keeps
+       its direction on screen all the way to the star. */
+    transition-delay: 0s;
   }
 }
 
@@ -101,13 +124,20 @@ svg {
     scale: 1;
   }
 
-  /* As large as the disc, and offset by the same amount on both axes: the
-     crescent then fills its box evenly, and looks centred in a button. */
+  /* Drawn where it bites. */
   .biter {
-    translate: 5px -5px;
+    translate: 0px 0px;
   }
 
-  .ray {
+  circle.ray {
     scale: 0;
+  }
+
+  /* The four points, base to base in the crook of the moon. */
+  polygon.ray {
+    --_branch: calc(var(--_angle) - 45deg);
+
+    translate: calc(5.6px + cos(var(--_branch)) * 0.3px) calc(-5.6px + sin(var(--_branch)) * 0.3px);
+    rotate: var(--_branch);
   }
 }

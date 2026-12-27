@@ -43,21 +43,34 @@ if (typeof CSS !== 'undefined' && 'registerProperty' in CSS) {
   }
 }
 
-/** Eight ray dots on a circle of radius 9.2 around the glyph's centre. */
-const RAYS = Array.from({ length: 8 }, (_, i) => {
-  const angle = (i * Math.PI) / 4;
-  return {
-    i,
-    cx: (12 + Math.cos(angle) * 9.2).toFixed(2),
-    cy: (12 + Math.sin(angle) * 9.2).toFixed(2),
-  };
-});
+// `svg`, not `html`: a nested template is parsed as HTML even when it sits inside
+// an <svg>, so these shapes would land in the HTML namespace and render nothing.
+
+/**
+ * Rounds one horn of the moon: black over the sharp tip, then a white round end
+ * that touches both edges of the crescent. The other horn is its mirror image.
+ */
+const HORN = svg`
+  <polygon points="8.55,4.56 7.28,1.84 11.90,1.56 11.39,5.52" fill="#000" />
+  <circle cx="8.55" cy="4.56" r="0.8" fill="#fff" />
+`;
+
+/**
+ * Eight rays, by turns a dot and a point. All are drawn at the centre, a point
+ * lying to the right: the stylesheet sends each one around the sun, then gathers
+ * the four points into the star of the moon.
+ */
+const RAYS = Array.from({ length: 8 }, (_, i) =>
+  i % 2 === 0
+    ? svg`<circle class="ray" cx="12" cy="12" r="1.4" style="--_index:${i}" />`
+    : svg`<polygon class="ray" points="12,10.8 15.2,12 12,13.2" style="--_index:${i}" />`,
+);
 
 /**
  * @summary Shows whether the page is in light or dark mode.
  *
- * A sun that turns into a moon. It only shows the mode: the button or the menu
- * row around it changes it.
+ * A sun that turns into a moon and its star. It only shows the mode: the button
+ * or the menu row around it changes it.
  *
  * Without `scheme`, it follows the `color-scheme` that applies where it sits:
  * the page's, or the one of a section that sets its own.
@@ -134,13 +147,16 @@ export class ColorSchemeIcon extends LuxenElement {
             height="24"
             fill="#fff"
           />
-          <circle
-            class="biter"
-            cx="12"
-            cy="12"
-            r="9"
-            fill="#000"
-          />
+          <g class="biter">
+            <circle
+              cx="16.7"
+              cy="7.3"
+              r="7.8"
+              fill="#000"
+            />
+            ${HORN}
+            <g transform="matrix(0 -1 -1 0 24 24)">${HORN}</g>
+          </g>
         </mask>
 
         <circle
@@ -151,20 +167,7 @@ export class ColorSchemeIcon extends LuxenElement {
           mask="url(#crescent)"
         />
 
-        <!-- \`svg\`, not \`html\`: a nested template is parsed as HTML even when it
-             sits inside an <svg>, so these circles would land in the HTML
-             namespace and render nothing at all. -->
-        ${RAYS.map(
-          (ray) => svg`
-            <circle
-              class="ray"
-              cx=${ray.cx}
-              cy=${ray.cy}
-              r="1.5"
-              style="--_index:${ray.i}"
-            />
-          `,
-        )}
+        ${RAYS}
       </svg>
     `;
   }
