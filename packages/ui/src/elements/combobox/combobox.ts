@@ -198,6 +198,14 @@ export class Combobox extends LuxenFormAssociatedElement {
   accessor allowCustom = false;
 
   /**
+   * As the user types, the first match becomes the active option: Enter selects it, with no arrow
+   * key first. Leaving the field does not. No effect with `allow-custom`, where Enter keeps the
+   * typed text. With `no-filter`, it waits for the results: new options, or the end of `loading`.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'auto-select' })
+  accessor autoSelect = false;
+
+  /**
    * Options are being fetched: a spinner takes the place of the chevron, and the open list shows a
    * "Loading" row and is marked `aria-busy`. The options already there stay selectable.
    */
@@ -243,6 +251,12 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   /** Whether an `<option selected>` may still set the initial value. */
   private _seedable = true;
+
+  /** With `no-filter`, the options are still those of the previous search. */
+  private _outdated = false;
+
+  /** The press under way is to select the whole text, once it ends in a click. */
+  private _selectOnClick = false;
 
   /** Message set with `setCustomValidity()`, kept until it is cleared, as on a native field. */
   private _customError = '';
@@ -292,6 +306,9 @@ export class Combobox extends LuxenFormAssociatedElement {
 
   override willUpdate(changed: PropertyValues<this>) {
     if (changed.has('value') && this.value) this._seedable = false;
+    // The results are in, even when they are the same options as before. Read
+    // them now: the observer may only report them after this update.
+    if (changed.get('loading') && !this.loading) this._syncItems();
     if (!this._open) return;
     if (this.disabled) this._close();
     else if (changed.has('filter') || changed.has('noFilter')) this._reanchorActive(changed);
@@ -308,6 +325,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     const before = noFilter ? this._items : this._items.filter((i) => filter(i, this._query));
     const active = before[this._nav.activeIndex];
     this._nav.setActive(active ? this._filtered.indexOf(active) : -1);
+    this._activateFirstMatch();
   }
 
   override updated(changed: PropertyValues<this>) {
@@ -333,9 +351,25 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._syncFormValue(state);
   }
 
-  /** Focuses the input, without opening the list. */
+  /** Focuses the input, without opening the list. The label of a selected option is selected as text, as with Tab. */
   override focus(options?: FocusOptions) {
+    const wasFocused = this._focused;
     this._inputEl?.focus(options);
+    if (!wasFocused && this._focused) this._selectLabel();
+  }
+
+  private get _focused(): boolean {
+    const input = this._inputEl;
+    return input !== null && this.shadowRoot?.activeElement === input;
+  }
+
+  /**
+   * Select the whole text while it is the label of the value, so that typing
+   * searches again instead of adding to it. Not with `allow-custom`, where the
+   * text is itself a value to correct.
+   */
+  private _selectLabel() {
+    if (this.value && !this._edited && !this.allowCustom) this._inputEl?.select();
   }
 
   /** A click on its `<label>` reaches the element itself: focus the input, as for a native field. */
@@ -378,12 +412,14 @@ export class Combobox extends LuxenFormAssociatedElement {
     const displayed = this._inputEl?.value;
     const untouched = displayed === undefined || displayed === this._labelForValue(this.value);
     this._readItems();
+    if (!this.loading) this._outdated = false;
     this._seedFromSelected();
     if (!this._open) {
       if (untouched) this._resetDisplay();
       return;
     }
     this._nav.setActive(active ? this._filtered.findIndex((i) => i.value === active.value) : -1);
+    this._activateFirstMatch();
   }
 
   /**
@@ -460,6 +496,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     // selection when the list opens (only when not actively filtering, nor
     // when the user has just emptied the text).
     if (!this._query && !this._edited) this._activateSelected();
+    else this._activateFirstMatch();
     document.addEventListener('pointerdown', this._onDocumentPointerDown, true);
     void this.updateComplete.then(() => {
       const panel = this._panelEl;
@@ -520,6 +557,24 @@ export class Combobox extends LuxenFormAssociatedElement {
       this.value ? this._filtered.findIndex((i) => i.value === this.value && !i.disabled) : -1,
     );
   }
+
+  /**
+   * With `auto-select`, make the first match the active option, unless one is
+   * already. The list still counts as driven by the pointer (`_nav.keyboard`):
+   * Tab commits only what the arrow keys reached.
+   */
+  private _activateFirstMatch() {
+    if (!this.autoSelect || this.allowCustom || !this._open || this._nav.activeIndex >= 0) return;
+    if (this._outdated || !this._query.trim()) return;
+    this._nav.setActive(this._filtered.findIndex((i) => !i.disabled));
+    void this.updateComplete.then(() => this._scrollToActive());
+  }
+
+  /** Once the mouse leaves the list, Enter goes back to the first match. */
+  private _onListPointerLeave = (e: PointerEvent) => {
+    this._nav.onPointerLeave(e);
+    this._activateFirstMatch();
+  };
 
   /** Scroll the list, and only the list, to the active option. */
   private _scrollToActive() {
@@ -707,7 +762,9 @@ export class Combobox extends LuxenFormAssociatedElement {
     this._seedable = false;
     this._nav.keyboard = false;
     this._nav.reset();
-    if (!this._open) this.show();
+    this._outdated = this.noFilter;
+    if (this._open) this._activateFirstMatch();
+    else this.show();
     this.dispatchEvent(
       new ComboboxInputEvent(this._query, e instanceof InputEvent && e.isComposing),
     );
@@ -718,9 +775,12 @@ export class Combobox extends LuxenFormAssociatedElement {
   private async _scrollToTop() {
     await this.updateComplete;
     this.shadowRoot?.querySelector('.listbox')?.scrollTo({ top: 0, behavior: 'instant' });
+    // The first match of `auto-select` may sit further down, after disabled options.
+    this._scrollToActive();
   }
 
   private _onControlPointerDown = (e: PointerEvent) => {
+    this._selectOnClick = false;
     // A right-click asks for the context menu (paste), not for the list.
     if (e.button !== 0) return;
     // Toggle on clicking the control chrome (not while typing).
@@ -735,16 +795,29 @@ export class Combobox extends LuxenFormAssociatedElement {
     // focusout, and an outside click or Tab can no longer close the list.
     if (e.target !== this._inputEl) {
       e.preventDefault();
-      this._inputEl?.focus();
+      this.focus();
     }
     // The chevron toggles, like a native select's arrow: it closes an open list.
     // Anywhere else on the control only opens it, so clicking into the text to
     // move the caret never dismisses the suggestions.
+    const onText = e.target === this._inputEl;
     if (this._open) {
+      this._selectOnClick = onText && !this._focused;
       if ((e.target as HTMLElement).closest('.chevron')) this.hide();
       return;
     }
+    const wasFocused = this._focused;
     this.show();
+    // The press that focuses the field, or opens its list again after a pick.
+    // The next one finds the list open, and places the caret.
+    this._selectOnClick = onText && (!wasFocused || this._open);
+  };
+
+  /** On the click, not the press: the browser places the caret in between. A part selected by dragging stays. */
+  private _onInputClick = (e: MouseEvent) => {
+    const input = e.target as HTMLInputElement;
+    if (this._selectOnClick && input.selectionStart === input.selectionEnd) this._selectLabel();
+    this._selectOnClick = false;
   };
 
   // A press anywhere in the panel (an option, the padding, the no-results
@@ -826,6 +899,7 @@ export class Combobox extends LuxenFormAssociatedElement {
             aria-activedescendant=${activeId ?? nothing}
             aria-required=${this.required ? 'true' : nothing}
             aria-invalid=${invalid ? 'true' : nothing}
+            @click=${this._onInputClick}
             @input=${this._onInput}
             @keydown=${this._onKeyDown}
           />
@@ -867,7 +941,7 @@ export class Combobox extends LuxenFormAssociatedElement {
             data-nav=${this._nav.keyboard ? 'keyboard' : 'pointer'}
             ?data-divided=${!this._shownQuery}
             @pointermove=${this._nav.onPointerMove}
-            @pointerleave=${this._nav.onPointerLeave}
+            @pointerleave=${this._onListPointerLeave}
           >
             ${renderOptionGroups(
               filtered,

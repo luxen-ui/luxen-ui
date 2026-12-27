@@ -168,6 +168,9 @@ src/elements/
   (`stories-viewer.ts`).
 - **`play()` also rejects when a pause or a new `src` cuts it short**: only
   `NotAllowedError` means that the browser refuses to play with sound.
+- **To select a field's whole text on a mouse press, wait for its `click`**: the
+  browser places the caret after `focus`, which undoes a `select()` made there.
+  Leave a part selected by dragging (`combobox.ts`, `_onInputClick`).
 - **A text input matches `:focus-visible` after a click too**: an element that draws
   the ring itself, on a row for instance, follows the last key or press with
   `followLastInput()` (`shared/last-input.ts`) and draws none after the mouse
