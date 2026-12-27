@@ -15,7 +15,9 @@ import { LocalizeController } from '../../shared/localize.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
-import { adoptRichContentStyles, richOptionLabel } from '../../shared/rich-option.js';
+import { groupTitleOf, readOptions, renderOptionGroups } from '../../shared/datalist-options.js';
+import type { OptionItem } from '../../shared/datalist-options.js';
+import { adoptRichContentStyles } from '../../shared/rich-option.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
 import suffixStyles from '../../shared/styles/select-item-suffix.styles.js';
@@ -41,16 +43,7 @@ export type { Placement };
 export type SelectSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /** A single option read from the `<datalist>`. */
-export interface SelectItem {
-  value: string;
-  /** Plain text used for filtering and the trigger display. */
-  label: string;
-  disabled: boolean;
-  /** Authored `selected` attribute — seeds the initial value. */
-  selected: boolean;
-  /** Rich inner markup (from a non-empty `<option>`), projected into the row. */
-  html?: string;
-}
+export type SelectItem = OptionItem;
 
 /** Default filter: accent/case-insensitive, every space-separated keyword must match. */
 export type SelectFilter = (item: SelectItem, query: string) => boolean;
@@ -75,8 +68,9 @@ interface SelectEventMap {
 /**
  * A button-triggered, searchable select. A trigger shows the current selection,
  * opening a popover with a search box and a `role="listbox"` of options authored
- * as a native `<datalist>` of `<option>` — the same authoring surface as
- * `l-combobox` and the native `.l-select`. Form-associated.
+ * as a native `<datalist>` of `<option>`, in titled groups with `<optgroup>` —
+ * the same authoring surface as `l-combobox` and the native `.l-select`.
+ * Form-associated.
  *
  * @summary Picks one or more options from a list.
  *
@@ -111,6 +105,7 @@ interface SelectEventMap {
  * @csspart search - The search input.
  * @csspart listbox - The options container.
  * @csspart option - Each option row.
+ * @csspart group-label - The title of a group of options, from the `label` of its `<optgroup>`.
  * @csspart empty - The message shown when the list has no option to show.
  * @csspart loading - The "Loading" row shown under the options while `loading`.
  *
@@ -178,6 +173,7 @@ export class Select extends LuxenFormAssociatedElement {
     isOpen: () => this._open,
     open: () => this.show(),
     getOptionElements: () => this.shadowRoot?.querySelectorAll<HTMLElement>('.option'),
+    getTitleOf: groupTitleOf,
   });
 
   // The `<datalist>` is light DOM the consumer owns and rewrites in place;
@@ -373,20 +369,7 @@ export class Select extends LuxenFormAssociatedElement {
   // --- Items (read from the light-DOM <datalist>) ---
 
   private _readItems() {
-    const list = this.querySelector('datalist');
-    // Not `list.options`: Firefox leaves disabled options out of it.
-    const opts = list ? Array.from(list.querySelectorAll('option')) : [];
-    this._items = opts.map((o) => {
-      const rich = o.childElementCount > 0;
-      const label = richOptionLabel(o);
-      return {
-        value: o.value,
-        label,
-        disabled: o.disabled,
-        selected: o.hasAttribute('selected'),
-        html: rich ? o.innerHTML : undefined,
-      };
-    });
+    this._items = readOptions(this.querySelector('datalist'));
     adoptRichContentStyles(this.shadowRoot, this._items);
   }
 
@@ -573,7 +556,7 @@ export class Select extends LuxenFormAssociatedElement {
    */
   private _scrollToActive() {
     const option = this.shadowRoot?.querySelector<HTMLElement>('.option[data-active]');
-    const list = option?.parentElement;
+    const list = this.shadowRoot?.querySelector<HTMLElement>('.listbox');
     if (!option || !list) return;
     list.scrollTop = option.offsetTop - list.offsetTop - option.offsetHeight;
   }
@@ -954,10 +937,12 @@ export class Select extends LuxenFormAssociatedElement {
             aria-busy=${this.loading ? 'true' : nothing}
             aria-activedescendant=${!this.searchable ? (activeId ?? nothing) : nothing}
             data-nav=${this._nav.keyboard ? 'keyboard' : 'pointer'}
+            ?data-divided=${!this._query}
             @pointermove=${this._nav.onPointerMove}
             @pointerleave=${this._nav.onPointerLeave}
           >
-            ${filtered.map(
+            ${renderOptionGroups(
+              filtered,
               (item, i) =>
                 html`<li
                   class="option"

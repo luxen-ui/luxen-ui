@@ -303,6 +303,42 @@
   white-space: nowrap;
 }
 
+/* Titled groups (renderOptionGroups in shared/datalist-options.ts). */
+.group-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same heading as l-command-group and l-dropdown-group, so the lists read alike. */
+.group-label {
+  padding: var(--l-menu-item-padding-block) var(--l-menu-item-padding-inline) 0.125rem;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: var(--l-font-weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--l-color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+/* A line under a group, and above one that follows a lone option, while no
+   query is typed: the results of a search read as one list. */
+.listbox[data-divided] > .group:not(:last-child) {
+  margin-block-end: var(--l-popover-padding);
+  padding-block-end: var(--l-popover-padding);
+  border-block-end: 1px solid var(--l-popover-divider-color);
+}
+
+.listbox[data-divided] > .option + .group {
+  margin-block-start: var(--l-popover-padding);
+  padding-block-start: var(--l-popover-padding);
+  border-block-start: 1px solid var(--l-popover-divider-color);
+}
+
 /* The part of an option that matches the search query. Scoped to the marks the
  * highlight adds, so a `<mark>` authored in a rich option keeps its own look. */
 mark.match {

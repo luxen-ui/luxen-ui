@@ -103,6 +103,8 @@ src/elements/
 - **A `value` is never read as a position** when items carry their own: with
   options 7, 30 and 90, `value="1"` is unknown, not the second one. The index only
   names an item without a `value` (`segmented-control.ts`, `_find`).
+- **`option.disabled` is `false` in a disabled `<optgroup>`**: read the options of
+  a `<datalist>` with `readOptions()` (`shared/datalist-options.ts`).
 - **A list without keys reuses its nodes**: after a change, check that the
   remembered item still carries the selected `value`.
 - **A box that scrolls is a Tab stop in Firefox**, even around focusable items:

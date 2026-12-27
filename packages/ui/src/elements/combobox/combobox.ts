@@ -16,7 +16,9 @@ import { cls, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import { ShowEvent } from '../../events/show.js';
 import { HideEvent } from '../../events/hide.js';
-import { adoptRichContentStyles, richOptionLabel } from '../../shared/rich-option.js';
+import { groupTitleOf, readOptions, renderOptionGroups } from '../../shared/datalist-options.js';
+import type { OptionItem } from '../../shared/datalist-options.js';
+import { adoptRichContentStyles } from '../../shared/rich-option.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
 import suffixStyles from '../../shared/styles/select-item-suffix.styles.js';
@@ -34,16 +36,7 @@ export type { Placement };
 export type ComboboxSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /** A single option read from the `<datalist>`. */
-export interface ComboboxItem {
-  value: string;
-  /** Plain text used for filtering and the input display. */
-  label: string;
-  disabled: boolean;
-  /** Authored `selected` attribute — seeds the initial value. */
-  selected: boolean;
-  /** Rich inner markup (from a non-empty `<option>`), projected into the row. */
-  html?: string;
-}
+export type ComboboxItem = OptionItem;
 
 /** Default filter: accent/case-insensitive, every space-separated keyword must match. */
 export type ComboboxFilter = (item: ComboboxItem, query: string) => boolean;
@@ -64,8 +57,9 @@ interface ComboboxEventMap {
 
 /**
  * A text input paired with a filterable list of options (the ARIA combobox
- * pattern). Options are authored as a native `<datalist>` of `<option>` —
- * the same authoring surface as `l-select`. Form-associated.
+ * pattern). Options are authored as a native `<datalist>` of `<option>`, in
+ * titled groups with `<optgroup>` — the same authoring surface as `l-select`.
+ * Form-associated.
  *
  * @summary Picks an option by typing to narrow its list.
  *
@@ -95,6 +89,7 @@ interface ComboboxEventMap {
  * @csspart panel - The floating popover panel.
  * @csspart listbox - The options container.
  * @csspart option - Each option row.
+ * @csspart group-label - The title of a group of options, from the `label` of its `<optgroup>`.
  * @csspart empty - The message shown when the list has no option to show.
  * @csspart loading - The "Loading" row shown under the options while `loading`.
  *
@@ -152,6 +147,7 @@ export class Combobox extends LuxenFormAssociatedElement {
     isOpen: () => this._open,
     open: () => this.show(),
     getOptionElements: () => this.shadowRoot?.querySelectorAll<HTMLElement>('.option'),
+    getTitleOf: groupTitleOf,
   });
 
   // The `<datalist>` is light DOM the consumer owns and rewrites in place;
@@ -356,20 +352,7 @@ export class Combobox extends LuxenFormAssociatedElement {
   // --- Items (read from the light-DOM <datalist>) ---
 
   private _readItems() {
-    const list = this.querySelector('datalist');
-    // Not `list.options`: Firefox leaves disabled options out of it.
-    const opts = list ? Array.from(list.querySelectorAll('option')) : [];
-    this._items = opts.map((o) => {
-      const rich = o.childElementCount > 0;
-      const label = richOptionLabel(o);
-      return {
-        value: o.value,
-        label,
-        disabled: o.disabled,
-        selected: o.hasAttribute('selected'),
-        html: rich ? o.innerHTML : undefined,
-      };
-    });
+    this._items = readOptions(this.querySelector('datalist'));
     adoptRichContentStyles(this.shadowRoot, this._items);
   }
 
@@ -525,10 +508,10 @@ export class Combobox extends LuxenFormAssociatedElement {
   /** Scroll the list, and only the list, to the active option. */
   private _scrollToActive() {
     const row = this.shadowRoot?.querySelector<HTMLElement>('.option[aria-selected="true"]');
-    const list = row?.parentElement;
+    const list = this.shadowRoot?.querySelector<HTMLElement>('.listbox');
     if (!row || !list) return;
-    const top = row.offsetTop - list.offsetTop;
-    const bottom = top + row.offsetHeight;
+    const top = (groupTitleOf(row) ?? row).offsetTop - list.offsetTop;
+    const bottom = row.offsetTop - list.offsetTop + row.offsetHeight;
     if (top < list.scrollTop) list.scrollTop = top;
     else if (bottom > list.scrollTop + list.clientHeight)
       list.scrollTop = bottom - list.clientHeight;
@@ -856,10 +839,12 @@ export class Combobox extends LuxenFormAssociatedElement {
             aria-label=${this._name || this._localize.term('suggestions')}
             aria-busy=${this.loading ? 'true' : nothing}
             data-nav=${this._nav.keyboard ? 'keyboard' : 'pointer'}
+            ?data-divided=${!this._query}
             @pointermove=${this._nav.onPointerMove}
             @pointerleave=${this._nav.onPointerLeave}
           >
-            ${filtered.map(
+            ${renderOptionGroups(
+              filtered,
               (item, i) =>
                 html`<li
                   class="option"
