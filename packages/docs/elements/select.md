@@ -11,6 +11,7 @@ import selectNativeRich from '../.vitepress/examples/select/SelectRichOptions.ht
 import selectLabel from '../.vitepress/examples/select/SelectLabel.html?raw'
 import selectSearchable from '../.vitepress/examples/select/SelectSearchable.html?raw'
 import selectMultiple from '../.vitepress/examples/select/SelectMultiple.html?raw'
+import selectGroups from '../.vitepress/examples/select/SelectGroups.html?raw'
 import selectRich from '../.vitepress/examples/select/SelectRich.html?raw'
 import selectFilter from '../.vitepress/examples/select/SelectFilter.html?raw'
 import selectTall from '../.vitepress/examples/select/SelectTall.html?raw'
@@ -197,6 +198,17 @@ Add `multiple` to select several values. The trigger shows a removable [`<l-tag>
 <<< @/.vitepress/examples/select/SelectMultiple.html [HTML]
 :::
 
+### Groups
+
+Wrap options in an `<optgroup>` to give them a title, its `label`; `disabled` on it disables them all. Write each value once: in two groups, it shows as chosen in both.
+
+<ComponentWrapper :html="selectGroups" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/select/SelectGroups.html [HTML]
+:::
+
 ### Rich options
 
 The same `.l-select-item-*` classes as the native tier work inside each `<option>`. Set a `label` (or `.l-select-item-title`) so filtering and the trigger display use the title.
@@ -281,7 +293,7 @@ The clear button and the chevron each take a square as tall as the field, border
 
 Options are matched case- and accent-insensitively (every space-separated keyword must appear). Override the `filter` property — `(item, query) => boolean` — for `startsWith`, fuzzy, or remote-driven filtering.
 
-The default filter only reads the label (a rich option's title). To search the description too, match against the text of `item.html` — the match is then highlighted in the description as well. Try a capital or a continent:
+The default filter only reads the label (a rich option's title); `item.group` is the title of its group. To search the description too, match against the text of `item.html` — the match is then highlighted in the description as well. Try a capital or a continent:
 
 <ComponentWrapper :html="selectFilter" />
 
@@ -324,7 +336,7 @@ With `searchable`, the part of each option that matches the query is wrapped in 
 
 ### Dynamic options
 
-The `<datalist>` is watched: re-labelling, adding, removing, or disabling an `<option>` after mount updates the trigger and the listbox immediately — no reopen, no remount. Framework re-renders patch the existing `<option>` nodes in place, so a localized picker re-labels itself when the interface language changes.
+The `<datalist>` is watched: re-labelling, adding, removing, or disabling an `<option>` or an `<optgroup>` after mount updates the trigger and the listbox immediately — no reopen, no remount. Framework re-renders patch the existing `<option>` nodes in place, so a localized picker re-labels itself when the interface language changes.
 
 ::: code-group
 
@@ -368,7 +380,8 @@ The native tier is a `<select>`: the browser provides its role, its states and i
   { Category: 'Roles and names', Check: 'Trigger named from its label', Description: 'From `label`, else from the text of a `<label for>`, a `<label>` wrapping it or the label of its `<l-form-field>`; the chosen value is read after the name, as the value of the field', Note: 'The list takes the same name, else a built-in “Options”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: '`aria-expanded` on the trigger follows the list, and `aria-controls` points at it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Selected options exposed', Description: 'Every chosen option carries `aria-selected=&quot;true&quot;`, next to its check mark', Note: 'The option the arrow keys are on is given by `aria-activedescendant`, on the search box or on the list', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
-  { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Groups named from their title', Description: 'Each titled `<optgroup>` becomes a `role=&quot;group&quot;` named from its `label`; the count and the arrow keys leave the titles out', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>`, or one in a disabled `<optgroup>`, becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Disabled field exposed', Description: 'A disabled select is announced as such; its trigger, its clear button and its chips leave the `Tab` order', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required select gets `aria-invalid=&quot;true&quot;` once the user has left it empty or tried to submit, and so does any select the page marks with `aria-invalid`, as `<l-form-field invalid>` does', Note: 'The form then reports “Please select an option.” on the trigger, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Category: 'Roles and names', Check: 'Search box and buttons named', Description: 'The search box is named “Search”, the clear button “Clear”, and each chip’s button “Remove” followed by the chip’s text, in the page’s language', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },

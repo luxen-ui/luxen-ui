@@ -4,6 +4,20 @@ import { defineA11yFixture } from '../../support/a11y-fixture.js';
 // trigger + popover listbox). The native CSS-only `<select class="l-select">`
 // still ships as the "platform" tier — kept here as a state so its contrast and
 // label wiring stay covered by axe.
+
+/** Opens the list, and waits until axe can measure it. */
+const open = async (host: HTMLElement) => {
+  const select = host.querySelector<
+    HTMLElement & { show(): void; updateComplete: Promise<unknown> }
+  >('l-select')!;
+  select.show();
+  await select.updateComplete;
+  await new Promise((r) => setTimeout(r, 0));
+  // The panel fades in: let axe measure it opaque, not halfway through.
+  const panel = select.shadowRoot!.querySelector('.panel')!;
+  await Promise.all(panel.getAnimations().map((a) => a.finished));
+};
+
 export default defineA11yFixture({
   name: 'select',
   states: {
@@ -32,17 +46,23 @@ export default defineA11yFixture({
           <option value="fr">France</option>
         </datalist>
       </l-select>`,
-      setup: async (host) => {
-        const select = host.querySelector<
-          HTMLElement & { show(): void; updateComplete: Promise<unknown> }
-        >('l-select')!;
-        select.show();
-        await select.updateComplete;
-        await new Promise((r) => setTimeout(r, 0));
-        // The panel fades in: let axe measure it opaque, not halfway through.
-        const panel = select.shadowRoot!.querySelector('.panel')!;
-        await Promise.all(panel.getAnimations().map((a) => a.finished));
-      },
+      setup: open,
+    },
+    // Open on two titled groups, one of them disabled.
+    groups: {
+      html: `
+      <l-select label="Customer" placeholder="Pick a customer">
+        <datalist>
+          <optgroup label="Active">
+            <option value="harbor">Harbor Café</option>
+            <option value="north">Northlight Studio</option>
+          </optgroup>
+          <optgroup label="Archived" disabled>
+            <option value="bluebird">Bluebird Books</option>
+          </optgroup>
+        </datalist>
+      </l-select>`,
+      setup: open,
     },
     native: `
       <l-form-field>

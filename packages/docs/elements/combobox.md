@@ -10,6 +10,7 @@ import comboboxDefault from '../.vitepress/examples/combobox/ComboboxDefault.htm
 import comboboxClearable from '../.vitepress/examples/combobox/ComboboxClearable.html?raw'
 import comboboxTall from '../.vitepress/examples/combobox/ComboboxTall.html?raw'
 import comboboxCustom from '../.vitepress/examples/combobox/ComboboxCustom.html?raw'
+import comboboxGroups from '../.vitepress/examples/combobox/ComboboxGroups.html?raw'
 import comboboxRich from '../.vitepress/examples/combobox/ComboboxRich.html?raw'
 import comboboxRichSuffix from '../.vitepress/examples/combobox/ComboboxRichSuffix.html?raw'
 import comboboxDisabled from '../.vitepress/examples/combobox/ComboboxDisabled.html?raw'
@@ -163,6 +164,17 @@ Enter or leaving the field (a click elsewhere, Tab) commits the typed text as `v
 <<< @/.vitepress/examples/combobox/ComboboxCustom.html [HTML]
 :::
 
+### Groups
+
+Wrap options in an `<optgroup>` to give them a title, its `label`; `disabled` on it disables them all. Write each value once: in two groups, it shows as chosen in both.
+
+<ComponentWrapper :html="comboboxGroups" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/combobox/ComboboxGroups.html [HTML]
+:::
+
 ### Rich options
 
 Put markup inside each `<option>` — the same `.l-select-item-media` / `.l-select-item-text` / `.l-select-item-title` / `.l-select-item-description` classes as [`<select>`](/elements/select). Set a `label` (or `.l-select-item-title`) so filtering and the input display use the title.
@@ -209,7 +221,7 @@ Native `disabled` attribute.
 
 By default options are matched case- and accent-insensitively (every space-separated keyword must appear). Override the `filter` property — `(item, query) => boolean` — for `startsWith` or fuzzy matching. For a search done by a server, see [Server search](#server-search).
 
-The default filter only reads the label (a rich option's title). To search the description too, match against the text of `item.html` — the match is then highlighted in the description as well. Try a capital or a continent:
+The default filter only reads the label (a rich option's title); `item.group` is the title of its group. To search the description too, match against the text of `item.html` — the match is then highlighted in the description as well. Try a capital or a continent:
 
 <ComponentWrapper :html="comboboxFilter" />
 
@@ -328,7 +340,7 @@ The part of each option that matches the query is wrapped in `<mark>`. Theme it 
 
 ### Dynamic options
 
-The `<datalist>` is watched: re-labelling, adding, removing, or disabling an `<option>` after mount updates the input and the listbox immediately — no reopen, no remount. Text the user is typing is left alone.
+The `<datalist>` is watched: re-labelling, adding, removing, or disabling an `<option>` or an `<optgroup>` after mount updates the input and the listbox immediately — no reopen, no remount. Text the user is typing is left alone.
 
 ::: code-group
 
@@ -369,7 +381,8 @@ An empty field shows its error when the user leaves it or submits the form. `che
   { Category: 'Roles and names', Check: 'Input and list named after the field', Description: 'The input and the list take the text of the field’s `<label>`, or of `label`; with neither, the list alone is named by a built-in “Suggestions”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Open state exposed', Description: '`aria-expanded` on the input follows the list, and `aria-controls` points at it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Active option exposed', Description: 'The input points at it with `aria-activedescendant`, and the option carries `aria-selected=&quot;true&quot;`', Note: 'Keyboard focus never leaves the input, so typing keeps working while the arrow keys move in the list', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)', Details: 'active' },
-  { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>` becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Groups named from their title', Description: 'Each titled `<optgroup>` becomes a `role=&quot;group&quot;` named from its `label`; the count and the arrow keys leave the titles out', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Category: 'Roles and names', Check: 'Disabled options exposed', Description: 'A disabled `<option>`, or one in a disabled `<optgroup>`, becomes a row with `aria-disabled=&quot;true&quot;`; the arrow keys skip it and a click does nothing', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
   { Category: 'Roles and names', Check: 'Required and invalid states exposed', Description: '`required` sets `aria-required`; a required field left empty gets `aria-invalid=&quot;true&quot;` once the user has left it or submitted the form, and so does an error set with `setCustomValidity()`, or a field the page marks with `aria-invalid`, as `<l-form-field invalid>` does', Note: 'The form then reports “Please select an option.” on the input, in the page’s language', WCAG: '[WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Category: 'Roles and names', Check: 'Hint and error read with the field', Description: 'The input is described by the elements the host lists in `aria-describedby`: in an `<l-form-field>`, its `.l-hint`, then its `.l-error` while the field is invalid', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification), [RGAA 11.10](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.10)' },
   { Category: 'Roles and names', Check: 'Clear button named', Description: 'The `with-clear` button is a `<button>` named “Clear”, in the page’s language', Note: 'It is out of the Tab order: from the keyboard, `Escape` on the closed field clears it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)' },

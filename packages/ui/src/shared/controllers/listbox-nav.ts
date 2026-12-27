@@ -17,6 +17,8 @@ export interface ListboxNavConfig {
   open: () => void;
   /** The rendered option elements, in order, for scroll-into-view. */
   getOptionElements: () => ArrayLike<HTMLElement> | null | undefined;
+  /** What to show above an option scrolled into view, such as the title of its group. */
+  getTitleOf?: (option: HTMLElement) => HTMLElement | null;
 }
 
 /**
@@ -160,7 +162,10 @@ export class ListboxNavController implements ReactiveController {
   }
 
   private _scrollActiveIntoView() {
-    const opts = this.config.getOptionElements();
-    opts?.[this.activeIndex]?.scrollIntoView({ block: 'nearest' });
+    const option = this.config.getOptionElements()?.[this.activeIndex];
+    if (!option) return;
+    // The option last: it is the one to see when both do not fit.
+    this.config.getTitleOf?.(option)?.scrollIntoView({ block: 'nearest' });
+    option.scrollIntoView({ block: 'nearest' });
   }
 }
