@@ -51,6 +51,8 @@ Brand and secondary fills paint the buttons. The status fills follow a three-tie
 
 ### Border
 
+Neutral borders for cards, fields and dividers, and one tinted border per status, for the edge of a callout.
+
 <DesignTokens category="border" />
 
 </section>

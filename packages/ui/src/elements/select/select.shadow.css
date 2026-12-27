@@ -84,27 +84,6 @@
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
 */
 
-.search-row {
-  flex: none;
-  padding: 0.375rem;
-  border-block-end: 1px solid var(--l-popover-divider-color);
-}
-
-.search {
-  inline-size: 100%;
-  block-size: var(--l-size-control-sm);
-  padding-inline: 0.5rem;
-  border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
-  border-radius: calc(var(--border-radius) - 2px);
-  background-color: var(--l-form-control-background-color);
-  color: var(--l-form-control-value-color);
-  font: inherit;
-}
-
-.search::placeholder {
-  color: var(--l-form-control-placeholder-color);
-}
-
 /* Keyboard-active row (moves with Arrow keys) — same tint as hover. */
 .option[data-active] {
   background-color: var(--l-color-bg-state-hover);

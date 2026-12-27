@@ -3,10 +3,23 @@
   color: var(--l-color-text-primary);
   font-size: 0.875rem;
   line-height: 1.5;
-  /* The host is the roving-tabindex focus target, but the visible ring is drawn
-     on the inner `.item` row. Suppress the host's UA outline so it doesn't paint
-     a second ring around the whole subtree (row + children). */
-  outline: none;
+}
+
+:host(:state(filtered-out)) {
+  display: none;
+}
+
+/* The part of a label that matches the search. The label is the page's own text,
+   where the tree adds no `<mark>`: a highlight paints over it. `:host`, because
+   that text sits in the host, not in this shadow root. */
+:host::highlight(luxen-tree-match) {
+  background-color: var(--l-form-control-match-background-color);
+}
+
+/* Safari paints no highlight over a text that cannot be selected, as the row's.
+   `l-tree` keeps a double click from selecting it. */
+.match {
+  user-select: text;
 }
 
 /* Fade the item itself, not the whole host: the items nested in a disabled

@@ -73,23 +73,25 @@
     &[variant='info'] {
       --_color: var(--l-color-text-info);
       --_bg: var(--l-color-bg-fill-info-soft);
+      --_border: var(--l-color-border-info);
     }
     &[variant='success'] {
       --_color: var(--l-color-text-success);
       --_bg: var(--l-color-bg-fill-success-soft);
+      --_border: var(--l-color-border-success);
     }
     &[variant='warning'] {
       --_color: var(--l-color-text-warning);
       --_bg: var(--l-color-bg-fill-warning-soft);
+      --_border: var(--l-color-border-warning);
     }
     &[variant='danger'] {
       --_color: var(--l-color-text-danger);
       --_bg: var(--l-color-bg-fill-danger-soft);
+      --_border: var(--l-color-border-danger);
     }
 
     &:is([variant='info'], [variant='success'], [variant='warning'], [variant='danger']) {
-      --_border: color-mix(in oklab, var(--_color) 25%, transparent);
-
       .l-alert-title {
         color: var(--_color);
       }

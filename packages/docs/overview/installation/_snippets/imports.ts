@@ -48,3 +48,4 @@ import 'luxen-ui/badge';
 // import 'luxen-ui/tooltip';
 // import 'luxen-ui/tree';
 // import 'luxen-ui/tree-item';
+// import 'luxen-ui/tree-select';

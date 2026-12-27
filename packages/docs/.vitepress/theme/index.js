@@ -74,6 +74,7 @@ export default {
       void import('luxen-ui/tooltip');
       void import('luxen-ui/tree');
       void import('luxen-ui/tree-item');
+      void import('luxen-ui/tree-select');
       // #endregion generated
 
       void import('luxen-ui/toast').then(({ toast }) => {

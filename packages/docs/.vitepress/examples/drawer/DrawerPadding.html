@@ -1,0 +1,47 @@
+<button
+  type="button"
+  class="l-button"
+  command="--show"
+  commandfor="drawer-padding"
+>
+  Open drawer
+</button>
+
+<l-drawer
+  id="drawer-padding"
+  title="Notifications"
+  class="[--body-padding:0] [--footer-padding:0.75rem_1.5rem] [--header-padding:0.75rem_1.5rem]"
+>
+  <button
+    slot="close"
+    type="button"
+    class="l-close"
+    data-appearance="ring"
+    aria-label="Close"
+    command="--hide"
+    commandfor="drawer-padding"
+  ></button>
+  <ul class="divide-y divide-divider border-y border-divider">
+    <li class="px-6 py-3">
+      <p class="font-medium">Louise Sawyer replied to you</p>
+      <p class="text-sm text-secondary">10 minutes ago</p>
+    </li>
+    <li class="px-6 py-3">
+      <p class="font-medium">Your export is ready</p>
+      <p class="text-sm text-secondary">Yesterday</p>
+    </li>
+    <li class="px-6 py-3">
+      <p class="font-medium">Marc Fontaine joined the project</p>
+      <p class="text-sm text-secondary">Monday</p>
+    </li>
+  </ul>
+  <button
+    slot="footer"
+    type="button"
+    class="l-button"
+    command="--hide"
+    commandfor="drawer-padding"
+  >
+    Mark all as read
+  </button>
+</l-drawer>

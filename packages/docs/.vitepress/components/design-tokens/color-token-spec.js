@@ -94,6 +94,10 @@ export const COLOR_TOKEN_SPEC = {
   '--l-color-border-control': { preview: 'fields', highlight: HL, touches: 'Field edge' },
   '--l-color-border-interactive': { preview: 'kbd', highlight: HL, touches: 'Key caps, rings' },
   '--l-color-border-disabled': { preview: 'disabled', highlight: HL, touches: 'Disabled border' },
+  '--l-color-border-info': { preview: 'status-edge', highlight: HL, touches: 'Alert edge' },
+  '--l-color-border-warning': { preview: 'status-edge', highlight: HL, touches: 'Alert edge' },
+  '--l-color-border-danger': { preview: 'status-edge', highlight: HL, touches: 'Alert edge' },
+  '--l-color-border-success': { preview: 'status-edge', highlight: HL, touches: 'Alert edge' },
   '--l-color-divider': {
     preview: 'rows',
     highlight: HL,

@@ -993,6 +993,235 @@ describe('A disabled branch', () => {
 // Accessibility
 // ---------------------------------------------------------------------------
 
+describe('A page that searches the tree with `query`', () => {
+  const PLACES = `
+    <l-tree aria-label="Places">
+      <l-tree-item id="lyon">Lyon
+        <l-tree-item id="lyon-a">Building A
+          <l-tree-item id="lyon-a1">Floor 1</l-tree-item>
+          <l-tree-item id="lyon-a2">Floor 2</l-tree-item>
+        </l-tree-item>
+      </l-tree-item>
+      <l-tree-item id="orleans">Orléans
+        <l-tree-item id="orleans-1">Floor 1</l-tree-item>
+      </l-tree-item>
+    </l-tree>
+  `;
+  const tree = () => host.querySelector('l-tree') as Tree;
+  async function search(query: string) {
+    tree().query = query;
+    await settle();
+  }
+  const shown = () =>
+    [...host.querySelectorAll<TreeItem>('l-tree-item')]
+      .filter((el) => el.checkVisibility())
+      .map((el) => el.id);
+  const found = () =>
+    tree()
+      .getMatches()
+      .map((el) => el.id);
+
+  it('keeps the matching items and opens the branches that lead to them', async () => {
+    await mount(PLACES);
+    await search('floor 2');
+    expect(shown()).toEqual(['lyon', 'lyon-a', 'lyon-a2']);
+    expect(found()).toEqual(['lyon-a2']);
+  });
+
+  it('ignores case and accents', async () => {
+    await mount(PLACES);
+    await search('ORLEANS');
+    expect(shown()).toEqual(['orleans']);
+  });
+
+  it('keeps what a matching branch holds, one click away', async () => {
+    await mount(PLACES);
+    await search('orleans');
+    await clickExpandButton('orleans');
+    expect(shown()).toEqual(['orleans', 'orleans-1']);
+  });
+
+  it('finds an item by its own label and the branches around it', async () => {
+    await mount(PLACES);
+    await search('lyon floor 1');
+    expect(found()).toEqual(['lyon-a1']);
+  });
+
+  it('shows nothing when nothing matches', async () => {
+    await mount(PLACES);
+    await search('zzz');
+    expect(shown()).toEqual([]);
+    expect(found()).toEqual([]);
+  });
+
+  it('goes back to the branches that were open once emptied', async () => {
+    await mount(PLACES);
+    item('orleans').expanded = true;
+    await settle();
+    await search('floor 2');
+    await search('');
+    expect(shown()).toEqual(['lyon', 'orleans', 'orleans-1']);
+  });
+
+  it('keeps the item selected in the results in view once emptied', async () => {
+    await mount(PLACES);
+    await search('floor 2');
+    await userEvent.click(treeitem('Floor 2'));
+    await search('');
+    expect(shown()).toContain('lyon-a2');
+  });
+
+  it('leaves closed a branch the user closed among the results', async () => {
+    await mount(PLACES);
+    await search('floor 2');
+    await clickExpandButton('lyon');
+    expect(shown()).toEqual(['lyon']);
+  });
+
+  it('finds the items added during the search', async () => {
+    await mount(PLACES);
+    await search('floor 3');
+    const added = document.createElement('l-tree-item');
+    added.id = 'lyon-a3';
+    added.textContent = 'Floor 3';
+    item('lyon-a').append(added);
+    await settle();
+    await settle();
+    expect(shown()).toEqual(['lyon', 'lyon-a', 'lyon-a3']);
+  });
+
+  it('opens only the branches around the items added during the search', async () => {
+    await mount(PLACES);
+    await search('floor');
+    await clickExpandButton('lyon');
+    const added = document.createElement('l-tree-item');
+    added.id = 'orleans-2';
+    added.textContent = 'Floor 2';
+    item('orleans').append(added);
+    await settle();
+    await settle();
+    expect(shown()).toEqual(['lyon', 'orleans', 'orleans-1', 'orleans-2']);
+  });
+
+  it('leaves closed the other branches of the one that gets an item', async () => {
+    await mount(PLACES);
+    await search('floor');
+    await clickExpandButton('lyon-a');
+    const added = document.createElement('l-tree-item');
+    added.id = 'lyon-b';
+    added.textContent = 'Ground floor';
+    item('lyon').append(added);
+    await settle();
+    await settle();
+    expect(shown()).toEqual(['lyon', 'lyon-a', 'lyon-b', 'orleans', 'orleans-1']);
+  });
+
+  it.each([
+    ['its text node', (el: TreeItem) => ((el.firstChild as Text).data = 'Annex')],
+    ['a new text node', (el: TreeItem) => el.firstChild!.replaceWith('Annex')],
+  ])(
+    'follows a label reworded during the search, through %s',
+    async (_: string, reword: (el: TreeItem) => void) => {
+      await mount(PLACES);
+      await search('annex');
+      reword(item('lyon-a2'));
+      await settle();
+      await settle();
+      expect(shown()).toEqual(['lyon', 'lyon-a', 'lyon-a2']);
+      (item('lyon-a2').firstChild as Text).data = 'Floor 2';
+      await settle();
+      await settle();
+      expect(shown()).toEqual([]);
+    },
+  );
+
+  it('leaves closed a branch the user closed when its label is reworded', async () => {
+    await mount(PLACES);
+    await search('floor');
+    await clickExpandButton('lyon');
+    (item('lyon').firstChild as Text).data = 'Lyon (3)';
+    await settle();
+    await settle();
+    expect(shown()).toEqual(['lyon', 'orleans', 'orleans-1']);
+  });
+
+  it('opens a branch the page shows again when it holds a match', async () => {
+    await mount(PLACES);
+    item('orleans').hidden = true;
+    await search('floor 1');
+    expect(shown()).toEqual(['lyon', 'lyon-a', 'lyon-a1']);
+    item('orleans').hidden = false;
+    await settle();
+    await settle();
+    expect(shown()).toEqual(['lyon', 'lyon-a', 'lyon-a1', 'orleans', 'orleans-1']);
+  });
+
+  it.each([null, undefined])(
+    'shows every item again when a framework writes %s',
+    async (empty: null | undefined) => {
+      await mount(PLACES);
+      await search('orleans');
+      (tree() as { query: unknown }).query = empty;
+      await settle();
+      expect(shown()).toEqual(['lyon', 'orleans']);
+    },
+  );
+
+  it('shows an item it left out once it is moved to another tree', async () => {
+    await mount(`${PLACES}<l-tree id="other" aria-label="Archive"></l-tree>`);
+    await search('lyon');
+    host.querySelector('#other')!.append(item('orleans'));
+    await settle();
+    await settle();
+    expect(shown()).toContain('orleans');
+    expect(item('orleans').getAttribute('aria-posinset')).toBe('1');
+  });
+
+  it('checks only the results when a branch is checked, then unchecks them', async () => {
+    await mount(PLACES.replace('<l-tree', '<l-tree selection="multiple"'));
+    await search('floor 1');
+    const selected = () =>
+      tree()
+        .getSelection()
+        .map((el) => el.id);
+    await userEvent.click(treeitem('Lyon'));
+    await settle();
+    expect(selected()).toEqual(['lyon-a1']);
+    expect(item('lyon').getAttribute('aria-checked')).toBe('mixed');
+    await userEvent.click(treeitem('Lyon'));
+    await settle();
+    expect(selected()).toEqual([]);
+  });
+
+  it('leaves the `hidden` items of the page alone', async () => {
+    await mount(PLACES);
+    item('lyon-a1').hidden = true;
+    await search('floor 1');
+    expect(found()).toEqual(['orleans-1']);
+    await search('');
+    expect(item('lyon-a1').hidden).toBe(true);
+  });
+
+  it('counts only the items left in their announced position (WCAG 1.3.1 / RGAA 7.1)', async () => {
+    await mount(PLACES);
+    await search('floor 2');
+    expect(item('lyon-a2').getAttribute('aria-posinset')).toBe('1');
+    expect(item('lyon-a2').getAttribute('aria-setsize')).toBe('1');
+  });
+
+  it('steps through the results only with the arrow keys (WCAG 2.1.1 / RGAA 7.3)', async () => {
+    await mount(PLACES);
+    await search('floor 1');
+    await tabInto(host);
+    const visited = [deepActiveElement()!.id];
+    for (let i = 0; i < 4; i++) {
+      await userEvent.keyboard('{ArrowDown}');
+      visited.push(deepActiveElement()!.id);
+    }
+    expect(visited).toEqual(['lyon', 'lyon-a', 'lyon-a1', 'orleans', 'orleans-1']);
+  });
+});
+
 describe('Accessibility', () => {
   describe('Roles and accessible names', () => {
     it('exposes the tree role with its aria-label accessible name (WCAG 4.1.2 / RGAA 7.1)', async () => {

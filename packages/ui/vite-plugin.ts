@@ -71,6 +71,7 @@ export const ELEMENT_CLASSES: Record<string, string> = {
   tooltip: 'Tooltip',
   tree: 'Tree',
   'tree-item': 'TreeItem',
+  'tree-select': 'TreeSelect',
 };
 // #endregion generated
 

@@ -30,6 +30,7 @@ import '../../src/elements/tag/index.js';
 import '../../src/elements/tooltip/index.js';
 import '../../src/elements/tree/index.js';
 import '../../src/elements/tree-item/index.js';
+import '../../src/elements/tree-select/index.js';
 
 // `hidden` on a Shadow-DOM host. Each element's `:host { display: … }` is an
 // author rule, so it beats the browser's own `[hidden] { display: none }`;
@@ -69,6 +70,7 @@ const SHADOW_ELEMENTS = [
   'tooltip',
   'tree',
   'tree-item',
+  'tree-select',
 ];
 
 let host: HTMLElement;

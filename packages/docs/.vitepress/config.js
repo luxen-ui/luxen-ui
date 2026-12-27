@@ -296,6 +296,7 @@ export default defineConfig({
         el('Slider', 'l-slider', 'slider'),
         el('Switch', 'input', 'switch'),
         el('Textarea', 'textarea', 'textarea'),
+        el('Tree select', 'l-tree-select', 'tree-select'),
       ]),
       {
         text: 'Attributes',

@@ -42,13 +42,12 @@ const tones = computed(() =>
   TONES.filter((tone) => TIERS.some((tier) => byKey.value[`${tone}-${tier.key}`])),
 );
 
-/** Callout tinted like l-alert: tone text, a 25% tone edge, the soft fill. */
+/** Callout tinted like l-alert: tone text, tone edge, the soft fill. */
 function calloutStyle(tone, token) {
-  const text = `var(--l-color-text-${tone})`;
   return {
     background: `var(${token.name})`,
-    color: text,
-    borderColor: `color-mix(in oklab, ${text} 25%, transparent)`,
+    color: `var(--l-color-text-${tone})`,
+    borderColor: `var(--l-color-border${tone === 'neutral' ? '' : `-${tone}`})`,
   };
 }
 

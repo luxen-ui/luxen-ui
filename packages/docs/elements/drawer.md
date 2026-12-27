@@ -7,6 +7,7 @@ outline: deep
 import drawerBasic from '../.vitepress/examples/drawer/DrawerBasic.html?raw'
 import drawerLightDismiss from '../.vitepress/examples/drawer/DrawerLightDismiss.html?raw'
 import drawerSize from '../.vitepress/examples/drawer/DrawerSize.html?raw'
+import drawerPadding from '../.vitepress/examples/drawer/DrawerPadding.html?raw'
 import drawerWithoutHeader from '../.vitepress/examples/drawer/DrawerWithoutHeader.html?raw'
 import drawerNavigation from '../.vitepress/examples/drawer/DrawerNavigation.html?raw'
 import drawerFilters from '../.vitepress/examples/drawer/DrawerFilters.html?raw'
@@ -75,6 +76,17 @@ Add `without-header` to drop the header row (title and close slot), for content 
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/drawer/DrawerWithoutHeader.html [HTML]
+:::
+
+### Padding of each part
+
+Set `--header-padding`, `--body-padding` and `--footer-padding` to lengths, as in `padding`: with `--body-padding: 0`, a list runs from edge to edge.
+
+<ComponentWrapper :html="drawerPadding" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/drawer/DrawerPadding.html [HTML]
 :::
 
 ### Light dismiss

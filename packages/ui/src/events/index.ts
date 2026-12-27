@@ -80,3 +80,4 @@ export {
 } from '../elements/toast/events.js';
 export { ExpandEvent, CollapseEvent, LazyLoadEvent } from '../elements/tree-item/events.js';
 export { SelectionChangeEvent } from '../elements/tree/events.js';
+export { TreeSelectChangeEvent } from '../elements/tree-select/events.js';

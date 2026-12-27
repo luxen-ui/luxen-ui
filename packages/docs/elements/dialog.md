@@ -12,6 +12,7 @@ import dialogBlurredBackdropCss from '../.vitepress/examples/dialog/DialogBlurre
 import { scopedExample } from '../.vitepress/lib/scoped-example.js'
 import dialogForm from '../.vitepress/examples/dialog/DialogForm.html?raw'
 import dialogWithoutFooter from '../.vitepress/examples/dialog/DialogWithoutFooter.html?raw'
+import dialogPadding from '../.vitepress/examples/dialog/DialogPadding.html?raw'
 import dialogWithoutHeader from '../.vitepress/examples/dialog/DialogWithoutHeader.html?raw'
 import { data as platformFeatures } from '../.vitepress/lib/platform.data.js'
 
@@ -113,6 +114,17 @@ Add `without-header` to drop the header row entirely (title and close slot), for
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/dialog/DialogWithoutHeader.html [HTML]
+:::
+
+### Padding of each part
+
+Set `--header-padding`, `--body-padding` and `--footer-padding` to lengths, as in `padding`: with `--body-padding: 0`, a list runs from edge to edge.
+
+<ComponentWrapper :html="dialogPadding" />
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/dialog/DialogPadding.html [HTML]
 :::
 
 ## Accessibility
@@ -255,9 +267,12 @@ import 'invokers-polyfill';
 
 <CssPropertiesFigure :parts="[
   { property: '--border-radius', target: '[part=dialog]', side: 'start', at: 'top-start' },
+  { property: '--width', target: '[part=dialog]', side: 'start', at: 'start' },
   { property: '--shadow', target: '[part=dialog]', side: 'start', at: 'bottom-start', x: 0.1, y: 1.03 },
-  { property: '--padding', target: '[part=header]', side: 'end', at: 'end', x: 0.96 },
-  { property: '--width', target: '[part=dialog]', side: 'end', at: 'end' },
+  { property: '--padding', target: '[part=header]', side: 'end', at: 'top-end', x: 0.96, y: 0.1 },
+  { property: '--header-padding', target: '[part=header]', side: 'end', at: 'end', x: 0.96 },
+  { property: '--body-padding', target: '[part=body]', side: 'end', at: 'end', x: 0.96 },
+  { property: '--footer-padding', target: '[part=footer]', side: 'end', at: 'end', x: 0.96 },
 ]">
 <l-dialog title="Rename file" class="[--shadow:var(--l-shadow-lg)] [--width:16rem] [&::part(dialog)]:static [&::part(dialog)]:grid [&::part(dialog)]:scale-none [&::part(dialog)]:opacity-100"><button slot="close" type="button" class="l-close" data-appearance="ring" aria-label="Close"></button><p class="m-0 text-sm text-secondary">Choose a new name for “Spring lookbook.pdf”.</p><button slot="footer" type="button" class="l-button">Cancel</button><button slot="footer" type="button" class="l-button" data-variant="primary">Rename</button></l-dialog>
 </CssPropertiesFigure>

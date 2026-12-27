@@ -518,6 +518,14 @@
       "inSkill": true,
       "inMockups": true,
       "subItemOf": "tree"
+    },
+    {
+      "name": "tree-select",
+      "displayName": "Tree select",
+      "kind": "element",
+      "type": "shadow",
+      "inSkill": true,
+      "inMockups": true
     }
   ]
 }
