@@ -38,6 +38,9 @@ const SLOW = `<style>
   section { height: 100vh }
 </style>`;
 
+/** One hour: the indicator stands still while the test reads it, and only `seek()` moves it. */
+const HELD = '<style>l-tabs > div:first-child { --_duration: 3600s }</style>';
+
 const tabs = (attrs: string) => `
   <l-tabs ${attrs}>
     <div><button>One</button><button>Two</button><button>Three</button></div>
@@ -101,8 +104,7 @@ function record(side: Side) {
 const between = (positions: number[], a: number, b: number) =>
   positions.filter((p) => p > Math.min(a, b) + 1 && p < Math.max(a, b) - 1);
 
-/** @returns the positions drawn, from the first item to the last. */
-async function expectSlide(side: Side): Promise<number[]> {
+async function expectSlide(side: Side): Promise<void> {
   const start = at(item('One').element(), side);
   const end = at(item('Three').element(), side);
   expect(at(indicator(), side)).toBeCloseTo(start, 0);
@@ -118,7 +120,17 @@ async function expectSlide(side: Side): Promise<number[]> {
   for (let i = 1; i < positions.length; i++) {
     expect((positions[i] - positions[i - 1]) * way).toBeGreaterThan(-0.5);
   }
-  return positions;
+}
+
+/**
+ * Puts the slide at a share of its time, 0 being its start: a busy machine may draw no
+ * frame at a given moment. Not paused, as the element only turns back a running slide.
+ */
+async function seek(progress: number): Promise<void> {
+  await expect.poll(() => indicator().getAnimations().length).toBeGreaterThan(0);
+  for (const slide of indicator().getAnimations()) {
+    slide.currentTime = progress * Number(slide.effect!.getComputedTiming().duration);
+  }
 }
 
 describe('The indicator slides to the item the user picks', () => {
@@ -137,23 +149,16 @@ describe('The indicator slides to the item the user picks', () => {
   });
 
   it('starts from the former item inside a scaled box', async () => {
-    // Long enough to still run when it is read: the test sets its time itself,
-    // since a busy machine may not draw the first frames.
     await mount(
-      `<div style="transform: scale(0.5); transform-origin: 0 0">${tabs('variant="enclosed"')}</div>
-      <style>l-tabs > div:first-child { --_duration: 30s }</style>`,
+      `<div style="transform: scale(0.5); transform-origin: 0 0">${tabs('variant="enclosed"')}</div>${HELD}`,
     );
     const start = at(item('One').element(), 'left');
     const end = at(item('Three').element(), 'left');
     await userEvent.click(item('Three'));
-    await expect.poll(() => indicator().getAnimations().length).toBeGreaterThan(0);
 
-    const slide = indicator().getAnimations();
-    const seek = (time: number) => slide.forEach((animation) => (animation.currentTime = time));
-    slide.forEach((animation) => animation.pause());
-    seek(0);
+    await seek(0);
     expect(at(indicator(), 'left')).toBeCloseTo(start, 0);
-    seek(15_000);
+    await seek(0.5);
     expect(between([at(indicator(), 'left')], start, end)).toHaveLength(1);
   });
 
@@ -187,20 +192,21 @@ describe('The indicator slides to the item the user picks', () => {
   });
 
   it('turns back from where it is when another item is picked on the way', async () => {
-    await mount(tabs('variant="enclosed"'));
+    await mount(tabs('variant="enclosed"') + HELD);
     const start = at(item('One').element(), 'left');
     const end = at(item('Three').element(), 'left');
 
     await userEvent.click(item('Three'));
-    await expect.poll(() => at(indicator(), 'left'), { interval: 10 }).toBeGreaterThan(start + 5);
-    const { positions, stop } = record('left');
-    await userEvent.click(item('One'));
-    await expect.poll(() => at(indicator(), 'left')).toBeCloseTo(start, 0);
-    stop();
+    await seek(0.3);
+    const turn = at(indicator(), 'left');
+    expect(between([turn], start, end)).toHaveLength(1);
 
     // No jump: neither to the item it was heading to, nor to the new one.
-    const steps = positions.slice(1).map((p, i) => Math.abs(p - positions[i]));
-    expect(Math.max(...steps)).toBeLessThan((end - start) / 2);
+    await userEvent.click(item('One'));
+    await seek(0);
+    expect(at(indicator(), 'left')).toBeCloseTo(turn, 0);
+    await seek(1);
+    expect(at(indicator(), 'left')).toBeCloseTo(start, 0);
   });
 
   it('follows its item again once the slide is over', async () => {
