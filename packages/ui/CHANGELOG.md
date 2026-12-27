@@ -1,5 +1,26 @@
 # luxen-ui
 
+## 0.41.0
+
+### Minor Changes
+
+- 9a60d22: `l-segmented-control`, `l-tabs`, `l-tab-nav`: thin edge on the selected pill
+  
+  The selected item stands out better, in light and dark mode. It applies to `<l-segmented-control>`, to `<l-tabs>` and `<l-tab-nav>` with `variant="enclosed"`, and to the tabs in the panel of `<l-period-picker>`.
+  
+  The outline of the track is lighter on `<l-segmented-control>` and `<l-period-picker>`, the same as on the two others, so the eye goes to the pill first.
+  
+  The tabs of `<l-period-picker>` now draw a stronger ring around the open tab for people who ask their system for more contrast, as the three others already did.
+- 295d02a: `l-tree-select`: show the path before the picked item with `path-position="start"`
+  
+  `<l-tree-select path-position="start">` reads from the root down, as in a breadcrumb: "Lyon office › Main building › Second floor". The branches take the size of the item, which stands out by its weight. The default, `end`, does not change.
+  
+  - **Separator**: a thin chevron, or what `--separator` holds: a text such as `'/'`, or a `url()` image. `--separator-color` sets the color of the chevron or of the text.
+  - **New part**: `::part(label)` styles the picked item alone. `::part(value)` still holds the item and its path.
+  - **Narrow field**: whole branches go first, the farthest one before the others ("… › Second floor"), and the label shortens last.
+  - **Whole path**: when part of it is cut, a tooltip gives it, with both values of `path-position`. Screen readers always get it whole, in the order of the screen.
+  - **Taller rows**: the rows of the panel are 36px tall instead of 28px, as in the other lists. `--row-height` on the `<l-tree>` sets another height; a tree on its own does not change.
+
 ## 0.40.0
 
 ### Minor Changes
