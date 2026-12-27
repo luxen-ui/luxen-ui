@@ -6,8 +6,9 @@ import { computed, ref } from 'vue';
 const required = ref(false);
 const disabled = ref(false);
 const invalid = ref(false);
-// Shows the clear (×) button on the pickers that have one (l-combobox, l-select),
-// so its hit area and spacing can be eyeballed against the chevron at every size.
+// Shows the clear (×) button on the pickers that have one (l-combobox, l-select,
+// l-tree-select), so its hit area and spacing can be eyeballed against the chevron
+// at every size.
 // A reactive attribute, so not part of `stateKey`.
 const clearable = ref(true);
 
@@ -531,6 +532,41 @@ const attr = (on) => (on ? '' : null);
               <option value="support">Customer support</option>
             </datalist>
           </l-select>
+          <p class="l-hint">{{ hint }}</p>
+          <p class="l-error">{{ error }}</p>
+        </l-form-field>
+
+        <!-- Tree select — same field and end actions as the select, with the path of
+             the picked item. Error empties a required one (valueMissing). -->
+        <l-form-field :invalid="attr(invalid)">
+          <label>Location</label>
+          <l-tree-select
+            label="Location"
+            placeholder="Choose a location"
+            path-position="start"
+            :value="invalid ? '' : 'Lyon-main-2'"
+            :size="size"
+            :with-clear="attr(clearable)"
+            :required="attr(required || invalid)"
+            :disabled="attr(disabled)"
+          >
+            <!-- `v-for`, not plain markup: Vue mounts a static block again by cloning
+                 the one on the page, with the item the field marked `selected`. -->
+            <l-tree>
+              <l-tree-item
+                v-for="city in ['Lyon', 'Nantes']"
+                :key="city"
+                :value="city"
+              >
+                {{ city }} office
+                <l-tree-item :value="`${city}-main`">
+                  Main building
+                  <l-tree-item :value="`${city}-main-1`">First floor</l-tree-item>
+                  <l-tree-item :value="`${city}-main-2`">Second floor</l-tree-item>
+                </l-tree-item>
+              </l-tree-item>
+            </l-tree>
+          </l-tree-select>
           <p class="l-hint">{{ hint }}</p>
           <p class="l-error">{{ error }}</p>
         </l-form-field>

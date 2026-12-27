@@ -57,7 +57,7 @@
       "min-height": {
         "$type": "dimension",
         "$value": "2.25rem",
-        "$description": "Minimum height of a row in a menu or listbox — `l-dropdown-item`, `l-select` / `l-combobox` options, native `.l-select` options (36px). A comfortable pointer and touch target, well above the WCAG 2.5.8 24px floor. Rich rows (description, media) grow past it."
+        "$description": "Minimum height of a row in a menu or listbox — `l-dropdown-item`, `l-select` / `l-combobox` options, the tree of `l-tree-select`, native `.l-select` options (36px). A comfortable pointer and touch target, well above the WCAG 2.5.8 24px floor. Rich rows (description, media) grow past it."
       },
       "padding-block": {
         "$type": "dimension",

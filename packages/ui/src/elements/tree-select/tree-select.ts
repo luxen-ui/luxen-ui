@@ -27,6 +27,7 @@ const styles = unsafeCSS(rawStyles);
 export type { Placement };
 
 export type TreeSelectSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type TreeSelectPathPosition = 'start' | 'end';
 
 interface TreeSelectEventMap {
   change: TreeSelectChangeEvent;
@@ -36,7 +37,7 @@ interface TreeSelectEventMap {
  * @summary Picks one item in a tree, such as a floor in a building or a category in a catalog.
  *
  * A form field that opens an `<l-tree>` in a panel. The field shows the picked
- * item, followed by the branches around it.
+ * item with the branches around it, after it or before it (`path-position`).
  *
  * Every item with a `value` can be picked, branches included; one without only
  * opens and closes. Put `selection="leaf"` on the `<l-tree>` when only the items
@@ -54,7 +55,7 @@ interface TreeSelectEventMap {
  * </l-tree-select>
  * ```
  *
- * @slot - One `<l-tree>`, whose items carry a `value`. A `selected` item gives the initial value.
+ * @slot - One `<l-tree>`, whose items carry a `value`. A `selected` item gives the initial value. Its rows are as tall as those of `<l-select>`: set `--row-height` on the tree for another height.
  *
  * @event change - Fired when the user picks another item or clears the value. Bubbles. Not cancelable. Properties: `value: string`.
  * @event show - Fired before the panel opens. Cancelable.
@@ -63,8 +64,9 @@ interface TreeSelectEventMap {
  * @event after-hide - Fired after the close animation completes. Not cancelable.
  *
  * @csspart trigger - The button that opens the panel.
- * @csspart value - The picked item in the trigger: its label and its path.
- * @csspart path - The branches around the picked item, after its label.
+ * @csspart value - The box around the picked item and its path, in the trigger.
+ * @csspart label - The picked item alone.
+ * @csspart path - The branches around the picked item.
  * @csspart chevron - The trigger chevron.
  * @csspart clear - The clear button.
  * @csspart panel - The floating panel.
@@ -76,7 +78,12 @@ interface TreeSelectEventMap {
  *   each take a square of this height (borders excluded).
  * @cssproperty [--border-radius=var(--l-form-control-border-radius)] - Trigger and panel radius.
  * @cssproperty [--background-color=var(--l-color-bg-surface-overlay)] - Panel background.
- * @cssproperty [--path-color=var(--l-color-text-secondary)] - Color of the path shown after the picked item.
+ * @cssproperty [--path-color=var(--l-color-text-secondary)] - Color of the path shown with the picked item.
+ * @cssproperty --separator - What stands after each branch with `path-position="start"`: any text
+ *   (e.g. `'/'`) or a `url()` image. Unset, a thin chevron is drawn. Mirrored in right-to-left, and
+ *   not read by screen readers.
+ * @cssproperty [--separator-color=var(--l-color-text-tertiary)] - Color of the chevron, or of the text
+ *   in `--separator`. An image keeps its own colors.
  * @cssproperty [--caret-icon=var(--l-icon-chevron-down)] - Chevron glyph as a `url()`, for this element alone.
  * @cssproperty [--clear-icon=var(--l-icon-clear)] - Clear button glyph as a `url()`, for this element alone.
  *
@@ -130,6 +137,14 @@ export class TreeSelect extends LuxenFormAssociatedElement {
   @property()
   accessor placement: Placement = 'bottom-start';
 
+  /**
+   * Where the branches around the picked item go: `end`, after it, from the closest to the
+   * farthest; `start`, before it, from the root down, as in a breadcrumb. In a narrow field,
+   * `start` leaves out whole branches, the root first.
+   */
+  @property({ reflect: true, attribute: 'path-position' })
+  accessor pathPosition: TreeSelectPathPosition = 'end';
+
   @state() private accessor _open = false;
   @state() private accessor _query = '';
   /** Number of items the search finds. */
@@ -144,6 +159,10 @@ export class TreeSelect extends LuxenFormAssociatedElement {
   /** Changes on each opening and closing: only the latest one fires its `after-*` event. */
   private _transition = 0;
   private _observer?: MutationObserver;
+  private _resizeObserver?: ResizeObserver;
+  private _textObserver?: ResizeObserver;
+  /** The nodes `_textObserver` follows: the picked item and its path. */
+  private _texts: Element[] = [];
   private _tree: Tree | null = null;
   /** The name this element gave the tree, which had none. */
   private _givenName: string | null = null;
@@ -167,6 +186,9 @@ export class TreeSelect extends LuxenFormAssociatedElement {
 
   private get _triggerEl() {
     return this.shadowRoot?.querySelector<HTMLElement>('.trigger') ?? null;
+  }
+  private get _valueEl() {
+    return this.shadowRoot?.querySelector<HTMLElement>('.value') ?? null;
   }
   private get _panelEl() {
     return this.shadowRoot?.querySelector<HTMLElement>('.panel') ?? null;
@@ -222,7 +244,28 @@ export class TreeSelect extends LuxenFormAssociatedElement {
     if (changed.has('required')) this._syncState();
   }
 
+  protected override firstUpdated() {
+    this._resizeObserver = new ResizeObserver(this._fitValue);
+    this._resizeObserver.observe(this._valueEl!);
+    // A font that arrives late or a style of the page changes the width of the text,
+    // not that of its box. In the next frame: fitting resizes what is observed here,
+    // which the browser reports as an error when it happens in the callback.
+    this._textObserver = new ResizeObserver(() => requestAnimationFrame(this._fitValue));
+  }
+
+  /** Follow the texts of the field, which another item or `pathPosition` replaces. */
+  private _observeTexts() {
+    const texts = [...(this._valueEl?.children ?? [])];
+    if (texts.length === this._texts.length && texts.every((el, i) => el === this._texts[i]))
+      return;
+    this._texts = texts;
+    this._textObserver?.disconnect();
+    for (const text of texts) this._textObserver?.observe(text);
+  }
+
   protected override updated(changed: PropertyValues) {
+    this._fitValue();
+    this._observeTexts();
     // The trigger exists only now: anchor the message.
     if (changed.has('required')) this._updateValidity();
     this._describe(this._triggerEl);
@@ -564,22 +607,100 @@ export class TreeSelect extends LuxenFormAssociatedElement {
 
   // --- Render ---
 
+  /** The picked item and the branches around it, in the order the field shows them. */
+  private _valueLabels(item: TreeItem): string[] {
+    const labels = [...this._pathTo(item), item].map((part) => part.getTextLabel());
+    // From the closest branch to the farthest: this path is cut at its end, and
+    // the closest branch is what tells two items of the same name apart.
+    return this.pathPosition === 'start' ? labels : labels.reverse();
+  }
+
   private _renderValue() {
     const item = this._pickedItem();
     if (!item) return html`<span class="placeholder">${this.placeholder}</span>`;
-    // From the closest branch to the farthest: the path is cut at its end, and
-    // the closest branch is what tells two items of the same name apart.
-    const path = this._pathTo(item).reverse();
-    return html`<span class="label">${item.getTextLabel()}</span>${
+    const labels = this._valueLabels(item);
+    if (this.pathPosition === 'start') {
+      const label = labels.pop();
+      // The separators are drawn by the stylesheet; the commas are for screen readers.
+      const path = html`<span
+        class="path"
+        part="path"
+        ><span
+          class="branch more"
+          aria-hidden="true"
+          hidden
+          >…</span
+        >${labels.map(
+          (branch) =>
+            html`<span class="branch"
+              >${branch}<span class=${cls('visually-hidden')}>, </span></span
+            >`,
+        )}</span
+      >`;
+      return html`${labels.length > 0 ? path : nothing}<span
+          class="label"
+          part="label"
+          >${label}</span
+        >`;
+    }
+    const [label, ...path] = labels;
+    return html`<span
+        class="label"
+        part="label"
+        >${label}</span
+      >${
         path.length > 0
           ? html` <span
               class="path"
               part="path"
-              >${path.map((branch) => branch.getTextLabel()).join(', ')}</span
+              >${path.join(', ')}</span
             >`
           : nothing
       }`;
   }
+
+  /**
+   * Fit the picked item in the field. A path before it loses whole branches, the
+   * farthest first; the label shortens last. What is cut stays in the text that
+   * screen readers get, and in a tooltip for the pointer.
+   */
+  private _fitValue = () => {
+    const value = this._valueEl;
+    if (!value) return;
+    const more = value.querySelector<HTMLElement>('.more');
+    const branches = [...value.querySelectorAll('.branch:not(.more)')];
+    for (const branch of branches) branch.classList.remove(cls('visually-hidden'));
+    if (more) more.hidden = true;
+    value.style.flex = value.style.inlineSize = '';
+
+    const item = this._pickedItem();
+    if (!item) {
+      value.removeAttribute('title');
+      return;
+    }
+
+    // In fractions of a pixel: `scrollWidth` is rounded, and misses an ellipsis
+    // drawn for less than one.
+    const width = () => parseFloat(getComputedStyle(value).inlineSize);
+    const room = width() + 0.05;
+    value.style.flex = 'none';
+    value.style.inlineSize = 'max-content';
+    const whole = width();
+    let cut = 0;
+    while (cut < branches.length && width() > room) {
+      branches[cut++].classList.add(cls('visually-hidden'));
+      more!.hidden = false;
+    }
+    value.style.flex = '';
+    // A field as wide as its content always asks for the room of the whole path: it
+    // would stay narrow once there is room again. In whole pixels, so that losing a
+    // branch does not change its size by a fraction. `whole` is not a number while
+    // the field is not displayed.
+    value.style.inlineSize = branches.length > 0 && whole ? `${Math.ceil(whole)}px` : '';
+
+    if (whole > room) value.title = this._valueLabels(item).join(', ');
+    else value.removeAttribute('title');
+  };
 
   override render() {
     // A disabled field is not validated.

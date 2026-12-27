@@ -85,6 +85,10 @@ are not layered: the shadow root already scopes them.
   as the row, use `align-self: stretch` (`divider.css`).
 - **`text-overflow` draws no ellipsis on a flex container**: the text is cut
   sharp. Put it on a block with `min-inline-size: 0` (`tag.shadow.css`, `.content`).
+- **A `nowrap` text keeps its full width as the least width of its box**, even with
+  `min-inline-size: 0` and an ellipsis: a grid or flex column of the page then widens
+  instead of cutting it. `display: grid; grid-template-columns: minmax(0, 1fr)` on the
+  box around it lets it shrink (`.base` of `tree-select.shadow.css`).
 - **`height: stretch` breaks Firefox once built**: the build adds
   `-moz-available`, which Firefox takes, then treats as `auto`, even inside
   `@supports (height: stretch)`. Leave Firefox out (`progress.css`), and check

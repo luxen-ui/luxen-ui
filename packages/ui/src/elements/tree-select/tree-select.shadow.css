@@ -20,7 +20,7 @@
   cursor: pointer;
 }
 
-/* The label, then the branches around it. In a narrow field, the path shortens
+/* The label and the branches around it. In a narrow field, the path shortens
    first: the label says what was picked. */
 .value {
   flex: 1;
@@ -46,6 +46,73 @@
   min-inline-size: 0;
   color: var(--path-color);
   font-size: var(--l-text-xs);
+}
+
+/* The path before the label, from the root down, at the same size. Its script
+   takes out whole branches, so it never shrinks: only the label does. */
+:host([path-position='start']) {
+  /* Without this, the whole path is the least width of the field: it would push a
+     grid or flex column of the page wider instead of losing branches. */
+  .base {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .value {
+    gap: 0.375rem;
+  }
+
+  .path {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    gap: inherit;
+    font-size: inherit;
+  }
+
+  .path + .label {
+    font-weight: var(--l-font-weight-semibold);
+  }
+}
+
+.branch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: inherit;
+
+  &[hidden] {
+    display: none;
+  }
+
+  /* A drawn chevron, unless the page sets `--separator`. Each `var(--separator, …)`
+     below is the chevron's: once the property holds a text or an image, the
+     declaration is invalid and falls back to its initial value.
+     The empty alternative text keeps both out of the accessibility tree. */
+  &::after {
+    content: var(--separator, '') / '';
+    align-self: var(--separator, center);
+    inline-size: var(--separator, 0.4286em);
+    block-size: var(--separator, 1em);
+    background-color: var(--separator, var(--separator-color));
+    color: var(--separator-color);
+    mask: var(--separator,) var(--_separator-icon) center / contain no-repeat;
+    print-color-adjust: exact;
+  }
+}
+
+/* Mirrored by `scale` alone: in a right-to-left box the browser already mirrors
+   `›` and `>`, which would turn them back the wrong way. */
+:host(:dir(rtl)) .branch::after {
+  direction: ltr;
+  scale: -1 1;
+}
+
+/* The system palette would repaint the chevron with Canvas. */
+@media (forced-colors: active) {
+  .branch::after {
+    background-color: var(--separator, CanvasText);
+    forced-color-adjust: var(--separator, none);
+  }
 }
 
 .placeholder {
@@ -74,6 +141,12 @@
 
 :host {
   --path-color: var(--l-color-text-secondary);
+  --separator-color: var(--l-color-text-tertiary);
+  /* Unset, so that the chevron knows whether the page wrote its own. */
+  --separator: initial;
+  /* Its ends sit in the middle of a pixel at the default text size (14px): between
+     two, they look faded on a 1x screen. */
+  --_separator-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 14' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 3.1 4.8a1.25 1.25 0 0 1 0 1.4L1.5 12.5'/%3E%3C/svg%3E");
 }
 
 .panel {
@@ -90,4 +163,10 @@
 
 .tree[hidden] {
   display: none;
+}
+
+/* The rows of the other lists of a form. On its own, a tree is denser. A value the
+   page sets on the tree wins over this one. */
+.tree ::slotted(*) {
+  --row-height: var(--l-menu-item-min-height);
 }

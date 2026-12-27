@@ -34,6 +34,9 @@ export default defineA11yFixture({
     empty: field(),
     // The path is written smaller and lighter than the picked item.
     picked: field('value="lyon-a" with-clear'),
+    // Here the path comes first, at the size of the picked item; then cut in a narrow field.
+    pathStart: field('value="lyon-a" path-position="start"'),
+    pathStartCut: `<div style="width: 9rem">${field('value="lyon-a" path-position="start"')}</div>`,
     disabled: field('value="lyon-a" with-clear disabled'),
     open: { html: field('value="lyon-a"'), setup: openWith('') },
     searched: { html: field('searchable'), setup: openWith('building') },
