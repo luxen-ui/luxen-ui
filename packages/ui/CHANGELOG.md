@@ -1,5 +1,49 @@
 # luxen-ui
 
+## 0.43.0
+
+### Minor Changes
+
+- f35d574: **Breaking:** checkboxes: a larger, bolder checkmark, sharp on a 1x screen
+  
+  - The checkmark and the dash of `indeterminate` have a 2px line beside 14px text, instead of a line under 1px that a 1x screen blurred. `l-tree-item`, `l-tag` and `l-data-table` follow.
+  - The box of a checkbox, a radio and a switch is a whole number of pixels: 18px beside 14px text, instead of 17.5px. Beside 16px text it stays at 20px.
+  - New token `--l-form-control-checkmark-icon`, the default of `--checkmark-icon`. `--l-icon-check` no longer changes the checkmark of a checkbox, only the check of menu items and selected options. Set the new token as well.
+  - The shape given to `--checkmark-icon` now fills the box, where it took 75% of it. Leave a margin around the shape in your SVG.
+- 2fc5916: `l-data-table`: style a row from its data with `rowPart`
+  
+  Set `rowPart` to a function that returns a name for the row, such as `low-stock`, then style it with `::part(cell low-stock)`. The row and each of its cells take the name, pinned cells included. Several names are split by spaces.
+- 3a94dc5: Form tokens: style the bottom edge of the text fields, and give them a shadow
+  
+  Three tokens, unset by default: nothing changes until a theme sets them.
+  
+  - `--l-form-control-border-bottom-color` and `--l-form-control-border-bottom-width` mark the bottom edge apart from the other three sides. A thicker edge changes neither the height of the field nor the position of its text.
+  - `--l-form-control-shadow` takes a `box-shadow` value: soft, hard or `inset`. To remove it, write `initial`, not `none`, which would remove the focus halo too.
+  
+  They apply to `.l-input`, `.l-textarea`, the native `.l-select`, `<l-input-group>`, `<l-select>`, `<l-combobox>`, `<l-tree-select>`, `<l-period-picker>`, `<l-number-input>` in its default appearance, `<l-otp-input>`, `<l-prose-editor>` and the search field of `<l-data-table>`. The search box in the panel of a picker and the column filters of `<l-data-table>` take the bottom edge, not the shadow. Focus and error color the four sides, and a disabled field drops the marked edge and the shadow.
+  
+  `<l-number-input>` in its default appearance now also follows `--l-form-control-border-width`.
+  
+  A border color or width set on one `<l-number-input>`, `<l-otp-input>` or `<l-prose-editor>` holds for its four sides, whatever the theme gives to the bottom one.
+  
+  A focused checkbox or radio inside `<l-form-field>` no longer takes the halo of the text fields around its own ring: it looks the same with and without the field.
+- 463df17: `l-calendar`, `l-file-input`, `l-select`, `l-data-table`: moves are animated
+  
+  - **`l-calendar`**: the days slide when the user turns the month, forward or back, in Chrome and Edge 147+. In the other browsers the month still changes at once, as does a `month` set by the page. `l-period-picker` gets it too. After a turn, `updateComplete` resolves a frame or two later: wait for it before reading the new month in a test.
+  - **`l-file-input`**: when a file is removed, the ones below glide up.
+  - **`l-select`** with `multiple`: when a tag is removed, the next ones glide into its place.
+  - **`l-data-table`**: in the column manager, the two columns that change places glide past each other.
+  
+  Nothing moves under `prefers-reduced-motion: reduce`.
+
+### Patch Changes
+
+- 2fc5916: `l-data-table`: with a height, the toolbar, rows and pager fit in it
+  
+  The table used to overflow by the height of its toolbar and pager. The frame of a short table now stays around its rows instead of filling that height.
+  
+  Content in the `loading` slot shows at full opacity, and the loading, empty, no-results and error messages no longer take the hover tint of a row.
+
 ## 0.42.0
 
 ### Minor Changes
