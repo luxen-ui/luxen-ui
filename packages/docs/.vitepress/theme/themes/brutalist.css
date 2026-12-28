@@ -72,6 +72,7 @@
   --l-form-control-activated-content-color: var(--_paper);
 
   --l-popover-shadow: var(--l-shadow-md);
+  --l-form-control-shadow: var(--l-shadow-sm);
   --l-tooltip-background-color: var(--_ink);
 }
 

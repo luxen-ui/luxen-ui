@@ -34,17 +34,31 @@
     /* The chevron takes a square as tall as the field inside its borders, like
        the l-select / l-combobox chevron and the native input actions. */
     --_action-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
+    /* The bottom edge, as on .l-input. */
+    --_border-bottom-width: var(
+      --l-form-control-border-bottom-width,
+      var(--l-form-control-border-width)
+    );
+    --_border-bottom-extra: max(
+      0px,
+      var(--_border-bottom-width) - var(--l-form-control-border-width)
+    );
 
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     min-block-size: var(--height);
-    padding-block: 0;
+    padding-block: var(--_border-bottom-extra) 0;
     padding-inline: var(--l-form-control-padding-inline);
     border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-bottom: var(--_border-bottom-width) solid
+      var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
     border-radius: var(--border-radius);
     background-color: var(--l-form-control-background-color);
+    box-shadow:
+      0 0 0 0 transparent,
+      var(--l-form-control-shadow, 0 0 #0000);
     color: var(--l-form-control-value-color);
     font: inherit;
     font-size: var(--l-form-control-font-size);
@@ -86,6 +100,10 @@
     @media (hover: hover) {
       &:hover:where(:not(:disabled)) {
         border-color: var(--l-form-control-border-color-hover);
+        border-bottom-color: var(
+          --l-form-control-border-bottom-color,
+          var(--l-form-control-border-color-hover)
+        );
       }
     }
 
@@ -98,8 +116,10 @@
       border-color: var(--l-focus-ring-color);
       outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
       outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
-      box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-        color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+      box-shadow:
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+        var(--l-form-control-shadow, 0 0 #0000);
 
       /* Forced colors: the system palette overrides border-color and drops the
          halo. A transparent outline is forced to a visible system color: it is
@@ -126,14 +146,17 @@
        as on .l-input / .l-textarea. */
     &:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):focus-visible {
       outline-color: var(--l-form-control-border-color-invalid);
-      box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-        color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+      box-shadow:
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent),
+        var(--l-form-control-shadow, 0 0 #0000);
     }
 
     &:disabled {
       cursor: not-allowed;
       border-color: var(--l-form-control-border-color-disabled);
       background-color: var(--l-form-control-background-color-disabled);
+      box-shadow: none;
       color: var(--l-form-control-text-color-disabled);
     }
 

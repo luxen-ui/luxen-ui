@@ -32,7 +32,7 @@
   /* Fixed, as l-input: one line of text, never taller than its size token
      (picker-core leaves it a minimum for l-select’s wrapping chips). */
   block-size: var(--height);
-  padding-block: 0;
+  padding-block: var(--_border-bottom-extra) 0;
   color: var(--l-form-control-value-color);
   font: inherit;
   /* The text size of every field (14px, 16px on a touch screen), not the
@@ -488,11 +488,16 @@ button:focus-visible {
   inline-size: 100%;
   block-size: var(--l-form-control-height);
   margin: 0;
-  padding-block: 0;
+  padding-block: var(--_border-bottom-extra) 0;
   padding-inline: var(--l-spacing-2);
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-bottom: var(--_border-bottom-width) solid
+    var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
   border-radius: var(--l-form-control-border-radius);
   background-color: var(--l-form-control-background-color);
+  box-shadow:
+    0 0 0 0 transparent,
+    var(--l-form-control-shadow, 0 0 #0000);
   color: var(--l-form-control-value-color);
   font: inherit;
   /* The text size of every field: 16px on a touch screen, under which iOS
@@ -509,12 +514,15 @@ button:focus-visible {
   @media (hover: hover) {
     &:hover {
       border-color: var(--l-form-control-border-color-hover);
+      border-bottom-color: var(
+        --l-form-control-border-bottom-color,
+        var(--l-form-control-border-color-hover)
+      );
     }
   }
 
   &[aria-invalid='true']:not(:focus-visible) {
     border-color: var(--l-form-control-border-color-invalid);
-    box-shadow: none;
   }
 
   &:focus-visible {
@@ -522,8 +530,10 @@ button:focus-visible {
     outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
     outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
     /* The halo of a text field: on top of the indicator, never in its place. */
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+    box-shadow:
+      0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+      var(--l-form-control-shadow, 0 0 #0000);
 
     @media (forced-colors: active) {
       outline: var(--l-focus-ring-width) solid transparent;

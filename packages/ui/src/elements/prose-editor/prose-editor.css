@@ -68,8 +68,10 @@
     outline: var(--l-form-control-focus-border-width) solid
       var(--border-color-focus, var(--l-focus-ring-color));
     outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--border-color-focus, var(--l-focus-ring-color)) 22%, transparent);
+    box-shadow:
+      0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--border-color-focus, var(--l-focus-ring-color)) 22%, transparent),
+      var(--l-form-control-shadow, 0 0 #0000);
   }
 
   /* Invalid wins over focus, as on .l-textarea. */
@@ -86,8 +88,10 @@
       .ProseMirror:focus-visible
     )::part(wrapper) {
     outline-color: var(--l-form-control-border-color-invalid);
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+    box-shadow:
+      0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent),
+      var(--l-form-control-shadow, 0 0 #0000);
   }
 
   /* Not nested: `&` cannot stand for a selector ending in ::part(). */

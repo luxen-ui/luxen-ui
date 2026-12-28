@@ -1,0 +1,25 @@
+[data-field-style='aurora'] {
+  color-scheme: dark;
+
+  --l-form-control-border-color: #5f7c73;
+  --l-form-control-border-color-hover: #94b3a9;
+  --l-form-control-border-radius: 1.125rem;
+  --l-form-control-background-color: #16211e;
+  --l-form-control-padding-inline: 1rem;
+  --l-form-control-value-color: #ecf6f2;
+  --l-form-control-placeholder-color: #8fa69d;
+  --l-form-control-label-color: #ecf6f2;
+  --l-form-control-hint-color: #a3b8b0;
+
+  --l-form-control-activated-color: #5ee6ae;
+  --l-form-control-activated-content-color: #06231a;
+  --l-focus-ring-color: #5ee6ae;
+  --l-form-control-border-color-invalid: #ff8a8f;
+  --l-rating-icon-color: #33453f;
+
+  /* The slider thumb, and the panels the pickers open. */
+  --l-color-bg-surface: #0b1311;
+  --l-color-bg-surface-overlay: #16211e;
+  --l-popover-border-color: #33453f;
+  --l-color-text-secondary: #a3b8b0;
+}

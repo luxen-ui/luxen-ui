@@ -54,10 +54,16 @@
 :is(.control, .trigger) {
   display: flex;
   align-items: center;
+  padding-block: var(--_border-bottom-extra) 0;
   padding-inline: var(--l-form-control-padding-inline);
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-bottom: var(--_border-bottom-width) solid
+    var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
   border-radius: var(--border-radius);
   background-color: var(--l-form-control-background-color);
+  box-shadow:
+    0 0 0 0 transparent,
+    var(--l-form-control-shadow, 0 0 #0000);
   /* The page's font family at the size set on `.base`: l-select's trigger is a
      button, which takes neither by default. */
   font: inherit;
@@ -66,7 +72,18 @@
 @media (hover: hover) {
   :is(.control, .trigger):hover {
     border-color: var(--l-form-control-border-color-hover);
+    border-bottom-color: var(
+      --l-form-control-border-bottom-color,
+      var(--l-form-control-border-color-hover)
+    );
   }
+}
+
+/* The host fades as a whole: a bottom edge darker than the other three would still
+   stand out, and a shadow would lift a field that does nothing. */
+:host(:disabled) :is(.control, .trigger) {
+  border-bottom-color: var(--l-form-control-border-color);
+  box-shadow: none;
 }
 
 /* Focus: border takes the ring color plus the soft halo, matching l-input. The
@@ -86,8 +103,10 @@
   border-color: var(--l-focus-ring-color);
   outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
   outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
-  box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-    color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+  box-shadow:
+    0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+    var(--l-form-control-shadow, 0 0 #0000);
 }
 
 /* Invalid: the pale red field of l-input. `aria-invalid` is on what gets the
@@ -105,8 +124,10 @@
 .control:has(.input[aria-invalid='true']:focus-visible),
 .trigger[aria-invalid='true']:focus-visible {
   outline-color: var(--l-form-control-border-color-invalid);
-  box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-    color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+  box-shadow:
+    0 0 0 var(--l-form-control-focus-halo-width)
+      color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent),
+    var(--l-form-control-shadow, 0 0 #0000);
 }
 
 /* Forced colors: the system palette overrides border-color and drops the halo.
@@ -131,6 +152,17 @@
    wash and a focus ring. Mirrors the interactive adornments of l-input-group. */
 :host {
   --_action-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
+  /* The bottom edge, as on .l-input: what it takes beyond the top one is given
+     back above the content, so a thicker edge moves nothing. The 0px keeps the
+     padding of the field valid, so its height, on a page without the tokens. */
+  --_border-bottom-width: var(
+    --l-form-control-border-bottom-width,
+    var(--l-form-control-border-width, 0px)
+  );
+  --_border-bottom-extra: max(
+    0px,
+    var(--_border-bottom-width) - var(--l-form-control-border-width, 0px)
+  );
 }
 
 :is(.chevron, .clear-button) {
@@ -181,7 +213,7 @@
 .clear-button {
   --_glyph: var(--clear-icon);
 
-  block-size: var(--_action-size);
+  block-size: calc(var(--_action-size) - 2 * var(--_border-bottom-extra));
   margin: 0;
   padding: 0;
   border: 0;
@@ -268,10 +300,17 @@
 }
 
 .search {
+  /* A small box in a panel, not a field of the page: no shadow. It takes the bottom
+     edge, all that is left of its frame when a theme sets the border to 0px. */
+  --l-form-control-shadow: initial;
+
   inline-size: 100%;
   block-size: var(--l-size-control-sm);
+  padding-block: var(--_border-bottom-extra) 0;
   padding-inline: 0.5rem;
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-bottom: var(--_border-bottom-width) solid
+    var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
   border-radius: calc(var(--border-radius) - 2px);
   background-color: var(--l-form-control-background-color);
   color: var(--l-form-control-value-color);

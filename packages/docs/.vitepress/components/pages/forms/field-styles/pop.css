@@ -1,0 +1,40 @@
+[data-field-style='pop'] {
+  --l-form-control-border-width: 2px;
+  --l-form-control-border-color: light-dark(#1b1330, #c9bbff);
+  --l-form-control-border-color-hover: light-dark(#1b1330, #e4dcff);
+  --l-form-control-border-radius: 0.625rem;
+  --l-form-control-background-color: light-dark(#ffffff, #231b40);
+  --l-form-control-value-color: light-dark(#1b1330, #f5f1ff);
+  --l-form-control-label-color: light-dark(#1b1330, #f5f1ff);
+  --l-form-control-placeholder-color: light-dark(#6a617f, #b3a8d6);
+  --l-form-control-hint-color: light-dark(#544a69, #c3b9e2);
+  --l-form-control-label-gap: 0.4375rem;
+  --l-form-control-shadow: 3px 3px 0 0 light-dark(#1b1330, #6440d6);
+
+  --l-form-control-activated-color: #7a4dff;
+  --l-focus-ring-color: light-dark(#7a4dff, #ffd84d);
+  --l-form-control-focus-border-width: 3px;
+  --l-form-control-focus-halo-width: 0px;
+  --l-rating-icon-color: light-dark(#cdbb86, #4d4278);
+
+  /* The slider thumb, and the panels the pickers open. */
+  --l-color-bg-surface: light-dark(#ffffff, #15102a);
+  --l-color-bg-surface-overlay: light-dark(#ffffff, #231b40);
+  --l-color-text-primary: light-dark(#1b1330, #f5f1ff);
+  --l-color-text-secondary: light-dark(#544a69, #c3b9e2);
+  --l-popover-border-color: light-dark(#1b1330, #c9bbff);
+  --l-popover-shadow: 3px 3px 0 0 light-dark(#1b1330, #6440d6);
+
+  l-form-field[invalid] {
+    --l-form-control-shadow: 3px 3px 0 0 light-dark(#1b1330, #8c1d2b);
+  }
+
+  /* The field in use lifts: its shadow grows and takes the color of its border. */
+  l-form-field:focus-within {
+    --l-form-control-shadow: 5px 5px 0 0 var(--l-focus-ring-color);
+  }
+
+  l-form-field[invalid]:focus-within {
+    --l-form-control-shadow: 5px 5px 0 0 var(--l-form-control-border-color-invalid);
+  }
+}
