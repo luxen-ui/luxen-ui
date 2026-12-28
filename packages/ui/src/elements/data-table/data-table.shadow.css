@@ -293,10 +293,18 @@ td.message {
     list-style: none;
   }
 
+  /* Two columns that change places cross each other: opaque, and the one the
+     user moves, whose button has the focus, in front. */
   & li {
     display: flex;
     align-items: center;
     gap: var(--l-spacing-1);
+    background-color: var(--l-color-bg-surface-overlay);
+
+    &:focus-within {
+      position: relative;
+      z-index: 1;
+    }
   }
 
   & label {

@@ -391,6 +391,8 @@ describe('The icon of a toast', () => {
       stack.toast({ text: 'Next', icon: `${PREFIX}:bell`, duration: 0 });
     }
     await waitUntil(() => glyphOf(stack.firstElementChild!) !== null);
+    // The toast glides to its place, out of view.
+    await Promise.all(last.getAnimations().map((animation) => animation.finished));
     // Longer than an intersection observer's report.
     await new Promise((r) => setTimeout(r, 100));
 

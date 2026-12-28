@@ -13,6 +13,7 @@ import { DatalistObserverController } from '../../shared/controllers/datalist-ob
 import { FormLabelsController } from '../../shared/controllers/form-labels.js';
 import { SlotTextController } from '../../shared/controllers/slot-text.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { MoveAnimation } from '../../shared/move-animation.js';
 import { RichHighlighter, highlightText, normalize } from '../../shared/highlight.js';
 import { cls, tagName, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
@@ -326,6 +327,17 @@ export class Select extends LuxenFormAssociatedElement {
 
   protected override willUpdate(changed: PropertyValues) {
     if (STATE_PROPERTIES.some((name) => changed.has(name))) this._syncState();
+  }
+
+  /** The tags after a removed one glide into its place. */
+  private _moves = new MoveAnimation();
+
+  protected override update(changed: PropertyValues) {
+    // Not on every update: an arrow key in the list makes one too.
+    const tagsChange = this.multiple && changed.has('_values');
+    if (tagsChange) this._moves.capture(this.renderRoot.querySelectorAll('[part~="tag"]'));
+    super.update(changed);
+    if (tagsChange) this._moves.play();
   }
 
   protected override updated(changed: PropertyValues) {

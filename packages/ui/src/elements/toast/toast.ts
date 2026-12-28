@@ -4,6 +4,7 @@ import '../icon/index.js';
    without behavioral benefit. */
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { MoveAnimation } from '../../shared/move-animation.js';
 import { topModal } from '../../shared/top-modal.js';
 import { property } from 'lit/decorators.js';
 import { tagName, cls, uniqueId } from '../../registry.js';
@@ -140,7 +141,8 @@ export class Toast extends LuxenElement {
 
   private _localize = new LocalizeController(this);
   private _timers = new WeakMap<HTMLElement, TimerState>();
-  private _positionCache = new WeakMap<Element, DOMRect>();
+  /** The other toasts glide when one comes in or leaves. */
+  private _moves = new MoveAnimation();
   /** Toasts on their way out: still in the page, already dismissed. */
   private _leaving = new WeakSet<HTMLElement>();
   /** Drops the wait for the animation a toast is playing. */
@@ -277,8 +279,7 @@ export class Toast extends LuxenElement {
     if (!this.dispatchEvent(new ToastShowEvent(toast))) return toast;
 
     this._followModal();
-    // FLIP: capture existing positions
-    this._capturePositions();
+    this._moves.capture(this._items);
 
     // The newest toast is the first child in every placement: closest to the
     // edge of the screen (a bottom stack is laid out in reverse), first reached
@@ -287,7 +288,7 @@ export class Toast extends LuxenElement {
     toast.setAttribute('showing', '');
     this.prepend(toast);
     this._raise();
-    this._animatePositions();
+    this._moves.play();
     this._afterTransition(toast, () => this.dispatchEvent(new ToastAfterShowEvent(toast)), true);
 
     // Auto-dismiss timer (0 or Infinity = persistent)
@@ -438,9 +439,9 @@ export class Toast extends LuxenElement {
     if (this._hasFocus(toast)) this._moveFocusFrom(toast);
 
     this._afterTransition(toast, () => {
-      this._capturePositions();
+      this._moves.capture(this._items);
       toast.remove();
-      this._animatePositions();
+      this._moves.play();
 
       if (this._items.length === 0) {
         if (this.matches(':popover-open')) this.hidePopover();
@@ -568,33 +569,6 @@ export class Toast extends LuxenElement {
     if (!this.isConnected) return;
     if (this.matches(':popover-open')) this.hidePopover();
     this.showPopover();
-  }
-
-  // ── FLIP animation for reordering ─────────────────────────────────────────────
-
-  private _capturePositions() {
-    for (const child of this._items) {
-      this._positionCache.set(child, child.getBoundingClientRect());
-    }
-  }
-
-  private _animatePositions() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    for (const child of this._items) {
-      const oldRect = this._positionCache.get(child);
-      if (!oldRect) continue;
-
-      const newRect = child.getBoundingClientRect();
-      const deltaY = oldRect.top - newRect.top;
-
-      if (Math.abs(deltaY) < 1) continue;
-
-      child.animate([{ transform: `translateY(${deltaY}px)` }, { transform: 'translateY(0)' }], {
-        duration: 200,
-        easing: 'cubic-bezier(0.2, 0, 0, 1)',
-      });
-    }
   }
 
   // ── Document visibility ──────────────────────────────────────────────────────

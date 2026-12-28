@@ -461,3 +461,64 @@ td[data-end] {
     border-color: HighlightText;
   }
 }
+
+/*
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+ Month turned: the days slide (`scheduleUpdate()`), in Chrome and Edge 147+
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
+*/
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendar[data-turn] {
+    /* Where the next month comes from. */
+    --_from: 100%;
+
+    /* Only the days take part: the header stays sharp, and its arrows work. */
+    view-transition-name: none;
+
+    & tbody {
+      view-transition-name: days;
+    }
+
+    /* It covers the whole calendar: let the clicks through to the header. */
+    &::view-transition {
+      pointer-events: none;
+    }
+
+    &::view-transition-group(days) {
+      overflow: clip;
+    }
+
+    &::view-transition-old(days),
+    &::view-transition-new(days) {
+      animation: slide-out 200ms cubic-bezier(0.2, 0, 0, 1) both;
+      /* The browser adds up the two pictures, for a cross-fade: here they sit side by side. */
+      mix-blend-mode: normal;
+    }
+
+    &::view-transition-new(days) {
+      animation-name: slide-in;
+    }
+  }
+
+  .calendar[data-turn='previous'],
+  :host(:dir(rtl)) .calendar[data-turn='next'] {
+    --_from: -100%;
+  }
+
+  :host(:dir(rtl)) .calendar[data-turn='previous'] {
+    --_from: 100%;
+  }
+}
+
+@keyframes slide-out {
+  to {
+    translate: calc(-1 * var(--_from));
+  }
+}
+
+@keyframes slide-in {
+  from {
+    translate: var(--_from);
+  }
+}

@@ -195,6 +195,7 @@ describe('Moving between months never changes the value', () => {
     const event = await moved;
     expect(event).toBeInstanceOf(CalendarMonthChangeEvent);
     expect((event as CalendarMonthChangeEvent).month).toBe('2027-01');
+    await settle();
     expect(el().getAttribute('month')).toBe('2027-01');
     expect(changes).toHaveLength(0);
   });
@@ -1080,11 +1081,14 @@ describe('Accessibility', () => {
       await mount(`<l-calendar value="2026-12-31"></l-calendar>`);
       await userEvent.click(day('Thursday, 31 December 2026').element());
       await userEvent.keyboard('{PageDown}');
+      await settle();
       expect(focusedName()).toBe('Sunday, 31 January 2027');
       await userEvent.keyboard('{PageDown}');
+      await settle();
       // February has 28 days: the day is clamped.
       expect(focusedName()).toBe('Sunday, 28 February 2027');
       await userEvent.keyboard('{Shift>}{PageUp}{/Shift}');
+      await settle();
       expect(focusedName()).toBe('Saturday, 28 February 2026');
       expect(heading()).toBe('February 2026');
     });
@@ -1095,6 +1099,7 @@ describe('Accessibility', () => {
       const moved = waitForEvent(el(), 'month-change');
       await userEvent.keyboard('{ArrowRight}');
       expect(((await moved) as CalendarMonthChangeEvent).month).toBe('2027-01');
+      await settle();
       expect(focusedName()).toBe('Friday, 1 January 2027');
     });
 
@@ -1159,6 +1164,54 @@ describe('Accessibility', () => {
       expect(focusedName()).toBe('Monday, 30 November 2026');
       const band = Array.from(el().shadowRoot!.querySelectorAll('td[data-band]'));
       expect(band.map((td) => td.getAttribute('data-date'))).toEqual(['2026-11-30']);
+    });
+
+    it('keeps the preview on the key, not on the pointer at rest, once the month is in place', async () => {
+      await mount(`<l-calendar selection="range" month="2026-12"></l-calendar>`);
+      await userEvent.click(day('Tuesday, 8 December 2026').element());
+      await userEvent.keyboard('{PageUp}');
+      await settle();
+      const calendar = el().shadowRoot!.querySelector('.calendar')!;
+      await expect.poll(() => calendar.hasAttribute('data-turn')).toBe(false);
+      // The browser looks for what is under the pointer again when it next draws.
+      for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
+      expect(focusedName()).toBe('Sunday, 8 November 2026');
+      expect(el().shadowRoot!.querySelector('td[data-start]')?.getAttribute('data-date')).toBe(
+        '2026-11-08',
+      );
+    });
+
+    it('previews the day that a scroll brings under the pointer', async () => {
+      await mount(`<l-calendar selection="range" month="2026-12"></l-calendar>`);
+      host.style.paddingBlock = '100px 3000px';
+      const start = day('Tuesday, 8 December 2026').element();
+      await userEvent.click(start);
+      const below = day('Tuesday, 15 December 2026').element();
+      window.scrollBy(0, below.getBoundingClientRect().y - start.getBoundingClientRect().y);
+      await expect
+        .poll(() => el().shadowRoot!.querySelector('td[data-end]')?.getAttribute('data-date'))
+        .toBe('2026-12-15');
+    });
+
+    it('leaves the focus where the user moved it while the next month comes in', async () => {
+      await mount(`<l-calendar value="2026-12-17"></l-calendar>`);
+      const after = document.createElement('button');
+      host.append(after);
+      await userEvent.click(day('Thursday, 17 December 2026').element());
+      // Right after the key, as with a quick Tab: before the month is drawn.
+      el().addEventListener('month-change', () => queueMicrotask(() => after.focus()));
+      await userEvent.keyboard('{PageDown}');
+      await settle();
+      expect(heading()).toBe('January 2027');
+      expect(document.activeElement).toBe(after);
+    });
+
+    it('follows every key of a fast series across two months', async () => {
+      await mount(`<l-calendar value="2026-12-30"></l-calendar>`);
+      await userEvent.click(day('Wednesday, 30 December 2026').element());
+      await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+      await settle();
+      expect(focusedName()).toBe('Sunday, 3 January 2027');
     });
 
     it('does not move past min or max', async () => {

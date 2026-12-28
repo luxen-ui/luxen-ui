@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser/context';
 import '../../src/elements/calendar/index.js';
 import type { Calendar } from '../../src/elements/calendar/calendar.js';
-import { emulateForcedColors } from './support/media.js';
+import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
 import { tabInto, userEvent } from './support/user-event.js';
 
 // l-calendar carries its own shadow stylesheet; this suite adds the design
@@ -42,6 +43,7 @@ let host: HTMLElement;
 afterEach(async () => {
   host?.remove();
   await emulateForcedColors(false);
+  await emulateReducedMotion(false);
 });
 
 async function mount(html: string, scheme: 'light' | 'dark' = 'light'): Promise<Calendar> {
@@ -480,4 +482,102 @@ describe('Forced colors', () => {
       );
     },
   );
+});
+
+// Chrome and Edge only, as the docs page says: the other browsers have no view
+// transition on an element, and show the month at once (`calendar.browser.test.ts`).
+describe.runIf('startViewTransition' in Element.prototype)('The user turns the months', () => {
+  const calendarOf = (el: Calendar) => el.shadowRoot!.querySelector<HTMLElement>('.calendar')!;
+  const button = (name: string) => page.getByRole('button', { name });
+  const heading = (el: Calendar) =>
+    el.shadowRoot!.querySelector('[role="grid"]')!.getAttribute('aria-label');
+
+  const slides = (el: Calendar) =>
+    calendarOf(el)
+      .getAnimations({ subtree: true })
+      .filter((a) => a instanceof CSSAnimation && a.animationName.startsWith('slide-'));
+
+  /** Where a picture of the days is drawn, as a share of its width, at a time of the slide. */
+  function drawnAt(el: Calendar, picture: 'old' | 'new', time: number): number {
+    for (const animation of slides(el)) {
+      animation.pause();
+      animation.currentTime = time;
+    }
+    const style = getComputedStyle(calendarOf(el), `::view-transition-${picture}(days)`);
+    return style.translate === 'none' ? 0 : parseFloat(style.translate);
+  }
+
+  /** Slowed down, so that the slide is still there when the test reads it. */
+  async function mountSlow(attrs = '', dir = 'ltr') {
+    const el = await mount(`<l-calendar value="2026-12-17" ${attrs}></l-calendar>`);
+    host.dir = dir;
+    const slow = new CSSStyleSheet();
+    slow.replaceSync(`
+      .calendar::view-transition-old(days),
+      .calendar::view-transition-new(days) { animation-duration: 10s !important }`);
+    el.shadowRoot!.adoptedStyleSheets.push(slow);
+    return el;
+  }
+
+  it.each([
+    { turn: 'Next month', dir: 'ltr', from: 100 },
+    { turn: 'Previous month', dir: 'ltr', from: -100 },
+    { turn: 'Next month', dir: 'rtl', from: -100 },
+    { turn: 'Previous month', dir: 'rtl', from: 100 },
+  ])(
+    'slides the days on "$turn" ($dir), the new ones coming from $from%',
+    async ({ turn, dir, from }: { turn: string; dir: string; from: number }) => {
+      const el = await mountSlow('', dir);
+      await userEvent.click(button(turn));
+      await expect.poll(() => slides(el).length).toBe(2);
+      expect(drawnAt(el, 'new', 0)).toBe(from);
+      expect(drawnAt(el, 'old', 0)).toBeCloseTo(0);
+      // Side by side all along: one page pushes the other.
+      const halfway = drawnAt(el, 'new', 1500);
+      expect(Math.abs(halfway)).toBeGreaterThan(1);
+      expect(Math.abs(halfway)).toBeLessThan(99);
+      expect(drawnAt(el, 'old', 1500)).toBeCloseTo(halfway - from, 1);
+    },
+  );
+
+  it('shows the months at once when they are turned one after the other', async () => {
+    const el = await mountSlow();
+    // Two presses of a quick hand, not two in the same frame.
+    await userEvent.dblClick(button('Next month'), { delay: 40 });
+    await el.updateComplete;
+    await expect.poll(() => heading(el)).toBe('February 2027');
+    await expect.poll(() => slides(el).length).toBe(0);
+  });
+
+  it('leaves the arrows of the header clickable during a slide', async () => {
+    const el = await mountSlow();
+    await userEvent.click(button('Next month'));
+    await expect.poll(() => slides(el).length).toBe(2);
+    await userEvent.click(button('Previous month'));
+    await expect.poll(() => heading(el)).toBe('December 2026');
+  });
+
+  it('shows at once a month set by the page', async () => {
+    const el = await mountSlow();
+    el.month = '2027-03';
+    await el.updateComplete;
+    expect(heading(el)).toBe('March 2027');
+    expect(slides(el)).toHaveLength(0);
+  });
+
+  it('shows the days at once from the month chooser', async () => {
+    const el = await mountSlow();
+    await userEvent.click(button('December, choose a month'));
+    await userEvent.click(page.getByRole('gridcell', { name: 'March 2026' }));
+    await expect.poll(() => heading(el)).toBe('March 2026');
+    expect(slides(el)).toHaveLength(0);
+  });
+
+  it('shows the month at once under reduced motion (WCAG 2.3.3)', async () => {
+    const el = await mountSlow();
+    await emulateReducedMotion(true);
+    await userEvent.click(button('Next month'));
+    await expect.poll(() => heading(el)).toBe('January 2027');
+    expect(slides(el)).toHaveLength(0);
+  });
 });
