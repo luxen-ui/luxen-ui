@@ -22,9 +22,9 @@
  * @attribute required - Marks the checkbox as required for form submission.
  * @attribute aria-invalid - Set to `true` to force the invalid style (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
  *
- * @cssproperty [--size=1.25em] - Box size. Defaults to `--l-form-control-toggle-size`.
+ * @cssproperty [--size=round(1.25em, 1px)] - Box size. Defaults to `--l-form-control-toggle-size`.
  * @cssproperty [--accent-color=var(--l-form-control-activated-color)] - Checked/indeterminate fill color.
- * @cssproperty [--checkmark-icon=var(--l-icon-check)] - Shape of the checkmark, as a `url()`. Only its shape counts, not its colors: the mark takes `--l-form-control-activated-content-color`. For no checkmark, set `linear-gradient(transparent, transparent)`: `none` fills the box instead.
+ * @cssproperty [--checkmark-icon=var(--l-form-control-checkmark-icon)] - Shape of the checkmark, as a `url()`. It fills the box: leave a margin around the shape. Only its shape counts, not its colors: the mark takes `--l-form-control-activated-content-color`. For no checkmark, set `linear-gradient(transparent, transparent)`: `none` fills the box instead.
  *
  * @example Default
  * <input type="checkbox" class="l-checkbox" checked />

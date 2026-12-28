@@ -26,6 +26,8 @@ const HL_FILL = 'oklch(55% 0.22 295 / 22%)';
 const PAINT_BORDER = { '--l-form-control-border-color': HL };
 /** Dashed violet frame around each toggle box. */
 const PAINT_FRAME = { outline: `1px dashed ${HL}`, outlineOffset: '2px' };
+/** A solid dot in place of the checkmark. */
+const HL_ICON = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='5'/></svg>")`;
 
 export const FORM_TOKEN_GROUPS = {
   // Shared by text fields AND the checkbox / radio box — previewed on both
@@ -145,6 +147,12 @@ export const FORM_TOKEN_GROUPS = {
       preview: 'toggles-on',
       highlight: HL,
       touches: 'Checkbox mark, radio dot, switch thumb',
+    },
+    '--l-form-control-checkmark-icon': {
+      preview: 'checkbox-on',
+      highlight: HL_ICON,
+      paint: { '--accent-color': HL },
+      touches: 'Checkbox checkmark',
     },
     '--l-form-control-toggle-size': {
       preview: 'toggles-on',

@@ -20,7 +20,11 @@
    engine paints on a checkbox with `appearance: none`. Their color is the
    switch thumb's, `--l-form-control-activated-content-color`: a light accent
    needs a dark one there. Override `--checkmark-icon` to swap the shape. `none`
-   does not hide it: a mask of `none` masks nothing, and the square paints whole. */
+   does not hide it: a mask of `none` masks nothing, and the square paints whole.
+
+   Both are drawn on a 16px grid that fills the box inside its border: 16px beside
+   14px text, so one unit is one pixel there and the 2px line stays sharp on a 1x
+   screen. An icon made for 24px, scaled down, has a line under 1px. */
 
 @layer components {
   .l-checkbox,
@@ -28,8 +32,8 @@
     /* Public knobs */
     --size: var(--l-form-control-toggle-size);
     --accent-color: var(--l-form-control-activated-color);
-    --checkmark-icon: var(--l-icon-check);
-    --_dash: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>');
+    --checkmark-icon: var(--l-form-control-checkmark-icon);
+    --_dash: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><line x1="4" y1="8" x2="12" y2="8"/></svg>');
 
     box-sizing: border-box;
     flex: 0 0 auto;
@@ -79,7 +83,7 @@
       display: block;
       block-size: 100%;
       background-color: var(--l-form-control-activated-content-color);
-      mask: var(--_mark) center / 75% no-repeat;
+      mask: var(--_mark) center / contain no-repeat;
     }
 
     &:focus-visible {

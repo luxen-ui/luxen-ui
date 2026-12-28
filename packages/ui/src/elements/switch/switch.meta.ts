@@ -22,7 +22,7 @@
  * @attribute required - Marks the switch as required for form submission.
  * @attribute aria-invalid - Set to `true` to force the invalid style (otherwise applied via `:user-invalid`). `l-form-field` manages this automatically.
  *
- * @cssproperty [--size=1.25em] - Track height; the whole control scales from it. Defaults to `--l-form-control-toggle-size`.
+ * @cssproperty [--size=round(1.25em, 1px)] - Track height; the whole control scales from it. Defaults to `--l-form-control-toggle-size`.
  * @cssproperty [--accent-color=var(--l-form-control-activated-color)] - Track fill when on.
  * @cssproperty [--border-radius=999px] - Corner radius of the track. The thumb follows, smaller by `--thumb-gap`.
  * @cssproperty [--thumb-width] - Width of the thumb. A percentage is a share of the track. Defaults to its height.

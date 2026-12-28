@@ -172,7 +172,7 @@ export const COMPONENT_TOKEN_SPEC = {
     highlight: HL_ICON,
     paint: PAINT_ICON,
     legend: 'lucide:check',
-    touches: 'Checkbox, checked menu item, selected option',
+    touches: 'Checked menu item, selected option',
   },
   '--l-icon-close': {
     preview: 'icon-close',

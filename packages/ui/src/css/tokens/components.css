@@ -25,3 +25,13 @@
     }
   }
 }
+
+/* Chrome and Edge before 125 have no `round()`: the token would be invalid there,
+   and a checkbox, a radio or a switch would shrink to its border. */
+@layer theme {
+  @supports not (width: round(1em, 1px)) {
+    :root {
+      --l-form-control-toggle-size: 1.25em;
+    }
+  }
+}

@@ -2,6 +2,7 @@
 /// <reference path="./a11y/a11y-env.d.ts" />
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { emulateForcedColors, emulateReducedMotion } from './support/media.js';
+import { page } from 'vite-plus/test/browser/context';
 import { userEvent } from './support/user-event.js';
 import '../../src/elements/tree/index.js';
 import '../../src/elements/tree-item/index.js';
@@ -209,6 +210,23 @@ describe('The mark of .l-checkbox', () => {
     },
   );
 
+  it('has a line of 2 whole pixels beside 14px text, so a 1x screen keeps it sharp', async () => {
+    const box = mountStill();
+    box.indeterminate = true;
+    host.style.cssText = 'position: fixed; inset: 0 auto auto 0; display: flex; font-size: 14px';
+    const shot = await page.elementLocator(box).screenshot({ base64: true, save: false });
+    const image = new Image();
+    image.src = `data:image/png;base64,${typeof shot === 'string' ? shot : shot.base64}`;
+    await image.decode();
+    const { width, height } = image;
+    const pixels = new OffscreenCanvas(width, height).getContext('2d')!;
+    pixels.drawImage(image, 0, 0);
+    // The middle column, from top to bottom: the dash is white, the box blue.
+    const { data } = pixels.getImageData(Math.floor(width / 2), 0, 1, height);
+    const white = Array.from({ length: height }, (_, y) => data[y * 4]).filter((red) => red > 240);
+    expect(white.length / (height / 18)).toBe(2);
+  });
+
   it('takes the shape of --checkmark-icon', () => {
     const box = mountStill('checked style="--checkmark-icon: url(data:,custom)"');
     expect(markImage(box)).toContain('data:,custom');
@@ -278,7 +296,14 @@ describe('The size of .l-checkbox', () => {
     const item = host.querySelector('l-tree-item')!;
     await expect
       .poll(() => item.shadowRoot?.querySelector('input')?.getBoundingClientRect().width)
-      .toBe(17.5);
+      .toBe(18);
+  });
+
+  it('is a whole number of pixels, so a 1x screen draws it square', () => {
+    // 1.25em of 15px is 18.75px.
+    mount(`<label style="font-size: 15px">${checkbox()} Newsletter</label>`);
+    const { width, height } = host.querySelector('input')!.getBoundingClientRect();
+    expect([width, height]).toEqual([19, 19]);
   });
 
   it('leaves a hidden checkbox hidden', () => {

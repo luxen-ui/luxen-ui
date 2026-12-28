@@ -193,7 +193,7 @@ The [APG switch pattern](https://www.w3.org/WAI/ARIA/apg/patterns/switch/#aboutt
 
 [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum#success-criterion) accepts a target under 24 by 24 CSS pixels when it has room around it: draw a circle 24px wide on the center of each small target, and no circle may touch another target or another circle. Two boxes whose centers are 24px apart pass; a box next to a link or a button passes when that neighbor stays out of its circle.
 
-The track is `1.25em` high, so it follows the size of the text around it: 20px beside 16px text, 17.5px in `l-form-field`, whose labels are 14px.
+The track is `1.25em` high, rounded to a whole pixel, so it follows the size of the text around it: 20px beside 16px text, 18px in `l-form-field`, whose labels are 14px.
 
 </template>
 

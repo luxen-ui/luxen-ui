@@ -109,8 +109,12 @@
       },
       "toggle-size": {
         "$type": "dimension",
-        "$value": "1.25em",
-        "$description": "Box size of toggle controls (checkbox, radio, switch). Relative to font size so it scales with the label."
+        "$value": "round(1.25em, 1px)",
+        "$description": "Box size of toggle controls (checkbox, radio, switch). Relative to font size so it scales with the label, and rounded to a whole pixel: 18px beside 14px text, not 17.5px, which a 1x screen draws 17 or 18px wide depending on where the box sits."
+      },
+      "checkmark-icon": {
+        "$value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 4.75 6.5 11.25l-3-3'/%3E%3C/svg%3E\")",
+        "$description": "Checkmark of every checkbox: `.l-checkbox`, l-tree-item, l-tag, the rows and the column filters of l-data-table. Drawn for that small box, on a 16px grid it fills whole, with a thicker line than --l-icon-check. Override it on `:root` with any square, single-color `url()`, and leave a margin around the shape. The check of a menu item or of a selected option is --l-icon-check."
       },
       "toggle-halo-ratio": {
         "$type": "number",

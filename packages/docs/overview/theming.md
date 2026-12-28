@@ -44,7 +44,7 @@ The chevrons, check marks and crosses elements draw are tokens too. Point one at
 }
 ```
 
-Only the shape counts: the element paints it in its own color. See [Icons](/overview/design-tokens#icons) for which element draws which token.
+Only the shape counts: the element paints it in its own color. See [Icons](/overview/design-tokens#icons) for which element draws which token. The checkmark of a checkbox has its own, `--l-form-control-checkmark-icon`.
 
 ### Text fields
 
