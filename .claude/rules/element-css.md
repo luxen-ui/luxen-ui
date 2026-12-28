@@ -89,6 +89,12 @@ are not layered: the shadow root already scopes them.
   `min-inline-size: 0` and an ellipsis: a grid or flex column of the page then widens
   instead of cutting it. `display: grid; grid-template-columns: minmax(0, 1fr)` on the
   box around it lets it shrink (`.base` of `tree-select.shadow.css`).
+- **A glyph under 14px needs its own drawing**: a 24px icon scaled down to 12px has a
+  line under 1px, blurred on a 1x screen. Draw it on the grid of the box that shows
+  it, with a 2px line, and round a box sized in `em` to a whole pixel
+  (`round(1.25em, 1px)`), with a value for Chrome 123 and 124 in
+  `@supports not (width: round(1em, 1px))`. Look at a capture at `deviceScaleFactor: 1`
+  (`checkbox-appearance.css`).
 - **`height: stretch` breaks Firefox once built**: the build adds
   `-moz-available`, which Firefox takes, then treats as `auto`, even inside
   `@supports (height: stretch)`. Leave Firefox out (`progress.css`), and check

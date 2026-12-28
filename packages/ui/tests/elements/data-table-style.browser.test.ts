@@ -83,7 +83,7 @@ describe('A picked value of a column filter looks like a checked row', () => {
     el = document.createElement('l-data-table') as DataTable;
     el.label = 'Products';
     el.selection = 'multiple';
-    el.style.setProperty('--l-icon-check', 'url(data:,custom)');
+    el.style.setProperty('--l-form-control-checkmark-icon', 'url(data:,custom)');
     el.style.setProperty('--l-form-control-activated-content-color', 'rgb(1, 2, 3)');
     el.columns = [{ accessorKey: 'status', header: 'Status', meta: { filter: 'select' } }];
     el.data = [{ status: 'Active' }];

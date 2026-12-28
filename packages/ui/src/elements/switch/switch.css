@@ -46,8 +46,16 @@
 
     /* Geometry — all derived from the track height so a single `--size`
        rescales the whole control proportionally. */
-    --_track-width: calc(var(--size) * 1.75);
+    --_track-width: round(var(--size) * 1.75, 1px);
     --_thumb-height: calc(var(--size) - var(--thumb-gap) * 2);
+
+    /* Chrome and Edge before 125 have no `round()`: an invalid length would leave
+       no track. After the values it replaces. */
+    @supports not (width: round(1em, 1px)) {
+      --thumb-gap: calc(var(--size) * 0.125);
+      --_track-width: calc(var(--size) * 1.75);
+    }
+
     /* The swell and the squish of the thumb, set by hover and press. `none` at
        rest: any other value, even `1`, draws the thumb over a sticky header. */
     --_thumb-scale: none;

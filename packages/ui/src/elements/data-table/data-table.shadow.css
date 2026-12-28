@@ -573,7 +573,7 @@ thead > tr > th > .filter-menu > .filter-button {
   display: block;
   block-size: 100%;
   background-color: var(--l-form-control-activated-content-color);
-  mask: var(--l-icon-check) center / 75% no-repeat;
+  mask: var(--l-form-control-checkmark-icon) center / contain no-repeat;
 }
 
 @media (forced-colors: active) {

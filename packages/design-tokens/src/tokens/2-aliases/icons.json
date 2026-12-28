@@ -24,7 +24,7 @@
     },
     "check": {
       "$value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E\")",
-      "$description": "Check mark. Drawn by the selected option of `.l-select`, l-select and l-combobox, and a checked l-dropdown-item."
+      "$description": "Check mark. Drawn by the selected option of `.l-select`, l-select and l-combobox, and a checked l-dropdown-item. A checkbox has its own, --l-form-control-checkmark-icon."
     },
     "close": {
       "$value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E\")",

@@ -150,6 +150,15 @@ const matchStyle = {
     </select>
 
     <!-- Toggles -->
+    <input
+      v-else-if="preview === 'checkbox-on'"
+      type="checkbox"
+      class="l-checkbox"
+      aria-label="Checkbox"
+      checked
+      :style="paint"
+    />
+
     <template v-else-if="preview === 'toggles-on'">
       <input
         type="checkbox"
