@@ -3,10 +3,37 @@
 @layer components {
   @scope (l-number-input:not([appearance]), l-number-input[appearance='default']) {
     :scope {
-      border: 1px solid var(--border-color);
+      /* The bottom edge, as on .l-input. */
+      --_border-bottom-width: var(
+        --l-form-control-border-bottom-width,
+        var(--l-form-control-border-width)
+      );
+      --_border-bottom-extra: max(
+        0px,
+        var(--_border-bottom-width) - var(--l-form-control-border-width)
+      );
+      --_border-bottom-color: var(
+        --border-color,
+        var(--l-form-control-border-bottom-color, var(--l-form-control-border-color))
+      );
+      /* A thicker bottom edge takes its room from the row, evenly above and below. */
+      --_row-height: calc(var(--_button-size) - 2 * var(--_border-bottom-extra));
+
+      padding-block-start: var(--_border-bottom-extra);
+      border: var(--l-form-control-border-width) solid
+        var(--border-color, var(--l-form-control-border-color));
+      border-bottom: var(--_border-bottom-width) solid var(--_border-bottom-color);
       border-radius: var(--border-radius);
       background-color: var(--l-form-control-background-color);
+      box-shadow: var(--l-form-control-shadow, none);
       min-height: var(--_button-size);
+    }
+
+    /* Up over the room left for a thicker bottom edge: the hover wash meets the
+       top border, and the icon stays centred. */
+    :scope button {
+      margin-block-start: calc(var(--_border-bottom-extra) * -1);
+      padding-block-start: var(--_border-bottom-extra);
     }
 
     button:first-of-type {
@@ -24,18 +51,16 @@
     :scope:has(input:disabled) {
       border-color: var(--l-form-control-border-color-disabled);
       background-color: var(--l-form-control-background-color-disabled);
+      box-shadow: none;
     }
   }
 
   /* FOUCE: match visual appearance before JS loads.
-     min-height adds 2px to account for the 1px border on each side,
-     since no buttons exist to push the content area beyond min-height. */
+     min-height adds the two borders, since no buttons exist to push the content
+     area beyond min-height. */
   @scope (l-number-input:not(:defined):not([appearance]), l-number-input:not(:defined)[appearance='default']) {
     :scope {
-      border: 1px solid var(--border-color);
-      border-radius: var(--border-radius);
-      background-color: var(--l-form-control-background-color);
-      min-height: calc(var(--_button-size) + 2px);
+      min-height: calc(var(--_button-size) + 2 * var(--l-form-control-border-width));
     }
   }
 }

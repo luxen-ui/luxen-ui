@@ -1,5 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
+import './field-styles/edge.css';
+import './field-styles/line.css';
+import './field-styles/raised.css';
+import './field-styles/pop.css';
+import './field-styles/aurora.css';
 
 // Global state toggles — flip one and every control below updates so you can
 // eyeball cross-control consistency.
@@ -28,6 +33,24 @@ const ratingIconSize = computed(() => ratingIconSizes[size.value]);
 // recolors live. A pure CSS variable, so it survives the stateKey remount.
 const accent = ref('#2563eb'); // blue-600, the token's default
 
+// Field style — a set of `--l-form-control-*` tokens on the form (field-styles/),
+// nothing else: the same markup, dressed another way. Each one brings its accent,
+// which the color input can then change.
+const fieldStyles = [
+  { value: 'default', label: 'Default', accent: '#2563eb' },
+  { value: 'edge', label: 'Edge', accent: '#5457e8' },
+  { value: 'line', label: 'Line', accent: '#0c7c5c' },
+  { value: 'raised', label: 'Raised', accent: '#2f6bff' },
+  { value: 'pop', label: 'Pop', accent: '#7a4dff' },
+  { value: 'aurora', label: 'Aurora', accent: '#5ee6ae' },
+];
+const fieldStyle = ref('default');
+
+function pickFieldStyle(value) {
+  fieldStyle.value = value;
+  accent.value = fieldStyles.find((style) => style.value === value).accent;
+}
+
 // `l-form-field` wires its children once on connect, so we remount the whole
 // form (via :key) whenever a toggle changes — each field then re-wires with the
 // new attributes.
@@ -44,71 +67,123 @@ const attr = (on) => (on ? '' : null);
 <template>
   <!-- `vp-raw` opts out of VitePress prose styles (e.g. `.vp-doc p` margins),
        which would otherwise leak into the `.l-hint` / `.l-error` paragraphs. -->
-  <div class="forms-overview vp-raw">
-    <div class="forms-overview__bar">
-      <label class="forms-overview__toggle">
-        <input
-          type="checkbox"
-          class="l-checkbox"
-          v-model="required"
-        />
-        Required
-      </label>
-      <label class="forms-overview__toggle">
-        <input
-          type="checkbox"
-          class="l-checkbox"
-          v-model="disabled"
-        />
-        Disabled
-      </label>
-      <label class="forms-overview__toggle">
-        <input
-          type="checkbox"
-          class="l-checkbox"
-          v-model="invalid"
-        />
-        Error
-      </label>
-      <label class="forms-overview__toggle">
-        <input
-          type="checkbox"
-          class="l-checkbox"
-          v-model="clearable"
-        />
-        Clear button
-      </label>
-
-      <label class="forms-overview__toggle">
-        <input
-          type="color"
-          class="forms-overview__accent size-[1.4rem] cursor-pointer rounded-full border-0 bg-transparent p-0 shadow-[0_0_0_1px_var(--vp-c-divider)]"
-          v-model="accent"
-          aria-label="Accent color"
-        />
-        Accent
-      </label>
-
-      <l-segmented-control
-        class="ms-auto"
-        label="Control size"
-        size="sm"
-        :value="size"
-        @change="size = $event.target.value"
+  <div class="forms-overview vp-raw mt-6">
+    <div class="forms-overview__bar @container">
+      <!-- Two rows of two labelled groups; one group per row when the bar is narrow. -->
+      <div
+        class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm font-medium @4xl:grid-cols-[auto_auto_auto_1fr]"
       >
-        <button
-          v-for="s in sizes"
-          :key="s"
-          type="button"
-          :value="s"
-          v-text="s"
+        <span
+          class="text-(--vp-c-text-2)"
+          aria-hidden="true"
+        >
+          Style
+        </span>
+        <!-- On a phone the choices scroll sideways. The padding keeps the focus ring
+             out of the clipped edges. -->
+        <div class="-m-1 overflow-x-auto p-1">
+          <l-segmented-control
+            label="Style"
+            size="sm"
+            :value="fieldStyle"
+            @change="pickFieldStyle($event.target.value)"
+          >
+            <button
+              v-for="style in fieldStyles"
+              :key="style.value"
+              type="button"
+              :value="style.value"
+              v-text="style.label"
+            />
+          </l-segmented-control>
+        </div>
+
+        <span
+          class="text-(--vp-c-text-2) @4xl:ms-6"
+          aria-hidden="true"
+        >
+          Size
+        </span>
+        <l-segmented-control
+          class="justify-self-start"
+          label="Size"
+          size="sm"
+          :value="size"
+          @change="size = $event.target.value"
+        >
+          <button
+            v-for="s in sizes"
+            :key="s"
+            type="button"
+            :value="s"
+            v-text="s"
+          />
+        </l-segmented-control>
+
+        <span
+          class="text-(--vp-c-text-2)"
+          aria-hidden="true"
+        >
+          Options
+        </span>
+        <div
+          class="flex flex-wrap items-center gap-x-5 gap-y-2"
+          role="group"
+          aria-label="Options"
+        >
+          <label class="forms-overview__toggle">
+            <input
+              type="checkbox"
+              class="l-checkbox"
+              v-model="required"
+            />
+            Required
+          </label>
+          <label class="forms-overview__toggle">
+            <input
+              type="checkbox"
+              class="l-checkbox"
+              v-model="disabled"
+            />
+            Disabled
+          </label>
+          <label class="forms-overview__toggle">
+            <input
+              type="checkbox"
+              class="l-checkbox"
+              v-model="invalid"
+            />
+            Error
+          </label>
+          <label class="forms-overview__toggle">
+            <input
+              type="checkbox"
+              class="l-checkbox"
+              v-model="clearable"
+            />
+            Clear button
+          </label>
+        </div>
+
+        <label
+          class="text-(--vp-c-text-2) @4xl:ms-6"
+          for="forms-overview-accent"
+        >
+          Accent
+        </label>
+        <input
+          id="forms-overview-accent"
+          type="color"
+          class="forms-overview__accent size-6 cursor-pointer rounded-full border-0 bg-transparent p-0 shadow-[0_0_0_1px_var(--vp-c-divider)]"
+          v-model="accent"
         />
-      </l-segmented-control>
+      </div>
     </div>
 
     <form
       :key="stateKey"
       class="forms-overview__form"
+      :data-field-style="fieldStyle"
       :style="{ '--l-form-control-activated-color': accent }"
     >
       <!-- Each input below mirrors the element's reference page. Error feeds a
@@ -597,12 +672,8 @@ const attr = (on) => (on ? '' : null);
   position: sticky;
   top: var(--vp-nav-height, 64px);
   z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.5rem;
   margin-block-end: 1.5rem;
-  padding: 1rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--vp-c-border);
   border-radius: 0.75rem;
   background-color: var(--vp-c-bg-elv);
@@ -617,9 +688,7 @@ const attr = (on) => (on ? '' : null);
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--vp-c-text-2);
+  color: var(--vp-c-text-1);
   cursor: pointer;
 }
 
@@ -644,6 +713,7 @@ const attr = (on) => (on ? '' : null);
   display: grid;
   gap: 1.5rem;
   max-inline-size: 28rem;
+  color: var(--l-form-control-label-color);
 }
 
 .forms-overview__panel {
@@ -662,6 +732,31 @@ const attr = (on) => (on ? '' : null);
 :global(.dark .forms-overview__panel) {
   border-color: #30363d;
   background-color: #0d1117;
+}
+
+/* The ground each field style is drawn for. */
+.forms-overview__form[data-field-style='line'] .forms-overview__panel {
+  border-color: light-dark(var(--vp-c-border), #2a3430);
+  background-color: light-dark(var(--vp-c-bg-elv), #0e1412);
+}
+
+.forms-overview__form[data-field-style='raised'] .forms-overview__panel {
+  background-color: light-dark(#f5f6f9, #10141c);
+}
+
+.forms-overview__form[data-field-style='pop'] .forms-overview__panel {
+  border-color: transparent;
+  background-color: light-dark(#fff0c2, #15102a);
+}
+
+.forms-overview__form[data-field-style='aurora'] .forms-overview__panel {
+  border-color: transparent;
+  background-color: #0b1311;
+}
+
+.forms-overview__form:not([data-field-style='default']) .forms-overview__title {
+  border-color: color-mix(in oklab, currentColor 14%, transparent);
+  color: inherit;
 }
 
 .forms-overview__title {

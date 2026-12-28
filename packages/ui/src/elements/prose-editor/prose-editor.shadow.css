@@ -1,10 +1,12 @@
 :host {
-  /* Editor frame */
-  --border-color: var(--l-form-control-border-color);
+  /* Editor frame. Unset, --border-color and --border-width follow the border of the
+     text fields, bottom edge included. Set, they hold for the four sides, whatever
+     the theme gives to the bottom one: `0px` removes the whole frame. */
+  --border-color: initial;
   /* Consumed from the light-DOM stylesheet (luxen-ui/css/prose-editor), which
      is the only place that can see .ProseMirror's focus state. */
   --border-color-focus: var(--l-focus-ring-color);
-  --border-width: var(--l-form-control-border-width);
+  --border-width: initial;
   --border-radius: var(--l-form-control-border-radius);
   --background-color: var(--l-form-control-background-color);
   --text-color: var(--l-form-control-value-color);
@@ -27,6 +29,19 @@
   --content-padding: 0.75rem 1rem;
   --content-min-height: 8rem;
   --placeholder-color: var(--l-form-control-placeholder-color);
+
+  --_border-color: var(--border-color, var(--l-form-control-border-color));
+  --_border-width: var(--border-width, var(--l-form-control-border-width));
+  /* The bottom edge of the frame, as on .l-input. */
+  --_border-bottom-color: var(
+    --border-color,
+    var(--l-form-control-border-bottom-color, var(--l-form-control-border-color))
+  );
+  --_border-bottom-width: var(
+    --border-width,
+    var(--l-form-control-border-bottom-width, var(--l-form-control-border-width))
+  );
+  --_border-bottom-extra: max(0px, var(--_border-bottom-width) - var(--_border-width));
 
   display: block;
   /* Opt into full width like the other text controls (.l-input, .l-textarea):
@@ -62,6 +77,9 @@
   flex-direction: column;
   border-radius: var(--border-radius);
   background-color: var(--background-color);
+  box-shadow:
+    0 0 0 0 transparent,
+    var(--l-form-control-shadow, 0 0 #0000);
   color: var(--text-color);
 }
 
@@ -72,7 +90,8 @@
   align-items: center;
   gap: var(--toolbar-gap);
   padding: var(--toolbar-padding);
-  border: var(--border-width) solid var(--border-color);
+  border: var(--_border-width) solid var(--_border-color);
+  border-bottom: var(--_border-bottom-width) solid var(--_border-bottom-color);
   /* Same radius as .editor — the toolbar-placement rules below zero the two
      corners on the shared edge, so both halves must start from the full radius
      for the frame to read as one rounded box. */
@@ -81,8 +100,19 @@
 }
 
 .editor {
-  border: var(--border-width) solid var(--border-color);
+  border: var(--_border-width) solid var(--_border-color);
+  border-bottom: var(--_border-bottom-width) solid var(--_border-bottom-color);
   border-radius: var(--border-radius);
+}
+
+/* The host fades as a whole: a bottom edge darker than the other three would still
+   stand out, and a shadow would lift a field that does nothing. */
+:host(:disabled) :is(.toolbar, .editor) {
+  border-bottom-color: var(--_border-color);
+}
+
+:host(:disabled) .wrapper {
+  box-shadow: none;
 }
 
 /* Invalid, as on .l-textarea: after interaction, or forced with `aria-invalid`
@@ -109,6 +139,9 @@
 
 :host(:not([toolbar-placement])) .editor,
 :host([toolbar-placement='top']) .editor {
+  /* The half at the bottom slides over the padding of the other one by what a
+     thicker bottom edge adds: the frame keeps its height. */
+  margin-block-start: calc(var(--_border-bottom-extra) * -1);
   border-top: 0;
   border-start-start-radius: 0;
   border-start-end-radius: 0;
@@ -117,6 +150,9 @@
 /* Toolbar on bottom */
 :host([toolbar-placement='bottom']) .toolbar {
   order: 1;
+  /* The half at the bottom slides over the padding of the other one by what a
+     thicker bottom edge adds: the frame keeps its height. */
+  margin-block-start: calc(var(--_border-bottom-extra) * -1);
   border-top: 0;
   border-start-start-radius: 0;
   border-start-end-radius: 0;
@@ -166,7 +202,7 @@
   &.is-active {
     background-color: var(--toolbar-button-background-color-active);
     color: var(--toolbar-button-icon-color-active);
-    box-shadow: inset 0 0 0 1px var(--border-color);
+    box-shadow: inset 0 0 0 1px var(--_border-color);
 
     /* Forced colors drop the shadow and flatten the fill: the pressed state
        takes the system selection colors. */
@@ -218,14 +254,28 @@
 }
 
 .link-input {
+  /* Its bottom edge follows the tokens, not the --border-width of the frame. */
+  --_border-bottom-width: var(
+    --l-form-control-border-bottom-width,
+    var(--l-form-control-border-width)
+  );
+  --_border-bottom-extra: max(
+    0px,
+    var(--_border-bottom-width) - var(--l-form-control-border-width)
+  );
+
   box-sizing: border-box;
   inline-size: 100%;
   height: var(--l-form-control-height);
   margin: 0;
+  padding-block: var(--_border-bottom-extra) 0;
   padding-inline: var(--l-form-control-padding-inline);
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-bottom: var(--_border-bottom-width) solid
+    var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
   border-radius: var(--l-form-control-border-radius);
   background-color: var(--l-form-control-background-color);
+  box-shadow: var(--l-form-control-shadow, none);
   color: var(--l-form-control-value-color);
   font: inherit;
   font-size: var(--l-form-control-font-size);

@@ -387,12 +387,25 @@ tbody > tr[data-selected] > :is(th, td)[data-pinned] {
 
 .search,
 .field {
+  /* The bottom edge, as on .l-input. */
+  --_border-bottom-width: var(
+    --l-form-control-border-bottom-width,
+    var(--l-form-control-border-width)
+  );
+  --_border-bottom-extra: max(
+    0px,
+    var(--_border-bottom-width) - var(--l-form-control-border-width)
+  );
+
   box-sizing: border-box;
   min-inline-size: 0;
   block-size: var(--l-form-control-height);
   margin: 0;
   border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+  border-bottom: var(--_border-bottom-width) solid
+    var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
   border-radius: var(--l-form-control-border-radius);
+  padding-block: var(--_border-bottom-extra) 0;
   padding-inline: var(--l-form-control-padding-inline);
   background-color: var(--l-form-control-background-color);
   color: var(--l-color-text-primary);
@@ -406,6 +419,10 @@ tbody > tr[data-selected] > :is(th, td)[data-pinned] {
   @media (hover: hover) {
     &:hover {
       border-color: var(--l-form-control-border-color-hover);
+      border-bottom-color: var(
+        --l-form-control-border-bottom-color,
+        var(--l-form-control-border-color-hover)
+      );
     }
   }
 
@@ -418,10 +435,20 @@ tbody > tr[data-selected] > :is(th, td)[data-pinned] {
   }
 }
 
+/* The only one of the two in the page itself: it takes the shadow of the fields
+   around the table. The filters sit in a panel. */
 .search {
   flex: 1 1 12rem;
   max-inline-size: 20rem;
   margin-inline-end: auto;
+  box-shadow: var(--l-form-control-shadow, none);
+
+  &:focus-visible {
+    box-shadow:
+      0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+      var(--l-form-control-shadow, 0 0 #0000);
+  }
 }
 
 /* ── Column filters ───────────────────────────────────────────────────── */

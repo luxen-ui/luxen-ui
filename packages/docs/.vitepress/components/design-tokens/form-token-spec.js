@@ -77,6 +77,23 @@ export const FORM_TOKEN_GROUPS = {
       paint: PAINT_BORDER,
       touches: 'Corner rounding',
     },
+    '--l-form-control-border-bottom-color': {
+      preview: 'input',
+      highlight: HL,
+      paint: { '--l-form-control-border-bottom-width': '2px' },
+      touches: 'Bottom edge color',
+    },
+    '--l-form-control-border-bottom-width': {
+      preview: 'input',
+      highlight: '4px',
+      paint: { '--l-form-control-border-bottom-color': HL },
+      touches: 'Bottom edge width',
+    },
+    '--l-form-control-shadow': {
+      preview: 'input',
+      highlight: `4px 4px 0 0 ${HL}`,
+      touches: 'Field shadow',
+    },
     '--l-form-control-height': {
       preview: 'input',
       highlight: '3.5rem',

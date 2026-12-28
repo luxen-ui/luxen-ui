@@ -23,7 +23,7 @@
        the note above the button block in `_base.css`. Without it, the base copy
        inlined by a *later*-imported appearance would win on source order. */
     :scope button {
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--border-color, var(--l-form-control-border-color));
       border-radius: var(--l-radius-full);
       background-color: var(--l-form-control-background-color);
     }

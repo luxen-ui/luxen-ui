@@ -52,7 +52,7 @@
          `default` draws, so the two appearances sit at the same edge weight.
          Reading --border-color also means the shared invalid rule in `_base.css`
          recolours this capsule for free, exactly as it does default's box. */
-      box-shadow: inset 0 0 0 1px var(--border-color);
+      box-shadow: inset 0 0 0 1px var(--border-color, var(--l-form-control-border-color));
     }
 
     /* Both rules restate a `padding-inline` the base sets (it reserves button

@@ -57,13 +57,16 @@ describe('Focus and error on the frame', () => {
     getComputedStyle(el.shadowRoot!.querySelector<HTMLElement>(`[part="${part}"]`)!)
       .borderLeftColor;
 
-  const halo = (el: ProseEditor) =>
-    getComputedStyle(el.shadowRoot!.querySelector<HTMLElement>('[part="wrapper"]')!).boxShadow;
+  // The wrapper keeps an invisible shadow at rest, from which the halo grows.
+  const hasHalo = (el: ProseEditor) =>
+    getComputedStyle(
+      el.shadowRoot!.querySelector<HTMLElement>('[part="wrapper"]')!,
+    ).boxShadow.includes(' 0px 0px 0px 3px');
 
   it('the editor frame shows a visible focus ring when the editable area is focused (WCAG 2.4.7 / RGAA 10.7)', async () => {
     const el = await mountThemed(`<l-prose-editor toolbar-preset="minimal"></l-prose-editor>`);
     expect(frameColor(el, 'editor')).toBe(IDLE);
-    expect(halo(el)).toBe('none');
+    expect(hasHalo(el)).toBe(false);
 
     await userEvent.click(page.getByRole('textbox'));
     await settleEl(el);
@@ -74,7 +77,7 @@ describe('Focus and error on the frame', () => {
     expect(frameColor(el, 'toolbar')).toBe(RING);
     // Second layer, matching l-input / l-textarea: a soft halo around the
     // whole frame. On the wrapper, so the two halves cast one shadow, not two.
-    expect(halo(el)).not.toBe('none');
+    expect(hasHalo(el)).toBe(true);
   });
 
   it('the editor frame stays neutral when a toolbar button holds focus (WCAG 2.4.7 / RGAA 10.7)', async () => {
@@ -88,7 +91,7 @@ describe('Focus and error on the frame', () => {
 
     expect(frameColor(el, 'editor')).toBe(IDLE);
     expect(frameColor(el, 'toolbar')).toBe(IDLE);
-    expect(halo(el)).toBe('none');
+    expect(hasHalo(el)).toBe(false);
   });
 
   it('turns the frame to the danger color once the required content is missing', async () => {

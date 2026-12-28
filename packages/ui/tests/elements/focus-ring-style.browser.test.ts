@@ -288,7 +288,7 @@ describe('The active cell of l-otp-input', () => {
     const cell = host.querySelector<HTMLElement>('.l-otp-input-cell[data-active]')!;
     const cs = getComputedStyle(cell);
     expect(cs.borderTopColor).toBe('rgb(217, 70, 31)');
-    expect(cs.boxShadow).toMatch(/ 0px 0px 0px 3px$/);
+    expect(cs.boxShadow).toContain(' 0px 0px 0px 3px');
   });
 
   it('follows the focus stroke token', async () => {

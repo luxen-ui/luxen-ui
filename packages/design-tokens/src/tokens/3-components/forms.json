@@ -47,6 +47,21 @@
         "$value": "1px",
         "$description": "Border width of text fields and of the checkbox and radio box."
       },
+      "border-bottom-color": {
+        "$type": "color",
+        "$value": "initial",
+        "$description": "Color of the bottom edge of a text field, at rest and on hover: focus, error and disabled color the four sides alike. Unset by default (initial): it follows --l-form-control-border-color. Once a theme sets it, a container that hides the border with transparent must also put this token back to initial."
+      },
+      "border-bottom-width": {
+        "$type": "dimension",
+        "$value": "initial",
+        "$description": "Width of the bottom edge of a text field. Unset by default (initial): it follows --l-form-control-border-width. A thicker edge changes neither the height of the field nor the position of its text. Write the unit, even for zero (0px)."
+      },
+      "shadow": {
+        "$type": "shadow",
+        "$value": "initial",
+        "$description": "Shadow of a text field, as a box-shadow value. Unset by default (initial): no shadow. The focus halo is added on top of it, and a disabled field drops it. To remove it, write initial, never none, which would remove the focus halo too."
+      },
       "focus-border-width": {
         "$type": "dimension",
         "$value": "2px",

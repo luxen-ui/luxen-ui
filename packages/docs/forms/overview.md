@@ -12,10 +12,22 @@ import FormsOverview from '../.vitepress/components/pages/forms/FormsOverview.vu
 
 # Forms overview <Badge type="tip">Visual tests</Badge>
 
-Flip a state and every form control updates at once — a quick way to check that labels, hints, errors, required indicators, disabled and invalid styling stay consistent across the whole form system.
-
 <FormsOverview />
 
-## Focus
+:::: details CSS of the field styles
 
-A focused text field thickens its border to 2px in the focus color and adds a soft halo; checkboxes, radios and switches draw a ring. Anatomy, tokens and theming recipes: [Focus guide](/foundations/focus).
+::: code-group
+
+<<< @/.vitepress/components/pages/forms/field-styles/edge.css [Edge]
+
+<<< @/.vitepress/components/pages/forms/field-styles/line.css [Line]
+
+<<< @/.vitepress/components/pages/forms/field-styles/raised.css [Raised]
+
+<<< @/.vitepress/components/pages/forms/field-styles/pop.css [Pop]
+
+<<< @/.vitepress/components/pages/forms/field-styles/aurora.css [Aurora]
+
+:::
+
+::::

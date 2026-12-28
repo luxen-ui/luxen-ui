@@ -47,7 +47,9 @@
         var(--l-color-text-primary) 4%,
         var(--l-form-control-background-color)
       );
-      --cell-border-color: var(--l-form-control-border-color);
+      /* Unset, the cells take the border of the text fields, bottom edge included.
+         Set, it colors the four sides, whatever the theme gives to the bottom one. */
+      --cell-border-color: initial;
       /* Same corners as the other text fields, so a themed form rounds its cells too. */
       --cell-border-radius: var(--l-form-control-border-radius);
       --cell-focus-color: var(--l-focus-ring-color);
@@ -86,6 +88,20 @@
 
     .l-otp-input-cell {
       --_border: calc(2 * var(--l-form-control-border-width));
+      /* The bottom edge, as on .l-input. */
+      --_border-bottom-width: var(
+        --l-form-control-border-bottom-width,
+        var(--l-form-control-border-width)
+      );
+      --_border-bottom-extra: max(
+        0px,
+        var(--_border-bottom-width) - var(--l-form-control-border-width)
+      );
+      --_border-color: var(--cell-border-color, var(--l-form-control-border-color));
+      --_border-bottom-color: var(
+        --cell-border-color,
+        var(--l-form-control-border-bottom-color, var(--l-form-control-border-color))
+      );
 
       /* One track from 24px to --cell-size: the cell shrinks when the row lacks
          room, and tells a parent sized on its content how narrow it can get. */
@@ -98,9 +114,14 @@
       justify-items: center;
       box-sizing: border-box;
       block-size: var(--cell-size);
-      border: var(--l-form-control-border-width) solid var(--cell-border-color);
+      padding-block-start: var(--_border-bottom-extra);
+      border: var(--l-form-control-border-width) solid var(--_border-color);
+      border-bottom: var(--_border-bottom-width) solid var(--_border-bottom-color);
       border-radius: var(--cell-border-radius);
       background: var(--cell-background-color);
+      box-shadow:
+        0 0 0 0 transparent,
+        var(--l-form-control-shadow, 0 0 #0000);
       font-family: var(--_cell-font);
       font-size: calc(var(--cell-size) * 0.45);
       font-variant-numeric: tabular-nums;
@@ -137,10 +158,22 @@
           )
         )
         .l-otp-input-cell {
-        border-color: color-mix(
+        --_border-color-hover: color-mix(
+          in oklab,
+          var(--_border-color),
+          var(--l-color-text-primary) 30%
+        );
+        /* Unset as long as --cell-border-color is. */
+        --_own-color-hover: color-mix(
           in oklab,
           var(--cell-border-color),
           var(--l-color-text-primary) 30%
+        );
+
+        border-color: var(--_border-color-hover);
+        border-bottom-color: var(
+          --_own-color-hover,
+          var(--l-form-control-border-bottom-color, var(--_border-color-hover))
         );
       }
     }
@@ -160,11 +193,13 @@
       outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
       /* The default is written here, not on the host, so the halo follows the
          color of an invalid cell. */
-      box-shadow: var(
-        --cell-focus-halo,
-        0 0 0 var(--l-form-control-focus-halo-width)
-          color-mix(in oklab, var(--cell-focus-color) 22%, transparent)
-      );
+      box-shadow:
+        var(
+          --cell-focus-halo,
+          0 0 0 var(--l-form-control-focus-halo-width)
+            color-mix(in oklab, var(--cell-focus-color) 22%, transparent)
+        ),
+        var(--l-form-control-shadow, 0 0 #0000);
 
       /* Forced colors: the system palette overrides border-color and drops the
          halo. A transparent outline is forced to a visible system color: it is
@@ -172,6 +207,14 @@
       @media (forced-colors: active) {
         outline: var(--l-focus-ring-width) solid transparent;
         outline-offset: var(--l-focus-ring-offset);
+      }
+    }
+
+    /* `none` cannot be one of several shadows: the list above would be invalid, and
+       the active cell would lose the shadow of the field with the halo. */
+    @container style(--cell-focus-halo: none) {
+      :scope:focus-within .l-otp-input-cell[data-active] {
+        box-shadow: var(--l-form-control-shadow, none);
       }
     }
 
@@ -286,6 +329,7 @@
     :scope:has(input:disabled) .l-otp-input-cell {
       --cell-background-color: var(--l-form-control-background-color-disabled);
       --cell-border-color: var(--l-form-control-border-color-disabled);
+      box-shadow: none;
       color: var(--l-form-control-text-color-disabled);
 
       /* The cells are not a native control: nothing greys them there. */

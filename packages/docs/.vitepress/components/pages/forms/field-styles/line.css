@@ -1,0 +1,25 @@
+[data-field-style='line'] {
+  --l-form-control-border-width: 0px;
+  --l-form-control-border-bottom-width: 1px;
+  --l-form-control-border-color: light-dark(#5d6b66, #93a39d);
+  --l-form-control-border-color-hover: light-dark(#17231e, #e3ece8);
+  --l-form-control-border-radius: 0px;
+  --l-form-control-background-color: light-dark(#f3f4f4, #19211e);
+  --l-form-control-placeholder-color: light-dark(#5f6b67, #93a39d);
+  --l-form-control-padding-inline: 1rem;
+
+  --l-form-control-activated-color: #0c7c5c;
+  --l-focus-ring-color: light-dark(#0c7c5c, #3ecf9f);
+  --l-form-control-focus-halo-width: 0px;
+
+  /* The slider thumb, and the panels the pickers open. */
+  --l-color-bg-surface: light-dark(#ffffff, #0e1412);
+  --l-color-bg-surface-overlay: light-dark(#ffffff, #19211e);
+  --l-popover-border-color: light-dark(#d5dad8, #3a4742);
+
+  /* A checkbox and a radio share the border width of the fields. */
+  input:is([type='checkbox'], [type='radio']) {
+    --l-form-control-border-width: 1px;
+    --l-form-control-background-color: light-dark(#ffffff, #19211e);
+  }
+}

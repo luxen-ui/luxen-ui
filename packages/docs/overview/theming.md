@@ -5,6 +5,7 @@ outline: deep
 
 <script setup>
 import preview from '../.vitepress/examples/theming/Preview.html?raw'
+import fieldFrame from '../.vitepress/examples/theming/FieldFrame.html?raw'
 </script>
 
 # Theming
@@ -44,6 +45,49 @@ The chevrons, check marks and crosses elements draw are tokens too. Point one at
 ```
 
 Only the shape counts: the element paints it in its own color. See [Icons](/overview/design-tokens#icons) for which element draws which token.
+
+### Text fields
+
+Three tokens shape the frame of every text field and picker, without moving the text or changing the height:
+
+- `--l-form-control-border-bottom-color`, `--l-form-control-border-bottom-width`: the bottom edge alone. Unset, it follows the other three sides.
+- `--l-form-control-shadow`: a `box-shadow` value, under the focus halo.
+
+```css
+:root {
+  --l-form-control-border-bottom-color: var(--l-color-text-primary);
+  --l-form-control-border-bottom-width: 2px;
+}
+```
+
+<ComponentWrapper :html="fieldFrame" />
+
+::: details Code
+
+<<< @/.vitepress/examples/theming/FieldFrame.html [HTML]
+
+:::
+
+- **States**: focus and error color the four sides; a disabled field loses both the marked edge and the shadow.
+- **No shadow**: write `initial`, not `none`, which would remove the focus halo too.
+- **One element apart**: a border set on the element itself (`--border-color`, `--border-width`, `--cell-border-color`) keeps its four sides alike.
+
+For an underlined field, take the width of the border down to `0px`. Buttons, checkboxes, radios, `l-file-input` and a few elements that hold a checkbox share it: give them theirs back.
+
+```css
+:root {
+  --l-form-control-border-width: 0px;
+  --l-form-control-border-bottom-width: 1px;
+  --l-button-border-width: 1px;
+}
+
+input:is([type='checkbox'], [type='radio']),
+:is(l-file-input, l-data-table, l-tree-item, l-tag) {
+  --l-form-control-border-width: 1px;
+}
+```
+
+[Forms overview](/forms/overview) shows five complete looks made with the form tokens, with their CSS.
 
 ### In a cascade layer
 

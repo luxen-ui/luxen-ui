@@ -54,7 +54,7 @@ const focusStyle = {
   outline: 'var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color)',
   outlineOffset: 'calc(var(--l-form-control-focus-border-width) * -1)',
   boxShadow:
-    '0 0 0 var(--l-form-control-focus-halo-width) color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent)',
+    '0 0 0 var(--l-form-control-focus-halo-width) color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent), var(--l-form-control-shadow, 0 0 #0000)',
 };
 
 /** The toggles' own hover halo, pinned on so the ratio is visible without hovering. */

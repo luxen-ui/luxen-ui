@@ -48,6 +48,19 @@
        square as tall as the field inside its borders — same box as the
        l-select / l-combobox chevron and clear. */
     --_action-size: calc(var(--height) - 2 * var(--l-form-control-border-width));
+    /* The bottom edge, on its own when a theme sets it. The fallback is here and
+       not on :root, where it would keep the color :root had: a container that
+       changes the border color changes the bottom edge too. What it takes beyond
+       the top one is given back above the text (`padding-block`), so a thicker
+       edge moves nothing. The other text controls reuse this recipe. */
+    --_border-bottom-width: var(
+      --l-form-control-border-bottom-width,
+      var(--l-form-control-border-width)
+    );
+    --_border-bottom-extra: max(
+      0px,
+      var(--_border-bottom-width) - var(--l-form-control-border-width)
+    );
     /* The system calendar icon: a brand re-skins it once, on :root. */
     --calendar-icon: var(--l-icon-calendar);
     /* https://lucide.dev/icons/clock */
@@ -59,12 +72,19 @@
     inline-size: 100%;
     block-size: var(--height);
     margin: 0;
-    padding-block: 0;
+    padding-block: var(--_border-bottom-extra) 0;
     padding-inline: var(--l-form-control-padding-inline);
     appearance: none;
     border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-bottom: var(--_border-bottom-width) solid
+      var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
     border-radius: var(--border-radius);
     background-color: var(--l-form-control-background-color);
+    /* The transparent shadow holds the place of the focus halo, so the halo grows
+       from it and the shadow of the field stays still. */
+    box-shadow:
+      0 0 0 0 transparent,
+      var(--l-form-control-shadow, 0 0 #0000);
     color: var(--l-form-control-value-color);
     /* The page's font family, the form-control text size: 14px like a button
        label, 16px on a touch screen (see the token). */
@@ -89,6 +109,10 @@
     @media (hover: hover) {
       &:hover:where(:not(:disabled)) {
         border-color: var(--l-form-control-border-color-hover);
+        border-bottom-color: var(
+          --l-form-control-border-bottom-color,
+          var(--l-form-control-border-color-hover)
+        );
       }
     }
 
@@ -142,6 +166,7 @@
       cursor: not-allowed;
       border-color: var(--l-form-control-border-color-disabled);
       background-color: var(--l-form-control-background-color-disabled);
+      box-shadow: none;
       color: var(--l-form-control-text-color-disabled);
       -webkit-text-fill-color: var(--l-form-control-text-color-disabled);
     }
@@ -151,23 +176,44 @@
     }
   }
 
-  /* Soft focus halo — on the standalone `.l-input` and a field-styled input
-     only. NOT on a group's inner input: nesting `&` inside the base selector
+  /* Soft focus halo — on the standalone `.l-input` and a field-styled text input
+     only: a checkbox or a radio in `l-form-field` has its own ring. NOT on a group's inner input: nesting `&` inside the base selector
      inflates its specificity (via `:is(.l-input, …)`), which would beat the
      group's reset and paint a halo around the inner input. The group renders
      its own halo on the wrapper instead. 0 wide
      (--l-form-control-focus-halo-width: 0) paints nothing. */
-  :is(.l-input, :where(l-form-field:not([unstyled])) > input):focus-visible {
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
-  }
+  :is(
+    .l-input,
+    :where(l-form-field:not([unstyled]))
+      > input:where(
+        :not([type]),
+        [type='text'],
+        [type='search'],
+        [type='email'],
+        [type='url'],
+        [type='tel'],
+        [type='password'],
+        [type='number'],
+        [type='date'],
+        [type='time'],
+        [type='datetime-local'],
+        [type='month'],
+        [type='week']
+      )
+  ) {
+    &:focus-visible {
+      box-shadow:
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+        var(--l-form-control-shadow, 0 0 #0000);
+    }
 
-  :is(.l-input, :where(l-form-field:not([unstyled])) > input):is(
-      :user-invalid:not(:where(l-form-field:defined *)),
-      [aria-invalid='true']
-    ):focus-visible {
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+    &:is(:user-invalid:not(:where(l-form-field:defined *)), [aria-invalid='true']):focus-visible {
+      box-shadow:
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent),
+        var(--l-form-control-shadow, 0 0 #0000);
+    }
   }
 
   /* Size — `data-size` maps the control height to the shared `--l-size-control-*`
@@ -210,7 +256,7 @@
        color change on hover but no wash. */
     box-sizing: border-box;
     inline-size: var(--_action-size);
-    block-size: var(--_action-size);
+    block-size: calc(var(--_action-size) - 2 * var(--_border-bottom-extra));
     margin: 0;
     margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
     padding: 0;
@@ -267,7 +313,7 @@
     appearance: none;
     box-sizing: border-box;
     inline-size: var(--_action-size);
-    block-size: var(--_action-size);
+    block-size: calc(var(--_action-size) - 2 * var(--_border-bottom-extra));
     margin: 0;
     margin-inline-end: calc(var(--l-form-control-padding-inline) * -1);
     color: var(--l-form-control-placeholder-color);
@@ -313,6 +359,14 @@
     /* Public knobs (mirror the input) */
     --height: var(--l-form-control-height);
     --border-radius: var(--l-form-control-border-radius);
+    --_border-bottom-width: var(
+      --l-form-control-border-bottom-width,
+      var(--l-form-control-border-width)
+    );
+    --_border-bottom-extra: max(
+      0px,
+      var(--_border-bottom-width) - var(--l-form-control-border-width)
+    );
     /* The system clear icon: the injected clear button and the inner input's
        native search clear both read it. */
     --clear-icon: var(--l-icon-clear);
@@ -330,10 +384,16 @@
     gap: var(--l-spacing-2);
     inline-size: 100%;
     block-size: var(--height);
+    padding-block: var(--_border-bottom-extra) 0;
     padding-inline: var(--l-form-control-padding-inline);
     border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-bottom: var(--_border-bottom-width) solid
+      var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
     border-radius: var(--border-radius);
     background-color: var(--l-form-control-background-color);
+    box-shadow:
+      0 0 0 0 transparent,
+      var(--l-form-control-shadow, 0 0 #0000);
     color: var(--l-form-control-value-color);
     /* The adornment text (a unit, a prefix) matches the value beside it. */
     font-size: var(--l-form-control-font-size);
@@ -376,10 +436,11 @@
       min-inline-size: 8ch;
       inline-size: auto;
       block-size: 100%;
-      padding-inline: 0;
+      padding: 0;
       border: 0;
       border-radius: 0;
       background: transparent;
+      box-shadow: none;
     }
 
     /* The inner input has no end padding to bleed over (the group owns it), so
@@ -411,7 +472,12 @@
 
     /* The group owns the state visuals (focus halo, invalid wash); keep the
        inner input neutral so they don't render twice. */
-    & > :is(input, .l-input):focus-visible {
+    & > :is(input, .l-input):focus-visible,
+    &
+      > :is(input, .l-input):is(
+        :user-invalid:not(:where(l-form-field:defined *)),
+        [aria-invalid='true']
+      ):focus-visible {
       outline: 0;
       box-shadow: none;
     }
@@ -466,8 +532,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin: 0;
-      padding: 0 var(--l-spacing-1);
+      /* Up over the room left for a thicker bottom edge: the hover wash meets the
+         top border, and the glyph stays centred. */
+      margin: calc(var(--_border-bottom-extra) * -1) 0 0;
+      padding: var(--_border-bottom-extra) var(--l-spacing-1) 0;
       appearance: none;
       border: 0;
       border-radius: calc(var(--border-radius) - var(--l-form-control-border-width));
@@ -570,6 +638,10 @@
     @media (hover: hover) {
       &:hover:where(:not(:has(> input:disabled))) {
         border-color: var(--l-form-control-border-color-hover);
+        border-bottom-color: var(
+          --l-form-control-border-bottom-color,
+          var(--l-form-control-border-color-hover)
+        );
       }
     }
 
@@ -583,8 +655,10 @@
       border-color: var(--l-focus-ring-color);
       outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
       outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
-      box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-        color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+      box-shadow:
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+        var(--l-form-control-shadow, 0 0 #0000);
 
       @media (forced-colors: active) {
         outline: var(--l-focus-ring-width) solid transparent;
@@ -617,14 +691,17 @@
     &:has(> input:user-invalid:not(:where(l-form-field:defined *))):has(> input:focus-visible),
     &:has(> input[aria-invalid='true']):has(> input:focus-visible) {
       outline-color: var(--l-form-control-border-color-invalid);
-      box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-        color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+      box-shadow:
+        0 0 0 var(--l-form-control-focus-halo-width)
+          color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent),
+        var(--l-form-control-shadow, 0 0 #0000);
     }
 
     &:has(> input:disabled) {
       cursor: not-allowed;
       border-color: var(--l-form-control-border-color-disabled);
       background-color: var(--l-form-control-background-color-disabled);
+      box-shadow: none;
       color: var(--l-form-control-text-color-disabled);
 
       /* Static adornments (icons, unit text) set their own colour above, so the

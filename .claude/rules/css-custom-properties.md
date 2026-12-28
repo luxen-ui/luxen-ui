@@ -184,14 +184,15 @@ never `radius`.
 
 ### Colors
 
-| Name               | For                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `background-color` | A fill behind some content                                                                                               |
-| `text-color`       | The text on that fill                                                                                                    |
-| `border-color`     | The border of a box                                                                                                      |
-| `color`            | The one color of an element that has no other: a line, a glyph, a plain label (`l-divider`, `l-icon`, `l-dropdown-item`) |
-| `<part>-color`     | A part drawn in one color: `track-color`, `indicator-color`, `thumb-color`, `divider-color`, `ring-color`, `icon-color`  |
-| `accent-color`     | The fill of a checked control, after the CSS property                                                                    |
+| Name                  | For                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `background-color`    | A fill behind some content                                                                                               |
+| `text-color`          | The text on that fill                                                                                                    |
+| `border-color`        | The border of a box                                                                                                      |
+| `border-bottom-color` | The bottom edge alone, when a field marks it more than the other three sides                                             |
+| `color`               | The one color of an element that has no other: a line, a glyph, a plain label (`l-divider`, `l-icon`, `l-dropdown-item`) |
+| `<part>-color`        | A part drawn in one color: `track-color`, `indicator-color`, `thumb-color`, `divider-color`, `ring-color`, `icon-color`  |
+| `accent-color`        | The fill of a checked control, after the CSS property                                                                    |
 
 **As soon as there is a fill and a text, write both names in full**
 (`--background-color`, `--text-color`). `--color` then reads as the text to some
@@ -203,17 +204,18 @@ group. A component token says `background-color`.
 
 ### Sizes and spaces
 
-| Name              | For                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `size`            | One length for both sides, or for the side that changes with `placement` (`l-drawer`) |
-| `width`, `height` | One side. `min-` and `max-` go before, after the part: `content-min-height`           |
-| `thickness`       | A line or a bar that is drawn: divider, ring, rail, underline                         |
-| `border-width`    | A real border only                                                                    |
-| `border-radius`   | Any corner                                                                            |
-| `gap`             | The space between two things inside the element                                       |
-| `padding`         | The space inside its box; `padding-inline` when only that axis can change             |
-| `margin`          | The space around it                                                                   |
-| `offset`          | The distance from an edge, or from what it is anchored to                             |
+| Name                  | For                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `size`                | One length for both sides, or for the side that changes with `placement` (`l-drawer`) |
+| `width`, `height`     | One side. `min-` and `max-` go before, after the part: `content-min-height`           |
+| `thickness`           | A line or a bar that is drawn: divider, ring, rail, underline                         |
+| `border-width`        | A real border only                                                                    |
+| `border-bottom-width` | The bottom edge alone, with `border-bottom-color`                                     |
+| `border-radius`       | Any corner                                                                            |
+| `gap`                 | The space between two things inside the element                                       |
+| `padding`             | The space inside its box; `padding-inline` when only that axis can change             |
+| `margin`              | The space around it                                                                   |
+| `offset`              | The distance from an edge, or from what it is anchored to                             |
 
 **Never `--spacing`.** It is the base of Tailwind's scale: once an element declares it,
 `mt-4` on that element computes from the element's value.

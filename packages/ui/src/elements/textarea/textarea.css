@@ -19,6 +19,15 @@
     /* Public knobs */
     --height: var(--l-form-control-height);
     --border-radius: var(--l-form-control-border-radius);
+    /* The bottom edge, as on .l-input. */
+    --_border-bottom-width: var(
+      --l-form-control-border-bottom-width,
+      var(--l-form-control-border-width)
+    );
+    --_border-bottom-extra: max(
+      0px,
+      var(--_border-bottom-width) - var(--l-form-control-border-width)
+    );
 
     box-sizing: border-box;
     inline-size: 100%;
@@ -38,12 +47,18 @@
       calc((var(--height) - 1lh) / 2 - var(--l-form-control-border-width)),
       1rem
     );
-    padding-block: var(--_padding);
+    /* A thicker bottom edge takes its room from the padding above it. */
+    padding-block: var(--_padding) max(0px, var(--_padding) - var(--_border-bottom-extra));
     padding-inline: var(--l-form-control-padding-inline);
     appearance: none;
     border: var(--l-form-control-border-width) solid var(--l-form-control-border-color);
+    border-bottom: var(--_border-bottom-width) solid
+      var(--l-form-control-border-bottom-color, var(--l-form-control-border-color));
     border-radius: var(--border-radius);
     background-color: var(--l-form-control-background-color);
+    box-shadow:
+      0 0 0 0 transparent,
+      var(--l-form-control-shadow, 0 0 #0000);
     color: var(--l-form-control-value-color);
     font: inherit;
     font-size: var(--l-form-control-font-size);
@@ -68,6 +83,10 @@
     @media (hover: hover) {
       &:hover:where(:not(:disabled)) {
         border-color: var(--l-form-control-border-color-hover);
+        border-bottom-color: var(
+          --l-form-control-border-bottom-color,
+          var(--l-form-control-border-color-hover)
+        );
       }
     }
 
@@ -98,6 +117,7 @@
       cursor: not-allowed;
       border-color: var(--l-form-control-border-color-disabled);
       background-color: var(--l-form-control-background-color-disabled);
+      box-shadow: none;
       color: var(--l-form-control-text-color-disabled);
       -webkit-text-fill-color: var(--l-form-control-text-color-disabled);
     }
@@ -116,8 +136,10 @@
   :is(.l-textarea, :where(l-form-field:not([unstyled])) > textarea):focus-visible {
     outline: var(--l-form-control-focus-border-width) solid var(--l-focus-ring-color);
     outline-offset: calc(var(--l-form-control-focus-border-width) * -1);
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent);
+    box-shadow:
+      0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-focus-ring-color) 22%, transparent),
+      var(--l-form-control-shadow, 0 0 #0000);
 
     /* Forced colors: the system palette overrides border-color and drops the
        halo. A transparent outline is forced to a visible system color: it is
@@ -133,8 +155,10 @@
       [aria-invalid='true']
     ):focus-visible {
     outline-color: var(--l-form-control-border-color-invalid);
-    box-shadow: 0 0 0 var(--l-form-control-focus-halo-width)
-      color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent);
+    box-shadow:
+      0 0 0 var(--l-form-control-focus-halo-width)
+        color-mix(in oklab, var(--l-form-control-border-color-invalid) 22%, transparent),
+      var(--l-form-control-shadow, 0 0 #0000);
   }
 
   :is(.l-textarea, :where(l-form-field:not([unstyled])) > textarea) {

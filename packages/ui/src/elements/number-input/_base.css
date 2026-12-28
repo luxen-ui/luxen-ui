@@ -43,7 +43,9 @@
 
     :scope {
       --_button-size: var(--l-size-control-md);
-      --border-color: var(--l-form-control-border-color);
+      /* Unset, the box takes the border of the text fields, bottom edge included.
+         Set, it colors the four sides, whatever the theme gives to the bottom one. */
+      --border-color: initial;
       --border-radius: var(--l-form-control-border-radius);
       --_button-bg-hover: var(--l-color-bg-fill-neutral-soft);
       --_button-bg-active: var(--l-color-bg-fill-neutral-subtle);
@@ -116,7 +118,7 @@
       font-family: inherit;
       font-size: inherit;
       width: var(--_button-size);
-      aspect-ratio: 1;
+      height: var(--_row-height, var(--_button-size));
       cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
@@ -270,7 +272,7 @@
     .l-number-input-track-display {
       position: absolute;
       inset: 0;
-      height: var(--_button-size);
+      height: var(--_row-height, var(--_button-size));
       overflow: hidden;
       pointer-events: none;
       font-size: var(--l-form-control-font-size);
@@ -287,7 +289,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: var(--_button-size);
+      height: var(--_row-height, var(--_button-size));
     }
 
     /* Hide the real digits while the roller is the thing on screen. `opacity`, NOT

@@ -1,0 +1,19 @@
+[data-field-style='raised'] {
+  --l-form-control-border-color: light-dark(#d3d9e2, #384256);
+  --l-form-control-border-color-hover: light-dark(#b4bdcb, #505c73);
+  --l-form-control-border-bottom-color: light-dark(#858e9d, #77829a);
+  --l-form-control-border-radius: 0.75rem;
+  --l-form-control-background-color: light-dark(#ffffff, #1a202c);
+  --l-form-control-shadow:
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 7%)),
+    0 1px 2px light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 40%)),
+    0 8px 14px -4px light-dark(rgb(16 24 40 / 18%), rgb(0 0 0 / 70%));
+
+  --l-form-control-activated-color: #2f6bff;
+  --l-focus-ring-color: light-dark(#2f6bff, #7ba2ff);
+
+  /* A checkbox and a radio have no bottom edge: all their border shows the box. */
+  input:is([type='checkbox'], [type='radio']) {
+    --l-form-control-border-color: light-dark(#858e9d, #77829a);
+  }
+}

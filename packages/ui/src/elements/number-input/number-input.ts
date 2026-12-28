@@ -496,7 +496,7 @@ export class NumberInput extends LuxenElement {
     );
 
     const first = '0 0';
-    const last = '0 calc(-1 * var(--_button-size))';
+    const last = '0 calc(-1 * var(--_row-height, var(--_button-size)))';
     this._track.style.transition = 'none';
     this._track.style.translate = slide === -1 ? last : first;
     // oxlint-disable-next-line typescript/no-meaningless-void-operator -- the read forces a reflow; `void` marks it as deliberate.
