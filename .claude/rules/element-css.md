@@ -236,6 +236,23 @@ are not layered: the shadow root already scopes them.
   with the Web Animations API in the overlay controller
   (`src/shared/controllers/overlay.ts`), not with CSS.
 
+- **Items that change places glide** with `MoveAnimation`
+  (`src/shared/move-animation.ts`), in every browser. A view transition is only for
+  a change where the former content stays on screen while the next one comes in
+  (`calendar.ts`, `scheduleUpdate`), as `element.startViewTransition()` is Chrome
+  and Edge only. In a shadow root:
+  - give each part a name of its own: `view-transition-name: match-element`
+    captures nothing there (Chromium 159);
+  - a captured part leaves the pointer while it moves: it is not clickable, and the
+    browser fires `pointerleave`, then `pointerenter`, under a pointer at rest;
+  - `updateComplete` resolves a frame or two later, after the capture;
+  - a new transition cuts the one before: play none when changes follow each other;
+  - Chromium does not add a script's animation to a CSS transition of the same
+    property: animate `transform` on an item whose stylesheet moves `translate`.
+- **Focus an item that glides with `focusInPlace()`**, before `play()`: a plain
+  `focus()` scrolls to where the item is drawn, its former place, and the page jumps
+  (`file-input.ts`).
+
 Reference: the show/hide block in `src/elements/toast/toast.css`.
 
 ## Visual details

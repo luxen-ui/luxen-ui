@@ -3,6 +3,7 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { focusedElement } from '../../shared/focused-element.js';
 import { cls } from '../../registry.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import visuallyHiddenStyles from '../../shared/styles/visually-hidden.styles.js';
@@ -35,6 +36,14 @@ export {
 } from './events.js';
 
 const styles = unsafeCSS(rawStyles);
+
+/** `startViewTransition()` on an element: Chrome and Edge 147+, not in lib.dom yet. */
+type TransitionScope = HTMLElement & {
+  startViewTransition?: Document['startViewTransition'];
+};
+
+/** Months turned faster than this (ms) show at once: each slide would cut the one before. */
+const CHAINED_TURN = 300;
 
 type View = 'days' | 'months' | 'years';
 
@@ -305,11 +314,60 @@ export class Calendar extends LuxenElement {
 
   protected override update(changed: PropertyValues<this>) {
     this._rendering = true;
+    this._drawnMonth = this.month;
     try {
       super.update(changed);
     } finally {
       this._rendering = false;
     }
+  }
+
+  /** The month on screen, while `month` may already be the next one. */
+  private _drawnMonth = '';
+  /** The user turned to another month from the days: the grid slides. */
+  private _turned = false;
+  private _turnedAt = -Infinity;
+  private _slide: ViewTransition | null = null;
+
+  /**
+   * Slides the days to the month the user turns to. The former month has to stay
+   * on screen while the next one comes in: a view transition keeps its picture,
+   * and draws this update itself. Where the browser has none, the month changes
+   * at once.
+   */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const turned = this._turned && this._drawnMonth !== this.month;
+    this._turned = false;
+    if (!turned) return super.scheduleUpdate();
+
+    const now = performance.now();
+    const chained = now - this._turnedAt < CHAINED_TURN;
+    this._turnedAt = now;
+    this._slide?.skipTransition();
+
+    const scope = this.renderRoot.querySelector<TransitionScope>('.calendar');
+    if (
+      chained ||
+      !scope?.startViewTransition ||
+      // A hidden page draws no frame, which the transition waits for.
+      document.hidden ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return super.scheduleUpdate();
+    }
+
+    scope.dataset.turn = this.month > this._drawnMonth ? 'next' : 'previous';
+    const slide = scope.startViewTransition(() => super.scheduleUpdate() as void | Promise<void>);
+    this._slide = slide;
+    // Cut short, or impossible (the calendar is not displayed): the month still changes.
+    slide.ready.catch(() => {});
+    const end = () => {
+      if (this._slide !== slide) return;
+      this._slide = null;
+      delete scope.dataset.turn;
+    };
+    slide.finished.then(end, end);
+    return slide.updateCallbackDone;
   }
 
   private _cancelPending() {
@@ -418,6 +476,8 @@ export class Calendar extends LuxenElement {
 
   private _goToMonth(month: string) {
     if (month === this.month) return;
+    // Not from the month or year chooser: the days replace it, they don't follow a month.
+    this._turned = !this.renderRoot.querySelector('.chooser');
     this.month = month;
     this.dispatchEvent(new CalendarMonthChangeEvent(month));
   }
@@ -428,8 +488,14 @@ export class Calendar extends LuxenElement {
   }
 
   private async _focusGrid(options?: FocusOptions) {
+    const before = focusedElement();
     await this.updateComplete;
-    this.renderRoot.querySelector<HTMLElement>('table [tabindex="0"]')?.focus(options);
+    const table = this.renderRoot.querySelector('table');
+    // The month takes a frame or two to come in: leave the focus where the user has
+    // moved it since. A render that removed the focused cell leaves it nowhere.
+    const now = focusedElement();
+    if (now && now !== before && !table?.contains(now)) return;
+    table?.querySelector<HTMLElement>('[tabindex="0"]')?.focus(options);
   }
 
   private get _minMonth() {
@@ -591,6 +657,39 @@ export class Calendar extends LuxenElement {
     if (cell?.dataset.item) this._cursor = Number(cell.dataset.item);
   };
 
+  /** Where the pointer last was over the grid, from its corner. */
+  private _pointerAt = '';
+
+  private _placeOf(event: PointerEvent): string {
+    const grid = (event.currentTarget as Element).closest('table')!.getBoundingClientRect();
+    return `${event.clientX - grid.x},${event.clientY - grid.y}`;
+  }
+
+  private _onPointermove = (event: PointerEvent) => {
+    this._pointerAt = this._placeOf(event);
+  };
+
+  /**
+   * The days leave the pointer while they slide, then come back under it: it
+   * enters and leaves them without moving, which says nothing of what the user
+   * points at. A scroll does: the grid moves under the pointer.
+   */
+  private _isStill(event: PointerEvent): boolean {
+    return this._pointerAt === this._placeOf(event);
+  }
+
+  private _onDayEnter(event: PointerEvent, date: string) {
+    if (this._isStill(event)) return;
+    this._pointerAt = this._placeOf(event);
+    if (this._previewing) this._hover = date;
+  }
+
+  private _onPointerleave = (event: PointerEvent) => {
+    if (this._slide && this._isStill(event)) return;
+    this._pointerAt = '';
+    this._endPreview();
+  };
+
   /** The preview ends with the pointer or the focus that drew it. */
   private _endPreview = () => {
     this._hover = '';
@@ -607,7 +706,8 @@ export class Calendar extends LuxenElement {
 
   private _onGridKeydown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    this._syncTabStop(event);
+    // While a month slides in, the focus is still on the day the last key left.
+    if (!this.isUpdatePending) this._syncTabStop(event);
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       // One press, one pick: a key held down would pick both ends of a range.
@@ -887,7 +987,8 @@ export class Calendar extends LuxenElement {
         @keydown=${this._onGridKeydown}
         @focusin=${this._syncTabStop}
         @focusout=${this._onGridFocusout}
-        @pointerleave=${this._endPreview}
+        @pointermove=${this._onPointermove}
+        @pointerleave=${this._onPointerleave}
       >
         <thead>
           <tr>
@@ -966,9 +1067,7 @@ export class Calendar extends LuxenElement {
                       ?data-end=${inBand && date === hi && lo !== hi}
                       ?data-outside=${outside}
                       @click=${() => this._pickDay(date)}
-                      @pointerenter=${() => {
-                        if (this._previewing) this._hover = date;
-                      }}
+                      @pointerenter=${(event: PointerEvent) => this._onDayEnter(event, date)}
                     >
                       <span
                         class="day"

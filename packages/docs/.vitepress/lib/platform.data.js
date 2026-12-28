@@ -623,6 +623,13 @@ const PLATFORM_FEATURES = [
     reference: 'Web/JavaScript/Reference/Global_Objects/Temporal',
     elements: ['calendar', 'period-picker'],
   },
+  {
+    id: 'view-transitions-element-scoped',
+    name: 'View transitions on an element',
+    replaces: 'drawing the former and the next month together to slide them',
+    reference: 'Web/API/Element/startViewTransition',
+    elements: ['calendar', 'period-picker'],
+  },
 ];
 
 const GROUPS = [

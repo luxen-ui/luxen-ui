@@ -5,6 +5,8 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { focusedElement } from '../../shared/focused-element.js';
+import { MoveAnimation, focusInPlace } from '../../shared/move-animation.js';
 import { toggleState } from '../../shared/custom-states.js';
 import { cls, uniqueId } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
@@ -116,13 +118,6 @@ function sameFile(a: File, b: File): boolean {
   return (
     a.name === b.name && a.size === b.size && a.lastModified === b.lastModified && a.type === b.type
   );
-}
-
-/** The focused element, through open shadow roots, or `null` when focus is on the page itself. */
-function focusedElement(): Element | null {
-  let active = document.activeElement;
-  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-  return active === document.body || active === document.documentElement ? null : active;
 }
 
 /**
@@ -313,11 +308,17 @@ export class FileInput extends LuxenElement {
     return !!this._input || this.hasUpdated;
   }
 
+  /** The rows below a removed file glide up. */
+  private _moves = new MoveAnimation();
+
   protected override update(changed: PropertyValues<this>) {
     // Bound what Lit renders by a node of ours. Without one it takes everything
     // up to the end of the element as its own, and removes the author's nodes.
     this.renderOptions.renderBefore ??= this.appendChild(document.createComment(''));
+    this._moves.capture(this.querySelectorAll<HTMLElement>(`.${cls('file-input-item')}`));
     super.update(changed);
+    this._focusAfterRemoval();
+    this._moves.play();
   }
 
   protected override willUpdate(changed: PropertyValues<this>) {
@@ -608,18 +609,30 @@ export class FileInput extends LuxenElement {
 
   // --- File list ---
 
-  private async _removeAt(index: number) {
+  /** Place in the list of the file just removed, until focus has moved on. */
+  private _removedAt: number | null = null;
+
+  private _removeAt(index: number) {
     const removed = this._files[index];
     if (!removed) return;
+    this._removedAt = index;
     this._commit(this._files.filter((_, i) => i !== index));
     this._announce(this._localize.term('fileRemoved', removed.name));
-    await this.updateComplete;
-    // The pressed button left with its row. Unless the page has already moved
-    // focus (to a dialog, say), give it to the next row's button, the previous
-    // one's, or the input when the list is empty.
-    if (focusedElement()) return;
+  }
+
+  /**
+   * The pressed button left with its row. Unless the page has already moved
+   * focus (to a dialog, say), give it to the next row's button, the previous
+   * one's, or the input when the list is empty.
+   */
+  private _focusAfterRemoval() {
+    const index = this._removedAt;
+    this._removedAt = null;
+    if (index === null || focusedElement()) return;
     const buttons = this.querySelectorAll<HTMLButtonElement>(`.${cls('file-input-remove')}`);
-    (buttons[index] ?? buttons[index - 1] ?? this._input)?.focus();
+    const next = buttons[index] ?? buttons[index - 1];
+    if (next) focusInPlace(next);
+    else this._input?.focus();
   }
 
   override render() {

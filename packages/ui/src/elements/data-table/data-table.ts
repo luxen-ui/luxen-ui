@@ -52,6 +52,7 @@ import { LuxenElement } from '../../shared/luxen-element.js';
 import { cls } from '../../registry.js';
 import { staticTag } from '../../static-tag.js';
 import { LocalizeController } from '../../shared/localize.js';
+import { MoveAnimation, focusInPlace } from '../../shared/move-animation.js';
 import { HasSlotController } from '../../shared/controllers/has-slot-controller.js';
 import hostStyles from '../../shared/styles/host.styles.js';
 import tableStyles from '../../shared/styles/table-core.styles.js';
@@ -993,6 +994,23 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     this._table?.setOptions((prev) => ({ ...prev, ...this._options() }));
   }
 
+  /** In the column manager, the two columns that change places glide. */
+  private _moves = new MoveAnimation();
+
+  protected override update(changed: PropertyValues<this>) {
+    const reordered = changed.has('columnOrder') && this.withColumnManager;
+    if (reordered) this._moves.capture(this.renderRoot.querySelectorAll('.column-manager li'));
+    super.update(changed);
+    if (this._focusAfterMove) {
+      const button = this.renderRoot.querySelector<HTMLElement>(
+        `[data-focus-key="${CSS.escape(this._focusAfterMove)}"]`,
+      );
+      if (button) focusInPlace(button);
+      this._focusAfterMove = undefined;
+    }
+    if (reordered) this._moves.play();
+  }
+
   protected override updated(changed: PropertyValues<this>) {
     const rows = this.visibleRows;
     const signature = rows.map((row) => row.id).join('\u0000');
@@ -1030,13 +1048,6 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     if (this._focusTableNext) {
       this._focusTableNext = false;
       this._focusTable();
-    }
-
-    if (this._focusAfterMove) {
-      this.renderRoot
-        .querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(this._focusAfterMove)}"]`)
-        ?.focus();
-      this._focusAfterMove = undefined;
     }
   }
 
