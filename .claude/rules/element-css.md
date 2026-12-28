@@ -83,6 +83,9 @@ are not layered: the shadow root already scopes them.
   what is not an item (`button-group.css`).
 - **`height: 100%` is 0 in a flex row with no height of its own**: to be as tall
   as the row, use `align-self: stretch` (`divider.css`).
+- **`height: 100%` ignores the siblings**: a scroller under a toolbar overflows a host
+  with a height by the height of that toolbar. Make the host a flex column: the
+  scroller shrinks to what is left (`data-table.shadow.css`).
 - **`text-overflow` draws no ellipsis on a flex container**: the text is cut
   sharp. Put it on a block with `min-inline-size: 0` (`tag.shadow.css`, `.content`).
 - **A `nowrap` text keeps its full width as the least width of its box**, even with

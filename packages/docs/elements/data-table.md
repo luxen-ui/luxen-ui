@@ -132,6 +132,21 @@ Set `--row-stripe-color` on the element to tint every other row, which helps the
 <<< @/.vitepress/examples/data-table/products.js [products.js]
 :::
 
+### Row style from its data
+
+Set `rowPart` to a function that gets a row and returns a name, or nothing: style the rows that take it with `::part(cell <name>)`. Use an opaque background, or the rows show through pinned cells as the table scrolls sideways.
+
+<ComponentWrapper vertical>
+  <DataTableRowPartDemo />
+</ComponentWrapper>
+
+::: details Code
+::: code-group
+<<< @/.vitepress/examples/data-table/low-stock.css [CSS]
+<<< @/.vitepress/examples/data-table/DataTableRowPartDemo.vue [Vue]
+<<< @/.vitepress/examples/data-table/products.js [products.js]
+:::
+
 ### Rich cells
 
 A child with `slot="cell:<columnId>:<rowId>"` replaces a cell's value: that is how a framework puts its own components in cells. Each cell is a named `<slot>` in the shadow root; the name has three parts:
@@ -377,6 +392,7 @@ Every cell is a slot filled with Luxen elements: an `l-avatar` and two lines for
   { Check: 'Name the table', Description: 'Set `label`, or add a `caption` child', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 5.4](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.4)' },
   { Check: 'Mark the row header column', Description: 'Set `meta: { rowHeader: true }` on the column that identifies a record', Note: 'Checkboxes and expand buttons take their name from it', WCAG: '[WCAG 1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships), [RGAA 5.7](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#5.7)' },
   { Check: 'Name columns with a non-text header', Description: 'Give them `meta.label`', Note: 'The column manager, the filter buttons and the sort announcement use it', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 7.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.1)' },
+  { Check: 'Say in a cell what a row color means', Description: 'With `rowPart`, write it as text too, such as “Low stock”', WCAG: '[WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color), [RGAA 3.1](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.1)' },
 ]" />
 
 ### Keyboard interactions
