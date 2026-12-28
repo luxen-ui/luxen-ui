@@ -325,8 +325,8 @@ export type DataTableSelection = 'single' | 'multiple' | 'none';
  * @csspart table - The native `<table>`.
  * @csspart header-cell - A column header (`<th scope="col">`). Also named `sorted` while its column sorts the rows: `::part(header-cell sorted)`.
  * @csspart sort-button - The button in a sortable column header. Also named `sorted` while it sorts the rows.
- * @csspart row - A body row. Also named `sub-row` below its parent, and `selected` and `current` in those states: `::part(row selected)`.
- * @csspart cell - A body cell, row headers included.
+ * @csspart row - A body row. Also named `sub-row` below its parent, and `selected` and `current` in those states: `::part(row selected)`. Takes the names `rowPart` returns.
+ * @csspart cell - A body cell, row headers included. Takes the names `rowPart` returns for its row: `::part(cell archived)`.
  * @csspart footer-cell - A cell of the totals row, shown once a column sets a `footer`.
  * @csspart footer - The bar under the table that holds the pager or the show more button.
  * @csspart search - The search field, with `with-search`.
@@ -453,6 +453,10 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   /** Which rows can be selected; the others get a disabled checkbox. All of them when unset. */
   @property({ attribute: false })
   accessor selectableRows: ((row: DataTableRow<TData>) => boolean) | undefined = undefined;
+
+  /** Names a row from its data, to style it: a CSS part name added to the row and to each of its cells, several split by spaces. */
+  @property({ attribute: false })
+  accessor rowPart: ((row: DataTableRow<TData>) => string | undefined) | undefined = undefined;
 
   /** Column filters (TanStack `ColumnFiltersState`), set by the header filter controls of columns with `meta.filter`. */
   @property({ attribute: false })
@@ -1533,10 +1537,15 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     </th>`;
   }
 
-  private _renderSelectCell(row: DataTableRow<TData>, rowHeaderId: string, sticky: boolean) {
+  private _renderSelectCell(
+    row: DataTableRow<TData>,
+    rowHeaderId: string,
+    sticky: boolean,
+    part: string,
+  ) {
     const id = domId('select', row.id);
     return html`<td
-      part="cell"
+      part=${part}
       class="select-cell"
       data-pinned=${sticky ? 'start' : nothing}
     >
@@ -1615,7 +1624,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     }
     if (this.loading) {
       if (this._slots.test('loading')) {
-        return html`<tr>
+        return html`<tr class="loading-row">
           <td
             class="message"
             colspan=${columnCount}
@@ -1937,9 +1946,18 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     const expanded = row.getIsExpanded();
     const selected = this._selecting && row.getIsSelected();
     const current = row.id === this.currentRow;
-    const part = ['row', row.depth > 0 && 'sub-row', selected && 'selected', current && 'current']
+    const names = this.rowPart?.(row);
+    const part = [
+      'row',
+      row.depth > 0 && 'sub-row',
+      selected && 'selected',
+      current && 'current',
+      names,
+    ]
       .filter(Boolean)
       .join(' ');
+    // On the cells too: a pinned one is opaque, and would hide the row's background.
+    const cellPart = names ? `cell ${names}` : 'cell';
     const tr = html`<tr
       part=${part}
       data-row-id=${row.id}
@@ -1948,9 +1966,10 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
       aria-current=${current ? 'true' : nothing}
       data-selected=${selected ? '' : nothing}
     >
-      ${this._selecting ? this._renderSelectCell(row, rowHeaderId, opts.stickySelect) : nothing}
+      ${this._selecting ? this._renderSelectCell(row, rowHeaderId, opts.stickySelect, cellPart) : nothing}
       ${cells.map((cell, i) =>
         this._renderCell(cell, {
+          part: cellPart,
           pins: opts.pins,
           expander: opts.expandable && i === 0 ? { rowHeaderId } : undefined,
           id: cell === rowHeaderCell ? rowHeaderId : undefined,
@@ -1987,6 +2006,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
   private _renderCell(
     cell: Cell<DataTableFeatures, TData>,
     opts: {
+      part: string;
       pins: ReturnType<DataTable['_pinInfo']>;
       expander?: { rowHeaderId: string };
       id?: string;
@@ -2019,7 +2039,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
     return meta?.rowHeader
       ? html`<th
           scope="row"
-          part="cell"
+          part=${opts.part}
           id=${opts.id || nothing}
           data-align=${attrs.align ?? nothing}
           data-pinned=${pin.side ?? nothing}
@@ -2030,7 +2050,7 @@ export class DataTable<TData extends RowData = RowData> extends LuxenElement {
           ${content}
         </th>`
       : html`<td
-          part="cell"
+          part=${opts.part}
           data-align=${attrs.align ?? nothing}
           data-pinned=${pin.side ?? nothing}
           data-pinned-edge=${pin.edge ?? nothing}

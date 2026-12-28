@@ -817,6 +817,73 @@ describe('The table takes a custom look from outside', () => {
     const cell = await page.getByRole('cell', { name: 'Desk lamp' }).element();
     expect(getComputedStyle(cell).fontStyle).toBe('italic');
   });
+
+  it('styles a row from its data, its pinned and selection cells included', async () => {
+    addStyles(`
+      l-data-table::part(row archived) { font-style: italic; }
+      l-data-table::part(cell archived) { background-color: rgb(0, 150, 0); }
+    `);
+    await mount({
+      selection: 'multiple',
+      columnPinning: { start: ['sku'], end: [] },
+      rowPart: (row) => (row.original.status === 'archived' ? 'archived' : undefined),
+    });
+    const tinted = () =>
+      [...shadow().querySelectorAll('tbody > tr')]
+        .filter((tr) =>
+          [...tr.children].every(
+            (cell) => getComputedStyle(cell).backgroundColor === 'rgb(0, 150, 0)',
+          ),
+        )
+        .map((tr) => tr.getAttribute('data-row-id'));
+
+    expect(tinted()).toEqual(['SKU-1042']);
+    const row = (await page.getByRole('rowheader', { name: 'SKU-1042' }).element()).parentElement!;
+    expect(getComputedStyle(row).fontStyle).toBe('italic');
+
+    // The page's own rule follows new records.
+    el.data = PRODUCTS.map((product) => ({ ...product, status: 'active' }));
+    await settle();
+    expect(tinted()).toEqual([]);
+  });
+
+  it('shows that a named row is selected or current, and hovered, on every cell', async () => {
+    addStyles(`l-data-table::part(cell late) { background-color: rgb(0, 150, 0); }`);
+    await mount({
+      selection: 'multiple',
+      columnPinning: { start: ['sku'], end: [] },
+      rowPart: () => 'late',
+      rowSelection: { 'SKU-2087': true },
+      currentRow: 'SKU-1042',
+    });
+    el.style.setProperty('--l-color-bg-state-selected', 'rgb(0, 0, 200)');
+    el.style.setProperty('--row-background-color-hover', 'rgb(200, 0, 0)');
+    const images = (id: string) =>
+      [...shadow().querySelectorAll(`tr[data-row-id="${id}"] > *`)].map(
+        (cell) => getComputedStyle(cell).backgroundImage,
+      );
+
+    for (const id of ['SKU-2087', 'SKU-1042']) {
+      for (const image of images(id)) expect(image).toContain('rgb(0, 0, 200)');
+    }
+    for (const image of images('SKU-3310')) expect(image).toBe('none');
+
+    // The hover tint adds to the state, it does not replace it.
+    await userEvent.hover(page.getByRole('cell', { name: 'Office chair' }));
+    for (const image of images('SKU-2087')) {
+      expect(image).toMatch(/rgb\(200, 0, 0\).*rgb\(0, 0, 200\)/);
+    }
+  });
+
+  it('keeps the state names of a row that takes a name of its own', async () => {
+    addStyles(`l-data-table::part(row selected late) { background-color: rgb(0, 0, 200); }`);
+    await mount({ selection: 'multiple', rowPart: () => 'late urgent' });
+    await userEvent.click(page.getByRole('checkbox', { name: 'Select SKU-1042' }));
+    await settle();
+
+    const row = (await page.getByRole('rowheader', { name: 'SKU-1042' }).element()).parentElement!;
+    expect(getComputedStyle(row).backgroundColor).toBe('rgb(0, 0, 200)');
+  });
 });
 
 describe('A totals row sums the rows', () => {
@@ -910,6 +977,81 @@ describe('Empty and loading tables say so', () => {
     expect(table.getAttribute('aria-busy')).toBe('true');
     expect(shadow().querySelectorAll('tr.placeholder-row').length).toBeGreaterThan(0);
     expect(await page.getByRole('cell', { name: 'No data' }).query()).toBeNull();
+  });
+
+  it('dims the rows on screen while loading, but not the content of the loading slot', async () => {
+    const opacity = () => getComputedStyle(shadow().querySelector('tbody > tr')!).opacity;
+
+    await mount({ loading: true });
+    expect(opacity()).toBe('0.6');
+
+    await mount({ data: [], loading: true }, '<span slot="loading">Fetching products</span>');
+    expect(opacity()).toBe('1');
+  });
+
+  it.each([
+    ['loading', { loading: true }],
+    ['empty', {}],
+  ])(
+    'tints a record under the pointer, but not the %s message',
+    async (slot: string, init: Init) => {
+      const tint = (cell: Element) => getComputedStyle(cell).backgroundImage;
+
+      await mount();
+      const record = shadow().querySelector('tbody td')!;
+      await userEvent.hover(record);
+      expect(tint(record)).not.toBe('none');
+
+      await mount({ data: [], ...init }, `<span slot="${slot}">No products to show</span>`);
+      const message = shadow().querySelector('tbody td')!;
+      await userEvent.hover(message);
+      expect(message.matches(':hover')).toBe(true);
+      expect(tint(message)).toBe('none');
+    },
+  );
+});
+
+describe('A table with a height fits in it', () => {
+  const box = (selector: string) => shadow().querySelector(selector)!.getBoundingClientRect();
+  const TOOLBAR = '<div slot="toolbar">Toolbar</div>';
+
+  it('leaves room for the toolbar and the pager, and scrolls its rows under the header', async () => {
+    await mount({ data: MANY, pageSize: 20 }, TOOLBAR);
+    el.style.height = '300px';
+    await settle();
+
+    const host = el.getBoundingClientRect();
+    expect(box('.toolbar').top).toBeCloseTo(host.top, 0);
+    expect(box('.scroller').top).toBeCloseTo(box('.toolbar').bottom, 0);
+    expect(box('.footer').top).toBeCloseTo(box('.scroller').bottom, 0);
+    expect(box('.footer').bottom).toBeCloseTo(host.bottom, 0);
+
+    const scroller = shadow().querySelector('.scroller')!;
+    const header = box('thead th').top;
+    scroller.scrollTop = 200;
+    expect(scroller.scrollTop).toBe(200);
+    expect(box('thead th').top).toBeCloseTo(header, 0);
+  });
+
+  it('still scrolls when the page gives the element another display', async () => {
+    await mount({ data: MANY });
+    el.style.height = '300px';
+    const scroller = shadow().querySelector('.scroller')!;
+
+    for (const display of ['block', 'grid', 'inline-block']) {
+      el.style.display = display;
+      expect([display, Math.round(box('.scroller').height)]).toEqual([display, 300]);
+      expect(scroller.scrollHeight).toBeGreaterThan(300);
+    }
+  });
+
+  it('keeps the frame of a short table around its rows', async () => {
+    await mount({}, TOOLBAR);
+    const natural = box('.scroller').height;
+    el.style.height = '600px';
+    await settle();
+
+    expect(box('.scroller').height).toBeCloseTo(natural, 0);
   });
 });
 
@@ -1786,6 +1928,39 @@ describe('A server provides the rows', () => {
     await settle();
 
     expect(deepActiveElement()?.tagName).toBe('TABLE');
+  });
+
+  it('dims the content of the error slot while it loads again', async () => {
+    let respond = () => {};
+    let calls = 0;
+    await mount(
+      {
+        data: [],
+        dataSource: async () => {
+          calls += 1;
+          if (calls === 1) throw new Error('offline');
+          await new Promise<void>((resolve) => (respond = resolve));
+          return { rows: PRODUCTS, total: PRODUCTS.length };
+        },
+      },
+      '<div slot="error"><button>Reload</button></div>',
+    );
+    await waitUntil(() => calls === 1 && !el.loading);
+    await settle();
+    const opacity = () => getComputedStyle(shadow().querySelector('tbody > tr')!).opacity;
+    expect(opacity()).toBe('1');
+
+    const button = el.querySelector('button')!;
+    button.addEventListener('click', () => void el.reload());
+    await userEvent.click(button);
+    await settle();
+    expect(el.loading).toBe(true);
+    expect(opacity()).toBe('0.6');
+
+    respond();
+    await waitUntil(() => el.visibleRows.length > 0 && !el.loading);
+    await settle();
+    expect(opacity()).toBe('1');
   });
 
   it('asks once when the response has no total', async () => {

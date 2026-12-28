@@ -6,7 +6,8 @@
  */
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 /* The knobs are the element's own. Reset on the host, a value of the same
@@ -55,11 +56,15 @@ slot {
 /* ── Scroller ─────────────────────────────────────────────────────────── */
 
 /* The sticky header and pinned columns stick to this box. Without a height
-   or `--max-height`, it only scrolls sideways in practice. */
+   or `--max-height`, it only scrolls sideways in practice. With a height on the
+   element, it shrinks to what the toolbar and the footer leave: `content` sizes
+   it from its rows, whatever its `block-size`. That one only counts when the page
+   gives the element another `display`, where it keeps the rows scrolling. */
 .scroller {
   /* Holds the visually hidden texts of the cells, which would escape it. */
   position: relative;
   overflow: auto;
+  flex: 0 1 content;
   block-size: 100%;
   max-block-size: var(--max-height, none);
   /* The frame goes around the scroller rather than the table: rows that
@@ -133,10 +138,34 @@ thead > tr > th[data-pinned] {
   box-shadow: inset -1px 0 0 var(--l-color-border);
 }
 
-/* ── Current row ──────────────────────────────────────────────────────── */
+/* ── Selected and current rows ────────────────────────────────────────── */
 
-tbody > tr[aria-current='true'] > :is(th, td) {
+tbody > tr:is([data-selected], [aria-current='true']) > :is(th, td) {
   background-color: var(--l-color-bg-state-selected);
+}
+
+/* Two cells have a background of their own, and take the tint as an image over
+   it: a pinned one, which stays opaque, and one named by `rowPart`, which the
+   page may color. Not every cell: axe reads no contrast over an image. */
+tbody > tr:is([data-selected], [aria-current='true']) > :is([data-pinned], [part^='cell ']) {
+  --_state: linear-gradient(var(--l-color-bg-state-selected), var(--l-color-bg-state-selected));
+  background-image: var(--_state), var(--_stripe, none);
+  background-color: transparent;
+}
+
+tbody > tr:is([data-selected], [aria-current='true']) > :is(th, td)[data-pinned] {
+  background-color: var(--_background-color);
+}
+
+@media (hover: hover) {
+  .l-table
+    > tbody
+    > tr:is([data-selected], [aria-current='true']):hover
+    > :is([data-pinned], [part^='cell ']) {
+    background-image:
+      linear-gradient(var(--_row-hover-color), var(--_row-hover-color)), var(--_state),
+      var(--_stripe, none);
+  }
 }
 
 /* Forced colors drop the tint: outline the row. */
@@ -145,14 +174,6 @@ tbody > tr[aria-current='true'] > :is(th, td) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-}
-
-/* Pinned cells keep an opaque surface under the tint, and the stripe. */
-tbody > tr[aria-current='true'] > :is(th, td)[data-pinned] {
-  background-image:
-    linear-gradient(var(--l-color-bg-state-selected), var(--l-color-bg-state-selected)),
-    var(--_stripe, none);
-  background-color: var(--_background-color);
 }
 
 /* ── Sub-rows and detail rows ─────────────────────────────────────────── */
@@ -270,8 +291,9 @@ td.message {
   }
 }
 
-/* Rows already on screen while new data loads. */
-:host([loading]) tbody > tr:not(.placeholder-row) {
+/* What was on screen when the load began: rows, or an error while it is tried
+   again. Not what stands for the rows to come. */
+:host([loading]) tbody > tr:not(.placeholder-row, .loading-row) {
   opacity: 0.6;
 }
 
@@ -365,20 +387,9 @@ td.message {
   margin: 0;
 }
 
-tbody > tr[data-selected] > :is(th, td) {
-  background-color: var(--l-color-bg-state-selected);
-}
-
-tbody > tr[data-selected] > :is(th, td)[data-pinned] {
-  background-image:
-    linear-gradient(var(--l-color-bg-state-selected), var(--l-color-bg-state-selected)),
-    var(--_stripe, none);
-  background-color: var(--_background-color);
-}
-
-/* Placeholder and detail rows are not records: no hover tint (table-core). */
+/* Placeholder, message and detail rows are not records: no hover tint (table-core). */
 @media (hover: hover) {
-  .l-table > tbody > tr:is(.placeholder-row, .detail-row):hover > :is(th, td) {
+  .l-table > tbody > tr:not([data-row-id]):hover > :is(th, td) {
     background-image: none;
   }
 }
