@@ -103,9 +103,10 @@ One box checks or unchecks all the others, and shows a dash when only some of th
 <ComponentWrapper :html="selectAllExample" />
 
 ::: details Code
+::: code-group
 <<< @/.vitepress/examples/checkbox/SelectAll.html [HTML]
 
-```js [JavaScript]
+```js [JS]
 const all = document.querySelector('#all-columns');
 const items = [...document.querySelectorAll('[name="columns"]')];
 

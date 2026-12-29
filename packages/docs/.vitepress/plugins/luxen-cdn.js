@@ -36,6 +36,8 @@ export function luxenCdnPlugin() {
         }
         const ext = file.slice(file.lastIndexOf('.'));
         res.setHeader('Content-Type', CONTENT_TYPES[ext] ?? 'application/octet-stream');
+        // The playground's preview has an opaque origin: its scripts are cross-origin.
+        res.setHeader('Access-Control-Allow-Origin', '*');
         createReadStream(file).pipe(res);
         return undefined;
       });

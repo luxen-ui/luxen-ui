@@ -3,7 +3,7 @@
   onsubmit="
     event.preventDefault();
     const data = new FormData(event.target);
-    alert('description = ' + data.get('description'));
+    event.target.querySelector('output').value = 'Sent: ' + data.get('description');
   "
 >
   <l-form-field class="w-full">
@@ -24,4 +24,5 @@
   >
     Save
   </button>
+  <output class="text-sm text-secondary"></output>
 </form>

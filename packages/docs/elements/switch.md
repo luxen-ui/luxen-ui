@@ -104,7 +104,7 @@ Save when `change` fires. If the save fails, turn the switch back and set `inval
 
 <<< @/.vitepress/examples/switch/SaveOnChange.html [HTML]
 
-```js [JavaScript]
+```js [JS]
 const field = document.querySelector('#public-profile');
 const input = field.querySelector('input');
 let saved = input.checked;

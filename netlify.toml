@@ -29,6 +29,13 @@ for = "/*.html"
 [headers.values]
 Cache-Control = "public, max-age=0, must-revalidate"
 
+# The playground's preview is a sandboxed frame with an opaque origin: loading the
+# elements' modules from it is a cross-origin request.
+[[headers]]
+for = "/luxen-cdn/*"
+[headers.values]
+Access-Control-Allow-Origin = "*"
+
 # The Netlify subdomain served a second copy of the site, which search engines
 # can index as a duplicate. Deploy previews use other subdomains and still build.
 [[redirects]]

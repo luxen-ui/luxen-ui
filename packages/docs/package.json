@@ -12,6 +12,14 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@codemirror/lang-css": "catalog:",
+    "@codemirror/lang-html": "catalog:",
+    "@codemirror/lang-javascript": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/view": "catalog:",
+    "@lezer/highlight": "catalog:",
+    "@tailwindcss/browser": "catalog:",
+    "codemirror": "catalog:",
     "iconify-icon": "catalog:",
     "luxen-ui": "workspace:^",
     "vitepress": "catalog:"

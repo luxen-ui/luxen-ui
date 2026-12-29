@@ -79,6 +79,19 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss(), luxenCdnPlugin(), themeScopePlugin()],
+    // Only the playground imports them, on demand: found then, they would make the
+    // dev server reload the page.
+    optimizeDeps: {
+      include: [
+        '@codemirror/lang-css',
+        '@codemirror/lang-html',
+        '@codemirror/lang-javascript',
+        '@codemirror/language',
+        '@codemirror/view',
+        '@lezer/highlight',
+        'codemirror',
+      ],
+    },
     // Pin a non-default port to avoid collisions with sibling Vite projects.
     // When IPv4 is taken, Vite silently falls back to IPv6-only and Firefox
     // happy-eyeballs hits the half-bound socket → NS_ERROR_NET_RESET.

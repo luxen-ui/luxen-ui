@@ -15,8 +15,9 @@ export const THEME_FONTS = {
 
 export const fontHref = (families) => `https://fonts.googleapis.com/css2?${families}&display=swap`;
 
-// Pages that document token defaults: a showcase theme would contradict them.
-export const UNTHEMED_PATH = /\/overview\/design-tokens(?:\.html)?$/;
+// Pages a showcase theme does not reach: the token tables show the defaults, and the
+// playground's preview is a document of its own.
+export const UNTHEMED_PATH = /\/(?:overview\/design-tokens|playground)(?:\.html)?$/;
 
 export const isTheme = (value) => Object.hasOwn(THEME_FONTS, value);
 
