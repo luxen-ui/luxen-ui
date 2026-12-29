@@ -85,12 +85,15 @@ describe('An empty field with the roller', () => {
 describe('A pressed button', () => {
   afterEach(() => emulateReducedMotion(false));
 
-  /** The scale of the increase button while the mouse holds it down. */
+  /**
+   * The scale of the increase button while the mouse holds it down. Read in the event:
+   * a timer can fire once the button is released, when the page is busy.
+   */
   async function pressedScale(button: Element) {
     let scale = '';
-    const read = () => setTimeout(() => (scale = getComputedStyle(button).scale), 50);
+    const read = () => (scale = getComputedStyle(button).scale);
     button.addEventListener('pointerdown', read, { once: true });
-    await userEvent.click(button, { delay: 250 });
+    await userEvent.click(button);
     return scale;
   }
 
