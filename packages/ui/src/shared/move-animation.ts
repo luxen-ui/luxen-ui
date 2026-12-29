@@ -70,6 +70,8 @@ export class MoveAnimation {
  * place if that is out of view. A plain `focus()` scrolls to where the item is
  * drawn: its former place, once the glide has started. WebKit does so later, even
  * for a `focus()` made before.
+ *
+ * Use it too in a panel about to play its show animation, for the same reason.
  */
 export function focusInPlace(control: HTMLElement) {
   control.focus({ preventScroll: true });

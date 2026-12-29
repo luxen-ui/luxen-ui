@@ -5,6 +5,7 @@ import '../../src/elements/period-picker/index.js';
 import '../../src/elements/popover/index.js';
 import type { Popover } from '../../src/elements/popover/popover.js';
 import { deepActiveElement } from './support/a11y.js';
+import { waitForEvent } from './support/events.js';
 import { userEvent } from './support/user-event.js';
 import { waitUntil } from './support/timing.js';
 import { emulateReducedMotion } from './support/media.js';
@@ -795,6 +796,27 @@ describe('Accessibility', () => {
       await waitUntil(() => deepActiveElement() === anchor('name'));
       expect(deepActiveElement()).toBe(anchor('name'));
     });
+
+    // At once, then with an animation that scales the panel: WebKit scrolls to a
+    // plain `focus()` too late for the first, and in the middle of the second.
+    it.for(['0ms', '150ms'])(
+      'scrolls to the `autofocus` field at the end of a panel taller than the window, shown in %s (WCAG 2.4.7 / RGAA 10.7)',
+      async (duration: string) => {
+        const rows = '<p style="margin: 0; height: 40px">Row</p>'.repeat(40);
+        await mount(`
+        <button id="trigger">Details</button>
+        <l-popover id="panel" for="trigger" style="--show-duration: ${duration}">${rows}<input id="name" aria-label="Name" autofocus /></l-popover>
+      `);
+        const shown = waitForEvent(panel('panel'), 'after-show');
+        await openByClick();
+        await shown;
+        expect(deepActiveElement()).toBe(anchor('name'));
+        const view = panel('panel').shadowRoot!.querySelector('slot')!.getBoundingClientRect();
+        const field = anchor('name').getBoundingClientRect();
+        expect(field.top).toBeGreaterThanOrEqual(view.top - 1);
+        expect(field.bottom).toBeLessThanOrEqual(view.bottom + 1);
+      },
+    );
 
     it('stays closed when hide() returns focus to a trigger that opens on focus (WCAG 2.4.3 / RGAA 12.8)', async () => {
       await mount(ON_FOCUS);

@@ -202,6 +202,11 @@ src/elements/
   show on its `close`.
 - **Closing a popover drops the focus it holds.** When the element closes by
   itself (a scroll, a timer), wait for `focusout` if `:focus-visible` is inside.
+- **Focus an item of a panel that opens after its last placement**:
+  `startPositioning()` lifts the height cap to measure again, which drops the
+  scroll position. Await one more `updatePosition()`, make sure the panel already
+  scrolls, then call `focusInPlace()`, before the show animation scales it: WebKit
+  scrolls to a plain `focus()` a few frames later (`popover.ts`, `_focusAutofocus`).
 - **No event tells that the reading direction changed.** Read it when it is needed
   (`this.matches(':dir(rtl)')` in a key handler). To act at the moment it changes,
   give a private property another value under `:host(:dir(rtl))` in the shadow CSS,
