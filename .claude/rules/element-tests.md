@@ -52,6 +52,10 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
 - **A popover's `:popover-open` stays true until its hide animation resolves**,
   even at a duration of 0, and `document.getAnimations()` does not see into
   shadow roots. Wait for the element's `after-hide` event, not for a fixed delay.
+- **The panel of an `l-popover` scrolls only a frame after its content outgrows
+  it** (`data-scrolls`, set by a `ResizeObserver`). Before a focus or a press that
+  must scroll it, wait for `overflow-y: auto` on its slot
+  (`move-animation-style.browser.test.ts`).
 - **`display: none` does not stop a pseudo-element's animation in WebKit**: as
   long as `animation` names it, it starts again at the next rendering. Set
   `animation: none` under reduced motion, and let a frame render before asserting
