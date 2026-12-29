@@ -222,11 +222,12 @@ describe('A column is moved in the column manager', () => {
     await el.updateComplete;
     const button = () =>
       page.getByRole('button', { name: 'Move C30 up', exact: true }).element() as HTMLElement;
-    button().focus();
     const list = el.shadowRoot!.querySelector('.column-manager ul')!;
-    // What scrolls when the columns are taller than the window.
+    // What scrolls when the columns are taller than the window: a frame after they
+    // are added, and a press before that would scroll nothing.
     const panel = el.shadowRoot!.querySelector('l-popover')!.shadowRoot!.querySelector('slot')!;
-    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+    await expect.poll(() => getComputedStyle(panel).overflowY).toBe('auto');
+    button().focus();
     for (let place = 29; place > 5; place--) {
       await userEvent.keyboard('{Enter}');
       await expect.poll(() => [...list.children].indexOf(button().closest('li')!)).toBe(place);
