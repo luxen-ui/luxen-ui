@@ -20,7 +20,7 @@ Picks files to send with a form, by browsing or by drag and drop.
 
 ## Options
 
-### Default
+### Single file
 
 Put a native `<input type="file">` inside `<l-file-input>`. The input covers the zone, invisible: a click or a key opens the system picker, and a dropped file goes into `input.files`, then fires `input` and `change`.
 

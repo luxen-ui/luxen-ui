@@ -25,7 +25,9 @@ Enters a one-time passcode, such as a sign-in code sent by email or text message
 
 ## Options
 
-### Default
+### Six-digit code
+
+Put an `<input>` inside `<l-otp-input>`: it shows one cell per digit.
 
 <ComponentWrapper vertical :html="otpDefault" />
 

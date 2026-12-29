@@ -21,7 +21,7 @@ Lets readers look up and compare values across records.
 
 ## Options
 
-### Basic
+### Structure
 
 Add `class="l-table"` to a `<table>`, then:
 

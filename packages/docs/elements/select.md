@@ -75,7 +75,7 @@ Picks one or more options from a list.
 
 ## Options
 
-### Basic
+### Choices
 
 Add `class="l-select"` to a native `<select>` — its `<option>`s are styled automatically. No JavaScript: the recommended default for a simple single select. Built on the [Customizable Select API](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) (`appearance: base-select`), degrading to a native `<select>` where unsupported — so always keep meaningful text in each `<option>`.
 

@@ -100,7 +100,7 @@ const opened = ref('start');
          `inset="false"`, which counts as set. -->
     <l-drawer
       :id="drawerId"
-      title="Your trip"
+      title="Drawer title"
       :placement="opened"
       :inset="inset || null"
     >
@@ -113,7 +113,7 @@ const opened = ref('start');
         command="--hide"
         :commandfor="drawerId"
       ></button>
-      <p>Bromo, 2 travelers, $2,900. You pay the balance 30 days before you leave.</p>
+      <p>This drawer slides from the {{ opened }} edge of the screen.</p>
     </l-drawer>
   </div>
 </template>

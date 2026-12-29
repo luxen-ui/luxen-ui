@@ -55,7 +55,7 @@ Links to the sections of a page, or between related pages, styled as tabs.
 
 ## Options
 
-### Basic
+### Links within a page
 
 Wrap a `<nav>` of in-page links. The element marks the link of the section in view with `aria-current="location"`, and the indicator slides to it. Scroll the preview, or click a link.
 

@@ -42,7 +42,7 @@ A field to pick the period a dashboard analyses.
 
 ## Options
 
-### Basic
+### Value
 
 Set `value` to `2026-12`, `2026-Q4`, `2026-H2`, `2026`, `P30D` or `2026-12-01/2026-12-17`: the field names the period, and adds “to date” while it is in progress.
 

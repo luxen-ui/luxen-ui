@@ -20,7 +20,7 @@ Shows where the current page sits in the site hierarchy.
 
 ## Options
 
-### Basic
+### Links and current page
 
 Build it in three steps:
 

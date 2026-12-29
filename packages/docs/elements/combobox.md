@@ -102,7 +102,7 @@ Picks an option by typing to narrow its list.
 
 ## Options
 
-### Basic
+### Choices
 
 Write the choices as `<option>` in a `<datalist>`: the form submits the chosen `value` under `name`. Add `selected` to an option, or set `value`, to start with a choice.
 

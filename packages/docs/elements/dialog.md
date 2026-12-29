@@ -32,7 +32,7 @@ Shows content in a modal window that blocks the rest of the page.
 
 ## Options
 
-### Basic
+### Open and close
 
 Open with `command="--show"` on a trigger button. Any descendant with `command="--hide"` closes the dialog. Note the `--` prefix — it's required by the native [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API) for custom elements.
 

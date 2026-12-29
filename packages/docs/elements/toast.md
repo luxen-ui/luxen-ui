@@ -31,7 +31,7 @@ A short notification that doesn't block the page.
 
 ## Options
 
-### Basic
+### Show a toast
 
 Place one `<l-toast>` in the page, then call `toast()` with a `text` to show a notification.
 

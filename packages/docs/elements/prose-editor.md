@@ -24,9 +24,9 @@ Lets people write formatted text: headings, lists, links and emoji.
 
 ## Options
 
-### Basic
+### Initial content
 
-The default toolbar covers headings, marks, lists, links, code, an emoji picker and undo/redo. Set initial content with `initial-html`.
+Set `initial-html` to the HTML the editor starts with. The default toolbar covers headings, marks, lists, links, code, an emoji picker and undo/redo.
 
 <ComponentWrapper :html="proseEditorBasic" vertical />
 

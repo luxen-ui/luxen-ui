@@ -8,9 +8,9 @@ import closeButtonRing from '../.vitepress/examples/close-button/CloseButtonRing
 import closeButtonSquare from '../.vitepress/examples/close-button/CloseButtonSquare.html?raw'
 import closeButtonCircle from '../.vitepress/examples/close-button/CloseButtonCircle.html?raw'
 import closeButtonBanner from '../.vitepress/examples/close-button/CloseButtonBanner.html?raw'
-import dialogWithoutFooter from '../.vitepress/examples/dialog/DialogWithoutFooter.html?raw'
-import alertDismissible from '../.vitepress/examples/alert/AlertDismissible.html?raw'
-import toastBasic from '../.vitepress/examples/toast/ToastBasic.html?raw'
+import closeButtonDialog from '../.vitepress/examples/close-button/CloseButtonDialog.html?raw'
+import closeButtonAlert from '../.vitepress/examples/close-button/CloseButtonAlert.html?raw'
+import closeButtonToast from '../.vitepress/examples/close-button/CloseButtonToast.html?raw'
 </script>
 
 # Close button <Badge type="tip">&lt;button&gt;</Badge>
@@ -73,33 +73,33 @@ Pick a visual style via `data-appearance`. Each appearance has its own CSS impor
 
 Put the button in the `close` slot of [`<l-dialog>`](/elements/dialog) and point it at the dialog with `command="--hide"` and `commandfor`.
 
-<ComponentWrapper :html="dialogWithoutFooter" />
+<ComponentWrapper :html="closeButtonDialog" />
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/examples/dialog/DialogWithoutFooter.html [HTML]
+<<< @/.vitepress/examples/close-button/CloseButtonDialog.html [HTML]
 :::
 
 ### In an alert
 
 [`<l-alert dismissible>`](/elements/alert) adds its own close button: import the `ring` appearance, and write no button.
 
-<ComponentWrapper :html="alertDismissible" />
+<ComponentWrapper :html="closeButtonAlert" />
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/examples/alert/AlertDismissible.html [HTML]
+<<< @/.vitepress/examples/close-button/CloseButtonAlert.html [HTML]
 :::
 
 ### In a toast
 
 [`<l-toast>`](/elements/toast) adds its own close button too, with the `ring` appearance.
 
-<ComponentWrapper :html="toastBasic" />
+<ComponentWrapper :html="closeButtonToast" />
 
 ::: details Code
 ::: code-group
-<<< @/.vitepress/examples/toast/ToastBasic.html [HTML]
+<<< @/.vitepress/examples/close-button/CloseButtonToast.html [HTML]
 :::
 
 ### On a colored surface

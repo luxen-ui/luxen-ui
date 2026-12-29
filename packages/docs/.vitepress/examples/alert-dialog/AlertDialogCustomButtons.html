@@ -2,31 +2,31 @@
   type="button"
   class="l-button"
   command="--show"
-  commandfor="confirm-leave"
+  commandfor="alert-dialog-custom"
 >
-  Back to articles
+  Open dialog
 </button>
 
 <l-alert-dialog
-  id="confirm-leave"
-  title="Leave without saving?"
+  id="alert-dialog-custom"
+  title="Dialog title"
 >
-  Your changes to “Spring collection 2026” will be lost.
+  A button and a link of your own replace the two built-in buttons.
 
   <button
     slot="cancel"
     type="button"
     class="l-button"
   >
-    Keep editing
+    Your button
   </button>
   <a
     slot="confirm"
     class="l-button"
-    data-variant="destructive"
+    data-variant="primary"
     href="#custom-actions"
   >
-    <l-icon name="lucide:log-out"></l-icon>
-    Leave page
+    <l-icon name="lucide:check"></l-icon>
+    Your link
   </a>
 </l-alert-dialog>

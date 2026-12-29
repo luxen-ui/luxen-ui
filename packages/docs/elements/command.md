@@ -31,7 +31,7 @@ A command menu: type to narrow its list, then pick an item.
 
 ## Options
 
-### Basic
+### Commands and groups
 
 Typing filters the commands, the arrow keys move through them and Enter runs one. A group shows a heading above its rows, and disappears when none of them matches.
 

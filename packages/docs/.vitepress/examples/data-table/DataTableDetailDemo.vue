@@ -34,7 +34,7 @@ const rows = shallowRef([]);
       :slot="`row-detail:${row.id}`"
       class="m-0 text-sm"
     >
-      {{ row.original.name }} ships from the {{ row.original.category.toLowerCase() }} warehouse.
+      Detail row of {{ row.original.name }}, as wide as the table.
     </p>
   </l-data-table>
 </template>

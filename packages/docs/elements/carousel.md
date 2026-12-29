@@ -37,7 +37,7 @@ Shows a series of slides, such as photos or product cards, to browse in turn.
 
 ## Options
 
-### Basic
+### Slide size and gap
 
 `--slide-size` sets how much of the carousel each slide takes, `100%` by default, and `--slide-gap` the space between two slides. To fit several slides whole, take the gaps out first: `calc((100% - 2 * 1rem) / 3)` for three slides 1rem apart.
 

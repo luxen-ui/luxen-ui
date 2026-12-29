@@ -69,7 +69,7 @@ A dialog that asks the user to confirm an action.
 
 ## Options
 
-### Basic
+### Open and close
 
 Open with `command="--show"` on a trigger button. The cancel and confirm actions are rendered for you, and close the dialog.
 

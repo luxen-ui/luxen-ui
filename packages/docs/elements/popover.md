@@ -6,7 +6,7 @@ outline: deep
 <script setup>
 import { onMounted } from 'vue'
 import { renameProject } from '../.vitepress/examples/popover/rename-project.js'
-import { exportsTip } from '../.vitepress/examples/popover/exports-tip.js'
+import { showPopover } from '../.vitepress/examples/popover/show-popover.js'
 import popoverBasic from '../.vitepress/examples/popover/PopoverBasic.html?raw'
 import popoverWithoutArrow from '../.vitepress/examples/popover/PopoverWithoutArrow.html?raw'
 import popoverHover from '../.vitepress/examples/popover/PopoverHover.html?raw'
@@ -22,7 +22,7 @@ const builtOn = platformFeatures
 
 onMounted(() => {
   for (const popover of document.querySelectorAll('.rename-project')) renameProject(popover)
-  for (const popover of document.querySelectorAll('.exports-tip')) exportsTip(popover)
+  for (const popover of document.querySelectorAll('.manual-popover')) showPopover(popover)
 })
 </script>
 
@@ -37,7 +37,7 @@ Shows extra content or controls next to the element that opens it.
 
 ## Options
 
-### Basic
+### Attach to an element
 
 Reference a trigger element by ID using the `for` attribute. Clicks toggle the popover; clicking outside closes it.
 
@@ -98,7 +98,7 @@ Set `trigger="manual"`, then call `show()` and `hide()`.
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/popover/PopoverManual.html [HTML]
-<<< @/.vitepress/examples/popover/exports-tip.js [JS]
+<<< @/.vitepress/examples/popover/show-popover.js [JS]
 :::
 
 ## Examples

@@ -6,7 +6,7 @@ outline: deep
 <script setup>
 import { onMounted } from 'vue'
 import { fileMenu } from '../.vitepress/examples/dropdown/file-menu.js'
-import { reportMenu } from '../.vitepress/examples/dropdown/report-menu.js'
+import { actionMenu } from '../.vitepress/examples/dropdown/action-menu.js'
 import { shortcutMenu } from '../.vitepress/examples/dropdown/shortcut-menu.js'
 import { pinMenu } from '../.vitepress/examples/dropdown/pin-menu.js'
 import dropdownBasic from '../.vitepress/examples/dropdown/DropdownBasic.html?raw'
@@ -35,7 +35,7 @@ const builtOn = platformFeatures
 
 onMounted(() => {
   for (const dropdown of document.querySelectorAll('.file-menu')) fileMenu(dropdown)
-  for (const dropdown of document.querySelectorAll('.report-menu')) reportMenu(dropdown)
+  for (const dropdown of document.querySelectorAll('.action-menu')) actionMenu(dropdown)
   for (const dropdown of document.querySelectorAll('.shortcut-menu')) shortcutMenu(dropdown)
   for (const menu of document.querySelectorAll('.pin-menu')) pinMenu(menu)
 })
@@ -52,9 +52,9 @@ A menu of actions or options that opens from a button, or at the pointer as a co
 
 ## Options
 
-### Basic
+### Attach to an element
 
-Click the trigger to open the menu. Click outside or press <kbd>Escape</kbd> to close.
+Put a button in the `trigger` slot: a click opens the menu, a click outside or <kbd>Escape</kbd> closes it.
 
 Add [`data-with-caret`](./button#caret) to a button trigger to draw a chevron that turns while the menu is open.
 
@@ -74,7 +74,7 @@ Listen to `select` on the dropdown to run the chosen action: `event.value` is th
 ::: details Code
 ::: code-group
 <<< @/.vitepress/examples/dropdown/DropdownSelect.html [HTML]
-<<< @/.vitepress/examples/dropdown/report-menu.js [JS]
+<<< @/.vitepress/examples/dropdown/action-menu.js [JS]
 :::
 
 ### Links
