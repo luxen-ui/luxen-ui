@@ -5,7 +5,7 @@ outline: deep
 
 # Command group <Badge type="tip">&lt;l-command-group&gt;</Badge>
 
-A titled set of related commands in an [`<l-command>`](/elements/command) menu. See [Basic](/elements/command#basic) for an example.
+A titled set of related commands in an [`<l-command>`](/elements/command) menu. See [Commands and groups](/elements/command#commands-and-groups) for an example.
 
 <ElementSpec element="command-group" />
 

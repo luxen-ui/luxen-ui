@@ -2,11 +2,13 @@
   class="relative h-56 w-full overflow-hidden rounded-lg border border-default bg-surface bg-[radial-gradient(var(--color-gray-300)_1px,transparent_1px)] bg-size-[16px_16px]"
 >
   <div class="absolute inset-y-6 left-6 w-2/5 rounded-md border-2 border-dashed border-gray-300">
-    <span class="absolute left-2 top-1.5 text-xs font-medium text-secondary">Room 204</span>
+    <span class="absolute left-2 top-1.5 text-xs font-medium text-secondary">
+      Click or right-click the pin
+    </span>
   </div>
   <button
     class="pin l-button absolute left-[30%] top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-    aria-label="Pin in room 204"
+    aria-label="Open the pin menu"
     aria-haspopup="menu"
   >
     <l-icon
@@ -39,7 +41,7 @@
         slot="prefix"
         name="lucide:trash-2"
       ></l-icon>
-      Remove from plan
+      Remove
     </l-dropdown-item>
   </l-dropdown>
 </div>

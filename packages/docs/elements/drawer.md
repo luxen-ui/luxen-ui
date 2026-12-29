@@ -30,7 +30,7 @@ Shows content, such as navigation or filters, at the edge of the screen, over th
 
 ## Options
 
-### Basic
+### Open and close
 
 Open with `command="--show"` on a trigger button. Any descendant with `command="--hide"` closes the drawer.
 

@@ -31,7 +31,7 @@ Shows nested items, such as folders and files, to expand and select.
 
 ## Options
 
-### Basic
+### Nested items
 
 Items nest inside one another to any depth. One item can be selected at a time.
 

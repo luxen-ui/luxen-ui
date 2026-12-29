@@ -2,16 +2,17 @@
   type="button"
   class="l-button"
   command="--show"
-  commandfor="confirm-publish"
+  commandfor="alert-dialog-labels"
 >
-  Publish article
+  Open dialog
 </button>
 
 <l-alert-dialog
-  id="confirm-publish"
-  title="Publish this article?"
-  confirm-text="Publish"
+  id="alert-dialog-labels"
+  title="Dialog title"
+  cancel-text="Custom cancel"
+  confirm-text="Custom confirm"
 >
-  Once published, “Spring collection 2026” becomes visible to everyone on your storefront. You can
-  still edit it afterwards.
+  Both buttons close the dialog. Their labels come from <code>cancel-text</code> and
+  <code>confirm-text</code>.
 </l-alert-dialog>

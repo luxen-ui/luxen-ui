@@ -1,19 +1,17 @@
 <button
   type="button"
   class="l-button"
-  data-variant="destructive"
   command="--show"
   commandfor="confirm-delete"
 >
-  Delete project
+  Open dialog
 </button>
 
 <l-alert-dialog
   id="confirm-delete"
   variant="danger"
-  title="Delete this project?"
+  title="Dialog title"
   confirm-text="Delete"
 >
-  This permanently deletes the <strong>Spring collection</strong> project and everything in it. This
-  action cannot be undone.
+  The confirm button is solid red.
 </l-alert-dialog>

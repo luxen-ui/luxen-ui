@@ -32,7 +32,7 @@ Picks a value, or a range, between a minimum and a maximum.
 
 ## Options
 
-### Basic
+### Value
 
 Set `value` to a number between `min` and `max`, 0 and 100 unless you change them.
 

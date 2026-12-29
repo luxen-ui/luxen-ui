@@ -1,9 +1,9 @@
 // Runs the action whose `value` was selected.
-export function reportMenu(dropdown) {
-  const output = dropdown.parentElement.querySelector('.report-action');
+export function actionMenu(dropdown) {
+  const output = dropdown.parentElement.querySelector('output');
   const actions = {
-    duplicate: () => (output.value = 'Report duplicated.'),
-    archive: () => (output.value = 'Report archived.'),
+    duplicate: () => (output.value = 'Duplicated.'),
+    archive: () => (output.value = 'Archived.'),
     'copy-link': (event) => {
       // The menu stays open, and its item confirms.
       event.preventDefault();

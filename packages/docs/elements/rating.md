@@ -32,7 +32,7 @@ Shows or collects a star rating.
 
 ## Options
 
-### Basic
+### Value
 
 Set `value` to a number from `0` to `5`, fractions included: the rating is read-only.
 

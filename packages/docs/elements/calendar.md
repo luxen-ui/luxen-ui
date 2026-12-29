@@ -106,7 +106,7 @@ Assign an `isDateDisabled` function: it receives a `YYYY-MM-DD` date and returns
 ```js
 const calendar = document.querySelector('l-calendar');
 
-// Deliveries run Monday to Friday.
+// No weekends: Saturday is 6, Sunday is 7.
 calendar.isDateDisabled = (date) => Temporal.PlainDate.from(date).dayOfWeek >= 6;
 ```
 

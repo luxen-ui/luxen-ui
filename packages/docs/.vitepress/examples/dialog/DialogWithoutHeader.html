@@ -4,24 +4,18 @@
   command="--show"
   commandfor="dialog-without-header"
 >
-  Delete account
+  Open dialog
 </button>
 
 <l-dialog
   id="dialog-without-header"
-  title="Delete your account?"
+  title="Your own heading"
   without-header
 >
   <div class="grid justify-items-center gap-3 pb-2 text-center">
-    <span
-      class="flex size-12 items-center justify-center rounded-full bg-red-100 text-2xl text-red-700 dark:bg-red-950 dark:text-red-300"
-    >
-      <l-icon name="lucide:triangle-alert"></l-icon>
-    </span>
-    <h2 class="text-lg font-semibold">Delete your account?</h2>
+    <h2 class="text-lg font-semibold">Your own heading</h2>
     <p class="text-sm">
-      This action is permanent and cannot be undone. All your data, including projects and billing
-      history, will be erased.
+      The header row is gone, with its title and its close button. Press Escape or the button below.
     </p>
   </div>
   <button
@@ -32,16 +26,6 @@
     command="--hide"
     commandfor="dialog-without-header"
   >
-    Cancel
-  </button>
-  <button
-    slot="footer"
-    type="button"
-    class="l-button"
-    data-variant="destructive"
-    command="--hide"
-    commandfor="dialog-without-header"
-  >
-    Delete account
+    Close
   </button>
 </l-dialog>

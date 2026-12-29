@@ -35,7 +35,7 @@ Picks one item in a tree, such as a floor in a building or a category in a catal
 
 ## Options
 
-### Basic
+### Choices
 
 Put one [`<l-tree>`](./tree.md) inside, with a `value` on each item that can be picked. One without a `value` only opens and closes. The field shows the picked item and the branches around it.
 

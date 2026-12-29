@@ -1,45 +1,43 @@
 <div
-  id="order-panel"
+  id="scroll-panel"
   tabindex="0"
   role="region"
-  aria-label="Order"
+  aria-label="Scrolling panel"
   class="h-72 w-full max-w-md overflow-auto border border-[var(--l-color-divider)] bg-surface p-4 text-secondary"
 >
-  <h4 class="text-base font-semibold text-primary">Order 1042</h4>
-  <p class="mt-2">
-    Alpine valley print, 70 × 40 cm. Placed by Jane Cooper, to be delivered in Lyon.
-  </p>
+  <h4 class="text-base font-semibold text-primary">Scroll this panel</h4>
+  <p class="mt-2">The bar tracks the button below. It shows once that button is out of view.</p>
   <button
-    id="ship-order"
+    id="tracked-button"
     type="button"
     class="l-button mt-4"
     data-variant="primary"
   >
-    Ship the order
+    Tracked button
   </button>
-  <p class="mt-6">Paid by card. The invoice was sent on the day of the order.</p>
-  <p class="mt-6">The customer asked for a gift box and a note, without the price.</p>
+  <p class="mt-6">Keep scrolling: the button leaves by the top of the panel.</p>
+  <p class="mt-6">The bar now sits at the bottom edge of the panel, not of the screen.</p>
   <p class="mt-6">
-    Second order this year. The first one, a frame, was exchanged for a larger one.
+    It stays in place while the text scrolls behind it, up to the end of the panel.
   </p>
-  <p class="mt-6">The parcel leaves from the Lyon workshop and arrives in three working days.</p>
-  <p class="mt-6 pb-16">Call before delivery: the entrance is on the courtyard side.</p>
+  <p class="mt-6">Scroll back up: the button returns, and the bar goes away.</p>
+  <p class="mt-6 pb-16">This is the end of the panel.</p>
 
   <l-sticky-bar
-    for="ship-order"
-    root="order-panel"
+    for="tracked-button"
+    root="scroll-panel"
   >
     <div
       class="flex items-center justify-between gap-3 border-t border-[var(--l-color-divider)] bg-surface px-4 py-3"
     >
-      <strong class="font-semibold text-primary">Order 1042</strong>
+      <strong class="font-semibold text-primary">Bar of the panel</strong>
       <button
         type="button"
         class="l-button"
         data-variant="primary"
         data-size="sm"
       >
-        Ship the order
+        Tracked button
       </button>
     </div>
   </l-sticky-bar>
