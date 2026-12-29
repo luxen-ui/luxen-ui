@@ -63,12 +63,11 @@ src/elements/
   - `source` throws on an SVG element;
   - in Chromium, `source` makes `toggle` and `beforetoggle` cross the shadow
     root: a capture listener on `document` hears them (`sound/index.ts`);
-  - an arrow is a sibling popover, not a child: WebKit leaves a child popover
-    behind on scroll;
-  - two popovers that touch must sit on the same fraction of a pixel, or they are
-    painted up to a pixel apart: whole pixels between them, and a size read from
-    `getComputedStyle`, not from the rounded `offsetHeight` (`_fitArrow`);
-  - `@container anchored()` and `border-shape` are Chromium only.
+  - a shape takes no `anchor()`: the script writes the distance from the tip to both
+    ends of its edge, in pixels, and the stylesheet draws the bubble and its arrow as
+    one outline (`_fitTip`, `tooltip.shadow.css`). Divide what
+    `getBoundingClientRect()` gives by the scale of the show animation;
+  - `@container anchored()` is Chromium only.
   - no event tells that the browser flipped a popover: check its side on every
     frame while it is open;
   - the browser keeps a flip for as long as the popover fits there. To go back to

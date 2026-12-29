@@ -123,6 +123,9 @@ mistake this order prevents.
      bottom edge).
    - **Pick the appearance that paints the part**: the close button's
      `circle` shows a fill, its default ring does not.
+   - **Never enlarge a part whose shape is the point** (the tooltip's arrow, a funnel
+     at 14px): enlarge the whole element (`[zoom:1.6]`), and put the dot just past the
+     part (`y: 1.23`), not on it.
    - **Enlarge a small part** until its dot hides nothing
      (`[--l-form-control-icon-size:1.25rem]` on a chevron), and fix the size
      of a part that loads late (`[&>.l-alert-icon]:size-5`): until its icon

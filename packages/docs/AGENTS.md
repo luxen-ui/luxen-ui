@@ -60,6 +60,8 @@ or use the CSS custom property approach, or...
 
 ### Say what the option does and what it takes
 
+Title an Options subsection after what the reader sets or gets there (“Attach to an element”), never “Basic” nor “Default”.
+
 An Options or Examples subsection says, in one complete sentence, what the feature does and what to give it: the expected value and its format (`YYYY-MM-DD`), so the reader can write it without opening the API reference. Leave out what the API reference or the Keyboard interactions table already covers: the events, the defaults, the edge cases, how it behaves step by step. Add a second sentence only for a fact the reader needs right away and that nothing else on the page shows (the calendar has no background; setting `value` does not move the view).
 
 Good:
@@ -96,7 +98,7 @@ Add `range`. The value becomes `YYYY-MM-DD/YYYY-MM-DD`, picked with two clicks:
 
 Describe the feature as the reader sees it, not the markup: the example's code already shows the tags, slots and attributes. Name an attribute or a token only for what the code can't tell, such as the format of a value or what `Mod` stands for. An obligation (name the input, focus it on open) goes to the Accessibility section, not here.
 
-In an Options example, the visible text names the option or what to observe, when that helps the reader tell the variants apart: “Show delay” with a tooltip “Shows after 500 ms”, not “Publish” with “Sends the article to 1,240 subscribers”. Show one setting per control, with a value large enough to notice. Real-world content belongs in Examples.
+In an Options example, the visible text names the option or what to observe, when that helps the reader tell the variants apart: “Show delay” with a tooltip “Shows after 500 ms”, not “Publish” with “Sends the article to 1,240 subscribers”. A button with nothing to compare says what to do with it: “Hover me”, “Click me”, “Open dialog”, never an action from an invented app (“Archive”). Show one setting per control, with a value large enough to notice. Real-world content belongs in Examples.
 
 Use everyday words: “the wait before the tooltip shows”, not “the pointer must dwell before the tooltip shows”.
 

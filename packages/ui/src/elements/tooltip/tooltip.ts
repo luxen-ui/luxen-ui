@@ -1,4 +1,4 @@
-import { html, nothing, unsafeCSS, type PropertyValues } from 'lit';
+import { html, unsafeCSS, type PropertyValues } from 'lit';
 import { LuxenElement } from '../../shared/luxen-element.js';
 import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
@@ -119,15 +119,14 @@ function stopListeningForTriggers(root: Node, tooltip: Tooltip) {
  * @slot - Tooltip content (text or rich HTML).
  *
  * @csspart body - The tooltip popover container.
- * @csspart arrow - The directional arrow, drawn next to the body. Style it with `--arrow-size`, `--background-color` and `--border-color`.
  *
  * @cssproperty --background-color - Background color for this tooltip instance. Defaults to the global `--l-tooltip-background-color` token (a neutral inverse surface, dark in light mode / light in dark mode) — override that token to re-skin every tooltip at once.
  * @cssproperty --text-color - Text color. If unset, auto-derived from `--background-color` luminance.
- * @cssproperty --border-color - Color of a 1px border around the bubble and its arrow. Defaults to the global `--l-tooltip-border-color` token, transparent: no border shows.
- * @cssproperty --border-radius - Border radius of the squircle corners. Default `8px`, or `4px` in a browser without `corner-shape`.
+ * @cssproperty --border-color - Color of a 1px border around the bubble and its arrow. Take an opaque color: a translucent one looks darker around the arrow in Firefox and Safari. Defaults to the global `--l-tooltip-border-color` token, transparent: no border shows.
+ * @cssproperty --border-radius - Border radius of the squircle corners, a single length with its unit. Default `10px`.
  * @cssproperty --max-width - Maximum width. Default `11.25rem` (180px), so it grows with the text size.
- * @cssproperty --arrow-size - Arrow size. Default `6px`.
- * @cssproperty --show-duration - Show animation duration. Default `150ms`.
+ * @cssproperty --arrow-size - How far the arrow points out of the bubble, a length with its unit. Default `6px`. Keep it under `distance`, the space it is drawn in.
+ * @cssproperty --show-duration - Show animation duration. Default `180ms`.
  * @cssproperty --hide-duration - Hide animation duration. Default `100ms`.
  */
 export class Tooltip extends LuxenElement {
@@ -141,7 +140,6 @@ export class Tooltip extends LuxenElement {
   private _floating = new AnchorController(this, {
     getTriggerElement: () => this._trigger,
     getFloatingElement: () => this._popover,
-    getArrowElement: () => this._arrowEl,
     getStandInElement: () => this.shadowRoot!.querySelector('.anchor'),
   });
 
@@ -153,9 +151,9 @@ export class Tooltip extends LuxenElement {
   @property()
   accessor placement: Placement = 'top';
 
-  /** The distance in pixels from the target element. */
+  /** The distance in pixels from the target element. The arrow takes 6 of them. */
   @property({ type: Number })
-  accessor distance = 8;
+  accessor distance = 9;
 
   /**
    * Milliseconds before the tooltip shows, once the pointer is on the trigger.
@@ -208,15 +206,6 @@ export class Tooltip extends LuxenElement {
 
   private get _popover(): HTMLElement {
     return this.shadowRoot!.querySelector('[role=tooltip]')!;
-  }
-
-  private get _arrowEl(): HTMLElement | null {
-    return this.withoutArrow ? null : this.shadowRoot!.querySelector('i');
-  }
-
-  /** What shows and hides together: the bubble and its arrow. */
-  private _parts(): HTMLElement[] {
-    return this._arrowEl ? [this._popover, this._arrowEl] : [this._popover];
   }
 
   /** The document or shadow root whose events we hear, kept for the disconnect. */
@@ -280,9 +269,7 @@ export class Tooltip extends LuxenElement {
     }
     // When `open` changes in the same update, the open path owns the
     // positioning outright.
-    const moved = (['for', 'placement', 'distance', 'withoutArrow'] as const).some((name) =>
-      changed.has(name),
-    );
+    const moved = (['for', 'placement', 'distance'] as const).some((name) => changed.has(name));
     if (moved && this.open && !changed.has('open')) this._repositionToTrigger();
     // `open` reads as changed on the first update even when it stays false. A
     // bubble that was never opened has nothing to close, and running the close
@@ -372,6 +359,9 @@ export class Tooltip extends LuxenElement {
     this._floating.addTriggerReference('aria-describedby', this.id, target);
   }
 
+  /** The next change of `open` plays no animation. */
+  private _instant = false;
+
   /** The element the open bubble sits on. */
   private _anchor: HTMLElement | null = null;
 
@@ -394,6 +384,8 @@ export class Tooltip extends LuxenElement {
   private async _handleOpenChange() {
     const popover = this._popover;
     if (!popover) return;
+    const instant = this._instant;
+    this._instant = false;
 
     if (this.open) {
       if (!this._trigger) {
@@ -422,7 +414,7 @@ export class Tooltip extends LuxenElement {
         attributeFilter: ['id'],
       });
       if (!this._floating.place(this._anchorOptions())) return;
-      for (const part of this._parts()) void this._floating.animateShow(part);
+      this._floating.playShow({ instant });
       this._describe();
     } else {
       this._stopListeningToDocument();
@@ -434,9 +426,9 @@ export class Tooltip extends LuxenElement {
       this._stopTracking();
       this._floating.releaseTrigger(null);
       if (!popover.matches(':popover-open')) return;
-      const done = await Promise.all(this._parts().map((p) => this._floating.animateHide(p)));
+      const done = await this._floating.playHide({ instant });
       // Shown again while the animation ended: the bubble is theirs now.
-      if (done.every(Boolean) && !this.open) this._floating.close();
+      if (done && !this.open) this._floating.close();
     }
   }
 
@@ -518,13 +510,19 @@ export class Tooltip extends LuxenElement {
     // `show-delay` that can be much later, or never if the pointer moves on
     // before the dwell elapses (a fast sweep across a button group).
     this._stopTracking();
-    let waited = performance.now() - waitedUntil < SKIP_DELAY_MS;
-    for (const tooltip of tooltipInstances) {
-      if (tooltip === this || tooltip._hasTrigger('manual')) continue;
-      if (tooltip._hasWaited()) waited = true;
+    const peers = [...tooltipInstances].filter((t) => t !== this && !t._hasTrigger('manual'));
+    const waited =
+      performance.now() - waitedUntil < SKIP_DELAY_MS || peers.some((t) => t._hasWaited());
+    // Along a toolbar, the text changes at once: two bubbles fading across each other
+    // would blur both.
+    const swap = waited && this.showDelay > 0 && !this.open;
+    for (const tooltip of peers) {
       tooltip._stopTracking();
+      if (swap && tooltip.open) tooltip._instant = true;
+      else if (swap) tooltip._floating.finishHide();
       tooltip.hide();
     }
+    this._instant = swap;
     // The pointer is back on the trigger: cancel a pending hide (exit-and-return).
     this._cancelHide();
     if (this.showDelay > 0 && !this.open && !waited) this._scheduleShow(this.showDelay);
@@ -705,8 +703,8 @@ export class Tooltip extends LuxenElement {
   };
 
   override render() {
-    // The arrow is a popover of its own, not a child of the bubble: its anchor
-    // is then the trigger, which CSS can't reach from inside the bubble.
+    // The text has a box of its own, over the shape: axe takes a shape inside the
+    // box of the text for something that covers it, and can't tell the contrast.
     return html`
       <div class="positioner">
         <div
@@ -719,21 +717,9 @@ export class Tooltip extends LuxenElement {
           @pointerleave=${this._onBubbleLeave}
           @click=${this._onBubbleClick}
         >
-          <slot></slot>
+          <div class="shape"></div>
+          <div class="text"><slot></slot></div>
         </div>
-        ${
-          this.withoutArrow
-            ? nothing
-            : html`
-                <i
-                  popover="manual"
-                  role="presentation"
-                  part="arrow"
-                  data-placement=${this.placement}
-                  data-side=${this.placement.split('-')[0]}
-                ></i>
-              `
-        }
         <div
           popover="manual"
           class="anchor"

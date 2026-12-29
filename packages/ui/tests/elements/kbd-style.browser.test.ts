@@ -116,17 +116,44 @@ describe('The key cap', () => {
 });
 
 describe('A key in a tooltip', () => {
-  it('takes the text color of the bubble, with no fill of its own (WCAG 1.4.3 / RGAA 3.2)', async () => {
-    for (const background of ['#111827', '#fde68a']) {
+  /** The contrast of a text over a background, both drawn: the text is translucent. */
+  function contrast(text: string, background: string) {
+    const context = document.createElement('canvas').getContext('2d')!;
+    const [light, dark] = [[background], [background, text]]
+      .map((layers) => {
+        for (const color of layers) {
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((channel) => {
+          const c = channel / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      })
+      .sort((a, b) => b - a);
+    return (light + 0.05) / (dark + 0.05);
+  }
+
+  for (const [bubble, style] of [
+    ['the default bubble', ''],
+    ['the default bubble in dark mode', 'color-scheme: dark'],
+    ['a soft tint', '--background-color: var(--l-color-bg-fill-danger-soft)'],
+  ]) {
+    it(`is plain text, paler and still readable, on ${bubble} (WCAG 1.4.3 / RGAA 3.2)`, async () => {
       const el = await mount(
-        `<l-tooltip style="--background-color: ${background}">Search <l-kbd shortcut="Mod+K"></l-kbd></l-tooltip>`,
+        `<l-tooltip style="${style}">Search <l-kbd shortcut="Mod+K"></l-kbd></l-tooltip>`,
       );
-      const bubble = host.querySelector('l-tooltip')!.shadowRoot!.querySelector('[part="body"]')!;
-      expect(key(el).color).toBe(getComputedStyle(bubble).color);
-      expect(key(el).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-      host.remove();
-    }
-  });
+      const { color, backgroundColor, borderTopWidth } = key(el);
+      expect(backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(borderTopWidth).toBe('0px');
+      const root = host.querySelector('l-tooltip')!.shadowRoot!;
+      const text = getComputedStyle(root.querySelector('[part="body"]')!).color;
+      const fill = getComputedStyle(root.querySelector('.shape')!).backgroundColor;
+      expect(contrast(color, fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color, fill)).toBeLessThan(contrast(text, fill));
+    });
+  }
 });
 
 describe('A shortcut in a page', () => {

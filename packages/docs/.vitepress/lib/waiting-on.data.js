@@ -1,7 +1,8 @@
-// Build-time loader for the web features an element would use once every
-// engine ships them, by element name. It feeds the "Waiting on" row of
+// Build-time loader for the web features an element would rely on once every
+// engine ships them, by element name: it does without them until then, or uses
+// them only where they are supported. It feeds the "Waiting on" row of
 // `<ElementSpec>`. Kept apart from platform.data.js, whose entries claim that
-// the element uses the feature today.
+// the element is built on the feature today.
 //
 // Import the data from the page, never from a component: see platform.data.js.
 
@@ -15,6 +16,11 @@ import { features } from 'web-features';
  */
 const WAITING_ON = {
   tooltip: [
+    {
+      id: 'border-shape',
+      name: 'border-shape',
+      use: 'Draws the bubble and its border in Chrome and Edge. Would replace clip-path in Firefox and Safari',
+    },
     {
       id: 'container-anchor-position-queries',
       name: '@container anchored()',

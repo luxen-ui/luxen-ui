@@ -1,21 +1,34 @@
 import type { ReactiveControllerHost } from 'lit';
 import type { Placement } from '../placement.js';
-import { OverlayController, transformOrigin, type OverlayControllerConfig } from './overlay.js';
+import { OverlayController, reducedMotion, type OverlayControllerConfig } from './overlay.js';
 
-/** Smallest gap between the arrow and the corners of the panel, in pixels. */
-const ARROW_PADDING = 8;
+/** Smallest distance between the tip of the panel and the ends of its edge, in pixels. */
+const TIP_INSET = 10;
 
 /** Past this many pixels, the browser and the page disagree on where the trigger is. */
 const TOLERANCE = 1;
 const FALLBACKS = 'position-try-fallbacks';
 
+/** Fast at the start, then settling: slower than the ease-out of the other overlays, whose
+    travel would be over before the panel is opaque enough to see it. */
+const GLIDE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+/** How far the panel comes from, towards its trigger, in pixels. It leaves by half of it. */
+const TRAVEL = 4;
+const SCALE = 0.97;
+
+/** What the show and hide animations change. */
+interface Look {
+  opacity: string;
+  scale: string;
+  translate: string;
+}
+
 /**
- * `getFloatingElement`, the arrow and the stand-in are siblings, alone in an
- * element with `display: contents`, the positioner (see `_matchDirection`).
+ * `getFloatingElement` and the stand-in are siblings, alone in an element with
+ * `display: contents`, the positioner (see `_matchDirection`).
  */
 export interface AnchorControllerConfig extends OverlayControllerConfig {
-  /** The arrow: a `popover="manual"` of its own, next to the panel. */
-  getArrowElement: () => HTMLElement | null;
   /** The stand-in for the trigger: an empty `popover="manual"`, next to the panel. */
   getStandInElement: () => HTMLElement | null;
 }
@@ -28,8 +41,8 @@ export interface AnchorOptions {
 /**
  * Positions the panel with CSS anchor positioning: the browser places it, flips
  * it and makes it follow its trigger. The rules are in the element's stylesheet
- * (`position-area`, `position-try-fallbacks`); this controller opens the parts
- * with the trigger as their anchor (`showPopover({ source })`, the only link
+ * (`position-area`, `position-try-fallbacks`); this controller opens the panel
+ * with the trigger as its anchor (`showPopover({ source })`, the only link
  * that crosses the shadow root) and covers what CSS can't do:
  *
  * - an anchor the browser misplaces or refuses (see `_anchorFor`);
@@ -37,23 +50,25 @@ export interface AnchorOptions {
  *   for a `source` anchor in Firefox 162;
  * - a right-to-left block in a left-to-right page (see `_matchDirection`);
  * - a panel that has room neither on the left nor on the right;
- * - drawing the arrow on the side the panel is on, and within a panel that is
- *   shorter than its trigger. Only Chromium tells CSS about a flip
+ * - telling the stylesheet where to draw the tip: on which side, and how far along
+ *   the edge. A shape takes no `anchor()`, and only Chromium tells CSS about a flip
  *   (`@container anchored()`);
  * - going back to the wanted side after a flip (see `_goBack`).
  */
 export class AnchorController extends OverlayController {
   private _config: AnchorControllerConfig;
   private _options?: AnchorOptions;
-  /** The trigger the parts are open on. */
+  /** The trigger the panel is open on. */
   private _trigger: Element | null = null;
-  private _arrow: HTMLElement | null = null;
   private _frame = 0;
   private _visibility?: IntersectionObserver;
   /** Drawn over the trigger, when the browser can't use the trigger itself. */
   private _standIn: HTMLElement | null = null;
-  /** What `_fitArrow` last wrote. */
+  /** What `_fitTip` last wrote. */
   private _fit = '';
+  /** Where a hide was when `place()` cut it, for the show to start from. */
+  private _cut: Look | null = null;
+  private _hiding: Animation | null = null;
   /** Text direction of the panel, which tells the start of an aligned one. */
   private _rtl = false;
   /** Where `_goBack` last tried, so that a refusal is not asked again on every frame. */
@@ -91,55 +106,128 @@ export class AnchorController extends OverlayController {
     const trigger = this._config.getTriggerElement();
     const panel = this._config.getFloatingElement();
     if (!trigger || !panel?.isConnected) return false;
-    const arrow = this._config.getArrowElement();
 
     // A hide still running holds the panel at another scale, which would skew
     // every measure below.
-    for (const part of [panel, arrow]) part?.getAnimations().forEach((a) => a.cancel());
+    this._cut = panel.getAnimations().length ? this._look(panel) : null;
+    panel.getAnimations().forEach((a) => a.cancel());
 
     this.stopPositioning();
     this._options = options;
     this._trigger = trigger;
-    this._arrow = arrow;
     this._setHidden(false);
     this._fit = '';
     this._setPlacement(options.placement);
     this._matchDirection(panel);
-    for (const part of [panel, arrow]) {
-      part?.style.setProperty('--_distance', `${options.distance}px`);
-      part?.style.removeProperty(FALLBACKS);
-    }
+    panel.style.setProperty('--_distance', `${options.distance}px`);
+    panel.style.removeProperty(FALLBACKS);
 
     // An open popover keeps the anchor it was opened with: close, then open
-    // again on the new one. Nothing is painted in between. The arrow goes last,
-    // over the shadow of the panel.
+    // again on the new one. Nothing is painted in between.
     this._close();
-    const anchor = this._anchorFor(trigger);
-    panel.showPopover({ source: anchor });
-    arrow?.showPopover({ source: anchor });
+    panel.showPopover({ source: this._anchorFor(trigger) });
 
     if (/^(left|right)/.test(options.placement) && !this._fitsBeside(trigger, panel)) {
       this._setPlacement('top');
     }
-    this._fitArrow();
-    this._setOrigin();
+    this._fitTip();
     this._watch(trigger);
     return true;
   }
 
-  /** Close the panel and its arrow. */
+  /** Close the panel. */
   close() {
     this.stopPositioning();
     this._close();
+    // Closed, it no longer needs the hide to hold it transparent: a page may draw
+    // it in flow later.
+    this._config
+      .getFloatingElement()
+      ?.getAnimations()
+      .forEach((a) => a.cancel());
     this._trigger = null;
   }
 
+  // --- Animation ---
+
+  private _look(panel: HTMLElement): Look {
+    const { opacity, scale, translate } = getComputedStyle(panel);
+    return { opacity, scale, translate };
+  }
+
+  /** The panel out of sight, `travel` pixels closer to its trigger. */
+  private _away(travel: number): Look {
+    const side = this.currentPlacement.split('-')[0];
+    const translate = {
+      top: `0 ${travel}px`,
+      bottom: `0 ${-travel}px`,
+      left: `${travel}px 0`,
+      right: `${-travel}px 0`,
+    }[side]!;
+    return { opacity: '0', scale: `${SCALE}`, translate };
+  }
+
+  /**
+   * Fade the panel in as it glides out of its trigger, or from where a hide was cut.
+   * `instant` shows it at once, unless it is still on screen. Nothing is left on the
+   * panel at the end: at rest, a `scale` or a `translate` would make it the containing
+   * block of a `position: fixed` content.
+   */
+  playShow({ instant = false } = {}) {
+    const panel = this._config.getFloatingElement();
+    const cut = this._cut;
+    this._cut = null;
+    if (!panel || (instant && !cut)) return;
+    const from = cut ?? this._away(TRAVEL);
+    const duration = this.durationOf('--show-duration');
+    // Opaque before it has settled, or the end of the glide would be lost in the fade.
+    panel.animate([{ opacity: from.opacity }, { opacity: 1 }], {
+      duration: (duration * 2) / 3,
+      easing: 'ease-out',
+    });
+    if (reducedMotion?.matches) return;
+    panel.animate(
+      [
+        { scale: from.scale, translate: from.translate },
+        { scale: 1, translate: '0 0' },
+      ],
+      { duration, easing: GLIDE },
+    );
+  }
+
+  /**
+   * Fade the panel out from where it is, a show still running included. Resolves
+   * `false` when a show took over before the end: the panel is then theirs.
+   */
+  async playHide({ instant = false } = {}): Promise<boolean> {
+    const panel = this._config.getFloatingElement();
+    if (!panel) return false;
+    const { opacity, scale, translate } = this._look(panel);
+    const away = this._away(TRAVEL / 2);
+    panel.getAnimations().forEach((a) => a.cancel());
+    const still = reducedMotion?.matches;
+    const animation = panel.animate(
+      still ? [{ opacity }, { opacity: 0 }] : [{ opacity, scale, translate }, { ...away }],
+      {
+        duration: instant ? 0 : this.durationOf('--hide-duration'),
+        easing: 'ease-out',
+        fill: 'forwards',
+      },
+    );
+    this._hiding = animation;
+    return animation.finished.then(
+      () => true,
+      () => false,
+    );
+  }
+
+  /** End a hide still running. */
+  finishHide() {
+    if (this._hiding?.playState === 'running') this._hiding.finish();
+  }
+
   private _close() {
-    for (const part of [
-      this._config.getFloatingElement(),
-      this._config.getArrowElement(),
-      this._config.getStandInElement(),
-    ]) {
+    for (const part of [this._config.getFloatingElement(), this._config.getStandInElement()]) {
       if (part?.matches(':popover-open')) part.hidePopover();
     }
   }
@@ -151,12 +239,11 @@ export class AnchorController extends OverlayController {
     this._tried = '';
   }
 
-  /** The stylesheet places the parts by this attribute. */
+  /** The stylesheet places the panel by this attribute. */
   private _setPlacement(placement: Placement) {
     this._options = { ...this._options!, placement };
-    for (const part of [this._config.getFloatingElement(), this._arrow]) {
-      if (part) part.dataset.placement = placement;
-    }
+    const panel = this._config.getFloatingElement();
+    if (panel) panel.dataset.placement = placement;
   }
 
   /** On a phone, a text is often wider than what is left on each side of its trigger. */
@@ -231,51 +318,39 @@ export class AnchorController extends OverlayController {
   }
 
   /**
-   * The arrow is centered on the trigger and as long as the panel, so that both
-   * flip together. Give it that length and the side to draw its tip on, and
-   * bring it back over the panel when the middle of the trigger is past its end.
+   * The tip points at the middle of the trigger, wherever the browser put the panel.
+   * Tell the stylesheet which side it is on, and its distance to both ends of the
+   * edge. Past an end, or close to it, the tip stops where the corner still holds.
    */
-  private _fitArrow() {
-    const arrow = this._arrow;
+  private _fitTip() {
     const panel = this._config.getFloatingElement();
-    if (!arrow || !panel || !this._trigger || !this._options) return;
+    if (!panel || !this._trigger || !this._options) return;
     const vertical = /^(top|bottom)/.test(this._options.placement);
-    // Not `offsetHeight`, which is rounded: the panel and the arrow would then sit
-    // on different fractions of a pixel, and be painted a pixel apart.
-    const size = getComputedStyle(panel);
-    const length = parseFloat(vertical ? size.height : size.width);
-    const side = this.currentPlacement.split('-')[0];
+    // Not `offsetWidth`, which is rounded.
+    const { width, height } = getComputedStyle(panel);
+    const [w, h] = [parseFloat(width), parseFloat(height)];
+    const size = vertical ? w : h;
     const box = panel.getBoundingClientRect();
     const ref = this._trigger.getBoundingClientRect();
-    const [start, end, middle, half] = vertical
-      ? [box.left, box.right, (ref.left + ref.right) / 2, arrow.offsetWidth / 2]
-      : [box.top, box.bottom, (ref.top + ref.bottom) / 2, arrow.offsetHeight / 2];
-    const inset = Math.min(ARROW_PADDING + half, (end - start) / 2);
-    const nudge = Math.min(Math.max(middle, start + inset), end - inset) - middle;
+    const [from, drawn, middle] = vertical
+      ? [box.left, box.width, (ref.left + ref.right) / 2]
+      : [box.top, box.height, (ref.top + ref.bottom) / 2];
+    // The show and hide animations scale the box, not its size.
+    const at = drawn ? ((middle - from) * size) / drawn : size / 2;
+    const inset = Math.min(TIP_INSET, size / 2);
+    const start = Math.min(Math.max(at, inset), size - inset);
+    const side = this.currentPlacement.split('-')[0];
     // Read on every frame, written only on a change.
-    const fit = [length, side, nudge.toFixed(1)].join();
+    const fit = [side, w, h, start.toFixed(1)].join();
     if (fit === this._fit) return;
     this._fit = fit;
-    arrow.style.setProperty('--_length', `${length}px`);
-    arrow.dataset.side = side;
-    arrow.style.translate = vertical ? `${nudge}px 0` : `0 ${nudge}px`;
-  }
-
-  /** The show and hide animations grow both parts from the same point, by the trigger. */
-  private _setOrigin() {
-    const panel = this._config.getFloatingElement();
-    if (!panel || !this._trigger) return;
-    const box = panel.getBoundingClientRect();
-    const origin = transformOrigin(
-      this.currentPlacement.split('-')[0],
-      this._trigger.getBoundingClientRect(),
-      box,
-    );
-    panel.style.transformOrigin = origin;
-    if (!this._arrow) return;
-    const [x, y] = origin.split(' ').map(parseFloat);
-    const arrow = this._arrow.getBoundingClientRect();
-    this._arrow.style.transformOrigin = `${box.left + x - arrow.left}px ${box.top + y - arrow.top}px`;
+    panel.dataset.side = side;
+    panel.style.setProperty('--_start', `${start.toFixed(1)}px`);
+    panel.style.setProperty('--_end', `${(size - start).toFixed(1)}px`);
+    panel.style.setProperty('--_half', `${Math.min(w, h) / 2}px`);
+    // The show and hide animations grow the panel from its tip.
+    const edge = side === 'top' || side === 'left' ? '100%' : '0';
+    panel.style.transformOrigin = vertical ? `${start}px ${edge}` : `${edge} ${start}px`;
   }
 
   /**
@@ -291,7 +366,7 @@ export class AnchorController extends OverlayController {
     const check = () => {
       this._pinStandIn();
       this._goBack();
-      this._fitArrow();
+      this._fitTip();
       this._frame = requestAnimationFrame(check);
     };
     this._frame = requestAnimationFrame(check);
@@ -346,7 +421,6 @@ export class AnchorController extends OverlayController {
       const edge = first ? start : end;
       off ||= Math.abs(box[edge] - ref[edge]) > TOLERANCE;
     }
-    // The show animation stays on the panel once finished (`fill: 'forwards'`).
     return off && !panel.getAnimations().some((a) => a.playState === 'running');
   }
 
@@ -356,19 +430,16 @@ export class AnchorController extends OverlayController {
    * and then, as if it looked up the fallback in use by its old position.
    */
   private _forgetFlip() {
-    for (const part of [this._config.getFloatingElement(), this._arrow]) {
-      if (!part) continue;
-      const swapped = part.style.getPropertyValue(FALLBACKS) !== '';
-      const list = swapped ? '' : getComputedStyle(part).getPropertyValue(FALLBACKS);
-      part.style.setProperty(FALLBACKS, list && `${list}, ${list.split(',').pop()}`);
-    }
+    const panel = this._config.getFloatingElement();
+    if (!panel) return;
+    const swapped = panel.style.getPropertyValue(FALLBACKS) !== '';
+    const list = swapped ? '' : getComputedStyle(panel).getPropertyValue(FALLBACKS);
+    panel.style.setProperty(FALLBACKS, list && `${list}, ${list.split(',').pop()}`);
   }
 
   private _setHidden(hidden: boolean) {
     this.referenceHidden = hidden;
-    const visibility = hidden ? 'hidden' : '';
-    for (const part of [this._config.getFloatingElement(), this._config.getArrowElement()]) {
-      if (part) part.style.visibility = visibility;
-    }
+    const panel = this._config.getFloatingElement();
+    if (panel) panel.style.visibility = hidden ? 'hidden' : '';
   }
 }

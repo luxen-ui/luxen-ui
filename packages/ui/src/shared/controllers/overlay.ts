@@ -214,7 +214,7 @@ function getSafePolygon(
 
 // --- Constants ---
 
-const reducedMotion =
+export const reducedMotion =
   typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined;
 
 /**

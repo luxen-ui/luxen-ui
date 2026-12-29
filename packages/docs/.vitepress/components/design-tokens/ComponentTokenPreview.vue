@@ -71,21 +71,6 @@ const iconMenuStyle = {
   borderRadius: 'var(--l-popover-border-radius)',
   background: 'var(--l-color-bg-surface-overlay)',
 };
-
-/** Copies the l-tooltip bubble (tooltip.shadow.css). Text: white on the dark default and on the violet highlight, near-black on the light dark-mode default. */
-const bubbleStyle = computed(() => ({
-  padding: '3px 7px',
-  border: '1px solid var(--l-tooltip-border-color)',
-  borderRadius: '4px',
-  background: 'var(--l-tooltip-background-color)',
-  color:
-    props.highlight && props.token.name === '--l-tooltip-background-color'
-      ? 'var(--l-palette-white)'
-      : 'light-dark(var(--l-palette-white), var(--l-palette-gray-900))',
-  fontSize: '0.8125rem',
-  lineHeight: 1.4,
-  filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 16%))',
-}));
 </script>
 
 <template>
@@ -260,18 +245,14 @@ const bubbleStyle = computed(() => ({
       v-else-if="preview === 'tooltip'"
       class="flex flex-col items-center"
     >
-      <div
-        class="relative"
-        :style="bubbleStyle"
+      <l-tooltip
+        class="inline-block [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"
       >
         Copy link
-        <i
-          class="absolute start-1/2 top-full size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-solid border-(--l-tooltip-border-color) bg-(--l-tooltip-background-color) [clip-path:polygon(100%_0,100%_100%,0_100%)]"
-        />
-      </div>
+      </l-tooltip>
       <button
         type="button"
-        class="l-button mt-2"
+        class="l-button mt-2.25"
         data-size="sm"
         data-icon-only
         aria-label="Copy link"
