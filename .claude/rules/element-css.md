@@ -44,6 +44,17 @@ a CSS API change must keep in sync are in `packages/ui/AGENTS.md`.
   (`corner-shape: inherit`) on every layer with `border-radius: inherit` (picture,
   ring, halo). Pills and circles stay `round`. Not worth it under a 10px squircle
   on a control: the gap with an arc is about 0.2px. Reference: `avatar.shadow.css`.
+- **`border-shape` and `clip-path` take the same `shape()`**: draw the outline once,
+  in a private property. Reference: `tooltip.shadow.css`.
+  - `clip-path` is the base, with four sharp `drop-shadow()` of 1px for the border
+    (Safari draws none under 1px). `@supports (border-shape: circle(50%))` then gives
+    it a real border.
+  - The browser paints no background out of the box: put the shape on a layer larger
+    than the element, with the same margin on the four sides.
+  - That layer is a real node, under a positioned box that holds the text: axe can't
+    tell the contrast of a text over a `::before`.
+  - In a length used on both axes, a percentage is of the width on one and of the
+    height on the other.
 - **Never `!important`.** Fix the cascade through layers, specificity or the
   choice of property.
 
@@ -197,6 +208,9 @@ are not layered: the shadow root already scopes them.
   content inside it.
 - **`translate` is physical**: a slide from an inline edge needs its own value
   under `:dir(rtl)` (`drawer.shadow.css`).
+- **A show or a hide cut halfway starts from what is drawn**: read the computed
+  `opacity`, `scale` and `translate` before canceling, or the panel blinks
+  (`playShow()` and `playHide()` in `anchor.ts`).
 - Durations are public custom properties (`--show-duration`, `--hide-duration`).
 - **No space before the pseudo-element of the element itself**:
   `& ::details-content` matches its descendants only, and fails silently.

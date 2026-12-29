@@ -30,11 +30,15 @@ Shows a short text about an element, such as an icon-only button, when the user 
   :waiting-on="waitingOn.tooltip"
 />
 
+## Anatomy
+
+<TooltipShapeFigure />
+
 ## Options
 
-### Basic
+### Attach to an element
 
-Reference a trigger element by ID using the `for` attribute.
+Set `for` to the `id` of the element the tooltip describes.
 
 <ComponentWrapper :html="tooltipBasic" />
 
@@ -98,7 +102,11 @@ Add `without-arrow` to hide the directional arrow.
 
 ### Custom color
 
-Set `--background-color` to any color: the text turns black or white, whichever is easier to read. On a light background, add a `--border-color`: it outlines the bubble and its arrow.
+Set these to any color:
+
+- `--background-color`: the bubble. The text turns black or white, whichever is easier to read.
+- `--border-color`: one line around the bubble and its arrow. Give it an opaque color.
+- `--text-color`: the text, when black or white is not what you want.
 
 <ComponentWrapper :html="tooltipColor" />
 
@@ -170,12 +178,13 @@ Say why a button can’t be used. Set `aria-disabled="true"` rather than `disabl
   { Check: 'Tooltip stays while hovered', Description: 'It stays while the pointer is on the trigger, on the bubble or travelling between the two, and while the trigger has keyboard focus; no timer hides it', WCAG: '[WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus), [RGAA 10.13](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.13)', Details: 'hover' },
   { Check: 'Text contrast passes', Description: 'The text is black or white, chosen from the luminance of `--background-color`', Note: 'A `--text-color` you set yourself replaces that choice', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
   { Check: 'Outline in forced colors', Description: 'Under `forced-colors: active`, the bubble and its arrow get a 1px border', Note: 'The system paints the bubble like the page behind it', WCAG: '[WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast), [RGAA 3.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.3)' },
-  { Check: 'Reduced motion respected', Description: 'The show and hide fades last 0ms under `prefers-reduced-motion: reduce`', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
+  { Check: 'Reduced motion respected', Description: 'Under `prefers-reduced-motion: reduce`, the bubble fades in and out without moving', WCAG: '[WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)' },
 ]" :rules="[
   { Check: 'Name the trigger', Description: 'Give it visible text, or an `aria-label` when it holds only an icon', Note: 'The tooltip is a description added to the name: an icon button with a tooltip and no name is announced as “button”', WCAG: '[WCAG 4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value), [RGAA 11.9](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#11.9)', Code: 'name' },
   { Check: 'Put the tooltip on a focusable control', Description: 'A `<button>`, a link or a form field', Note: 'A `<span>`, an icon or a `disabled` button never takes focus, so a keyboard user never sees its tooltip. An element that keeps its control in a shadow root, such as `<l-select>`, shows the tooltip, but a screen reader does not read it: write that text next to the field', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 12.11](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#12.11)' },
   { Check: 'Don’t put links or buttons in a tooltip', Description: 'Use [`<l-popover>`](/elements/popover) for content that holds a control', Note: 'The bubble never takes focus and hides when focus leaves the trigger, so a control inside it cannot be reached with the keyboard', WCAG: '[WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard), [RGAA 7.3](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#7.3)' },
   { Check: 'Don’t hide essential information in a tooltip', Description: 'Write what people need to complete the task in visible text', Note: 'On a touch screen the tooltip needs a long press, which few people think of' },
+  { Check: 'Check a shortcut on a vivid bubble', Description: 'An `<l-kbd>` in a tooltip is paler than the text: on a red or a blue `--background-color`, give it `color: inherit`', Note: 'It passes on the default bubble and on a soft tint', WCAG: '[WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum), [RGAA 3.2](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#3.2)' },
 ]">
 
 <template #describedby>
@@ -253,12 +262,12 @@ import 'luxen-ui/tooltip';
 <CssPropertiesFigure :parts="[
   { property: '--border-radius', target: '[part=body]', side: 'start', at: 'top-start' },
   { property: '--max-width', target: '[part=body]', side: 'start', at: 'start' },
-  { property: '--arrow-size', target: '[part=arrow]', side: 'start', at: 'bottom' },
+  { property: '--arrow-size', target: '[part=body]', side: 'start', at: 'bottom', y: 1.23 },
   { property: '--border-color', target: '[part=body]', side: 'end', at: 'end', y: 0.3 },
   { property: '--text-color', target: 'span:last-child', side: 'end', at: 'text-end' },
   { property: '--background-color', target: '[part=body]', side: 'end', at: 'bottom-end', x: 0.93, y: 0.72, dy: 12 },
 ]">
-<l-tooltip data-placement="top" class="relative inline-block [--arrow-size:10px] [--background-color:var(--l-color-bg-surface-overlay)] [--border-color:var(--l-color-border-control)] [&::part(arrow)]:absolute [&::part(arrow)]:block [&::part(arrow)]:-bottom-[7px] [&::part(arrow)]:left-6 [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
+<l-tooltip class="relative mb-3.5 inline-block [zoom:1.6] [--background-color:var(--l-color-bg-surface-overlay)] [--border-color:var(--l-color-border-control)] [&::part(body)]:relative [&::part(body)]:m-0 [&::part(body)]:block"><span>Drafts are kept</span><br /><span>30 days</span></l-tooltip>
 </CssPropertiesFigure>
 
 <ApiTable element="tooltip" section="cssProperties" />

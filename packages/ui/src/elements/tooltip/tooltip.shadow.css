@@ -3,10 +3,10 @@
   /* Not inherited: a button around the tooltip sets its own. */
   --text-color: initial;
   --border-color: var(--l-tooltip-border-color);
-  --border-radius: 4px;
+  --border-radius: 10px;
   --max-width: 11.25rem;
   --arrow-size: 6px;
-  --show-duration: 150ms;
+  --show-duration: 180ms;
   --hide-duration: 100ms;
 
   display: contents;
@@ -27,15 +27,7 @@
   text-wrap: pretty;
 }
 
-/* A squircle fills more of the corner than an arc: at the same radius it looks
-   squarer, so it takes a larger one. */
-@supports (corner-shape: squircle) {
-  :host {
-    --border-radius: 8px;
-  }
-}
-
-/* Around the three popovers, for Firefox: it misplaces a popover whose parent
+/* Around the two popovers, for Firefox: it misplaces a popover whose parent
    has not the direction of the page. AnchorController then gives this one a box
    with that direction; the rest of the time it has none. */
 .positioner {
@@ -56,12 +48,10 @@
   box-sizing: border-box;
   width: max-content;
   max-width: var(--max-width);
-  padding: 3px 7px;
-  /* Always there, so that a color does not resize the bubble. */
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius);
-  corner-shape: squircle;
-  background: var(--background-color);
+  padding: 5px 10px;
+  border: 0;
+  /* Drawn by .shape, behind the text. */
+  background: none;
   /*
    * Text over --background-color, decided by the background's own luminance —
    * never the document mode, since --background-color is consumer-set and
@@ -87,8 +77,8 @@
   color: var(--text-color, rgb(from var(--background-color) var(--_on) var(--_on) var(--_on)));
   font-size: 0.8125rem;
   line-height: 1.4;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 16%));
   pointer-events: none;
+  --_shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 8%));
 }
 
 /* Shown by hover, the bubble takes the pointer: otherwise the trigger it covers
@@ -126,30 +116,28 @@
     flip-block flip-inline;
 }
 
-/* The gap is an inset, which a flip moves to the other side. */
+/* The distance is an inset, which a flip moves to the other side. */
 [data-placement^='top'] {
   position-area: top;
-  bottom: var(--_gap);
+  bottom: var(--_distance);
 }
 
 [data-placement^='bottom'] {
   position-area: bottom;
-  top: var(--_gap);
+  top: var(--_distance);
 }
 
 [data-placement^='left'] {
   position-area: left;
-  right: var(--_gap);
+  right: var(--_distance);
 }
 
 [data-placement^='right'] {
   position-area: right;
-  left: var(--_gap);
+  left: var(--_distance);
 }
 
 [role='tooltip'] {
-  --_gap: var(--_distance);
-
   &[data-placement='top-start'] {
     position-area: top span-self-x-end;
   }
@@ -196,188 +184,189 @@
   pointer-events: none;
 }
 
-/* --- Arrow --- */
+/* --- Shape --- */
 
-/* As long as the bubble plus the tip, and closer to the trigger by one tip: it
-   overflows the viewport exactly when the bubble does, so both flip together.
-   Only the tip is drawn, at the end `data-side` names. The side changes nothing
-   but `clip-path` and `scale`: Firefox 162 loses the flip when the layout of a
-   positioned child changes with it. */
-i {
-  /* In whole pixels, so that the browser rounds the bubble and its arrow alike. */
-  --_tip: round(var(--arrow-size) * 0.7071, 1px);
-  --_gap: calc(var(--_distance) - var(--_tip));
-  /* The tip goes 2px into the bubble: over its border, even when the browser
-     rounds the two a pixel apart. */
-  --_drawn: calc(var(--_tip) + 2px);
-  --_base: calc(100% - var(--_drawn));
-  /* What the tip takes on each side of its straight slopes, to meet the bubble in
-     a curve. A large tip takes less, down to nothing, to stay between the rounded
-     corners at the end of a bubble of one line: half its line-height (1.4em). */
-  --_flare: min(var(--_tip) * 0.9, max(0px, 0.56875rem - var(--_tip)));
-  /* The shape, along the axis of the tip: where the curve starts, half a pixel
-     inside the bubble so that no gap shows when the trigger sits between two
-     pixels, a line further inside, and the point the slopes aim at. */
-  --_edge: calc(100% - var(--_tip) - 1.5px);
-  --_inside: calc(var(--_edge) - 1.5px);
-  --_apex: calc(100% - 1px);
-  /* The same two on the inner side of the border. At the edge, the outline ends
-     inside the border of the bubble, 1px thick. At the tip, 1px across a slope at
-     45° is 1.414px along the axis. */
-  --_inner-edge: calc(var(--_edge) - 0.5px);
-  --_inner-apex: calc(var(--_apex) - 1.414px);
-  /* How far from that point each slope turns round, and the handles of the curve. */
-  --_turn: calc(var(--_tip) * 0.36);
-  --_bend: calc(var(--_tip) * 0.7);
-  --_lead: max(0px, var(--_flare) - var(--_tip) * 0.2);
+/*
+ * The bubble and its arrow are one outline: the edge by the trigger curves down
+ * to a round tip. It is drawn on a layer behind the text, larger than
+ * the bubble all around, because the browser paints no background out of a box.
+ * An element, not a ::before: axe can't tell the contrast of a text over one.
+ * That margin is the same on the four sides, so that a flip changes no layout:
+ * Firefox 162 loses it otherwise.
+ *
+ * The outline is a clip-path, and its border four sharp shadows. Where
+ * `border-shape` exists, the same outline carries a real border.
+ *
+ * AnchorController writes, on the bubble:
+ * - `--_start`, `--_end`: from the tip to each end of the edge it is on;
+ * - `--_half`: half the smallest side, the largest radius that fits;
+ * - `data-side`: the side of the trigger the bubble is on.
+ */
+.shape {
+  --_length: var(--arrow-size);
+  --_pad: calc(var(--_length) + 2px);
+  --_far: calc(100% - var(--_pad));
+  --_radius: min(var(--border-radius), var(--_half, 0.875rem));
+  /* The handles of a corner, this far from the square corner: a squircle. */
+  --_soft: calc(var(--_radius) * 0.22);
 
+  --_tip: calc(var(--_pad) + var(--_start, 50% - var(--_pad)));
+  /* The slope ends straight, at `nib` from the axis of the tip and as far down as
+     `point`. `cap` is where both slopes would meet: it rounds the tip, which then
+     reaches `--_length` exactly. `neck` (below) and `fall`, the handle of that end,
+     are on the same line: move one with the others, or the tip gets an angle. */
+  --_nib: calc(var(--_length) * 0.25);
+  --_point: calc(var(--_far) + var(--_length) * 0.84);
+  --_cap: calc(var(--_far) + var(--_length) * 1.16);
+  --_fall: calc(var(--_far) + var(--_length) * 0.44);
+
+  /* Each half of the edge, from its corner to the tip. `near` is how much room is
+     missing for both: 0 away from the corner. As it grows, the corner melts into
+     the slope of the tip. All in pixels: a percentage would be of the width on one
+     axis and of the height on the other.
+     - `round`, `soft`: the radius of that corner and its handle. It ends before the
+       tip, whatever the radius of the two others;
+     - `corner`, `lift`: where the corner ends, along the edge and above it;
+     - `hold`, `sweep`: its two handles;
+     - `foot`: where the slope starts, from the tip;
+     - `slide` and `drop`, `neck` and `fall`: the two handles of the slope. */
+  --_round-start: min(var(--_radius), var(--_start, 100px));
+  --_soft-start: calc(var(--_round-start) * 0.22);
+  --_near-start: clamp(
+    0px,
+    var(--_round-start) + var(--_length) * 1.15 - var(--_start, 100px),
+    min(var(--_round-start), var(--_length))
+  );
+  --_corner-start: calc(var(--_round-start) - var(--_near-start) * 0.6);
+  --_hold-start: calc(var(--_soft-start) + var(--_near-start) * 0.33);
+  --_sweep-start: calc(var(--_near-start) * 0.5);
+  --_lift-start: calc(var(--_near-start) * 0.05);
+  --_foot-start: clamp(0px, var(--_start, 100px) - var(--_corner-start), var(--_length) * 1.6);
+  --_slide-start: min(var(--_foot-start), var(--_foot-start) * 0.52 + var(--_near-start) * 0.15);
+  --_drop-start: calc(var(--_near-start) * 0.28);
+  --_neck-start: calc(
+    var(--_length) * 0.56 - max(0px, var(--_near-start) - var(--_length) * 0.75) * 0.38
+  );
+
+  --_round-end: min(var(--_radius), var(--_end, 100px));
+  --_soft-end: calc(var(--_round-end) * 0.22);
+  --_near-end: clamp(
+    0px,
+    var(--_round-end) + var(--_length) * 1.15 - var(--_end, 100px),
+    min(var(--_round-end), var(--_length))
+  );
+  --_corner-end: calc(var(--_round-end) - var(--_near-end) * 0.6);
+  --_hold-end: calc(var(--_soft-end) + var(--_near-end) * 0.33);
+  --_sweep-end: calc(var(--_near-end) * 0.5);
+  --_lift-end: calc(var(--_near-end) * 0.05);
+  --_foot-end: clamp(0px, var(--_end, 100px) - var(--_corner-end), var(--_length) * 1.6);
+  --_slide-end: min(var(--_foot-end), var(--_foot-end) * 0.52 + var(--_near-end) * 0.15);
+  --_drop-end: calc(var(--_near-end) * 0.28);
+  --_neck-end: calc(
+    var(--_length) * 0.56 - max(0px, var(--_near-end) - var(--_length) * 0.75) * 0.38
+  );
+
+  position: absolute;
+  inset: calc(var(--_pad) * -1);
   box-sizing: border-box;
-  overflow: visible;
-  padding: 0;
-  border: 0;
-  background: none;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 16%));
+  background: var(--background-color);
+  clip-path: var(--_shape);
   pointer-events: none;
 
-  &[data-placement^='top'],
-  &[data-placement^='bottom'] {
-    width: calc(var(--_tip) * 2);
-    height: calc(var(--_length, 0px) + var(--_tip));
-  }
+  /* The tip at the bottom, for a bubble above its trigger. */
+  --_shape: shape(
+    from calc(var(--_pad) + var(--_radius)) var(--_pad),
+    line to calc(var(--_far) - var(--_radius)) var(--_pad),
+    curve to var(--_far) calc(var(--_pad) + var(--_radius)) with calc(var(--_far) - var(--_soft))
+      var(--_pad) / var(--_far) calc(var(--_pad) + var(--_soft)),
+    line to var(--_far) calc(var(--_far) - var(--_round-end)),
+    curve to calc(var(--_far) - var(--_corner-end)) calc(var(--_far) - var(--_lift-end)) with
+      var(--_far) calc(var(--_far) - var(--_hold-end)) / calc(var(--_far) - var(--_soft-end))
+      calc(var(--_far) - var(--_sweep-end)),
+    line to calc(var(--_tip) + var(--_foot-end)) calc(var(--_far) - var(--_lift-end)),
+    curve to calc(var(--_tip) + var(--_nib)) var(--_point) with
+      calc(var(--_tip) + var(--_slide-end)) calc(var(--_far) + var(--_drop-end)) /
+      calc(var(--_tip) + var(--_neck-end)) var(--_fall),
+    curve to calc(var(--_tip) - var(--_nib)) var(--_point) with var(--_tip) var(--_cap),
+    curve to calc(var(--_tip) - var(--_foot-start)) calc(var(--_far) - var(--_lift-start)) with
+      calc(var(--_tip) - var(--_neck-start)) var(--_fall) / calc(var(--_tip) - var(--_slide-start))
+      calc(var(--_far) + var(--_drop-start)),
+    line to calc(var(--_pad) + var(--_corner-start)) calc(var(--_far) - var(--_lift-start)),
+    curve to var(--_pad) calc(var(--_far) - var(--_round-start)) with
+      calc(var(--_pad) + var(--_soft-start)) calc(var(--_far) - var(--_sweep-start)) / var(--_pad)
+      calc(var(--_far) - var(--_hold-start)),
+    line to var(--_pad) calc(var(--_pad) + var(--_radius)),
+    curve to calc(var(--_pad) + var(--_radius)) var(--_pad) with var(--_pad)
+      calc(var(--_pad) + var(--_soft)) / calc(var(--_pad) + var(--_soft)) var(--_pad),
+    close
+  );
+}
 
-  &[data-placement^='left'],
-  &[data-placement^='right'] {
-    width: calc(var(--_length, 0px) + var(--_tip));
-    height: calc(var(--_tip) * 2);
-  }
+/* Over the shape. */
+.text {
+  position: relative;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-  }
+/* The tip on the right. */
+[data-side='left'] .shape,
+[data-side='right'] .shape {
+  --_shape: shape(
+    from var(--_pad) calc(var(--_pad) + var(--_radius)),
+    line to var(--_pad) calc(var(--_far) - var(--_radius)),
+    curve to calc(var(--_pad) + var(--_radius)) var(--_far) with var(--_pad)
+      calc(var(--_far) - var(--_soft)) / calc(var(--_pad) + var(--_soft)) var(--_far),
+    line to calc(var(--_far) - var(--_round-end)) var(--_far),
+    curve to calc(var(--_far) - var(--_lift-end)) calc(var(--_far) - var(--_corner-end)) with
+      calc(var(--_far) - var(--_hold-end)) var(--_far) / calc(var(--_far) - var(--_sweep-end))
+      calc(var(--_far) - var(--_soft-end)),
+    line to calc(var(--_far) - var(--_lift-end)) calc(var(--_tip) + var(--_foot-end)),
+    curve to var(--_point) calc(var(--_tip) + var(--_nib)) with calc(var(--_far) + var(--_drop-end))
+      calc(var(--_tip) + var(--_slide-end)) / var(--_fall) calc(var(--_tip) + var(--_neck-end)),
+    curve to var(--_point) calc(var(--_tip) - var(--_nib)) with var(--_cap) var(--_tip),
+    curve to calc(var(--_far) - var(--_lift-start)) calc(var(--_tip) - var(--_foot-start)) with
+      var(--_fall) calc(var(--_tip) - var(--_neck-start)) / calc(var(--_far) + var(--_drop-start))
+      calc(var(--_tip) - var(--_slide-start)),
+    line to calc(var(--_far) - var(--_lift-start)) calc(var(--_pad) + var(--_corner-start)),
+    curve to calc(var(--_far) - var(--_round-start)) var(--_pad) with
+      calc(var(--_far) - var(--_sweep-start)) calc(var(--_pad) + var(--_soft-start)) /
+      calc(var(--_far) - var(--_hold-start)) var(--_pad),
+    line to calc(var(--_pad) + var(--_radius)) var(--_pad),
+    curve to var(--_pad) calc(var(--_pad) + var(--_radius)) with calc(var(--_pad) + var(--_soft))
+      var(--_pad) / var(--_pad) calc(var(--_pad) + var(--_soft)),
+    close
+  );
+}
 
-  &::before {
-    background: var(--background-color);
-    clip-path: var(--_shape);
-  }
+:host([without-arrow]) .shape {
+  --_length: 0px;
+  /* The outline still goes by the tip: put it past the largest corner that fits. */
+  --_start: var(--_half, 0.875rem);
+  --_end: var(--_start);
+}
 
-  /* The border: a band of its own, over the fill. */
-  &::after {
-    background: var(--border-color);
-    clip-path: var(--_outline);
-  }
+[data-side='bottom'] .shape {
+  scale: 1 -1;
+}
 
-  /* 1px longer at each end: the shape goes on inside the bubble, which can sit up
-     to a pixel away once the browser rounds both. Narrower there, so that a gap
-     shows no straight edge. */
-  &[data-placement^='top']::before,
-  &[data-placement^='top']::after,
-  &[data-placement^='bottom']::before,
-  &[data-placement^='bottom']::after {
-    inset: -1px calc(var(--_flare) * -1);
-  }
+[data-side='right'] .shape {
+  scale: -1 1;
+}
 
-  &[data-placement^='left']::before,
-  &[data-placement^='left']::after,
-  &[data-placement^='right']::before,
-  &[data-placement^='right']::after {
-    inset: calc(var(--_flare) * -1) -1px;
-  }
+[role='tooltip'] {
+  filter: drop-shadow(1px 0 0 var(--border-color)) drop-shadow(-1px 0 0 var(--border-color))
+    drop-shadow(0 1px 0 var(--border-color)) drop-shadow(0 -1px 0 var(--border-color))
+    var(--_shadow);
+}
 
-  /* Down one slope, round the tip, and up the other. The outline then comes back
-     the same way, on the inner side of the border. */
-  &[data-side='top'],
-  &[data-side='bottom'] {
-    --_shape: shape(
-      from var(--_flare) var(--_inside),
-      line to 0 var(--_edge),
-      curve to calc(50% - var(--_turn)) calc(var(--_apex) - var(--_turn)) with var(--_lead)
-        var(--_edge) / calc(50% - var(--_bend)) calc(var(--_apex) - var(--_bend)),
-      curve to calc(50% + var(--_turn)) calc(var(--_apex) - var(--_turn)) with 50% var(--_apex),
-      curve to 100% var(--_edge) with calc(50% + var(--_bend)) calc(var(--_apex) - var(--_bend)) /
-        calc(100% - var(--_lead)) var(--_edge),
-      line to calc(100% - var(--_flare)) var(--_inside),
-      close
-    );
-    --_outline: shape(
-      from 0 var(--_edge),
-      curve to calc(50% - var(--_turn)) calc(var(--_apex) - var(--_turn)) with var(--_lead)
-        var(--_edge) / calc(50% - var(--_bend)) calc(var(--_apex) - var(--_bend)),
-      curve to calc(50% + var(--_turn)) calc(var(--_apex) - var(--_turn)) with 50% var(--_apex),
-      curve to 100% var(--_edge) with calc(50% + var(--_bend)) calc(var(--_apex) - var(--_bend)) /
-        calc(100% - var(--_lead)) var(--_edge),
-      line to 100% var(--_inner-edge),
-      curve to calc(50% + var(--_turn)) calc(var(--_inner-apex) - var(--_turn)) with
-        calc(100% - var(--_lead)) var(--_inner-edge) / calc(50% + var(--_bend))
-        calc(var(--_inner-apex) - var(--_bend)),
-      curve to calc(50% - var(--_turn)) calc(var(--_inner-apex) - var(--_turn)) with 50%
-        var(--_inner-apex),
-      curve to 0 var(--_inner-edge) with calc(50% - var(--_bend))
-        calc(var(--_inner-apex) - var(--_bend)) / var(--_lead) var(--_inner-edge),
-      close
-    );
-  }
+@supports (border-shape: circle(50%)) {
+  [role='tooltip'] {
+    filter: var(--_shadow);
 
-  &[data-side='left'],
-  &[data-side='right'] {
-    --_shape: shape(
-      from var(--_inside) var(--_flare),
-      line to var(--_edge) 0,
-      curve to calc(var(--_apex) - var(--_turn)) calc(50% - var(--_turn)) with var(--_edge)
-        var(--_lead) / calc(var(--_apex) - var(--_bend)) calc(50% - var(--_bend)),
-      curve to calc(var(--_apex) - var(--_turn)) calc(50% + var(--_turn)) with var(--_apex) 50%,
-      curve to var(--_edge) 100% with calc(var(--_apex) - var(--_bend)) calc(50% + var(--_bend)) /
-        var(--_edge) calc(100% - var(--_lead)),
-      line to var(--_inside) calc(100% - var(--_flare)),
-      close
-    );
-    --_outline: shape(
-      from var(--_edge) 0,
-      curve to calc(var(--_apex) - var(--_turn)) calc(50% - var(--_turn)) with var(--_edge)
-        var(--_lead) / calc(var(--_apex) - var(--_bend)) calc(50% - var(--_bend)),
-      curve to calc(var(--_apex) - var(--_turn)) calc(50% + var(--_turn)) with var(--_apex) 50%,
-      curve to var(--_edge) 100% with calc(var(--_apex) - var(--_bend)) calc(50% + var(--_bend)) /
-        var(--_edge) calc(100% - var(--_lead)),
-      line to var(--_inner-edge) 100%,
-      curve to calc(var(--_inner-apex) - var(--_turn)) calc(50% + var(--_turn)) with
-        var(--_inner-edge) calc(100% - var(--_lead)) / calc(var(--_inner-apex) - var(--_bend))
-        calc(50% + var(--_bend)),
-      curve to calc(var(--_inner-apex) - var(--_turn)) calc(50% - var(--_turn)) with
-        var(--_inner-apex) 50%,
-      curve to var(--_inner-edge) 0 with calc(var(--_inner-apex) - var(--_bend))
-        calc(50% - var(--_bend)) / var(--_inner-edge) var(--_lead),
-      close
-    );
-  }
-
-  &[data-side='bottom']::before,
-  &[data-side='bottom']::after {
-    scale: 1 -1;
-  }
-
-  &[data-side='right']::before,
-  &[data-side='right']::after {
-    scale: -1 1;
-  }
-
-  /* A cut that keeps the shadow of the tip off the bubble. */
-  --_around: calc(var(--_flare) * -1 - 4px);
-
-  &[data-side='top'] {
-    clip-path: inset(var(--_base) var(--_around) -4px);
-  }
-
-  &[data-side='bottom'] {
-    clip-path: inset(-4px var(--_around) var(--_base));
-  }
-
-  &[data-side='left'] {
-    clip-path: inset(var(--_around) -4px var(--_around) var(--_base));
-  }
-
-  &[data-side='right'] {
-    clip-path: inset(var(--_around) var(--_base) var(--_around) -4px);
+    .shape {
+      border: 1px solid var(--border-color);
+      clip-path: none;
+      border-shape: var(--_shape) border-box;
+    }
   }
 }
 
@@ -385,19 +374,6 @@ i {
    bubble and its arrow an outline. */
 @media (forced-colors: active) {
   [role='tooltip'] {
-    border-color: CanvasText;
-  }
-
-  i::before,
-  i::after {
-    forced-color-adjust: none;
-  }
-
-  i::before {
-    background: Canvas;
-  }
-
-  i::after {
-    background: CanvasText;
+    --border-color: CanvasText;
   }
 }

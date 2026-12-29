@@ -3,7 +3,6 @@ import '../../src/css/tokens.css';
 import '../../src/elements/badge/badge.css';
 import '../../src/elements/avatar/avatar.css';
 import '../../src/elements/avatar/index.js';
-import '../../src/elements/tooltip/index.js';
 import '../../src/elements/stories/stories.css';
 import '../../src/elements/story/story.css';
 import '../../src/elements/stories/index.js';
@@ -86,17 +85,6 @@ describe('An avatar', () => {
     );
     const corner = [round, '50%'];
     expect(parts(el)).toEqual([corner, corner, corner]);
-  });
-});
-
-describe('A tooltip', () => {
-  it('has a squircle corner, whose radius the page can set', async () => {
-    const el = await mount('<l-tooltip>Save</l-tooltip>');
-    const body = el.shadowRoot!.querySelector('[role=tooltip]')!;
-    expect(shape(body)).toBe(squircle);
-    expect(radius(body)).toBe(SQUIRCLE ? '8px' : '4px');
-    el.style.setProperty('--border-radius', '2px');
-    expect(radius(body)).toBe('2px');
   });
 });
 
