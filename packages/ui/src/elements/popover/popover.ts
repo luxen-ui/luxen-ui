@@ -4,6 +4,7 @@ import { property } from 'lit/decorators.js';
 import type { Placement } from '../../shared/placement.js';
 import { PopoverController } from '../../shared/controllers/popover.js';
 import { observeIds } from '../../shared/trigger-observer.js';
+import { focusInPlace } from '../../shared/move-animation.js';
 import { ShowEvent } from '../../events/show.js';
 import { AfterShowEvent } from '../../events/after-show.js';
 import { HideEvent } from '../../events/hide.js';
@@ -174,11 +175,13 @@ export class Popover extends LuxenElement {
    * it, and a resting one would cut the focus ring or the shadow of content
    * that sits against the panel's edge.
    */
-  private _overflowObserver = new ResizeObserver(() => {
+  private _syncScroller = () => {
     const slot = this.shadowRoot?.querySelector('slot');
     if (!slot) return;
     this._panel.toggleAttribute('data-scrolls', slot.scrollHeight > slot.clientHeight + 1);
-  });
+  };
+
+  private _overflowObserver = new ResizeObserver(this._syncScroller);
 
   private _unobserveIds?: () => void;
 
@@ -300,9 +303,12 @@ export class Popover extends LuxenElement {
     this.ownerDocument.addEventListener('focusin', this._followModal, true);
     await this._floating.updatePosition(this._positionOptions());
     if (!this._shown) return;
-    if (this._openedBy === 'click') this._focusAutofocus();
-    await this._floating.animateShow(panel);
     this._floating.startPositioning(this._positionOptions());
+    if (this._openedBy === 'click') {
+      await this._focusAutofocus();
+      if (!this._shown) return;
+    }
+    await this._floating.animateShow(panel);
     this._syncExpanded();
     if ((await this._animationsEnd(panel)) && this._shown) {
       this.dispatchEvent(new AfterShowEvent());
@@ -349,12 +355,20 @@ export class Popover extends LuxenElement {
   /**
    * Focus the `[autofocus]` control of a panel opened by a click. The browser
    * does so for the content of a native popover, but does not look into slots.
+   * Call it before the show animation, which scales what a scroll measures.
    */
-  private _focusAutofocus() {
+  private async _focusAutofocus() {
     const own = [...this.querySelectorAll<HTMLElement>('[autofocus]')].find(
       (el) => el.closest(tagName('popover')) === this,
     );
-    own?.focus();
+    if (!own) return;
+    // `startPositioning` measures the panel again without its height cap, which
+    // drops its scroll position: focus once that is done.
+    await this._floating.updatePosition(this._positionOptions());
+    if (!this._shown) return;
+    // The observer runs a frame later: until then, the focus would scroll nothing.
+    this._syncScroller();
+    focusInPlace(own);
   }
 
   // --- Dismissal of a panel the browser does not dismiss ---
