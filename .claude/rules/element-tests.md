@@ -89,6 +89,9 @@ Run: `vp run test` (both) · `pnpm test:unit` · `pnpm test:components`.
 - **No timer in a test for what the page does "later"**: on CI a key press can
   outlast it, and the assertion meant to come before comes after. Let the test do
   the step itself, once it has asserted the state before.
+- **Read a pressed style (`:active`) in the `pointerdown` event**, not in a timer
+  during a long `click()`: when the page is busy, the timer fires once the button
+  is released (`number-input-style.browser.test.ts`).
 - **`vp check` does not run the tests.** Before pushing: `pnpm test:components`,
   which includes the axe suite (`pnpm test:components a11y` alone). That suite
   runs every fixture state with the real CSS, in light and in dark, and fails on
