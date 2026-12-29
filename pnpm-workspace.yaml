@@ -3,11 +3,18 @@ packages:
   - demos/*
 
 catalog:
+  '@codemirror/lang-css': '^6.3.1'
+  '@codemirror/lang-html': '^6.4.12'
+  '@codemirror/lang-javascript': '^6.2.5'
+  '@codemirror/language': '^6.13.1'
+  '@codemirror/view': '^6.44.5'
   '@commitlint/cli': '^21.3.0'
   '@commitlint/config-conventional': '^21.3.0'
   '@custom-elements-manifest/analyzer': '^0.11.0'
   '@custom-elements-manifest/to-markdown': '^0.1.0'
   '@floating-ui/dom': '^1.8.0'
+  '@lezer/highlight': '^1.2.5'
+  '@tailwindcss/browser': '^4.3.5'
   '@tailwindcss/vite': '^4.3.5'
   '@tanstack/table-core': '^9.3.1'
   '@tiptap/core': '^3.35.2'
@@ -18,6 +25,7 @@ catalog:
   '@types/node': '^26.6.11'
   autoprefixer: '^10.7.1'
   browserslist: '^4.29.6'
+  codemirror: '^6.0.2'
   css-extras: '^0.4.0'
   csskit: '^0.0.43'
   embla-carousel: '9.0.0-rc04'

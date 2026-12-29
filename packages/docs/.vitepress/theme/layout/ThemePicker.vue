@@ -47,7 +47,7 @@ const router = useRouter();
 const dropdown = ref();
 const current = ref('default');
 
-// The Design Tokens page shows each token at its default value, so no theme
+// The Design Tokens page and the playground show Luxen's defaults, so no theme
 // applies there and the menu is disabled.
 const unthemed = computed(() => UNTHEMED_PATH.test(route.path));
 
@@ -135,7 +135,7 @@ onMounted(async () => {
       type="button"
       :disabled="unthemed"
       :title="
-        unthemed ? 'This page shows token defaults, so showcase themes are off here' : undefined
+        unthemed ? 'This page shows Luxen’s defaults, so showcase themes are off here' : undefined
       "
       class="l-button site-header-button max-md:after:hidden"
       data-with-caret

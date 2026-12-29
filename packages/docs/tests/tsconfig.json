@@ -1,7 +1,11 @@
 {
-  // For `vp check`: the type shim of `vite-plus/test` lives in packages/ui.
+  // For `vp check`: the type shim of `vite-plus/test` and the Node types live in packages/ui.
   "extends": "../../ui/tsconfig.json",
-  "compilerOptions": { "rootDir": "../.." },
+  "compilerOptions": {
+    "rootDir": "../..",
+    "typeRoots": ["../../ui/node_modules/@types"],
+    "types": ["node"]
+  },
   "include": ["**/*"],
   "exclude": []
 }
