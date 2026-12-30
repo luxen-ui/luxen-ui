@@ -1,21 +1,19 @@
 ---
-description: 'Rename the l- prefix of every tag, CSS class, custom property and keyframe in one go, to white-label Luxen UI under the name of your own design system.'
+description: 'Replace the l- prefix of every Luxen UI tag, CSS class and CSS custom property with your own, so the library carries the name of your design system.'
 outline: deep
 ---
 
-# Customizing the Prefix
+# Customizing the prefix
 
-Luxen UI ships with `l-` as the default prefix for every identifier it generates — element tags, CSS classes, custom properties, keyframes, and runtime IDs. Rebrand all of them in one go to white-label the library under your own project, organization, or design system.
+Every tag, CSS class and CSS custom property of Luxen UI starts with `l-`. Replace it with your own prefix, and the library carries the name of your design system: `<l-badge>` becomes `<pulse-badge>`.
 
-## Prefix
+The Vite plugin does the renaming, so your project must be built with Vite, as [Nuxt and TanStack Start](/overview/installation) are.
 
-The Vite plugin reads a `luxen.config.mjs` at the project root and rewrites every prefix-bearing identifier at build time — CSS (variables, classes, type selectors, keyframes) and JS (registry initialisers, shadow-DOM CSS strings). The two prefixes can be the same (e.g. `'ds'`) or different (e.g. `'pulse'` for tags, `'p'` for CSS — terser in stylesheets).
+<div class="steps">
 
-### How it works
+## Choose your prefixes
 
-<PrefixPipelines />
-
-### Setup
+Set them in `luxen.config.mjs`, at the root of your project. If the installation guide had you create `luxen.config.js`, use that file.
 
 ::: code-group
 
@@ -23,72 +21,113 @@ The Vite plugin reads a `luxen.config.mjs` at the project root and rewrites ever
 import { defineConfig } from 'luxen-ui';
 
 export default defineConfig({
-  // Tag names and matching CSS type selectors.
-  //   <l-toast>      → <pulse-toast>
-  //   l-toast { … }  → pulse-toast { … }
-  elementPrefix: 'pulse',
-
-  // Every other CSS-side identifier.
-  //   .l-button                → .p-button              (CSS class)
-  //   --l-color-text-primary   → --p-color-text-primary (custom property)
-  //   @keyframes l-toast-fade  → @keyframes p-toast-fade (keyframe)
-  //   id="l-toast-0"           → id="p-toast-0"          (generated ID)
-  cssPrefix: 'p',
+  elementPrefix: 'pulse', // <pulse-badge>
+  cssPrefix: 'p', // .p-button, --p-radius-md
 });
 ```
 
+:::
+
+The two can be the same. Write them without the final dash.
+
+## Load the Vite plugin
+
+Skip this step if you followed an installation guide: the plugin is already there.
+
+::: code-group
+
 ```ts [vite.config.ts]
+import { defineConfig } from 'vite';
 import luxen from 'luxen-ui/vite-plugin';
 
-// luxen() reads luxen.config.mjs from the project root. You can also pass
-// options inline (e.g. luxen({ elementPrefix: 'pulse', cssPrefix: 'p' })) —
-// inline options take precedence over the config file.
 export default defineConfig({
   plugins: [luxen()],
 });
 ```
 
-```ts [main.ts]
-// No setPrefix() call needed — the Vite plugin rewrites the runtime registry
-// at build time, so static imports just work.
-import 'luxen-ui/toast';
-import 'luxen-ui/dropdown';
+```ts [nuxt.config.ts]
+import luxen from 'luxen-ui/vite-plugin';
+
+export default defineNuxtConfig({
+  vue: {
+    compilerOptions: {
+      isCustomElement: (tag) => tag.startsWith('pulse-'), // match elementPrefix
+    },
+  },
+  vite: { plugins: [luxen()] },
+});
 ```
 
 :::
 
-The same `luxen.config.mjs` is read by the [`luxen-ui generate-skill` CLI](../resources/agent-skills.md), so the AI skill stays in sync with your dev build automatically.
+::: warning Move your PostCSS plugins
+With a custom prefix, Vite no longer reads `postcss.config.js`. Move its plugins to [`css.postcss`](https://vite.dev/config/shared-options#css-postcss) in your Vite config.
+:::
 
-### Shadow-DOM tokens stay wired up
+## Use the new names
 
-Each element bakes its Shadow-DOM CSS into the element JS, built once with the default `l` prefix — that CSS never passes through your build's PostCSS, so it keeps reading `var(--l-focus-ring-color)`, `var(--l-color-bg-state-selected)`, and the rest. To keep those defaults alive under a custom prefix, the plugin appends a one-time bridge to your imported tokens:
+Write your HTML, JavaScript and CSS with your prefixes. The imports keep the name of the package.
 
-```css
+::: code-group
+
+<!-- prettier-ignore -->
+```html [HTML]
+<l-badge>New</l-badge> <!-- [!code --] -->
+<button class="l-button">Save</button> <!-- [!code --] -->
+<pulse-badge>New</pulse-badge> <!-- [!code ++] -->
+<button class="p-button">Save</button> <!-- [!code ++] -->
+```
+
+```js [JavaScript]
+import 'luxen-ui/badge';
+
+document.querySelector('l-badge'); // [!code --]
+document.querySelector('pulse-badge'); // [!code ++]
+```
+
+```css [CSS]
+@import 'luxen-ui/css/button';
+
 :root {
-  --l-focus-ring-color: var(--p-focus-ring-color);
-  --l-color-bg-state-selected: var(--p-color-bg-state-selected);
-  /* …every token, generated automatically… */
+  --l-radius-md: 0.75rem; /* [!code --] */
+  --p-radius-md: 0.75rem; /* [!code ++] */
 }
 ```
 
-You theme through your own `--{cssPrefix}-*` names as before — the bridge just lets Shadow-DOM components resolve their canonical defaults against them. It's emitted only when `cssPrefix` differs from `l`, and rides along with whichever token file you import (the preset, `tokens`, or `tokens/aliases`), so no extra import is needed.
+:::
 
-### Default behavior
+## Update the Agent Skill
 
-When no prefix is configured, everything stays on `l-` — no Vite plugin, no setup required.
+If your project has the [Agent Skill](/resources/agent-skills), generate it again, so that your coding agent writes the new names too:
 
-## TypeScript types
-
-Element classes ship as side-effect-free type entries under `luxen-ui/<name>/element`, including each element's typed prop unions:
-
-```ts
-import type { Badge, BadgeVariant } from 'luxen-ui/badge/element';
+```bash
+npx luxen-ui generate-skill
 ```
 
-The package does **not** ship an `HTMLElementTagNameMap` augmentation. A bundled map would hardcode `l-*` tags onto every consumer — wrong the moment you rebrand the prefix. Set `emitTypes` in `luxen.config.mjs` to get a project-local map under your prefix:
+</div>
 
-```js
-// luxen.config.mjs
+## What is renamed
+
+| Name                  | Prefix          | Default                        | Renamed                        |
+| --------------------- | --------------- | ------------------------------ | ------------------------------ |
+| Tag                   | `elementPrefix` | `<l-toast>`                    | `<pulse-toast>`                |
+| Tag in a CSS selector | `elementPrefix` | `l-toast { … }`                | `pulse-toast { … }`            |
+| CSS class             | `cssPrefix`     | `.l-button`                    | `.p-button`                    |
+| CSS custom property   | `cssPrefix`     | `--l-radius-md`                | `--p-radius-md`                |
+| Keyframes             | `cssPrefix`     | `@keyframes l-toast-countdown` | `@keyframes p-toast-countdown` |
+| Generated `id`        | `cssPrefix`     | `l:toast:1`                    | `p:toast:1`                    |
+
+- **Your HTML and JavaScript**: left as you wrote them. A forgotten `<l-badge>` stays an unknown tag, with no error.
+- **Your CSS**: renamed too, so a forgotten `var(--l-radius-md)` still works.
+- **Both names in dev tools**: the Shadow DOM of the elements reads `--l-*`, so the plugin points each of these tokens to yours. Set yours only.
+
+## TypeScript
+
+Let the plugin write a file of types for your tags, so that `document.querySelector('pulse-badge')` returns a typed element. It works with the `l-` prefix too.
+
+::: code-group
+
+```js [luxen.config.mjs]
 import { defineConfig } from 'luxen-ui';
 
 export default defineConfig({
@@ -98,27 +137,23 @@ export default defineConfig({
 });
 ```
 
-The generated file augments `HTMLElementTagNameMap` for every Luxen element under your prefix — so `document.querySelector('pulse-toast')` and `el.variant = …` are fully typed.
-
-::: tip You own the generated file
-The plugin writes it once and **never overwrites it silently**. Edit it freely — drop elements you don't use, or add ones from your own custom-element set. If `elementPrefix` later changes, the plugin logs a drift warning so you can regenerate.
-
-```ts
-emitTypes: {
-  path: 'types/pulse.d.ts',
-  force: true, // overwrite the file on every build (skips the once-and-never-touch behaviour above)
-  elements: ['badge', 'dropdown', 'popover'], // optional: restrict to a subset
-}
-```
-
 :::
 
-## Vue & Nuxt — strict templates
+Commit the file: it is yours to edit, and the plugin doesn’t overwrite it. After a change of `elementPrefix` or an update of `luxen-ui`, delete it, and the plugin writes a new one.
 
-`HTMLElementTagNameMap` types the DOM side (`querySelector`, property access) but Vue's template checker treats custom elements as a permissive surface — typos and bad prop values are **not** flagged. Pass `target: 'vue'` to additionally augment Vue's `GlobalComponents`:
+To type an element in your own code, import its class:
 
-```js
-// luxen.config.mjs
+```ts
+import type { Badge, BadgeVariant } from 'luxen-ui/badge/element';
+```
+
+### Vue templates
+
+Set `target: 'vue'` to have Vue check the attributes too: `<pulse-badge variant="bogus">` is then an error in the editor and in `vue-tsc`.
+
+::: code-group
+
+```js [luxen.config.mjs]
 import { defineConfig } from 'luxen-ui';
 
 export default defineConfig({
@@ -128,46 +163,32 @@ export default defineConfig({
 });
 ```
 
-Then enable strict templates in your tsconfig (for Nuxt, set it via `nuxt.config.ts` → `typescript.tsConfig.vueCompilerOptions`):
-
-```jsonc
+```jsonc [tsconfig.json]
 {
   "vueCompilerOptions": { "strictTemplates": true },
 }
 ```
 
-Now `<pulse-badge variant="bogus">` and `<pulse-badge typo="x">` are errors in the editor and in `vue-tsc`, while autocomplete stays scoped to each element's real props. The generated file also re-allows `data-*` and `slot` on native elements (which `strictTemplates` would otherwise reject) and keeps `@event` listeners permissive.
-
-### Installed under an npm alias
-
-If the package is aliased in `package.json`, pass `packageName` so the emitted imports resolve:
-
-::: code-group
-
-```jsonc [package.json]
-{ "dependencies": { "pulse-ui": "npm:luxen-ui@^0.5.0" } }
-```
-
-```js [luxen.config.mjs]
-import { defineConfig } from 'pulse-ui'; // ← use the npm alias name
-
-export default defineConfig({
-  elementPrefix: 'pulse',
-  cssPrefix: 'p',
-  emitTypes: { path: 'types/pulse.d.ts', target: 'vue', packageName: 'pulse-ui' },
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  typescript: {
+    tsConfig: { vueCompilerOptions: { strictTemplates: true } },
+  },
 });
 ```
 
 :::
 
-## `emitTypes` reference
+`strictTemplates` goes in `tsconfig.json`, or in `nuxt.config.ts` with Nuxt.
 
-`emitTypes` accepts a string (shorthand for `{ path }`) or an options object:
+### Type options
 
-| Option        | Type             | Default      | Description                                                                                |
-| ------------- | ---------------- | ------------ | ------------------------------------------------------------------------------------------ |
-| `path`        | `string`         | —            | Where to write the declaration file, relative to the project root.                         |
-| `target`      | `'dom' \| 'vue'` | `'dom'`      | `'dom'` augments `HTMLElementTagNameMap`; `'vue'` also augments `GlobalComponents`.        |
-| `elements`    | `string[]`       | all elements | Subset of element base names to include (e.g. `['badge', 'toast']`).                       |
-| `packageName` | `string`         | `'luxen-ui'` | Package specifier used in the emitted imports — set it when installed under an npm alias.  |
-| `force`       | `boolean`        | `false`      | Overwrite the file if it already exists. Without it, the plugin never replaces your edits. |
+`emitTypes` takes the path of the file, or an object:
+
+| Option        | Default       | What it sets                                                                        |
+| ------------- | ------------- | ----------------------------------------------------------------------------------- |
+| `path`        | required      | The file to write, from the root of your project.                                   |
+| `target`      | `'dom'`       | `'dom'` types the tags in the DOM; `'vue'` also types them in Vue templates.        |
+| `elements`    | every element | The elements to include, without their prefix: `['badge', 'toast']`.                |
+| `packageName` | `'luxen-ui'`  | The package to import the types from, if you installed Luxen UI under an npm alias. |
+| `force`       | `false`       | `true` writes the file again at each start, and your edits are lost.                |

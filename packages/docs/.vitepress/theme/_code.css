@@ -190,7 +190,42 @@ l-tabs.vp-code-group:not(:defined) > div[class*='language-']:not(.active) {
      blocks) takes the github-dark foreground instead of VitePress's
      scheme-dependent --vp-c-text-2. */
   --vp-code-block-color: #e1e4e8;
+  --vp-code-line-diff-add-color: rgb(61 214 140 / 0.14);
   --vp-code-line-diff-add-symbol-color: #3dd68c;
+  --vp-code-line-diff-remove-color: rgb(246 111 129 / 0.16);
+  --vp-code-line-diff-remove-symbol-color: #f66f81;
+}
+
+/* Lines marked `[!code ++]` and `[!code --]`: a tint across the whole block,
+   and the sign in the gutter, so the color is not the only cue. */
+.vp-doc div[class*='language-'] code .diff {
+  display: inline-block;
+  width: calc(100% + 2.5rem);
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+}
+
+.vp-doc div[class*='language-'] code .diff::before {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+}
+
+.vp-doc div[class*='language-'] code .diff.add {
+  background-color: var(--vp-code-line-diff-add-color);
+}
+
+.vp-doc div[class*='language-'] code .diff.add::before {
+  content: '+';
+  color: var(--vp-code-line-diff-add-symbol-color);
+}
+
+.vp-doc div[class*='language-'] code .diff.remove {
+  background-color: var(--vp-code-line-diff-remove-color);
+}
+
+.vp-doc div[class*='language-'] code .diff.remove::before {
+  content: '-';
+  color: var(--vp-code-line-diff-remove-symbol-color);
 }
 
 .vp-code-group {

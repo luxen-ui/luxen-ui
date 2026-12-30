@@ -139,9 +139,9 @@ const DEFAULT_CONFIG = {
   jsImportPath: 'luxen-ui',
   themeCss: null,
   out: null,
-  // Mockup / Claude Design mode is off by default. It produces the heavy
-  // standalone bundle (assets/<name>-standalone.{js,css}, ~1.7 MB committed),
-  // assets/claude-design.md, references/mockups.md, and the "Mode 2" section in
+  // Mockup mode is off by default. It produces the heavy
+  // standalone bundle (assets/<name>-standalone.{js,css}, ~2.7 MB committed),
+  // references/mockups.md, and the "Mode 2" section in
   // SKILL.md. The common case (integration via npm + bundler, read by Claude
   // Code / Cursor) never needs these, so opt in with `--with-mockups` or
   // `mockups: true` in the config.
@@ -166,10 +166,12 @@ async function cmdGenerateSkill(args) {
   console.log('Next steps:');
   console.log(`  • Commit ${ctx.outDir} so AI agents (and the rest of your team) can read it.`);
   if (!ctx.mockups) {
-    console.log('  • Mockup / Claude Design assets were skipped (standalone bundle, mockups.md,');
-    console.log('    claude-design.md). Re-run with --with-mockups to include them.');
+    console.log('  • The files for HTML mockups were skipped (standalone bundle, mockups.md).');
+    console.log('    Re-run with --with-mockups to include them.');
   }
-  console.log(`  • Re-run \`luxen-ui generate-skill\` whenever luxen-ui or your tokens change.`);
+  const triggers =
+    ctx.themeCss && ctx.mockups ? 'luxen-ui, your prefix or your theme' : 'luxen-ui or your prefix';
+  console.log(`  • Re-run \`luxen-ui generate-skill\` whenever ${triggers} changes.`);
 }
 
 function parseFlags(argv) {
@@ -273,7 +275,7 @@ async function runGenerateSkill(ctx) {
     mockups: ctx.mockups,
   };
 
-  // 3. Render SKILL.md + integration.md (always). claude-design.md is mockup-only.
+  // 3. Render SKILL.md + integration.md + choosing-elements.md (always).
   await renderTemplate(join(tplDir, 'SKILL.md.tpl'), join(ctx.outDir, 'SKILL.md'), vars, ctx);
   await renderTemplate(
     join(tplDir, 'integration.md.tpl'),
@@ -287,14 +289,6 @@ async function runGenerateSkill(ctx) {
     vars,
     ctx,
   );
-  if (ctx.mockups) {
-    await renderTemplate(
-      join(tplDir, 'claude-design.md.tpl'),
-      join(ctx.outDir, 'assets', 'claude-design.md'),
-      vars,
-      ctx,
-    );
-  }
 
   // 4. Per-element references (with prefix + package-name substitution).
   for (const el of skillElements) {
@@ -328,7 +322,7 @@ async function runGenerateSkill(ctx) {
     'utf-8',
   );
 
-  // Everything below is mockup / Claude Design mode only — the standalone
+  // Everything below is mockup mode only — the standalone
   // bundle and the docs that point at it. Skipped unless `--with-mockups`.
   if (!ctx.mockups) return;
 
@@ -366,15 +360,16 @@ async function runGenerateSkill(ctx) {
   );
 
   // 7. Optional theme override CSS — appended to the standalone CSS so it
-  // overrides Luxen's default tokens. The consumer authored the file, so we
-  // copy verbatim without prefix substitution.
+  // overrides Luxen's default tokens. `luxen-ui import design-tokens` writes
+  // this file with the `--l-*` names, so it takes the same prefix substitution
+  // as the bundle; names already written with the consumer's prefix pass through.
   if (ctx.themeCss) {
     const themePath = resolve(process.cwd(), ctx.themeCss);
     if (!existsSync(themePath)) {
       console.error(`✗ themeCss not found: ${ctx.themeCss}`);
       process.exit(1);
     }
-    const themeContent = readFileSync(themePath, 'utf-8');
+    const themeContent = applyPrefixCss(readFileSync(themePath, 'utf-8'), ctx);
     writeFileSync(
       cssDst,
       readFileSync(cssDst, 'utf-8') + '\n\n/* Theme overrides */\n' + themeContent,
@@ -659,7 +654,7 @@ function usageImport(code = 1) {
   const log = code === 0 ? console.log : console.error;
   log('Usage: luxen-ui import <noun> [path]');
   log('');
-  log('Copies a file out of luxen-ui into your project, at [path] or the default below.');
+  log('Copies a luxen-ui file into your project, at [path] or the default below.');
   log('');
   log('Nouns:            Copied from                   Written to (default)');
   log('  preset          luxen-ui/css/preset           ./luxen-preset.css');
@@ -668,37 +663,26 @@ function usageImport(code = 1) {
   process.exit(code);
 }
 
+// The docs show this text as it is (packages/docs/overview/cli.md); a test
+// compares the two. Lines stay under 76 characters: the width of a code block.
 function usageGenerateSkill(code = 1) {
-  console.error('Usage: luxen-ui generate-skill [flags]');
-  console.error('');
-  console.error('Flags:');
-  console.error('  --config <path>           Config file (default: ./luxen.config.mjs)');
-  console.error('  --name <name>             Skill name (default: luxen-ui)');
-  console.error('  --element-prefix <p>      Tag prefix without trailing dash (default: l)');
-  console.error(
-    '  --css-prefix <p>          CSS class/var prefix without trailing dash (default: l)',
-  );
-  console.error('  --theme-css <path>        Optional CSS file with token overrides');
-  console.error(
-    '  --with-mockups            Also emit the standalone bundle + mockup/Claude Design',
-  );
-  console.error('                            docs (off by default)');
-  console.error('  --out <path>              Output dir (default: .claude/skills/<name>)');
-  console.error('');
-  console.error('Config file (luxen.config.mjs) takes the same keys, plus identity:');
-  console.error('  export default {');
-  console.error("    name: 'pulse',");
-  console.error("    displayName: 'Pulse',");
-  console.error("    description: '...',");
-  console.error("    elementPrefix: 'pulse',");
-  console.error("    cssPrefix: 'pulse',");
-  console.error("    themeCss: 'src/styles/tokens.css',");
-  console.error('    mockups: true,   // emit standalone bundle + mockup docs');
-  console.error("    out: '.claude/skills/pulse',");
-  console.error('  }');
-  console.error('');
-  console.error('The Vite plugin (luxen-ui/vite-plugin) reads the same file —');
-  console.error('keep elementPrefix/cssPrefix in sync between dev and skill generation.');
+  const log = code === 0 ? console.log : console.error;
+  log('Usage: luxen-ui generate-skill [flags]');
+  log('');
+  log('Flags, with their default in brackets:');
+  log('  --name <name>           Name of the skill and of its folder [luxen-ui]');
+  log('  --out <path>            Folder to write [.claude/skills/<name>]');
+  log('  --element-prefix <p>    Prefix of the tags [l]');
+  log('  --css-prefix <p>        Prefix of CSS classes and custom properties [l]');
+  log('  --with-mockups          Add the files for HTML mockups');
+  log('  --theme-css <path>      CSS file of your design tokens, for the mockups');
+  log('  --config <path>         Config file to read [./luxen.config.mjs]');
+  log('');
+  log('In luxen.config.mjs, the same in camelCase (cssPrefix, mockups), and:');
+  log('  displayName             Name of your design system in the skill [Luxen UI]');
+  log('  description             What the skill is for: agents read it to pick it');
+  log('  jsImportPath            Package in the import examples [luxen-ui]');
+  log('  cssImportPath           Package in the @import examples [luxen-ui/css]');
   process.exit(code);
 }
 

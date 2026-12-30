@@ -116,7 +116,12 @@ export interface LuxenConfig {
   cssPrefix?: string;
 
   // ── Skill output — CLI only ────────────────────────────────────────────────
-  /** Path to a CSS file with brand-token overrides; appended to the bundle. */
+  /**
+   * Also emit the files for standalone HTML mockups: one CSS and one JS bundle
+   * holding every element, about 2.7 MB. Default `false`.
+   */
+  mockups?: boolean;
+  /** Path to a CSS file with brand-token overrides; appended to the bundle. Requires `mockups`. */
   themeCss?: string;
   /** Output dir for the skill folder. Default `.claude/skills/<name>/`. */
   out?: string;
