@@ -239,6 +239,13 @@ function utilityCategory(className) {
   return 'other';
 }
 
+// The Tailwind sizes above `lg`: Tailwind's values, with a color that deepens in
+// dark mode as `--l-shadow-lg` does. Fixed, they would be fainter than `lg` there.
+const LARGE_SHADOWS = [
+  '  --shadow-xl: 0 20px 25px -5px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 50%)), 0 8px 10px -6px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 44%));',
+  '  --shadow-2xl: 0 25px 50px -12px light-dark(rgb(0 0 0 / 25%), rgb(0 0 0 / 60%));',
+];
+
 StyleDictionary.registerFormat({
   name: 'css/tailwind-bridge',
   format: async ({ dictionary }) => {
@@ -289,6 +296,11 @@ StyleDictionary.registerFormat({
     const aliasByCategory = {};
     for (const token of dictionary.allTokens) {
       if (!tokenSubset(token, 'aliases')) continue;
+      // `shadow.md` → `--shadow-md`. The larger sizes have no token: see LARGE_SHADOWS.
+      if (token.path[0] === 'shadow') {
+        (aliasByCategory.shadow ??= []).push(`  --${token.path.join('-')}: var(--${token.name});`);
+        continue;
+      }
       const u = utilityFor(token);
       if (!u) continue;
       const themeVar = themeVarFor(u);
@@ -296,6 +308,8 @@ StyleDictionary.registerFormat({
       const cat = utilityCategory(u.className);
       (aliasByCategory[cat] ??= []).push(`  ${themeVar}: var(--${token.name});`);
     }
+
+    aliasByCategory.shadow?.push(...LARGE_SHADOWS);
 
     // ─── Assemble @theme inline body with banners ───
     const NON_COLOR_ORDER = [
@@ -327,6 +341,7 @@ StyleDictionary.registerFormat({
       ['text', 'Text colors (--text-color-*)', DOC_LINK],
       ['background', 'Backgrounds (--background-color-*)', null],
       ['border', 'Borders (--border-color-*)', null],
+      ['shadow', 'Shadows (--shadow-*)', null],
     ];
     for (const [cat, title, sub] of ALIAS_ORDER) {
       if (!aliasByCategory[cat]) continue;
@@ -347,6 +362,7 @@ StyleDictionary.registerFormat({
       '                   --background-color-*, --border-color-*) so `text-primary`,',
       '                   `bg-fill-brand`, `border-interactive`, … auto-generate as',
       '                   utilities with full modifier support (hover:, dark:, /opacity).',
+      '                   Shadows → --shadow-sm, -md, -lg; -xl and -2xl deepen in dark mode too.',
       '   Import after `tailwindcss`. */',
       '',
       '@theme {',

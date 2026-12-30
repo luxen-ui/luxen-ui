@@ -1,69 +1,89 @@
 ---
-description: 'Use Luxen UI with Tailwind CSS: the luxen-ui/tailwind/preset bridge maps the Luxen design tokens to Tailwind utility classes. Luxen also works without it.'
+description: 'Use Luxen UI with Tailwind CSS: the Luxen colors, spacing and type as utility classes, the theme behind them, and how to add your own colors.'
 outline: deep
 ---
 
+<script setup>
+import tripCard from '../.vitepress/examples/using-with-tailwind/TripCard.html?raw'
+import { data as presetTheme } from '../.vitepress/components/pages/overview/preset-theme.data.js'
+</script>
+
 # Using with Tailwind
 
-`luxen-ui/tailwind/preset` is the bridge that maps Luxen tokens to Tailwind utility classes. Optional — Luxen works standalone via `var(--l-color-*)` references.
+Style your pages with the Luxen design tokens as Tailwind utility classes: `bg-surface`, `text-secondary`, `border-warning`. Optional: Luxen works without Tailwind.
 
-## Quick start
+## Set up
 
-Add two lines on top of the [installation CSS block](/overview/installation/vite#import-the-css) :
+In a project with [Tailwind CSS v4](https://tailwindcss.com/docs/installation) and [Luxen UI](/overview/installation) installed, import the preset between the two:
 
-```css [CSS]{1,2}
+```css{2}
 @import 'tailwindcss';
 @import 'luxen-ui/tailwind/preset';
 @import 'luxen-ui/css/preset';
-
-/* CSS-only elements — apply a Luxen class to a native HTML tag, no JS needed.
-   Available: button, close-button (ring|square|circle), disclosure, progress, select. */
 @import 'luxen-ui/css/button';
-@import 'luxen-ui/css/disclosure';
-
-/* Light-DOM custom elements — need their JS module too (see Import JS below). */
-@import 'luxen-ui/css/badge';
-@import 'luxen-ui/css/toast';
 ```
 
-That's it. You can now write:
+Utility classes and Luxen elements now share the same colors, spacing and corners:
 
-```html
-<button class="bg-fill-brand text-on-fill-brand p-4 rounded-md">Save</button>
-<span class="text-primary">Body text</span>
-<span class="text-info">Hint</span>
-```
+<ComponentWrapper vertical :html="tripCard" />
 
-The bridge generates ~40 semantic utilities (`text-primary`, `bg-fill-brand`, `bg-fill-info-soft`, `border-interactive`, etc.) plus the standard Tailwind scales (`p-4`, `rounded-md`, `text-sm`, etc.) mapped to Luxen primitives.
+::: details Code
 
-A border with no color class (`border`, `border-t`, `divide-y`) takes the Luxen border color, `--l-color-border`.
+<<< @/.vitepress/examples/using-with-tailwind/TripCard.html [HTML]
 
-To tint the edge of a callout or a badge, add `border-info`, `border-success`, `border-warning` or `border-danger` next to the matching text and fill:
+:::
 
-```html
-<p class="rounded-md border border-warning bg-fill-warning-soft p-4 text-warning">
-  Your trial ends on Friday.
-</p>
-```
+## Theme
 
-The cascade layers line up too: Luxen's tokens sit in `@layer theme`, next to Tailwind's theme variables, and its element styles in `base` and `components`. Tailwind's `@layer theme, base, components, utilities;` order applies to both, so a utility class always beats a Luxen element style and a `:root` theme of your own beats Luxen's tokens.
+Each line of the preset makes a utility class: `--radius-md` gives `rounded-md`, `--background-color-surface` gives `bg-surface`. Open a category to see its lines.
+
+<PresetTheme :groups="presetTheme" />
+
+Font families, weights, letter spacing and line heights take the Luxen values too.
 
 ## Customize
 
-For full control — add palette families, custom tokens, strip pieces — copy the preset into your project:
+<div class="my-6">
+<FoldRow title="Add a color" note="Get its utility classes">
+
+The preset only keeps some steps of `gray`, `blue`, `green`, `red` and `yellow`. Any other color, such as `bg-red-500`, does nothing, with no error. Declare yours after the imports:
+
+```css
+@theme {
+  /* text-premium, bg-premium, border-premium */
+  --color-premium: light-dark(oklch(49.6% 0.265 301.9), oklch(82.7% 0.119 306.4));
+}
+```
+
+</FoldRow>
+<FoldRow title="Use your own palette" note="In your classes and the Luxen elements">
+
+```css
+@theme {
+  --color-brand-700: oklch(51.1% 0.096 186.4);
+  --color-brand-800: oklch(43.7% 0.078 188.2);
+  --color-brand-900: oklch(38.6% 0.063 188.4);
+}
+
+:root {
+  --l-color-bg-fill-brand: var(--color-brand-700);
+  --l-color-bg-fill-brand-hover: var(--color-brand-800);
+  --l-color-bg-fill-brand-active: var(--color-brand-900);
+  --l-color-text-on-fill-brand: white;
+  --l-form-control-activated-color: var(--color-brand-700);
+}
+```
+
+[Theming](/overview/theming) covers the other tokens.
+
+</FoldRow>
+<FoldRow title="Eject the preset" note="Keep every Tailwind color, such as purple-500">
 
 ```bash
 npx luxen-ui import tailwind
-# → creates ./luxen-tailwind.css
 ```
 
-Then replace `@import 'luxen-ui/tailwind/preset'` with `@import './luxen-tailwind.css'` and edit freely. The file is self-documenting. See the [CLI reference](/overview/cli#import) for the other files you can import.
+In the [copy](/overview/cli#import), delete `--color-*: initial;`, then import it in place of the preset. It no longer follows Luxen updates.
 
-## Reference: full bridge source
-
-<details>
-<summary>View <code>luxen-ui/tailwind/preset</code> output</summary>
-
-<<< @/../ui/dist/css/tailwind/preset.css
-
-</details>
+</FoldRow>
+</div>
