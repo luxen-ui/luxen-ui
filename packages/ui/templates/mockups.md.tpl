@@ -1,6 +1,6 @@
 # {{displayName}} — standalone HTML mockups
 
-Instructions for AI assistants composing single-page HTML mockups (Claude.ai artifacts, etc.) that use `<l-*>` tags from `{{name}}`.
+Instructions for AI assistants composing single-page HTML mockups (Claude.ai artifacts, etc.) that use `<l-*>` tags from {{displayName}}.
 
 Read this before writing the artifact. The mockup loads **two locally-bundled assets** — no CDN dependency, no per-element imports.
 

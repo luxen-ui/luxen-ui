@@ -1,6 +1,6 @@
 # {{displayName}} — integration mode
 
-Use this file when building an application with `{{name}}` installed via npm and bundled (Vite/Webpack/etc.).
+Use this file when building an application with `{{jsImportPath}}` installed via npm and bundled (Vite/Webpack/etc.).
 
 ## Installation
 

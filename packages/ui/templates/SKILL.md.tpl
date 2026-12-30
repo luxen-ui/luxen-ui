@@ -18,7 +18,7 @@ A CSS-first web component library built on web standards. Most elements are plai
 
 ## Mode 1 — Integration (real application)
 
-You import `{{name}}` from npm and bundle with Vite/Webpack. Code samples below use the `l-` prefix.
+You import `{{jsImportPath}}` from npm and bundle with Vite/Webpack. Code samples below use the `l-` prefix.
 
 → **[references/integration.md](references/integration.md)** — installation, element inventory, code patterns.
 
@@ -27,7 +27,7 @@ You import `{{name}}` from npm and bundle with Vite/Webpack. Code samples below 
 You load two locally-bundled assets — `assets/{{name}}-standalone.css` and `assets/{{name}}-standalone.js`. No npm, no per-element imports, no remote CDN.
 
 → **[references/mockups.md](references/mockups.md)** — `<head>` boilerplate, local asset paths, available `l-*` tags.
-{{/mockups}}{{^mockups}}You import `{{name}}` from npm and bundle with Vite/Webpack. Code samples below use the `l-` prefix.
+{{/mockups}}{{^mockups}}You import `{{jsImportPath}}` from npm and bundle with Vite/Webpack. Code samples below use the `l-` prefix.
 
 → **[references/integration.md](references/integration.md)** — installation, element inventory, code patterns.
 {{/mockups}}
@@ -45,7 +45,7 @@ These rules apply across all elements; element-specific detail lives in the per-
 - **Icon-only buttons need a name.** Always put an `aria-label` that says what the button does (or visually hidden text) on a button or link that holds only an icon, close buttons included: an `<{{elementPrefix}}-icon>` is hidden from screen readers. A tooltip does not replace it.
 - **Focus states follow [references/foundations/focus.md](references/foundations/focus.md)** — read it before styling `:focus-visible` on any control, overriding a focus token, or placing controls on a custom background.
 - **Interface sounds are opt-in** — wire them only as [references/foundations/sound.md](references/foundations/sound.md) shows: the visitor's own control turns them on, never your code.
-- **Customize through the documented surface** — CSS custom properties, CSS parts, events. Before overriding an element's styles through `::part()` or working around one of its behaviours (motion, event timing), check its spec: the knob usually exists. When it does not, that is a gap in {{name}} — report it upstream rather than shipping a local workaround.
+- **Customize through the documented surface** — CSS custom properties, CSS parts, events. Before overriding an element's styles through `::part()` or working around one of its behaviours (motion, event timing), check its spec: the knob usually exists. When it does not, that is a gap in luxen-ui — report it upstream rather than shipping a local workaround.
 
 ## Choosing an element
 
