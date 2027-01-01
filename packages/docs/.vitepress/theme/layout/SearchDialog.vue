@@ -137,8 +137,7 @@ const mark = 'bg-transparent text-(--vp-c-brand-1) underline decoration-2 underl
                 ><mark
                   v-if="i % 2"
                   :class="mark"
-                  >{{ part }}</mark
-                ><template v-else>{{ part }}</template></template
+                  >{{ part }}</mark><template v-else>{{ part }}</template></template
               >
             </span>
             {{ ' ' }}
