@@ -252,8 +252,10 @@ describe('The header jumps to another month or year', () => {
     await settle();
     expect(yearButton(true).elements()).toHaveLength(1);
     const years = page.getByRole('gridcell').elements();
-    expect(years[0]?.textContent.trim()).toBe(String(Temporal.Now.plainDateISO().year - 100));
-    expect(years.at(-1)?.textContent.trim()).toBe(String(Temporal.Now.plainDateISO().year + 100));
+    // A century from today, widened to keep the year on show (2026) in the list.
+    const year = Temporal.Now.plainDateISO().year;
+    expect(years[0]?.textContent.trim()).toBe(String(Math.min(year, 2026) - 100));
+    expect(years.at(-1)?.textContent.trim()).toBe(String(Math.max(year, 2026) + 100));
     // Nothing to page through: the list scrolls.
     expect(button('Previous year').elements()).toHaveLength(0);
   });
@@ -656,25 +658,27 @@ describe('Limits keep some days out of reach', () => {
       el()
         .shadowRoot!.querySelector(`td[data-date="${iso(date)}"]`)!
         .getAttribute('aria-disabled');
+    // Yesterday, today and tomorrow are not always in the same month: show the day's own.
+    const isOffInItsMonth = async (date: Temporal.PlainDate) => {
+      el().month = monthOfDate(date);
+      await settle();
+      return isOff(date);
+    };
 
     it('disables the days before today with disable-past, and keeps today', async () => {
       const yesterday = now().subtract({ days: 1 });
       await mount(`<l-calendar disable-past month="${monthOfDate(yesterday)}"></l-calendar>`);
       expect(isOff(yesterday)).toBe('true');
-      el().month = monthOfDate(now());
-      await settle();
-      expect(isOff(now())).toBeNull();
-      expect(isOff(now().add({ days: 1 }))).toBeNull();
+      expect(await isOffInItsMonth(now())).toBeNull();
+      expect(await isOffInItsMonth(now().add({ days: 1 }))).toBeNull();
     });
 
     it('disables the days after today with disable-future, and keeps today', async () => {
       const tomorrow = now().add({ days: 1 });
       await mount(`<l-calendar disable-future month="${monthOfDate(tomorrow)}"></l-calendar>`);
       expect(isOff(tomorrow)).toBe('true');
-      el().month = monthOfDate(now());
-      await settle();
-      expect(isOff(now())).toBeNull();
-      expect(isOff(now().subtract({ days: 1 }))).toBeNull();
+      expect(await isOffInItsMonth(now())).toBeNull();
+      expect(await isOffInItsMonth(now().subtract({ days: 1 }))).toBeNull();
     });
 
     it('uses today when min is earlier, the later of the two bounds', async () => {
@@ -838,7 +842,8 @@ describe('A page names the state of its days', () => {
   it('names marked days and days of other months', async () => {
     await withStates('value="2026-12-17" marks="2026-12-24" with-outside-days');
     expect(parts('2026-12-24')).toEqual(['day', 'day-marked']);
-    expect(parts('2027-01-01')).toEqual(['day', 'day-outside']);
+    // A day in the past, so it is never today as well.
+    expect(parts('2026-11-30')).toContain('day-outside');
   });
 
   it('names today', async () => {
