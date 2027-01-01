@@ -241,8 +241,7 @@ const legend = computed(() => {
       <l-badge
         pill
         class="me-1.5 [--border-color:var(--vp-c-divider)] [--text-color:var(--vp-c-text-2)]"
-        >{{ b.text }}</l-badge
-      >{{ b.meaning }}
+        >{{ b.text }}</l-badge>{{ b.meaning }}
     </li>
   </ul>
 </template>

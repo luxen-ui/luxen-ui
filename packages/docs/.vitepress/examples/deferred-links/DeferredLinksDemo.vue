@@ -153,8 +153,7 @@ onBeforeUnmount(() => {
               <div class="pl-4">
                 <span :class="SYNTAX.attr">href</span>="<span
                   :class="state[i].hidden ? SYNTAX.value : SYNTAX.revealed"
-                  >{{ state[i].href }}</span
-                >"
+                  >{{ state[i].href }}</span>"
               </div>
               <div
                 v-if="state[i].hidden"
@@ -162,8 +161,7 @@ onBeforeUnmount(() => {
               >
                 <span :class="SYNTAX.attr">data-deferred-to</span>="<span :class="SYNTAX.pending">{{
                   link.encoded
-                }}</span
-                >"
+                }}</span>"
               </div>
               <div>
                 &gt;<span :class="SYNTAX.text">{{ link.name }}</span>&lt;/<span :class="SYNTAX.tag"

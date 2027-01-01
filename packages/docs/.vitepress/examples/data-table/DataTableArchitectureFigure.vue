@@ -123,8 +123,7 @@ const ARROW = 'shrink-0 text-xl text-(--vp-c-brand-1)';
                 <code
                   v-if="j % 2"
                   :class="CODE"
-                  >{{ part }}</code
-                ><template v-else>{{ part }}</template>
+                  >{{ part }}</code><template v-else>{{ part }}</template>
               </template>
             </p>
           </div>

@@ -89,8 +89,7 @@ const parts = computed(() => {
         >{{ parts.before
         }}<span
           class="rounded-md border-[1.5px] border-dashed border-[color-mix(in_srgb,var(--spec-accent)_55%,var(--vp-c-divider))] bg-[color-mix(in_srgb,var(--spec-accent)_8%,transparent)] px-[0.12em] text-[var(--spec-accent)]"
-          >{{ PREFIX }}</span
-        >{{ parts.after }}</code
+          >{{ PREFIX }}</span>{{ parts.after }}</code
       >
       <code
         v-else
