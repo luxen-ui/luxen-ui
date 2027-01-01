@@ -15,7 +15,7 @@ publish = "packages/docs/.vitepress/dist"
 ignore = '[ "$CONTEXT" = production ] && [ -z "$INCOMING_HOOK_TITLE" ]'
 
 [build.environment]
-NODE_VERSION = "24"
+NODE_VERSION = "26"
 PNPM_VERSION = "12.29.0"
 NPM_FLAGS = "--version"
 
