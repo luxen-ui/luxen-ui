@@ -123,6 +123,23 @@ Conventional commits, enforced by commitlint (`commitlint.config.js`):
 - Scope, when given, is one of `css`, `elements`, `docs`, `deps`, `monorepo`, `ai`.
 - Subject in lower case, including component and file names.
 
+## Issues
+
+An issue is classified by its **type**, not by a label; the repository has no labels. The templates in `.github/ISSUE_TEMPLATE/` set it for an issue opened on GitHub.
+
+| Type        | Use it for                                                |
+| ----------- | --------------------------------------------------------- |
+| Feature     | A new element or capability                               |
+| Enhancement | An improvement to an existing element                     |
+| Bug         | A behavior that differs from the docs                     |
+| Task        | Work with no user-facing change: docs, internals, cleanup |
+
+`gh issue create` has no option for the type. Set it right after creating the issue:
+
+```bash
+gh api -X PATCH repos/luxen-ui/luxen-ui/issues/<number> -f type=Enhancement
+```
+
 ## Release Process
 
 Releases are managed with [Changesets](https://github.com/changesets/changesets). A PR with user-facing impact must include a `.changeset/*.md` file. The `📋 Pull request / Changeset` CI job enforces it by PR title: it requires a changeset when the title type is `feat` or `fix`, and skips every other type (`docs`, `chore`, `test`, `refactor`…).
